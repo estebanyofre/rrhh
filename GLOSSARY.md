@@ -1,0 +1,240 @@
+# RRHH
+
+Sistema interno que administra el personal de una empresa: sus legajos, categorías y sueldos, faltas, sanciones, vacaciones y la planilla que Finanzas usa para pagar. Las definiciones de este glosario son el único vocabulario válido en el código, los documentos y la conversación.
+
+## Organización y acceso
+
+**Empresa**:
+Organización que emplea al personal. El sistema maneja una sola.
+_Avoid_: Compañía, cliente, tenant.
+
+**Unidad de negocio**:
+Área de la empresa a la que pertenece cada empleado en un momento dado. Es el nivel en que se agrupan los indicadores.
+_Avoid_: Área, sector, sucursal, departamento, subgrupo.
+
+**Usuario**:
+Persona con acceso al sistema. Puede estar vinculado o no a un empleado.
+_Avoid_: Cuenta, user, perfil (es otra cosa).
+
+**Perfil**:
+Conjunto de permisos asignado a un usuario. Los perfiles del sistema son Admin, RRHH, Finanzas, Jefe de unidad y Empleado.
+_Avoid_: Rol, tipo de usuario, permiso (es cada permiso individual).
+
+**Permiso**:
+Acción concreta que un perfil habilita, por ejemplo registrar faltas o enviar una planilla.
+_Avoid_: Privilegio, capacidad.
+
+**Alcance**:
+Unidades de negocio sobre las que un usuario puede ejercer sus permisos: toda la empresa, las unidades que se le asignaron o solo sus propios datos.
+_Avoid_: Scope, rango, jurisdicción.
+
+**Auditoría**:
+Registro de quién cambió qué y cuándo. Solo se agrega, nunca se modifica.
+_Avoid_: Log, historial (es la historia de un empleado).
+
+## Personal
+
+**Empleado**:
+Persona que trabaja en la empresa bajo una unidad de negocio y cobra una remuneración, se la pague como relación de dependencia, como monotributista o de ambas formas.
+_Avoid_: Trabajador, colaborador, personal (para una sola persona), usuario.
+
+**Personal**:
+Conjunto de los empleados de la empresa.
+_Avoid_: Recursos humanos (es el área), staff, nómina.
+
+**Legajo**:
+Ficha de un empleado: sus datos, sus documentos y toda su historia de unidad, categoría, faltas, sanciones, vacaciones y pagos.
+_Avoid_: Expediente, ficha, perfil (es del usuario).
+
+**Número de legajo**:
+Código único que identifica a un empleado.
+_Avoid_: Id, matrícula.
+
+**Baja**:
+Fin de la relación de un empleado con la empresa en una fecha. Un empleado con baja conserva su legajo y su historia.
+_Avoid_: Eliminación, baja lógica, despido (es una causa posible, no el registro).
+
+**Antigüedad**:
+Años completos transcurridos desde la fecha de ingreso hasta una fecha dada.
+
+## Categorías y remuneración
+
+**Categoría**:
+Agrupación de empleados que comparten la misma remuneración. Define si se paga por mes o por hora.
+_Avoid_: Puesto, cargo, rol, nivel, convenio.
+
+**Modalidad**:
+Forma en que se remunera una categoría: mensual o por hora.
+
+**Precio de categoría**:
+Importe que vale una categoría durante una vigencia. Es un importe mensual en la modalidad mensual y un importe por hora en la modalidad horaria.
+_Avoid_: Sueldo (es lo que cobra un empleado), valor, tarifa, salario.
+
+**Vigencia**:
+Período entre dos fechas calendario, incluidas ambas, durante el cual rige algo. Lo que tiene vigencia nunca se pisa: termina y empieza otra.
+_Avoid_: Rango, período (reservado para liquidación y vacaciones), versión activa.
+
+**Asignación de categoría**:
+Vigencia durante la cual un empleado pertenece a una categoría.
+_Avoid_: Cambio de categoría (es la acción), puesto actual.
+
+**Asignación de unidad**:
+Vigencia durante la cual un empleado pertenece a una unidad de negocio.
+_Avoid_: Área actual, traslado (es la acción).
+
+**Remuneración bruta**:
+Lo que gana un empleado en un período por su categoría, antes de restar las faltas.
+_Avoid_: Bruto (sin "remuneración"), sueldo bruto, básico.
+
+**Sueldo**:
+Importe que se paga a un empleado por un período.
+_Avoid_: Salario, haberes, remuneración (en este sistema es el bruto).
+
+## Planilla
+
+**Período de liquidación**:
+Mes para el que se calculan y pagan los sueldos.
+_Avoid_: Mes (ambiguo), ciclo, quincena.
+
+**Planilla**:
+Conjunto de líneas de sueldo de un período, que Finanzas usa para pagar.
+_Avoid_: Liquidación (es cada línea), nómina, pre-nómina, recibo.
+
+**Línea de planilla**:
+Liquidación del sueldo de un empleado dentro de una planilla. Guarda copia de los datos con que se calculó.
+_Avoid_: Registro, fila, liquidación (sin "línea"), recibo (es su impresión).
+
+**Forma de pago**:
+Reparto del sueldo de un empleado entre relación de dependencia y monotributo.
+_Avoid_: Modalidad (es de la categoría), esquema, régimen.
+
+**Parte en relación de dependencia**:
+Porción del sueldo que se paga como empleado en relación de dependencia. Lleva aportes y contribuciones.
+_Avoid_: Parte en blanco, parte legal, parte dependencia.
+
+**Parte monotributista**:
+Porción del sueldo que se paga contra factura de monotributo. No lleva aportes ni contribuciones porque los paga el propio empleado.
+_Avoid_: Factura, parte informal.
+
+**Concepto**:
+Cada rubro que compone una línea de planilla: una remuneración, un aporte, una contribución o un ajuste.
+_Avoid_: Ítem, rubro, concepto de liquidación.
+
+**Aporte**:
+Concepto que se descuenta del sueldo del empleado y se calcula sobre la parte en relación de dependencia, por ejemplo jubilación u obra social.
+_Avoid_: Descuento (es el efecto, no el concepto), retención.
+
+**Contribución**:
+Concepto a cargo del empleador, calculado sobre la parte en relación de dependencia.
+_Avoid_: Carga social (es el conjunto), aporte patronal.
+
+**Tasa**:
+Porcentaje con que se calcula un aporte o una contribución durante una vigencia.
+
+**Ajuste**:
+Importe fijo que RRHH suma o resta a una línea de planilla, por ejemplo para corregir un pago anterior. No se calcula con una tasa.
+_Avoid_: Bonificación (es un ajuste que suma), descuento manual, adicional.
+
+**Neto a pagar**:
+Lo que finalmente recibe un empleado en un período: la parte en relación de dependencia menos aportes más ajustes, más la parte monotributista.
+_Avoid_: Sueldo neto, líquido (dejan afuera la parte monotributista).
+
+**Costo laboral**:
+Lo que un empleado le cuesta a la empresa en un período: remuneración menos faltas, más contribuciones más ajustes.
+_Avoid_: Costo total, masa salarial (es la suma de un grupo).
+
+**Masa salarial**:
+Suma del costo laboral de un grupo de empleados en un período.
+_Avoid_: Costo total, presupuesto de sueldos.
+
+**Horas trabajadas**:
+Cantidad de horas declaradas de un empleado de categoría horaria en un período.
+
+**Cierre de planilla**:
+Confirmación de Finanzas de que una planilla se pagó. Desde ese momento la planilla no cambia.
+_Avoid_: Liquidar, conciliar, pagar (es la acción de Finanzas, no el estado).
+
+## Disciplina
+
+**Falta**:
+Inasistencia de un empleado a su jornada durante uno o más días completos.
+_Avoid_: Ausencia, inasistencia (como registro), falta injustificada (es un estado).
+
+**Tipo de falta**:
+Clasificación de una falta según su motivo. Determina si, sin justificación, descuenta sueldo.
+_Avoid_: Motivo (es el texto que escribe el empleado), categoría de falta.
+
+**Justificación**:
+Explicación y certificado que el empleado presenta para respaldar una falta.
+_Avoid_: Descargo, excusa, motivo.
+
+**Certificado**:
+Documento que respalda la justificación de una falta.
+_Avoid_: Adjunto (es el archivo almacenado), comprobante, justificativo.
+
+**Falta que descuenta**:
+Falta que reduce la remuneración del período: su tipo descuenta y no está justificada.
+_Avoid_: Falta injustificada (deja afuera las pendientes de revisión), falta descontable.
+
+**Sanción**:
+Medida disciplinaria que se aplica a un empleado por una conducta, con o sin una falta asociada.
+_Avoid_: Apercibimiento, llamado de atención (son formas posibles), amonestación.
+
+**Nivel de sanción**:
+Grado de gravedad de una sanción en la escala de la empresa. Tiene un peso de riesgo y un tiempo de vigencia.
+_Avoid_: Tipo de sanción, riesgo, gravedad.
+
+**Peso de riesgo**:
+Número que expresa cuánto pesa cada nivel al calcular el riesgo disciplinario de un grupo.
+
+**Sanción vigente**:
+Sanción cuya fecha de vencimiento aún no pasó. Solo las vigentes cuentan para los indicadores.
+_Avoid_: Sanción activa, sanción abierta.
+
+**Empleado en riesgo**:
+Empleado que acumuló una cantidad de sanciones vigentes que iguala o supera el umbral definido.
+_Avoid_: Empleado problemático, caso grave.
+
+## Vacaciones
+
+**Período vacacional**:
+Año calendario trabajado, que genera el derecho a unos días de vacaciones.
+_Avoid_: Año de vacaciones, ciclo vacacional.
+
+**Escala de antigüedad**:
+Relación entre los años de antigüedad y los días de vacaciones que corresponden por un período completo.
+_Avoid_: Tabla de días, régimen.
+
+**Días de vacaciones**:
+Cantidad de días corridos que corresponden a un empleado por un período vacacional.
+_Avoid_: Días hábiles (no se usan), días de descanso.
+
+**Saldo de vacaciones**:
+Días de un período vacacional que un empleado todavía puede tomar.
+_Avoid_: Días disponibles, días a favor, banco de horas.
+
+**Solicitud de vacaciones**:
+Pedido de un empleado para tomar días de un saldo entre dos fechas.
+_Avoid_: Pedido de vacaciones, permiso (es otra cosa), licencia.
+
+**Vacaciones gozadas**:
+Días de una solicitud aprobada cuya fecha de fin ya pasó.
+_Avoid_: Vacaciones tomadas, vacaciones usadas.
+
+**Vacaciones pendientes**:
+Días de un saldo que aún no se gozaron, estén o no solicitados.
+_Avoid_: Vacaciones adeudadas, saldo a favor.
+
+## Indicadores
+
+**Indicador**:
+Medición agregada de sueldos, faltas, sanciones o vacaciones de un grupo en un período.
+_Avoid_: KPI, métrica, reporte (es la salida exportada), estadística.
+
+**Tasa de ausentismo**:
+Proporción de días de falta sobre los días en que se esperaba que el grupo trabajara.
+_Avoid_: Porcentaje de faltas, índice de ausencias.
+
+**Índice de riesgo disciplinario**:
+Suma de los pesos de las sanciones vigentes de un grupo, dividida por su cantidad de empleados.
+_Avoid_: Riesgo del área, score disciplinario.

@@ -1,0 +1,156 @@
+@startuml casos-de-uso
+left to right direction
+skinparam actorStyle awesome
+skinparam shadowing false
+skinparam ArrowColor #555555
+skinparam usecase {
+  BackgroundColor #FDFDFD
+  BorderColor #555555
+}
+
+actor "Admin" as Admin
+actor "RRHH" as RRHH
+actor "Finanzas" as Fin
+actor "Jefe de unidad" as Jefe
+actor "Empleado" as Emp
+
+rectangle "Identidad y organización" {
+  usecase "UC-01 Iniciar sesión" as UC01
+  usecase "UC-02 Invitar usuario y asignar perfil" as UC02
+  usecase "UC-03 Modificar perfil y alcance" as UC03
+  usecase "UC-04 Activar o desactivar usuario" as UC04
+  usecase "UC-05 Gestionar unidades de negocio" as UC05
+  usecase "UC-15 Invitar un empleado a la autogestión" as UC15
+}
+
+rectangle "Personal y categorías" {
+  usecase "UC-06 Crear empleado" as UC06
+  usecase "UC-07 Editar datos del empleado" as UC07
+  usecase "UC-08 Registrar baja" as UC08
+  usecase "UC-09 Cambiar de unidad de negocio" as UC09
+  usecase "UC-10 Gestionar categorías" as UC10
+  usecase "UC-11 Cambiar precio de categoría" as UC11
+  usecase "UC-12 Cambiar categoría de un empleado" as UC12
+  usecase "UC-13 Consultar legajo e historial" as UC13
+  usecase "UC-14 Adjuntar documento al legajo" as UC14
+}
+
+rectangle "Disciplina" {
+  usecase "UC-16 Gestionar tipos de falta y niveles" as UC16
+  usecase "UC-17 Registrar falta" as UC17
+  usecase "UC-18 Presentar justificación" as UC18
+  usecase "UC-19 Revisar justificación" as UC19
+  usecase "UC-20 Registrar sanción" as UC20
+  usecase "UC-21 Anular sanción" as UC21
+}
+
+rectangle "Vacaciones" {
+  usecase "UC-22 Gestionar escala de antigüedad" as UC22
+  usecase "UC-23 Calcular saldos del período" as UC23
+  usecase "UC-24 Solicitar vacaciones" as UC24
+  usecase "UC-25 Aprobar o rechazar solicitud" as UC25
+  usecase "UC-26 Cancelar solicitud" as UC26
+  usecase "UC-27 Ver calendario de vacaciones" as UC27
+}
+
+rectangle "Liquidación" {
+  usecase "UC-28 Gestionar conceptos y tasas" as UC28
+  usecase "UC-29 Cargar horas trabajadas" as UC29
+  usecase "UC-30 Generar o recalcular planilla" as UC30
+  usecase "UC-31 Cargar ajustes" as UC31
+  usecase "UC-32 Enviar planilla a Finanzas" as UC32
+  usecase "UC-33 Devolver planilla" as UC33
+  usecase "UC-34 Confirmar pago" as UC34
+  usecase "UC-35 Exportar planilla" as UC35
+}
+
+rectangle "Indicadores y autogestión" {
+  usecase "UC-36 Ver tablero de indicadores" as UC36
+  usecase "UC-37 Exportar informe" as UC37
+  usecase "UC-38 Consultar mis recibos" as UC38
+  usecase "UC-39 Actualizar mis datos de contacto" as UC39
+}
+
+' Identidad y organización
+UC01 <-- Admin
+UC01 <-- RRHH
+UC01 <-- Fin
+UC01 <-- Jefe
+UC01 <-- Emp
+UC02 <-- Admin
+UC02 <-- RRHH
+UC03 <-- Admin
+UC04 <-- Admin
+UC05 <-- Admin
+UC15 <-- Admin
+UC15 <-- RRHH
+
+' Personal y categorías
+UC06 <-- RRHH
+UC07 <-- RRHH
+UC08 <-- RRHH
+UC09 <-- RRHH
+UC10 <-- RRHH
+UC11 <-- RRHH
+UC12 <-- RRHH
+UC13 <-- RRHH
+UC13 <-- Jefe
+UC13 <-- Fin
+UC13 <-- Emp
+UC14 <-- RRHH
+
+' Disciplina
+UC16 <-- RRHH
+UC17 <-- RRHH
+UC17 <-- Jefe
+UC18 <-- Emp
+UC18 <-- RRHH
+UC19 <-- RRHH
+UC19 <-- Jefe
+UC20 <-- RRHH
+UC20 <-- Jefe
+UC21 <-- RRHH
+
+' Vacaciones
+UC22 <-- RRHH
+UC23 <-- RRHH
+UC24 <-- Emp
+UC24 <-- RRHH
+UC25 <-- Jefe
+UC25 <-- RRHH
+UC26 <-- Emp
+UC26 <-- RRHH
+UC27 <-- RRHH
+UC27 <-- Jefe
+UC27 <-- Fin
+
+' Liquidación
+UC28 <-- Fin
+UC28 <-- RRHH
+UC29 <-- RRHH
+UC29 <-- Jefe
+UC30 <-- RRHH
+UC31 <-- RRHH
+UC32 <-- RRHH
+UC33 <-- Fin
+UC33 <-- RRHH
+UC34 <-- Fin
+UC35 <-- Fin
+UC35 <-- RRHH
+
+' Indicadores y autogestión
+UC36 <-- Admin
+UC36 <-- RRHH
+UC36 <-- Fin
+UC36 <-- Jefe
+UC37 <-- Admin
+UC37 <-- RRHH
+UC37 <-- Fin
+UC38 <-- Emp
+UC39 <-- Emp
+
+note bottom of UC36
+  El Jefe de unidad solo ve los bloques
+  de disciplina y de vacaciones.
+end note
+@enduml

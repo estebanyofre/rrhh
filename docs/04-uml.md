@@ -1,0 +1,413 @@
+# UML
+
+Casos de uso, permisos y flujos del sistema. El vocabulario es el de [`GLOSSARY.md`](../GLOSSARY.md) y las reglas, las de [`02-diseno-entidades.md`](02-diseno-entidades.md).
+
+## 1. Actores
+
+| Actor | Perfil | Qué busca |
+|---|---|---|
+| Admin | `ADMIN` | Configurar la empresa y controlar el acceso |
+| RRHH | `RRHH` | Administrar el personal, la disciplina, las vacaciones y armar la planilla |
+| Finanzas | `FINANZAS` | Pagar los sueldos y seguir el costo laboral |
+| Jefe de unidad | `JEFE_UNIDAD` | Gestionar la disciplina y las vacaciones de su unidad |
+| Empleado | `EMPLEADO` | Consultar sus datos, justificar sus faltas y pedir vacaciones |
+
+Admin tiene todos los permisos. En el catálogo figura como actor quien suele ejecutar el caso de uso.
+
+## 2. Catálogo de casos de uso
+
+| UC | Caso de uso | Actores | Permiso |
+|---|---|---|---|
+| UC-01 | Iniciar sesión | Todos | — |
+| UC-02 | Invitar usuario y asignar perfil | Admin, RRHH | `usuarios:administrar` |
+| UC-03 | Modificar perfil y alcance | Admin | `usuarios:administrar` |
+| UC-04 | Activar o desactivar usuario | Admin | `usuarios:administrar` |
+| UC-05 | Gestionar unidades de negocio | Admin | `organizacion:administrar` |
+| UC-06 | Crear empleado | RRHH | `personal:escribir` |
+| UC-07 | Editar datos del empleado | RRHH | `personal:escribir` |
+| UC-08 | Registrar baja | RRHH | `personal:escribir` |
+| UC-09 | Cambiar de unidad de negocio | RRHH | `personal:escribir` |
+| UC-10 | Gestionar categorías | RRHH | `categorias:administrar` |
+| UC-11 | Cambiar precio de categoría | RRHH | `categorias:administrar` |
+| UC-12 | Cambiar categoría de un empleado | RRHH | `categorias:administrar` |
+| UC-13 | Consultar legajo e historial | RRHH, Jefe, Finanzas, Empleado | `personal:leer` |
+| UC-14 | Adjuntar documento al legajo | RRHH | `personal:escribir` |
+| UC-15 | Invitar un empleado a la autogestión | Admin, RRHH | `usuarios:administrar` |
+| UC-16 | Gestionar tipos de falta y niveles | RRHH | `disciplina:administrar` |
+| UC-17 | Registrar falta | RRHH, Jefe | `faltas:registrar` |
+| UC-18 | Presentar justificación | Empleado, RRHH | `faltas:justificar` |
+| UC-19 | Revisar justificación | RRHH, Jefe | `faltas:revisar` |
+| UC-20 | Registrar sanción | RRHH, Jefe | `sanciones:registrar` |
+| UC-21 | Anular sanción | RRHH | `sanciones:anular` |
+| UC-22 | Gestionar escala de antigüedad | RRHH | `vacaciones:administrar` |
+| UC-23 | Calcular saldos del período | RRHH | `vacaciones:administrar` |
+| UC-24 | Solicitar vacaciones | Empleado, RRHH | `vacaciones:solicitar` |
+| UC-25 | Aprobar o rechazar solicitud | Jefe, RRHH | `vacaciones:aprobar` |
+| UC-26 | Cancelar solicitud | Empleado, RRHH | `vacaciones:solicitar` |
+| UC-27 | Ver calendario de vacaciones | RRHH, Jefe, Finanzas | `vacaciones:leer` |
+| UC-28 | Gestionar conceptos y tasas | Finanzas, RRHH | `conceptos:administrar` |
+| UC-29 | Cargar horas trabajadas | RRHH, Jefe | `horas:cargar` |
+| UC-30 | Generar o recalcular planilla | RRHH | `planilla:generar` |
+| UC-31 | Cargar ajustes | RRHH | `planilla:generar` |
+| UC-32 | Enviar planilla a Finanzas | RRHH | `planilla:enviar` |
+| UC-33 | Devolver planilla | Finanzas, RRHH | `planilla:devolver` |
+| UC-34 | Confirmar pago | Finanzas | `planilla:pagar` |
+| UC-35 | Exportar planilla | Finanzas, RRHH | `planilla:leer` |
+| UC-36 | Ver tablero de indicadores | Admin, RRHH, Finanzas, Jefe | según el bloque (sección 3.3) |
+| UC-37 | Exportar informe | Admin, RRHH, Finanzas | según el bloque |
+| UC-38 | Consultar mis recibos | Empleado | `planilla:leer` |
+| UC-39 | Actualizar mis datos de contacto | Empleado | `miperfil:editar` |
+
+UC-38 y UC-39 aplican a todo usuario vinculado a un legajo, sea cual sea su perfil.
+
+## 3. Permisos
+
+### 3.1 Perfiles
+
+| Perfil | Alcance | Descripción |
+|---|---|---|
+| `ADMIN` | Toda la empresa | Configura y controla. Tiene todos los permisos |
+| `RRHH` | Toda la empresa | Operación diaria del personal. No confirma pagos |
+| `FINANZAS` | Toda la empresa | Lee y exporta planillas, las devuelve o paga, administra conceptos y tasas |
+| `JEFE_UNIDAD` | Sus unidades | Disciplina, horas y vacaciones de su unidad. Nunca ve sueldos |
+| `EMPLEADO` | Su legajo | Sus datos, sus faltas, sus vacaciones y sus recibos |
+
+### 3.2 Matriz perfil y permiso
+
+| Permiso | ADMIN | RRHH | FINANZAS | JEFE_UNIDAD | EMPLEADO |
+|---|---|---|---|---|---|
+| `organizacion:administrar` | Sí | | | | |
+| `usuarios:administrar` | Sí | Sí | | | |
+| `personal:leer` | Sí | Sí | Sí | Sí | Sí |
+| `personal:escribir` | Sí | Sí | | | |
+| `categorias:administrar` | Sí | Sí | | | |
+| `disciplina:administrar` | Sí | Sí | | | |
+| `disciplina:leer` | Sí | Sí | | Sí | Sí |
+| `faltas:registrar` | Sí | Sí | | Sí | |
+| `faltas:justificar` | Sí | Sí | | | Sí |
+| `faltas:revisar` | Sí | Sí | | Sí | |
+| `sanciones:registrar` | Sí | Sí | | Sí | |
+| `sanciones:anular` | Sí | Sí | | | |
+| `vacaciones:administrar` | Sí | Sí | | | |
+| `vacaciones:solicitar` | Sí | Sí | | | Sí |
+| `vacaciones:aprobar` | Sí | Sí | | Sí | |
+| `vacaciones:leer` | Sí | Sí | Sí | Sí | Sí |
+| `conceptos:administrar` | Sí | Sí | Sí | | |
+| `horas:cargar` | Sí | Sí | | Sí | |
+| `planilla:generar` | Sí | Sí | | | |
+| `planilla:enviar` | Sí | Sí | | | |
+| `planilla:devolver` | Sí | Sí | Sí | | |
+| `planilla:pagar` | Sí | | Sí | | |
+| `planilla:leer` | Sí | Sí | Sí | | Sí |
+| `reportes:sueldos` | Sí | Sí | Sí | | |
+| `reportes:disciplina` | Sí | Sí | | Sí | |
+| `reportes:vacaciones` | Sí | Sí | Sí | Sí | |
+| `miperfil:editar` | Sí | Sí | Sí | Sí | Sí |
+
+Un "Sí" en la columna de `JEFE_UNIDAD` o `EMPLEADO` siempre queda acotado por el alcance del perfil.
+
+### 3.3 Caso de uso y permiso de los indicadores
+
+| Bloque del tablero (UC-36, UC-37) | Permiso |
+|---|---|
+| Sueldos y costo laboral | `reportes:sueldos` |
+| Faltas y sanciones | `reportes:disciplina` |
+| Vacaciones | `reportes:vacaciones` |
+
+Cada bloque se muestra solo si el usuario tiene el permiso. Un jefe ve disciplina y vacaciones de su unidad, y nada de sueldos.
+
+## 4. Diagrama de casos de uso
+
+Está en [`diagramas/casos-de-uso.puml`](diagramas/casos-de-uso.puml), en PlantUML, porque Mermaid no tiene diagramas de casos de uso.
+
+## 5. Flujos críticos
+
+### 5.1 UC-11: cambiar el precio de una categoría
+
+**Precondición:** la categoría existe y tiene un precio vigente.
+**Postcondición:** el precio anterior quedó cerrado el día anterior, el nuevo quedó vigente y ninguno de los dos se puede modificar después.
+
+```mermaid
+sequenceDiagram
+    actor R as RRHH
+    participant S as Acción de servidor
+    participant UC as Caso de uso
+    participant Dom as Categoria
+    participant DB as PostgreSQL
+
+    R->>S: Importe, mes de inicio, motivo
+    S->>UC: ejecutar(comando, usuario)
+    UC->>UC: Permiso categorias:administrar
+    UC->>DB: Abrir transacción, fijar usuario y bloquear la categoría
+    DB-->>Dom: Categoria con sus precios
+    UC->>Dom: nuevoPrecio(importe, desde, motivo)
+    alt La fecha no es día 1 o no es posterior al precio vigente
+        Dom-->>UC: DomainError CAT-FECHA-NO-PRIMER-DIA o CAT-VIGENCIA-SOLAPADA
+    else Datos válidos
+        Dom->>Dom: Cierra el precio vigente el día anterior
+        Dom->>Dom: Agrega el precio nuevo
+        UC->>DB: UPDATE del precio anterior e INSERT del nuevo
+        UC->>DB: COMMIT
+        UC->>UC: Avisa si el cambio es retroactivo sobre un período pagado
+        UC-->>S: Historial de precios actualizado
+    end
+    S-->>R: Pantalla de la categoría
+```
+
+### 5.2 UC-17, UC-18 y UC-19: falta con certificado y revisión
+
+**Precondición:** el empleado está activo en la fecha de la falta.
+**Postcondición:** la falta tiene un estado de justificación y, si se justificó, al menos un certificado asociado.
+
+```mermaid
+sequenceDiagram
+    actor J as Jefe de unidad
+    actor E as Empleado
+    participant S as Servidor Next.js
+    participant UC as Caso de uso
+    participant ST as Supabase Storage
+    participant DB as PostgreSQL
+
+    J->>S: Registra la falta del empleado
+    S->>UC: Registrar falta
+    UC->>UC: Permiso faltas:registrar y alcance de unidad
+    UC->>DB: INSERT de la falta en SIN_JUSTIFICAR
+    E->>S: Sube el certificado y escribe la justificación
+    S->>UC: Presentar justificación
+    UC->>UC: Permiso faltas:justificar y falta propia
+    UC->>UC: Valida tipo y tamaño del archivo
+    UC->>ST: Sube el archivo al bucket privado
+    UC->>DB: INSERT del adjunto y UPDATE a PENDIENTE_REVISION
+    alt Falla la transacción
+        UC->>ST: Borra el archivo subido
+    end
+    J->>S: Aprueba la justificación
+    S->>UC: Revisar justificación
+    UC->>UC: Permiso faltas:revisar y alcance de unidad
+    UC->>DB: SELECT de la falta con bloqueo
+    UC->>DB: UPDATE a JUSTIFICADA
+    S-->>J: Falta justificada
+```
+
+### 5.3 UC-24 y UC-25: solicitar y aprobar vacaciones
+
+**Precondición:** el saldo del período está calculado y el período ya se puede pedir.
+**Postcondición:** la solicitud aprobada descuenta días del saldo.
+
+```mermaid
+sequenceDiagram
+    actor E as Empleado
+    actor A as Aprobador
+    participant S as Servidor Next.js
+    participant UC as Caso de uso
+    participant DB as PostgreSQL
+
+    E->>S: Solicita vacaciones entre dos fechas
+    S->>UC: Solicitar vacaciones
+    UC->>UC: Permiso vacaciones:solicitar y legajo propio
+    UC->>DB: Lee el saldo del período elegido
+    UC->>UC: Comprueba que el saldo existe y que el período ya se puede pedir
+    UC->>DB: INSERT de la solicitud en SOLICITADA
+    A->>S: Aprueba la solicitud
+    S->>UC: Aprobar solicitud
+    UC->>UC: Permiso vacaciones:aprobar y alcance de unidad
+    UC->>DB: Bloquea el saldo y lee las solicitudes aprobadas
+    alt Los días superan el saldo o las fechas se superponen
+        UC-->>S: DomainError VAC-SALDO-INSUFICIENTE o VAC-SOLAPADA
+    else Datos válidos
+        UC->>DB: UPDATE a APROBADA
+    end
+    S-->>A: Resultado
+```
+
+### 5.4 UC-30: generar o recalcular la planilla
+
+**Precondición:** el período de liquidación existe y no tiene planilla pagada.
+**Postcondición:** la planilla queda en `BORRADOR`, con una línea por empleado y los datos congelados.
+
+```mermaid
+sequenceDiagram
+    actor R as RRHH
+    participant S as Acción de servidor
+    participant UC as Caso de uso
+    participant F as Fuente de datos de liquidación
+    participant Calc as CalculadorLiquidacion
+    participant DB as PostgreSQL
+
+    R->>S: Generar la planilla del período
+    S->>UC: ejecutar(comando, usuario)
+    UC->>UC: Permiso planilla:generar
+    UC->>DB: Crea o bloquea la planilla en BORRADOR
+    UC->>F: datosParaLiquidar(periodo)
+    F->>DB: Empleados activos, con categoría y precio al primer día trabajado
+    F->>DB: Faltas del período, horas cargadas, conceptos y tasas
+    F-->>UC: Datos de cada empleado
+    loop Por cada empleado
+        UC->>Calc: calcular(datos)
+        Calc-->>UC: Línea con detalles y alertas
+    end
+    UC->>UC: Conserva los ajustes manuales ya cargados
+    UC->>DB: Reemplaza las líneas e inserta los detalles
+    UC->>DB: UPDATE de los totales de la planilla
+    UC-->>S: Cuántas líneas quedaron bloqueadas o con advertencia
+    S-->>R: Planilla en borrador
+```
+
+El cálculo corre en memoria, fuera de la transacción. La transacción solo bloquea la planilla, lee y escribe.
+
+### 5.5 UC-32, UC-33 y UC-34: enviar, devolver y pagar
+
+**Precondición:** la planilla está en `BORRADOR`.
+**Postcondición:** desde `PAGADA` la planilla es inmutable.
+
+```mermaid
+sequenceDiagram
+    actor R as RRHH
+    actor F as Finanzas
+    participant S as Servidor Next.js
+    participant UC as Caso de uso
+    participant DB as PostgreSQL
+
+    R->>S: Enviar a Finanzas
+    S->>UC: Enviar planilla
+    UC->>UC: Permiso planilla:enviar
+    UC->>DB: Bloquea la planilla
+    alt Hay líneas bloqueadas
+        UC-->>S: DomainError LIQ-LINEAS-BLOQUEADAS
+    else Sin bloqueos
+        UC->>DB: UPDATE a ENVIADA_A_FINANZAS
+    end
+    F->>S: Exporta la planilla y paga por el banco
+    opt Hay que corregir
+        F->>S: Devuelve con motivo
+        S->>UC: Devolver planilla
+        UC->>DB: UPDATE a BORRADOR
+    end
+    F->>S: Confirma el pago
+    S->>UC: Confirmar pago
+    UC->>UC: Permiso planilla:pagar y estado ENVIADA_A_FINANZAS
+    UC->>DB: UPDATE a PAGADA con la fecha de pago
+    Note over DB: Desde aquí los triggers impiden cualquier cambio
+```
+
+### 5.6 UC-01: sesión y contexto de autorización
+
+```mermaid
+sequenceDiagram
+    actor U as Usuario
+    participant MW as Middleware
+    participant SA as Supabase Auth
+    participant S as Página o acción
+    participant A as Autorización
+    participant UoW as Unidad de trabajo
+    participant DB as PostgreSQL
+
+    U->>MW: Petición con la cookie de sesión
+    MW->>SA: Refresca la sesión si venció
+    SA-->>MW: Usuario de Auth
+    MW->>S: Petición con el identificador de usuario
+    S->>UoW: Abrir transacción
+    UoW->>DB: set_config de app.usuario_id
+    S->>A: Cargar el usuario, su perfil y su alcance
+    A->>DB: Lee usuarios, perfil y unidades asignadas
+    DB-->>A: ContextoUsuario
+    alt Usuario inactivo
+        A-->>S: DomainError AUT-USUARIO-INACTIVO
+    else Activo
+        S->>A: puede(usuario, permiso, recurso)
+        A-->>S: Permitido o DomainError AUT-SIN-PERMISO o AUT-FUERA-DE-ALCANCE
+    end
+```
+
+## 6. Estados
+
+Los diagramas de estado de `Falta`, `Sancion`, `SolicitudVacaciones` y `Planilla` están en `02-diseno-entidades.md` (secciones 6, 7 y 8).
+
+## 7. Actividad: cálculo de una línea de planilla
+
+```mermaid
+flowchart TD
+    A["Datos del empleado en el período"] --> B{"¿Tiene categoría y precio<br/>vigentes al primer día trabajado?"}
+    B -->|No| X["Línea bloqueada"]
+    B -->|Sí| C{"Modalidad"}
+    C -->|Mensual| D["Remuneración bruta = importe mensual × días con actividad<br/>dividido por la base de días del mes"]
+    C -->|Horaria| E{"¿Tiene horas cargadas?"}
+    E -->|No| X
+    E -->|Sí| F["Remuneración bruta = importe por hora × horas"]
+    D --> G["Descuento por faltas que descuentan"]
+    F --> H["Descuento por faltas = 0"]
+    G --> I["Base de cálculo = remuneración bruta − descuento por faltas"]
+    H --> I
+    I --> J["Parte RD = base × porcentaje RD, redondeada<br/>Parte MT = base − parte RD"]
+    J --> K["Aportes y contribuciones sobre la parte RD"]
+    K --> L["Más los ajustes manuales, solo en la parte RD"]
+    L --> M["Neto a pagar = parte RD − aportes + ajustes + parte MT<br/>Costo laboral = base + contribuciones + ajustes"]
+    M --> N{"¿Falta algún dato de pago<br/>o hay faltas pendientes de revisión?"}
+    N -->|Sí| X
+    N -->|No| O{"¿Neto negativo, baja en el período<br/>o precio cambiado dentro del período?"}
+    O -->|Sí| P["Línea con advertencia"]
+    O -->|No| Q["Línea OK"]
+```
+
+Las fórmulas son las reglas RN-LIQ-09 a RN-LIQ-20.
+
+## 8. Fichas de casos de uso clave
+
+### UC-06: crear empleado
+
+- **Precondición:** existe al menos una unidad de negocio y una categoría activas.
+- **Flujo:** RRHH carga los datos personales, la fecha de ingreso, la unidad, la categoría y la forma de pago por defecto. El sistema genera el número de legajo, crea el empleado y sus dos asignaciones vigentes desde la fecha de ingreso.
+- **Alternativos:** DNI duplicado (`EMP-DNI-DUPLICADO`). CUIL o CUIT duplicados (`EMP-CUIT-DUPLICADO`). Fecha de ingreso futura: se admite hasta fin del mes en curso.
+- **Postcondición:** el legajo existe con unidad y categoría vigentes.
+
+### UC-08: registrar baja
+
+- **Precondición:** el empleado no tiene baja.
+- **Flujo:** RRHH indica la fecha de egreso y el motivo. El sistema cierra las asignaciones vigentes en esa fecha y calcula el saldo de vacaciones del período en curso.
+- **Alternativos:** fecha anterior a la de ingreso (`EMP-BAJA-INVALIDA`).
+- **Postcondición:** el empleado sigue en los listados con su historia, y aparece en la planilla de los períodos en que tuvo actividad.
+
+### UC-11: cambiar el precio de una categoría
+
+- **Precondición:** la categoría tiene un precio vigente.
+- **Flujo:** sección 5.1.
+- **Alternativos:** la fecha no es día 1 (`CAT-FECHA-NO-PRIMER-DIA`). La fecha no es posterior al inicio del precio vigente (`CAT-VIGENCIA-SOLAPADA`).
+- **Avisos:** cambio retroactivo sobre un período pagado. El sistema sugiere un ajuste manual en la próxima planilla.
+- **Postcondición:** el historial tiene una fila más. Ninguna planilla existente cambia.
+
+### UC-30: generar o recalcular la planilla
+
+- **Precondición:** el período tiene planilla en `BORRADOR`, o no tiene planilla.
+- **Flujo:** sección 5.4.
+- **Alternativos:** ya existe una planilla enviada o pagada para ese período (`LIQ-PERIODO-DUPLICADO`).
+- **Postcondición:** cada línea apunta a la versión del precio usada (`categoria_precio_id`) y guarda una copia de todos los datos del cálculo.
+
+### UC-34: confirmar pago
+
+- **Precondición:** la planilla está en `ENVIADA_A_FINANZAS`.
+- **Flujo:** Finanzas indica la fecha de pago. El sistema pasa la planilla a `PAGADA`.
+- **Alternativos:** la planilla no está enviada (`LIQ-TRANSICION-INVALIDA`).
+- **Postcondición:** la planilla es inmutable y sus líneas pasan a formar el historial de pagos del empleado y la fuente de los indicadores de sueldos.
+
+## 9. Navegación
+
+| Ruta | Casos de uso |
+|---|---|
+| `/login` | UC-01 |
+| `/administracion/usuarios` | UC-02, UC-03, UC-04, UC-15 |
+| `/administracion/unidades` | UC-05 |
+| `/personal/empleados` y `/personal/empleados/[id]` | UC-06, UC-07, UC-08, UC-09, UC-12, UC-13, UC-14 |
+| `/personal/categorias` y `/personal/categorias/[id]` | UC-10, UC-11 |
+| `/disciplina/faltas` y `/disciplina/faltas/[id]` | UC-17, UC-18, UC-19 |
+| `/disciplina/sanciones` | UC-20, UC-21 |
+| `/disciplina/configuracion` | UC-16 |
+| `/vacaciones/solicitudes` | UC-24, UC-25, UC-26 |
+| `/vacaciones/calendario` | UC-27 |
+| `/vacaciones/configuracion` | UC-22, UC-23 |
+| `/liquidacion/planillas` y `/liquidacion/planillas/[periodo]` | UC-30, UC-31, UC-32, UC-33, UC-34, UC-35 |
+| `/liquidacion/horas` | UC-29 |
+| `/liquidacion/conceptos` | UC-28 |
+| `/indicadores` | UC-36, UC-37 |
+| `/miperfil` | UC-38, UC-39 |
+
+Cada ruta verifica el permiso en el servidor. El menú solo muestra las entradas permitidas para el perfil.

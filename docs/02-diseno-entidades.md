@@ -1,0 +1,774 @@
+# Diseño de entidades
+
+Modelo de dominio del sistema, contexto por contexto. El vocabulario es el de [`GLOSSARY.md`](../GLOSSARY.md).
+
+## 1. Cómo leer este documento
+
+- **Agregado:** un conjunto de entidades que se carga y se guarda junto, y que protege sus reglas como una unidad.
+- **Regla de negocio (`RN-`):** cada una tiene un código, dice dónde se hace cumplir y tiene al menos un test con ese código.
+- **Se hace cumplir en:** `Dominio` (entidades, sin base de datos), `Caso de uso` (aplicación, en una transacción) y `Base` (restricciones y triggers de PostgreSQL). Las reglas importantes se cumplen en más de un lugar.
+- **Puerto:** interfaz de repositorio. La implementación vive en `infrastructure`.
+- No hay bus de eventos en esta versión. La coordinación entre agregados ocurre dentro del caso de uso.
+
+## 2. Piezas compartidas
+
+```mermaid
+classDiagram
+    class Dinero {
+        +number centavos
+        +string moneda
+        +sumar(otro) Dinero
+        +restar(otro) Dinero
+        +aplicarTasa(tasa) Dinero
+    }
+    class Tasa {
+        +number milesimas
+    }
+    class Fecha {
+        +string iso
+        +esAnteriorA(otra) boolean
+        +esPosteriorA(otra) boolean
+    }
+    class Vigencia {
+        +Fecha desde
+        +Fecha hasta
+        +contiene(fecha) boolean
+        +estaVigenteEn(fecha) boolean
+        +solapa(otra) boolean
+    }
+    class DomainError {
+        +string codigo
+        +Record parametros
+    }
+    Vigencia --> Fecha
+    Dinero ..> Tasa
+```
+
+| Pieza | Qué es | Reglas |
+|---|---|---|
+| `Dinero` | Entero en centavos más moneda. Inmutable. | Redondea half-up. Nunca usa coma flotante. |
+| `Tasa` | Entero en milésimas de punto porcentual. 11 % es `11000`. | Va de 0 a 100000. |
+| `Fecha` | Fecha calendario `YYYY-MM-DD`, sin hora ni zona. | Toda la aritmética (días entre fechas, años cumplidos, fin de mes) son funciones puras de `domain/shared/Fecha.ts`. |
+| `Vigencia` | Fecha desde y fecha hasta, incluidas ambas. `hasta` nulo significa vigente. | Nunca se modifica un extremo ya cerrado. |
+| `DomainError` | Error de regla de negocio. | Lleva código estable y parámetros para el mensaje. |
+| Identificadores | `EmpleadoId`, `CategoriaId`, etc. | Son tipos distintos; no se mezclan. |
+
+## 3. Identidad y acceso
+
+### Modelo
+
+```mermaid
+classDiagram
+    class Usuario {
+        +UUID id
+        +string apellido
+        +string nombres
+        +string email
+        +boolean activo
+        +PerfilId perfil
+        +Set unidadesAlcance
+        +tieneAlcanceGlobal() boolean
+        +puedeAccederA(unidadId) boolean
+    }
+    class Perfil {
+        +string codigo
+        +boolean esSistema
+        +Set permisos
+        +permite(codigoPermiso) boolean
+    }
+    class Permiso {
+        +string codigo
+        +string modulo
+    }
+    Usuario "1" --> "1" Perfil
+    Perfil "1" *-- "*" Permiso
+    UnidadNegocio "1" <-- "*" Usuario : alcance
+```
+
+`Usuario` es el agregado. `Perfil` y `Permiso` son catálogos: el código de los permisos es código fuente; la lista de permisos de cada perfil es un dato que ADMIN ajusta.
+
+### Reglas
+
+| Código | Regla | Se hace cumplir en |
+|---|---|---|
+| RN-AUT-01 | Un usuario tiene un único perfil y su correo es único. | Base |
+| RN-AUT-02 | Un usuario inactivo no puede ejecutar ninguna operación, aunque tenga una sesión abierta. | Caso de uso |
+| RN-AUT-03 | Toda operación exige un permiso. Sin permiso se rechaza antes de leer o escribir nada. | Caso de uso |
+| RN-AUT-04 | El recurso debe estar en el alcance del usuario: toda la empresa, las unidades asignadas o el propio legajo. | Caso de uso, Base |
+| RN-AUT-05 | Un usuario con perfil `JEFE_UNIDAD` tiene al menos una unidad asignada. | Caso de uso |
+| RN-AUT-06 | RRHH solo puede asignar los perfiles `EMPLEADO` y `JEFE_UNIDAD`. ADMIN, cualquiera. | Caso de uso |
+| RN-AUT-07 | Los perfiles del sistema no se borran ni se cambian de código. Sus permisos sí se ajustan. | Caso de uso, Base |
+| RN-AUT-08 | Un usuario vinculado a un legajo accede a sus propios datos con los permisos de `EMPLEADO`. | Caso de uso, Base |
+| RN-AUT-09 | Un legajo se vincula a lo sumo a un usuario. | Base |
+
+### Operaciones del módulo
+
+| Operación | UC | Permiso | Garantías y errores |
+|---|---|---|---|
+| Invitar usuario y asignar perfil | UC-02 | `usuarios:administrar` | Crea el usuario en Auth y su fila en `usuarios`. `AUT-PERMISO-INSUFICIENTE`, `USR-EMAIL-DUPLICADO` |
+| Modificar perfil y alcance | UC-03 | `usuarios:administrar` | Un jefe queda siempre con al menos una unidad. `USR-JEFE-SIN-UNIDAD` |
+| Activar o desactivar usuario | UC-04 | `usuarios:administrar` | Desactivar no borra nada. |
+| Invitar un empleado a la autogestión | UC-15 | `usuarios:administrar` | Vincula el usuario al legajo. `USR-LEGAJO-YA-VINCULADO` |
+
+### Puerto
+
+```ts
+interface UsuarioRepository {
+  guardar(usuario: Usuario): Promise<void>;
+  porId(id: UsuarioId): Promise<Usuario | null>;
+  porEmail(email: string): Promise<Usuario | null>;
+}
+```
+
+## 4. Organización
+
+### Modelo
+
+```mermaid
+classDiagram
+    class Empresa {
+        +EmpresaId id
+        +string nombre
+        +number baseDiasMes
+        +number umbralGrupoKpi
+        +number umbralSancionesRiesgo
+    }
+    class UnidadNegocio {
+        +UnidadNegocioId id
+        +EmpresaId empresa
+        +string codigo
+        +string nombre
+        +boolean activa
+    }
+    Empresa "1" *-- "1..*" UnidadNegocio
+```
+
+Hay una sola `Empresa`. Sus parámetros son datos, no constantes en código.
+
+### Reglas
+
+| Código | Regla | Se hace cumplir en |
+|---|---|---|
+| RN-ORG-01 | El código de una unidad de negocio es único dentro de la empresa y no cambia. | Base |
+| RN-ORG-02 | Una unidad de negocio no se borra: se desactiva. | Base (sin `DELETE`) |
+| RN-ORG-03 | No se desactiva una unidad con empleados con asignación vigente. | Caso de uso |
+| RN-ORG-04 | `baseDiasMes` es un entero entre 28 y 31. Por defecto, 30. | Base |
+| RN-ORG-05 | `umbralGrupoKpi` va de 1 a 100 (por defecto 3) y `umbralSancionesRiesgo` de 1 a 100 (por defecto 3). | Base |
+
+### Operaciones del módulo
+
+| Operación | UC | Permiso | Garantías y errores |
+|---|---|---|---|
+| Gestionar unidades de negocio | UC-05 | `organizacion:administrar` | `ORG-CODIGO-DUPLICADO`, `ORG-UNIDAD-CON-EMPLEADOS` |
+
+## 5. Personal y categorías
+
+### Modelo
+
+```mermaid
+classDiagram
+    class Empleado {
+        +EmpleadoId id
+        +string legajo
+        +string apellido
+        +string nombres
+        +Dni dni
+        +Fecha fechaIngreso
+        +Fecha fechaEgreso
+        +FormaPagoId formaPagoDefault
+        +Lista asignacionesUnidad
+        +Lista asignacionesCategoria
+        +Lista documentos
+        +estaActivoEn(fecha) boolean
+        +asignacionUnidadVigenteEn(fecha) AsignacionUnidad
+        +asignacionCategoriaVigenteEn(fecha) AsignacionCategoria
+        +cambiarUnidad(unidad, desde, motivo) void
+        +cambiarCategoria(categoria, desde, motivo) void
+        +registrarBaja(fecha) void
+        +antiguedadEn(fecha) number
+    }
+    class AsignacionUnidad {
+        +UnidadNegocioId unidad
+        +Vigencia vigencia
+        +string motivo
+    }
+    class AsignacionCategoria {
+        +CategoriaId categoria
+        +Vigencia vigencia
+        +string motivo
+    }
+    class Documento {
+        +string titulo
+        +string storagePath
+    }
+    class Categoria {
+        +CategoriaId id
+        +EmpresaId empresa
+        +string codigo
+        +string nombre
+        +Modalidad modalidad
+        +boolean activa
+        +Lista precios
+        +precioVigenteEn(fecha) PrecioCategoria
+        +nuevoPrecio(importe, desde, motivo) void
+    }
+    class PrecioCategoria {
+        +PrecioCategoriaId id
+        +Dinero importe
+        +Vigencia vigencia
+        +string motivo
+    }
+    Empleado "1" *-- "1..*" AsignacionUnidad
+    Empleado "1" *-- "1..*" AsignacionCategoria
+    Empleado "1" *-- "*" Documento
+    Categoria "1" *-- "1..*" PrecioCategoria
+    AsignacionCategoria --> Categoria
+    AsignacionUnidad --> UnidadNegocio
+```
+
+Dos agregados:
+
+- **`Empleado`** es el legajo. Contiene sus datos, sus asignaciones de unidad y de categoría y sus documentos.
+- **`Categoria`** contiene su lista de precios con vigencia, que es el historial de cambios de importe.
+
+### Reglas del legajo
+
+| Código | Regla | Se hace cumplir en |
+|---|---|---|
+| RN-EMP-01 | Al crear un empleado se indican unidad de negocio y categoría. Ambas quedan vigentes desde la fecha de ingreso. | Caso de uso |
+| RN-EMP-02 | El DNI es único. Una persona tiene un solo legajo, se la pague de una o de dos formas. | Base |
+| RN-EMP-03 | El número de legajo es único y no cambia. | Base |
+| RN-EMP-04 | La fecha de egreso, si existe, es posterior a la de ingreso. | Dominio, Base |
+| RN-EMP-05 | Un empleado pertenece en cada momento a una sola unidad de negocio y a una sola categoría. | Dominio, Base |
+| RN-EMP-06 | Las asignaciones no se solapan y nunca se pisan. Cambiar de unidad o de categoría cierra la vigencia anterior el día anterior y abre una nueva. | Dominio, Base |
+| RN-EMP-07 | Una nueva asignación empieza como mínimo el día siguiente al inicio de la que cierra. | Dominio |
+| RN-EMP-08 | Registrar la baja cierra las asignaciones vigentes en la fecha de egreso. | Dominio |
+| RN-EMP-09 | Un empleado nunca se borra. Se le registra la baja y su historia queda. | Base (sin `DELETE`) |
+| RN-EMP-10 | DNI tiene 8 dígitos; CUIL y CUIT, si se completan, 11; CBU, si se completa, 22. | Dominio, Base |
+| RN-EMP-11 | Cambiar la forma de pago por defecto no altera planillas ya generadas. | Caso de uso |
+| RN-EMP-12 | Con baja registrada, el empleado no recibe nuevas faltas ni sanciones con fecha posterior al egreso. | Caso de uso |
+
+### Reglas de categorías y precios
+
+| Código | Regla | Se hace cumplir en |
+|---|---|---|
+| RN-CAT-01 | El código de categoría es único dentro de la empresa. | Base |
+| RN-CAT-02 | La modalidad no cambia una vez que la categoría tiene precios. | Caso de uso |
+| RN-CAT-03 | El precio de una categoría cambia siempre el primer día de un mes. | Dominio |
+| RN-CAT-04 | Un nuevo precio empieza después del inicio del precio vigente. El vigente termina el día anterior. | Dominio, Base |
+| RN-CAT-05 | Hay un solo precio vigente por categoría y los precios nunca se solapan. | Base |
+| RN-CAT-06 | El importe es mayor que cero. | Base |
+| RN-CAT-07 | Un precio cerrado no se modifica ni se borra. El vigente se corrige o se borra solo si ninguna línea de planilla lo usa. | Base, Caso de uso |
+| RN-CAT-08 | Si el nuevo precio rige desde antes del último día del último período pagado, el sistema avisa que el cambio es retroactivo. No lo impide. | Caso de uso |
+| RN-CAT-09 | No se desactiva una categoría con empleados asignados vigentemente. | Caso de uso |
+
+### Operaciones del módulo
+
+| Operación | UC | Permiso | Garantías y errores |
+|---|---|---|---|
+| Crear empleado | UC-06 | `personal:escribir` | Empleado y sus dos asignaciones iniciales en una transacción. `EMP-DNI-DUPLICADO`, `EMP-LEGAJO-DUPLICADO`, `EMP-SIN-ASIGNACION-INICIAL` |
+| Editar datos del empleado | UC-07 | `personal:escribir` | No edita fechas de ingreso ni de egreso. |
+| Registrar baja | UC-08 | `personal:escribir` | Cierra asignaciones y calcula el saldo de vacaciones del último período. `EMP-BAJA-INVALIDA` |
+| Cambiar de unidad de negocio | UC-09 | `personal:escribir` | Cierra la asignación anterior y abre una nueva. `EMP-VIGENCIA-SOLAPADA` |
+| Cambiar categoría de un empleado | UC-12 | `categorias:administrar` | Ídem, sobre la asignación de categoría. `EMP-VIGENCIA-SOLAPADA` |
+| Gestionar categorías | UC-10 | `categorias:administrar` | `CAT-CODIGO-DUPLICADO`, `CAT-MODALIDAD-INMUTABLE`, `CAT-CON-EMPLEADOS` |
+| Cambiar precio de categoría | UC-11 | `categorias:administrar` | Cierra el precio vigente y abre el nuevo en una transacción, con bloqueo de la categoría. `CAT-FECHA-NO-PRIMER-DIA`, `CAT-VIGENCIA-SOLAPADA`, `CAT-PRECIO-EN-USO` |
+| Consultar legajo e historial | UC-13 | `personal:leer` | Un jefe ve solo su unidad; un empleado, solo su legajo. |
+| Adjuntar documento al legajo | UC-14 | `personal:escribir` | Valida tipo y tamaño antes de subir. |
+
+### Puertos
+
+```ts
+interface EmpleadoRepository {
+  guardar(empleado: Empleado): Promise<void>;          // inserta o actualiza el agregado completo
+  porId(id: EmpleadoId): Promise<Empleado | null>;
+  porDni(dni: Dni): Promise<Empleado | null>;
+  bloquear(id: EmpleadoId): Promise<Empleado | null>;  // SELECT ... FOR UPDATE
+}
+
+interface CategoriaRepository {
+  guardar(categoria: Categoria): Promise<void>;
+  porId(id: CategoriaId): Promise<Categoria | null>;
+  bloquear(id: CategoriaId): Promise<Categoria | null>;
+  precioEnUso(precioId: PrecioCategoriaId): Promise<boolean>;
+  tieneAsignacionesVigentes(categoriaId: CategoriaId): Promise<boolean>;
+}
+```
+
+## 6. Disciplina
+
+### Modelo
+
+```mermaid
+classDiagram
+    class Falta {
+        +FaltaId id
+        +EmpleadoId empleado
+        +TipoFaltaId tipo
+        +Fecha fechaDesde
+        +Fecha fechaHasta
+        +EstadoJustificacion estado
+        +string justificacion
+        +Lista certificados
+        +dias() number
+        +descuenta() boolean
+        +presentarJustificacion(texto, certificados) void
+        +aprobarJustificacion(revisor) void
+        +rechazarJustificacion(revisor, motivo) void
+    }
+    class TipoFalta {
+        +TipoFaltaId id
+        +string codigo
+        +boolean descuentaSueldo
+        +boolean exigeCertificado
+    }
+    class Sancion {
+        +SancionId id
+        +EmpleadoId empleado
+        +NivelSancionId nivel
+        +Fecha fechaHecho
+        +Fecha fechaAplicacion
+        +Fecha vencimiento
+        +EstadoSancion estado
+        +FaltaId faltaOrigen
+        +estaVigenteEn(fecha) boolean
+        +anular(revisor, motivo) void
+    }
+    class NivelSancion {
+        +NivelSancionId id
+        +string codigo
+        +number pesoRiesgo
+        +number vigenciaMeses
+    }
+    Falta "1" *-- "*" Certificado
+    Falta --> TipoFalta
+    Falta "1" <-- "0..1" Sancion : origen
+    Sancion --> NivelSancion
+    Empleado "1" <-- "*" Falta
+    Empleado "1" <-- "*" Sancion
+```
+
+### Estados de la falta
+
+```mermaid
+stateDiagram-v2
+    state "Sin justificar" as SIN_JUSTIFICAR
+    state "Pendiente de revisión" as PENDIENTE_REVISION
+    state "Justificada" as JUSTIFICADA
+    state "Rechazada" as RECHAZADA
+    [*] --> SIN_JUSTIFICAR : registran la falta
+    [*] --> PENDIENTE_REVISION : registran la falta con justificación y certificado
+    SIN_JUSTIFICAR --> PENDIENTE_REVISION : presentan la justificación
+    RECHAZADA --> PENDIENTE_REVISION : presentan una nueva justificación
+    PENDIENTE_REVISION --> JUSTIFICADA : aprueban
+    PENDIENTE_REVISION --> RECHAZADA : rechazan con motivo
+    JUSTIFICADA --> [*]
+```
+
+### Estados de la sanción
+
+```mermaid
+stateDiagram-v2
+    state "Vigente" as VIGENTE
+    state "Vencida, se calcula por fecha" as VENCIDA
+    state "Anulada" as ANULADA
+    [*] --> VIGENTE : registran la sanción
+    VIGENTE --> VENCIDA : pasa la fecha de vencimiento
+    VIGENTE --> ANULADA : RRHH anula con motivo
+    VENCIDA --> [*]
+    ANULADA --> [*]
+```
+
+La sanción guarda solo `VIGENTE` o `ANULADA`. "Vencida" se deriva comparando la fecha de vencimiento con hoy, así el cambio no depende de un proceso que corra a medianoche.
+
+### Reglas de faltas
+
+| Código | Regla | Se hace cumplir en |
+|---|---|---|
+| RN-FAL-01 | La fecha hasta es mayor o igual que la desde, y la desde no es posterior a hoy. | Dominio |
+| RN-FAL-02 | Solo se registran faltas de empleados activos en la fecha de inicio. | Caso de uso |
+| RN-FAL-03 | Las faltas de un empleado no se superponen. | Base |
+| RN-FAL-04 | Una falta descuenta si su tipo descuenta y no está justificada. Las pendientes de revisión cuentan como que descuentan hasta resolverse. | Dominio |
+| RN-FAL-05 | Presentar una justificación exige el texto y, si el tipo lo exige, al menos un certificado. | Dominio |
+| RN-FAL-06 | Solo RRHH o el jefe de la unidad del empleado revisan una justificación. | Caso de uso, Base |
+| RN-FAL-07 | Rechazar exige motivo. Una falta rechazada acepta una nueva justificación. Una justificada no cambia. | Dominio |
+| RN-FAL-08 | Un empleado solo justifica sus propias faltas y no cambia tipo ni fechas. | Caso de uso, Base |
+| RN-FAL-09 | Las faltas con fecha en un período con planilla pagada no se modifican ni se borran. | Caso de uso |
+| RN-FAL-10 | Una falta se puede borrar mientras su período no tenga planilla pagada. Si hay un borrador, hay que regenerarlo. | Caso de uso |
+
+### Reglas de sanciones
+
+| Código | Regla | Se hace cumplir en |
+|---|---|---|
+| RN-SAN-01 | La fecha del hecho no es posterior a la de aplicación, y la de aplicación no es futura. | Dominio |
+| RN-SAN-02 | Solo se sanciona a empleados activos en la fecha del hecho. | Caso de uso |
+| RN-SAN-03 | El vencimiento se calcula al crear: fecha de aplicación más la vigencia en meses del nivel. No cambia si después se edita el nivel. | Dominio |
+| RN-SAN-04 | Solo las sanciones vigentes cuentan para el riesgo disciplinario. | Dominio |
+| RN-SAN-05 | Anular exige motivo, lo hace solo RRHH y es irreversible. | Dominio, Caso de uso |
+| RN-SAN-06 | El jefe de unidad solo sanciona a empleados de sus unidades. | Caso de uso, Base |
+| RN-SAN-07 | Una sanción puede referenciar una falta, que debe ser del mismo empleado. | Caso de uso |
+| RN-SAN-08 | Un nivel en uso no se borra. Se desactiva para usos futuros. | Caso de uso |
+
+### Operaciones del módulo
+
+| Operación | UC | Permiso | Garantías y errores |
+|---|---|---|---|
+| Gestionar tipos de falta y niveles | UC-16 | `disciplina:administrar` | `SAN-NIVEL-EN-USO` |
+| Registrar falta | UC-17 | `faltas:registrar` | Un jefe registra solo en su unidad. `FAL-FECHAS-INVALIDAS`, `FAL-EMPLEADO-INACTIVO`, `FAL-SOLAPADA` |
+| Presentar justificación | UC-18 | `faltas:justificar` | Un empleado, solo sus faltas. `FAL-JUSTIFICACION-INCOMPLETA`, `FAL-TRANSICION-INVALIDA` |
+| Revisar justificación | UC-19 | `faltas:revisar` | `FAL-TRANSICION-INVALIDA`, `FAL-MOTIVO-REQUERIDO` |
+| Registrar sanción | UC-20 | `sanciones:registrar` | Calcula el vencimiento. `SAN-FECHAS-INVALIDAS`, `SAN-EMPLEADO-INACTIVO` |
+| Anular sanción | UC-21 | `sanciones:anular` | `SAN-TRANSICION-INVALIDA`, `SAN-MOTIVO-REQUERIDO` |
+
+### Puertos
+
+```ts
+interface FaltaRepository {
+  guardar(falta: Falta): Promise<void>;
+  porId(id: FaltaId): Promise<Falta | null>;
+  bloquear(id: FaltaId): Promise<Falta | null>;
+  delEmpleadoEntre(empleadoId: EmpleadoId, desde: Fecha, hasta: Fecha): Promise<Falta[]>;
+}
+
+interface SancionRepository {
+  guardar(sancion: Sancion): Promise<void>;
+  porId(id: SancionId): Promise<Sancion | null>;
+  vigentesDe(empleadoId: EmpleadoId, fecha: Fecha): Promise<Sancion[]>;
+}
+```
+
+## 7. Vacaciones
+
+### Modelo
+
+```mermaid
+classDiagram
+    class EscalaAntiguedad {
+        +EscalaId id
+        +EmpresaId empresa
+        +number aniosDesde
+        +number aniosHasta
+        +number dias
+        +diasPara(anios) number
+    }
+    class SaldoVacaciones {
+        +SaldoId id
+        +EmpleadoId empleado
+        +number anioPeriodo
+        +number diasCorresponden
+        +number aniosAntiguedad
+        +number diasTrabajados
+        +disponibles(aprobadas) number
+    }
+    class SolicitudVacaciones {
+        +SolicitudId id
+        +EmpleadoId empleado
+        +number anioPeriodo
+        +Fecha fechaDesde
+        +Fecha fechaHasta
+        +number dias
+        +EstadoSolicitud estado
+        +aprobar(revisor) void
+        +rechazar(revisor, motivo) void
+        +cancelar(usuario, motivo) void
+        +estaGozadaEn(fecha) boolean
+        +solapaCon(otra) boolean
+    }
+    Empleado "1" <-- "*" SaldoVacaciones
+    Empleado "1" <-- "*" SolicitudVacaciones
+    SaldoVacaciones "1" <-- "*" SolicitudVacaciones : descuenta
+```
+
+`CalculadoraDeDias` es un servicio de dominio puro: recibe la antigüedad, los días trabajados en el período y la escala, y devuelve los días que corresponden.
+
+### Estados de la solicitud
+
+```mermaid
+stateDiagram-v2
+    state "Solicitada" as SOLICITADA
+    state "Aprobada" as APROBADA
+    state "Rechazada" as RECHAZADA
+    state "Cancelada" as CANCELADA
+    [*] --> SOLICITADA : el empleado solicita
+    SOLICITADA --> APROBADA : jefe o RRHH aprueba
+    SOLICITADA --> RECHAZADA : rechazan con motivo
+    SOLICITADA --> CANCELADA : el empleado cancela
+    APROBADA --> CANCELADA : se cancela antes de la fecha de inicio
+    RECHAZADA --> [*]
+    CANCELADA --> [*]
+```
+
+Una solicitud aprobada es **gozada** cuando la fecha de fin pasó. También se calcula por fecha y no se guarda.
+
+### Reglas
+
+| Código | Regla | Se hace cumplir en |
+|---|---|---|
+| RN-VAC-01 | La escala de antigüedad no tiene huecos ni solapamientos dentro de una empresa. | Base |
+| RN-VAC-02 | La antigüedad de un período vacacional son los años cumplidos al 31 de diciembre de ese período. | Dominio |
+| RN-VAC-03 | Quien trabajó el año completo tiene los días de la escala para su antigüedad. | Dominio |
+| RN-VAC-04 | Quien trabajó parte del año tiene un día por cada veinte días trabajados, redondeado hacia abajo. | Dominio |
+| RN-VAC-05 | Los días de un período vacacional se pueden pedir desde el 1.º de enero del año siguiente. | Dominio |
+| RN-VAC-06 | Una solicitud descuenta días de un solo saldo y pide al menos un día. | Dominio |
+| RN-VAC-07 | Los días pedidos son los días corridos entre las dos fechas, incluidas. | Dominio, Base |
+| RN-VAC-08 | No se aprueba una solicitud cuyos días superan el saldo disponible, contando las solicitudes ya aprobadas. | Dominio |
+| RN-VAC-09 | Dos solicitudes aprobadas del mismo empleado no se superponen. | Caso de uso |
+| RN-VAC-10 | Rechazar exige motivo. | Dominio |
+| RN-VAC-11 | Un empleado cancela su propia solicitud aprobada solo antes de la fecha de inicio. RRHH, en cualquier momento. Cancelar devuelve los días al saldo. | Dominio, Caso de uso |
+| RN-VAC-12 | Los saldos se calculan al cerrar el año y al registrar una baja. Un saldo con solicitudes aprobadas no se recalcula. | Caso de uso |
+
+Las reglas RN-VAC-04 y RN-VAC-05 siguen el régimen general argentino. **A validar con el convenio que aplique a la empresa** antes de la fase 4.
+
+### Operaciones del módulo
+
+| Operación | UC | Permiso | Garantías y errores |
+|---|---|---|---|
+| Gestionar escala de antigüedad | UC-22 | `vacaciones:administrar` | `VAC-ESCALA-SOLAPADA` |
+| Calcular saldos del período | UC-23 | `vacaciones:administrar` | Un saldo por empleado y período. |
+| Solicitar vacaciones | UC-24 | `vacaciones:solicitar` | Un empleado, solo para sí. `VAC-SALDO-INSUFICIENTE`, `VAC-PERIODO-NO-DISPONIBLE`, `VAC-SALDO-NO-CALCULADO` |
+| Aprobar o rechazar solicitud | UC-25 | `vacaciones:aprobar` | Bloquea el saldo antes de verificar. `VAC-SALDO-INSUFICIENTE`, `VAC-SOLAPADA`, `VAC-MOTIVO-REQUERIDO` |
+| Cancelar solicitud | UC-26 | `vacaciones:solicitar` | `VAC-TRANSICION-INVALIDA` |
+| Ver calendario | UC-27 | `vacaciones:leer` | Un jefe ve solo su unidad. |
+
+### Puertos
+
+```ts
+interface VacacionesRepository {
+  guardarSaldo(saldo: SaldoVacaciones): Promise<void>;
+  guardarSolicitud(solicitud: SolicitudVacaciones): Promise<void>;
+  saldoDe(empleadoId: EmpleadoId, anioPeriodo: number): Promise<SaldoVacaciones | null>;
+  solicitudPorId(id: SolicitudId): Promise<SolicitudVacaciones | null>;
+  bloquearSaldo(empleadoId: EmpleadoId, anioPeriodo: number): Promise<SaldoVacaciones | null>;
+  aprobadasDe(empleadoId: EmpleadoId): Promise<SolicitudVacaciones[]>;
+}
+```
+
+## 8. Liquidación
+
+### Modelo
+
+```mermaid
+classDiagram
+    class Planilla {
+        +PlanillaId id
+        +PeriodoId periodo
+        +EstadoPlanilla estado
+        +Lista lineas
+        +regenerar(lineasCalculadas) void
+        +agregarAjuste(linea, ajuste) void
+        +enviarAFinanzas(usuario) void
+        +devolver(usuario, motivo) void
+        +confirmarPago(fecha) void
+        +totales() TotalesPlanilla
+    }
+    class LineaPlanilla {
+        +LineaPlanillaId id
+        +EmpleadoId empleado
+        +DatosCongelados datos
+        +EstadoLinea estado
+        +Lista detalles
+        +Lista alertas
+    }
+    class DatosCongelados {
+        +string legajo
+        +string nombre
+        +UnidadNegocioId unidad
+        +CategoriaId categoria
+        +PrecioCategoriaId precio
+        +Dinero importeUnitario
+        +FormaPagoId formaPago
+        +Dinero remuneracionBruta
+        +Dinero descuentoFaltas
+        +Dinero baseCalculo
+        +Dinero netoPagar
+        +Dinero costoLaboral
+    }
+    class Detalle {
+        +TipoDetalle tipo
+        +ConceptoId concepto
+        +string descripcion
+        +Dinero base
+        +Tasa tasa
+        +Dinero importe
+    }
+    class Concepto {
+        +ConceptoId id
+        +string codigo
+        +TipoConcepto tipo
+        +Lista valores
+    }
+    class ValorDeConcepto {
+        +ValorId id
+        +Tasa tasa
+        +Vigencia vigencia
+    }
+    class FormaPago {
+        +FormaPagoId id
+        +string codigo
+        +number porcentajeRD
+        +number porcentajeMT
+    }
+    class PeriodoLiquidacion {
+        +PeriodoId id
+        +number anio
+        +number mes
+        +Fecha desde
+        +Fecha hasta
+    }
+    class CargaHoraria {
+        +EmpleadoId empleado
+        +PeriodoId periodo
+        +number horas
+    }
+    Planilla "1" *-- "*" LineaPlanilla
+    LineaPlanilla "1" *-- "*" Detalle
+    LineaPlanilla ..> DatosCongelados
+    Concepto "1" *-- "1..*" ValorDeConcepto
+    Planilla --> PeriodoLiquidacion
+    CargaHoraria --> PeriodoLiquidacion
+```
+
+El cálculo de una línea es una función pura, `CalculadorLiquidacion.calcular(datos)`, que devuelve la línea con sus detalles y sus alertas. No toca la base: se prueba con casos de ejemplo.
+
+### Estados de la planilla
+
+```mermaid
+stateDiagram-v2
+    state "Borrador" as BORRADOR
+    state "Enviada a Finanzas" as ENVIADA_A_FINANZAS
+    state "Pagada" as PAGADA
+    [*] --> BORRADOR : RRHH genera la planilla
+    BORRADOR --> BORRADOR : recalcula o carga ajustes
+    BORRADOR --> ENVIADA_A_FINANZAS : RRHH envía, sin líneas bloqueadas
+    ENVIADA_A_FINANZAS --> BORRADOR : devuelven con motivo
+    ENVIADA_A_FINANZAS --> PAGADA : Finanzas confirma el pago
+    PAGADA --> [*]
+```
+
+### Reglas de forma de pago y conceptos
+
+| Código | Regla | Se hace cumplir en |
+|---|---|---|
+| RN-LIQ-01 | Hay una sola planilla por período de liquidación. | Base |
+| RN-LIQ-02 | Los porcentajes de una forma de pago están entre 0 y 100 y suman 100. | Dominio, Base |
+| RN-LIQ-03 | Una carga de horas es única por empleado y período, y no es negativa. | Base |
+| RN-LIQ-04 | La tasa de un concepto va de 0 a 100. Hay una sola vigente por concepto y no se solapan. Un valor cerrado no se modifica. | Base |
+| RN-LIQ-05 | Cambiar una tasa con vigencia anterior al último día del último período pagado avisa que es retroactiva. No lo impide. | Caso de uso |
+
+### Reglas del cálculo de una línea
+
+| Código | Regla | Se hace cumplir en |
+|---|---|---|
+| RN-LIQ-06 | Entran en la planilla todos los empleados con al menos un día activo en el período, incluidos los dados de baja dentro del período. | Dominio |
+| RN-LIQ-07 | Se toma la categoría y el precio vigentes el primer día trabajado del empleado en el período. | Dominio |
+| RN-LIQ-08 | La forma de pago de la línea es la del empleado por defecto. RRHH puede cambiarla en la línea antes de enviar. | Dominio |
+| RN-LIQ-09 | Modalidad mensual: remuneración bruta = importe mensual × días con actividad ÷ base de días del mes. | Dominio |
+| RN-LIQ-10 | Modalidad horaria: remuneración bruta = importe por hora × horas trabajadas del período. | Dominio |
+| RN-LIQ-11 | Descuento por faltas, solo en la modalidad mensual: importe mensual × días de faltas que descuentan ÷ base de días del mes, sin superar los días con actividad. | Dominio |
+| RN-LIQ-12 | Base de cálculo = remuneración bruta − descuento por faltas. | Dominio |
+| RN-LIQ-13 | Parte en relación de dependencia = base × porcentaje RD, redondeada. Parte monotributista = base − parte en relación de dependencia. Así las dos partes siempre suman la base. | Dominio |
+| RN-LIQ-14 | Aportes y contribuciones se calculan solo sobre la parte en relación de dependencia, con la tasa vigente en el primer día trabajado del período. Nada se calcula sobre la parte monotributista. | Dominio |
+| RN-LIQ-15 | Los ajustes son importes fijos que afectan solo la parte en relación de dependencia y no entran en la base de aportes. | Dominio |
+| RN-LIQ-16 | Neto en relación de dependencia = parte RD − aportes + ajustes netos. Neto a pagar = neto RD + parte monotributista. | Dominio |
+| RN-LIQ-17 | Costo laboral = base de cálculo + contribuciones + ajustes netos. | Dominio |
+| RN-LIQ-18 | Cada rubro se redondea half-up a centavos. Los totales son sumas de rubros ya redondeados. | Dominio |
+
+### Reglas de alertas y de estados
+
+| Código | Regla | Se hace cumplir en |
+|---|---|---|
+| RN-LIQ-19 | Queda **bloqueada** la línea sin categoría o precio, sin horas en la modalidad horaria, sin CUIL si hay parte RD, sin CUIT si hay parte monotributista, sin CBU ni alias, o con faltas pendientes de revisión en el período. | Dominio |
+| RN-LIQ-20 | Queda **con advertencia** la línea con neto negativo, la del empleado dado de baja en el período y la de un precio cambiado dentro del período. | Dominio |
+| RN-LIQ-21 | Los datos de la línea se congelan al generar. No cambian si después cambian el precio, la categoría o la forma de pago. | Dominio |
+| RN-LIQ-22 | En borrador se puede regenerar. Regenerar reemplaza las líneas calculadas y conserva los ajustes manuales de los empleados que siguen en la planilla. | Dominio |
+| RN-LIQ-23 | Solo se envía a Finanzas una planilla sin líneas bloqueadas. | Dominio |
+| RN-LIQ-24 | Enviada a Finanzas es de solo lectura, salvo devolver o confirmar el pago. Devolver exige motivo. | Dominio |
+| RN-LIQ-25 | Pagada es inmutable. Sus líneas no se modifican ni se borran. Una corrección es un ajuste en el período siguiente. | Dominio, Base |
+
+### Operaciones del módulo
+
+| Operación | UC | Permiso | Garantías y errores |
+|---|---|---|---|
+| Gestionar conceptos y tasas | UC-28 | `conceptos:administrar` | `TASA-VIGENCIA-SOLAPADA` |
+| Cargar horas trabajadas | UC-29 | `horas:cargar` | Un jefe carga solo su unidad. |
+| Generar o recalcular planilla | UC-30 | `planilla:generar` | Bloquea la planilla mientras calcula. `LIQ-PERIODO-DUPLICADO` |
+| Cargar ajustes | UC-31 | `planilla:generar` | Solo en borrador. |
+| Enviar planilla a Finanzas | UC-32 | `planilla:enviar` | `LIQ-LINEAS-BLOQUEADAS`, `LIQ-TRANSICION-INVALIDA` |
+| Devolver planilla | UC-33 | `planilla:devolver` | `LIQ-MOTIVO-REQUERIDO` |
+| Confirmar pago | UC-34 | `planilla:pagar` | Desde aquí la planilla es inmutable. `LIQ-TRANSICION-INVALIDA` |
+| Exportar planilla | UC-35 | `planilla:leer` | Solo enviadas o pagadas. |
+
+### Puertos
+
+```ts
+interface PlanillaRepository {
+  guardar(planilla: Planilla): Promise<void>;      // reemplaza sus líneas y detalles
+  porId(id: PlanillaId): Promise<Planilla | null>;
+  bloquear(id: PlanillaId): Promise<Planilla | null>;
+  porPeriodo(periodoId: PeriodoId): Promise<Planilla | null>;
+}
+
+interface ConceptoRepository {
+  guardar(concepto: Concepto): Promise<void>;
+  todos(empresaId: EmpresaId): Promise<Concepto[]>;
+}
+
+interface FormaPagoRepository {
+  todas(empresaId: EmpresaId): Promise<FormaPago[]>;
+}
+
+/** Datos de lectura que el cálculo necesita de otros contextos. */
+interface FuenteDeDatosDeLiquidacion {
+  datosParaLiquidar(periodo: PeriodoLiquidacion): Promise<DatosParaLiquidar[]>;
+  periodoPagadoHasta(): Promise<PeriodoLiquidacion | null>;
+}
+```
+
+## 9. Indicadores
+
+No tiene agregados. Son definiciones de lectura que la base calcula. Las vistas están en `03-der.md`.
+
+| Indicador | Fórmula | Requiere |
+|---|---|---|
+| Masa salarial | Suma del costo laboral del grupo en el período | `reportes:sueldos` |
+| Masa salarial por forma de pago | Parte RD y parte monotributista, por separado y su proporción | `reportes:sueldos` |
+| Sueldo medio y mediano por categoría | Media y mediana del neto a pagar de las líneas del grupo | `reportes:sueldos` |
+| Variación de la masa salarial | Masa del período menos masa del período anterior, sobre la masa anterior | `reportes:sueldos` |
+| Tasa de ausentismo | Días de falta ÷ días esperados del grupo en el período | `reportes:disciplina` |
+| Faltas justificadas | Faltas justificadas ÷ faltas del período | `reportes:disciplina` |
+| Faltas por tipo | Cantidad y días de falta por tipo de falta | `reportes:disciplina` |
+| Índice de riesgo disciplinario | Suma de los pesos de las sanciones vigentes ÷ cantidad de empleados del grupo | `reportes:disciplina` |
+| Sanciones por nivel | Cantidad de sanciones del período por nivel, y cuántas siguen vigentes | `reportes:disciplina` |
+| Empleados en riesgo | Empleados con una cantidad de sanciones vigentes igual o mayor que el umbral | `reportes:disciplina` |
+| Vacaciones pendientes | Días de los saldos que aún no se gozaron, por antigüedad del saldo | `reportes:vacaciones` |
+| Vacaciones programadas | Días aprobados con fecha de inicio futura en los próximos 90 días | `reportes:vacaciones` |
+
+| Código | Regla | Se hace cumplir en |
+|---|---|---|
+| RN-KPI-01 | Los indicadores de sueldos usan solo planillas pagadas. | Base (vistas) |
+| RN-KPI-02 | El grupo de un empleado es su unidad de negocio vigente en la fecha del hecho. En las líneas de planilla, la unidad congelada en la línea. | Base (vistas) |
+| RN-KPI-03 | El riesgo disciplinario cuenta solo sanciones vigentes. La tendencia cuenta todas por fecha de aplicación. | Base (vistas) |
+| RN-KPI-04 | Los grupos con menos empleados que el umbral no muestran importes de sueldos. | Caso de uso |
+| RN-KPI-05 | Cada usuario ve solo los grupos dentro de su alcance. | Base (RLS) |
+
+## 10. Auditoría
+
+| Código | Regla | Se hace cumplir en |
+|---|---|---|
+| RN-AUD-01 | La auditoría solo se agrega. Nadie la modifica ni la borra. | Base |
+| RN-AUD-02 | Se auditan los cambios de precios, tasas, categorías, asignaciones y legajos, el alta y la anulación de sanciones, los cambios de estado de faltas y vacaciones, el envío, la devolución y el pago de planillas y los cambios de usuarios y permisos. | Base (triggers) |
+
+## 11. Mapa de trazabilidad
+
+| Requisito | Reglas | Casos de uso |
+|---|---|---|
+| Perfiles de usuario | RN-AUT-01 a 09 | UC-02 a UC-05, UC-15 |
+| Personal con toda su información | RN-EMP-01 a 12 | UC-06 a UC-09, UC-13, UC-14 |
+| Categorías con sueldo mensual o por hora e historial de importes | RN-CAT-01 a 09 | UC-10 a UC-12 |
+| Empresa y unidades de negocio | RN-ORG-01 a 05, RN-EMP-05, RN-EMP-06 | UC-05, UC-09 |
+| Vínculo del historial de precios con los pagos | RN-LIQ-07, RN-LIQ-21, RN-CAT-07 | UC-11, UC-30, UC-34 |
+| Sanciones con nivel de riesgo | RN-SAN-01 a 08 | UC-16, UC-20, UC-21 |
+| Faltas justificadas con certificado | RN-FAL-01 a 10 | UC-17 a UC-19 |
+| Vacaciones | RN-VAC-01 a 12 | UC-22 a UC-27 |
+| Planilla para Finanzas con formas de pago | RN-LIQ-01 a 25 | UC-28 a UC-35 |
+| Indicadores generales y por subgrupo | RN-KPI-01 a 05 | UC-36, UC-37 |

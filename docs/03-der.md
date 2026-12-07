@@ -1,0 +1,1301 @@
+# DER: modelo de datos
+
+Modelo de datos en PostgreSQL (Supabase). Las reglas de negocio que respalda están en [`02-diseno-entidades.md`](02-diseno-entidades.md).
+
+## 1. Convenciones
+
+| Tema | Convención |
+|---|---|
+| Nombres | Tablas en plural, `snake_case`, solo minúsculas. Columnas en `snake_case` |
+| Clave primaria | `id bigint generated always as identity`. La excepción es `usuarios.id`, que es `uuid` porque coincide con `auth.users.id` |
+| Foráneas | `<entidad_en_singular>_id`. Siempre indexadas |
+| Texto | `text`, sin longitud |
+| Dinero | `numeric(12,2)` |
+| Tasas | `numeric(6,3)` (porcentaje) y `numeric(5,2)` (porcentaje de forma de pago) |
+| Fechas | `date` para fechas calendario, `timestamptz` para momentos |
+| Booleanos | `boolean`, nunca texto |
+| Enumeraciones | Tipos `enum` de PostgreSQL para los estados |
+| Borrado | Los datos con historia no se borran. Se desactivan o se cierran con fecha |
+| Esquema | Tablas en `public`. Funciones de apoyo de RLS en `private`, que no está expuesto |
+| Extensiones | `btree_gist`, para las restricciones de exclusión sobre rangos |
+
+**Columnas comunes.** No se repiten en el diccionario.
+
+| Columna | Tipo | Llevan |
+|---|---|---|
+| `creado_en` | `timestamptz not null default now()` | Todas |
+| `actualizado_en` | `timestamptz not null default now()`, la actualiza un trigger | Todas salvo las de solo inserción: adjuntos, documentos, saldos, líneas, detalles y auditoría |
+| `creado_por` | `uuid` referenciando `usuarios(id)` | Las de precios, vigencias, faltas, sanciones y solicitudes |
+
+**Tipos enumerados:**
+
+```sql
+create type public.modalidad_categoria as enum ('MENSUAL', 'HORARIA');
+create type public.estado_justificacion as enum ('SIN_JUSTIFICAR', 'PENDIENTE_REVISION', 'JUSTIFICADA', 'RECHAZADA');
+create type public.estado_sancion as enum ('VIGENTE', 'ANULADA');
+create type public.estado_solicitud as enum ('SOLICITADA', 'APROBADA', 'RECHAZADA', 'CANCELADA');
+create type public.estado_planilla as enum ('BORRADOR', 'ENVIADA_A_FINANZAS', 'PAGADA');
+create type public.estado_linea as enum ('OK', 'ADVERTENCIA', 'BLOQUEADA');
+create type public.tipo_concepto as enum ('APORTE', 'CONTRIBUCION');
+create type public.tipo_detalle as enum ('APORTE', 'CONTRIBUCION', 'BONIFICACION', 'DESCUENTO');
+```
+
+## 2. Diagrama general
+
+```mermaid
+erDiagram
+    EMPRESAS ||--o{ UNIDADES_NEGOCIO : "tiene"
+    EMPRESAS ||--o{ CATEGORIAS : "agrupa"
+    UNIDADES_NEGOCIO ||--o{ EMPLEADO_UNIDAD_NEGOCIO : "recibe"
+    EMPLEADOS ||--o{ EMPLEADO_UNIDAD_NEGOCIO : "pertenecio a"
+    CATEGORIAS ||--o{ CATEGORIA_PRECIOS : "se remunera con"
+    EMPLEADOS ||--o{ EMPLEADO_CATEGORIAS : "tuvo"
+    CATEGORIAS ||--o{ EMPLEADO_CATEGORIAS : "fue asignada en"
+    EMPLEADOS ||--o{ FALTAS : "registra"
+    EMPLEADOS ||--o{ SANCIONES : "recibe"
+    FALTAS |o--o{ SANCIONES : "origina"
+    EMPLEADOS ||--o{ VACACIONES_SALDOS : "acumula"
+    EMPLEADOS ||--o{ SOLICITUDES_VACACIONES : "pide"
+    PERIODOS_LIQUIDACION ||--|| PLANILLAS : "se paga en"
+    PLANILLAS ||--o{ LINEAS_PLANILLA : "contiene"
+    EMPLEADOS ||--o{ LINEAS_PLANILLA : "cobra en"
+    CATEGORIA_PRECIOS ||--o{ LINEAS_PLANILLA : "se congela en"
+    LINEAS_PLANILLA ||--o{ LINEAS_CONCEPTOS : "se compone de"
+    USUARIOS |o--o| EMPLEADOS : "se vincula a"
+```
+
+La línea punteada conceptual es esta: `categoria_precios.id` viaja hasta `lineas_planilla.categoria_precio_id`. Esa foránea es el vínculo entre el historial de importes y el historial de pagos.
+
+## 3. Organización e identidad
+
+```mermaid
+erDiagram
+    EMPRESAS {
+        bigint id PK
+        text nombre
+        text cuit
+        smallint base_dias_mes
+        smallint umbral_grupo_kpi
+        smallint umbral_sanciones_riesgo
+    }
+    UNIDADES_NEGOCIO {
+        bigint id PK
+        bigint empresa_id FK
+        text codigo
+        text nombre
+        boolean activa
+    }
+    USUARIOS {
+        uuid id PK
+        text apellido
+        text nombres
+        text email UK
+        bigint perfil_id FK
+        boolean activo
+        timestamptz ultimo_acceso_en
+    }
+    PERFILES {
+        bigint id PK
+        text codigo UK
+        text nombre
+        boolean es_sistema
+        boolean activo
+    }
+    PERMISOS {
+        bigint id PK
+        text codigo UK
+        text modulo
+        text nombre
+    }
+    PERFIL_PERMISOS {
+        bigint perfil_id PK,FK
+        bigint permiso_id PK,FK
+    }
+    USUARIO_UNIDAD_NEGOCIO {
+        uuid usuario_id PK,FK
+        bigint unidad_negocio_id PK,FK
+    }
+    EMPRESAS ||--o{ UNIDADES_NEGOCIO : "tiene"
+    PERFILES ||--o{ USUARIOS : "asigna"
+    PERFILES ||--o{ PERFIL_PERMISOS : "habilita"
+    PERMISOS ||--o{ PERFIL_PERMISOS : "integra"
+    USUARIOS ||--o{ USUARIO_UNIDAD_NEGOCIO : "limita"
+```
+
+### `empresas`
+
+Una sola fila. Guarda los parámetros de la empresa.
+
+| Columna | Tipo | Nulo | Por defecto | Notas |
+|---|---|---|---|---|
+| `id` | `bigint identity` | No | | PK |
+| `nombre` | `text` | No | | |
+| `razon_social` | `text` | Sí | | |
+| `cuit` | `text` | Sí | | 11 dígitos |
+| `base_dias_mes` | `smallint` | No | `30` | Días que se toman como mes completo. Entre 28 y 31 |
+| `umbral_grupo_kpi` | `smallint` | No | `3` | Mínimo de empleados para mostrar importes en indicadores |
+| `umbral_sanciones_riesgo` | `smallint` | No | `3` | Sanciones vigentes para considerar a un empleado en riesgo |
+
+### `unidades_negocio`
+
+| Columna | Tipo | Nulo | Por defecto | Notas |
+|---|---|---|---|---|
+| `id` | `bigint identity` | No | | PK |
+| `empresa_id` | `bigint` | No | | FK a `empresas`, `on delete restrict` |
+| `codigo` | `text` | No | | |
+| `nombre` | `text` | No | | |
+| `activa` | `boolean` | No | `true` | |
+
+Restricciones: único (`empresa_id`, `codigo`).
+
+### `perfiles`
+
+| Columna | Tipo | Nulo | Por defecto | Notas |
+|---|---|---|---|---|
+| `id` | `bigint identity` | No | | PK |
+| `codigo` | `text` | No | | Único: `ADMIN`, `RRHH`, `FINANZAS`, `JEFE_UNIDAD`, `EMPLEADO` |
+| `nombre` | `text` | No | | |
+| `descripcion` | `text` | Sí | | |
+| `es_sistema` | `boolean` | No | `false` | Los del sistema no se borran ni cambian de código |
+| `activo` | `boolean` | No | `true` | |
+
+### `permisos`
+
+Catálogo. Se carga en el seed y coincide con `application/shared/Permiso.ts`.
+
+| Columna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `id` | `bigint identity` | No | PK |
+| `codigo` | `text` | No | Único. Formato `<modulo>:<accion>` |
+| `modulo` | `text` | No | |
+| `nombre` | `text` | No | |
+
+### `perfil_permisos`
+
+| Columna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `perfil_id` | `bigint` | No | FK a `perfiles`, `on delete cascade` |
+| `permiso_id` | `bigint` | No | FK a `permisos`, `on delete cascade` |
+
+Clave primaria compuesta (`perfil_id`, `permiso_id`).
+
+### `usuarios`
+
+| Columna | Tipo | Nulo | Por defecto | Notas |
+|---|---|---|---|---|
+| `id` | `uuid` | No | | PK. FK a `auth.users(id)`, `on delete cascade` |
+| `apellido` | `text` | No | `''` | El trigger lo crea vacío; el caso de uso lo completa |
+| `nombres` | `text` | No | `''` | |
+| `email` | `text` | No | | Único |
+| `perfil_id` | `bigint` | No | | FK a `perfiles`, `on delete restrict` |
+| `activo` | `boolean` | No | `true` | |
+| `ultimo_acceso_en` | `timestamptz` | Sí | | |
+
+### `usuario_unidad_negocio`
+
+Alcance de un usuario. Sin filas significa toda la empresa, salvo para `JEFE_UNIDAD`, que exige al menos una.
+
+| Columna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `usuario_id` | `uuid` | No | FK a `usuarios`, `on delete cascade` |
+| `unidad_negocio_id` | `bigint` | No | FK a `unidades_negocio`, `on delete cascade` |
+
+## 4. Personal y categorías
+
+```mermaid
+erDiagram
+    FORMAS_PAGO {
+        bigint id PK
+        bigint empresa_id FK
+        text codigo
+        text nombre
+        numeric porcentaje_rd
+        numeric porcentaje_mt
+        boolean activo
+    }
+    EMPLEADOS {
+        bigint id PK
+        text legajo UK
+        text apellido
+        text nombres
+        text dni UK
+        text cuil UK
+        text cuit UK
+        date fecha_ingreso
+        date fecha_egreso
+        bigint forma_pago_default_id FK
+        uuid usuario_id UK
+    }
+    EMPLEADO_UNIDAD_NEGOCIO {
+        bigint id PK
+        bigint empleado_id FK
+        bigint unidad_negocio_id FK
+        date vigente_desde
+        date vigente_hasta
+        text motivo
+    }
+    EMPLEADO_CATEGORIAS {
+        bigint id PK
+        bigint empleado_id FK
+        bigint categoria_id FK
+        date vigente_desde
+        date vigente_hasta
+        text motivo
+    }
+    EMPLEADO_DOCUMENTOS {
+        bigint id PK
+        bigint empleado_id FK
+        text titulo
+        text storage_path UK
+    }
+    CATEGORIAS {
+        bigint id PK
+        bigint empresa_id FK
+        text codigo
+        text nombre
+        modalidad_categoria modalidad
+        boolean activa
+    }
+    CATEGORIA_PRECIOS {
+        bigint id PK
+        bigint categoria_id FK
+        numeric importe
+        date vigente_desde
+        date vigente_hasta
+        text motivo
+    }
+    FORMAS_PAGO ||--o{ EMPLEADOS : "default de"
+    EMPLEADOS ||--o{ EMPLEADO_UNIDAD_NEGOCIO : "tiene"
+    EMPLEADOS ||--o{ EMPLEADO_CATEGORIAS : "tiene"
+    EMPLEADOS ||--o{ EMPLEADO_DOCUMENTOS : "adjunta"
+    CATEGORIAS ||--o{ EMPLEADO_CATEGORIAS : "asignada en"
+    CATEGORIAS ||--o{ CATEGORIA_PRECIOS : "valio"
+```
+
+### `empleados`
+
+El legajo. Nunca se borra.
+
+| Columna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `id` | `bigint identity` | No | PK |
+| `legajo` | `text` | No | Único. No cambia |
+| `apellido` | `text` | No | |
+| `nombres` | `text` | No | |
+| `dni` | `text` | No | Único. 8 dígitos |
+| `cuil` | `text` | Sí | Único. 11 dígitos |
+| `cuit` | `text` | Sí | Único. 11 dígitos |
+| `fecha_nacimiento` | `date` | Sí | |
+| `calle`, `numero`, `piso_departamento` | `text` | Sí | Domicilio |
+| `localidad`, `provincia`, `codigo_postal` | `text` | Sí | |
+| `telefono`, `email` | `text` | Sí | |
+| `banco`, `cbu`, `alias_bancario` | `text` | Sí | `cbu`: 22 dígitos |
+| `fecha_ingreso` | `date` | No | |
+| `fecha_egreso` | `date` | Sí | Nulo: empleado activo |
+| `forma_pago_default_id` | `bigint` | No | FK a `formas_pago`, `on delete restrict` |
+| `usuario_id` | `uuid` | Sí | Único. FK a `usuarios`, `on delete set null`. Vínculo con la autogestión |
+| `observaciones` | `text` | Sí | |
+
+Restricciones `check`: `dni ~ '^\d{8}$'`, `cuil IS NULL OR cuil ~ '^\d{11}$'`, ídem `cuit`, `cbu IS NULL OR cbu ~ '^\d{22}$'`, `fecha_egreso IS NULL OR fecha_egreso > fecha_ingreso`.
+
+### `formas_pago`
+
+Catálogo editable. Las tres iniciales son `DEPENDENCIA_100` (100/0), `MIXTO_50_50` (50/50) y `MONOTRIBUTO_100` (0/100).
+
+| Columna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `id` | `bigint identity` | No | PK |
+| `empresa_id` | `bigint` | No | FK a `empresas` |
+| `codigo` | `text` | No | |
+| `nombre` | `text` | No | |
+| `porcentaje_rd` | `numeric(5,2)` | No | Parte en relación de dependencia |
+| `porcentaje_mt` | `numeric(5,2)` | No | Parte monotributista |
+| `activo` | `boolean` | No | Por defecto `true` |
+
+Restricciones: único (`empresa_id`, `codigo`). `check`: ambos porcentajes entre 0 y 100 y su suma igual a 100 (RN-LIQ-02).
+
+### `empleado_unidad_negocio` y `empleado_categorias`
+
+Las dos asignaciones tienen la misma forma. Se muestran las columnas de la primera; la segunda cambia `unidad_negocio_id` por `categoria_id`.
+
+| Columna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `id` | `bigint identity` | No | PK |
+| `empleado_id` | `bigint` | No | FK a `empleados`, `on delete cascade` |
+| `unidad_negocio_id` | `bigint` | No | FK a `unidades_negocio`, `on delete restrict` |
+| `vigente_desde` | `date` | No | Inclusive |
+| `vigente_hasta` | `date` | Sí | Inclusive. Nulo: vigente |
+| `motivo` | `text` | Sí | |
+
+Restricciones de cada una:
+
+- `check (vigente_hasta is null or vigente_hasta >= vigente_desde)`.
+- Índice único parcial sobre (`empleado_id`) `where vigente_hasta is null`. Garantiza una sola vigente (RN-EMP-05).
+- Exclusión de solapamiento (RN-EMP-06):
+
+```sql
+constraint empleado_unidad_negocio_sin_solape exclude using gist (
+  empleado_id with =,
+  daterange(vigente_desde, vigente_hasta, '[]') with &&
+);
+```
+
+### `categorias`
+
+| Columna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `id` | `bigint identity` | No | PK |
+| `empresa_id` | `bigint` | No | FK a `empresas`. Las categorías se comparten entre todas las unidades de negocio |
+| `codigo` | `text` | No | |
+| `nombre` | `text` | No | |
+| `modalidad` | `modalidad_categoria` | No | `MENSUAL` o `HORARIA` |
+| `activa` | `boolean` | No | Por defecto `true` |
+| `observaciones` | `text` | Sí | |
+
+Restricciones: único (`empresa_id`, `codigo`).
+
+### `categoria_precios`
+
+El historial de cambios de importe. Cada fila es un precio con vigencia.
+
+| Columna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `id` | `bigint identity` | No | PK |
+| `categoria_id` | `bigint` | No | FK a `categorias`, `on delete cascade` |
+| `importe` | `numeric(12,2)` | No | Mensual o por hora según la modalidad |
+| `vigente_desde` | `date` | No | Siempre día 1 de un mes (RN-CAT-03) |
+| `vigente_hasta` | `date` | Sí | Nulo: precio vigente |
+| `motivo` | `text` | Sí | |
+
+Restricciones:
+
+- `check (importe > 0)` (RN-CAT-06) y `check` de rango válido.
+- Índice único parcial sobre (`categoria_id`) `where vigente_hasta is null` (RN-CAT-05).
+- Exclusión de solapamiento sobre (`categoria_id`, rango de vigencia) (RN-CAT-05).
+- Trigger `proteger_historial`: solo permite pasar `vigente_hasta` de nulo a una fecha (RN-CAT-07).
+
+### `empleado_documentos`
+
+| Columna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `id` | `bigint identity` | No | PK |
+| `empleado_id` | `bigint` | No | FK a `empleados`, `on delete cascade` |
+| `titulo` | `text` | No | |
+| `tipo_documento` | `text` | Sí | |
+| `storage_path` | `text` | No | Único. Ruta en el bucket `legajo-documentos` |
+| `nombre_archivo` | `text` | No | |
+| `mime_type` | `text` | No | |
+| `tamano_bytes` | `integer` | No | Máximo 10485760 |
+| `subido_por` | `uuid` | Sí | FK a `usuarios` |
+
+## 5. Disciplina
+
+```mermaid
+erDiagram
+    TIPOS_FALTA {
+        bigint id PK
+        bigint empresa_id FK
+        text codigo
+        text nombre
+        boolean descuenta_sueldo
+        boolean exige_certificado
+    }
+    FALTAS {
+        bigint id PK
+        bigint empleado_id FK
+        bigint tipo_falta_id FK
+        date fecha_desde
+        date fecha_hasta
+        estado_justificacion estado_justificacion
+        text justificacion
+        uuid revisada_por FK
+        timestamptz revisada_en
+    }
+    FALTA_ADJUNTOS {
+        bigint id PK
+        bigint falta_id FK
+        text storage_path UK
+        integer tamano_bytes
+    }
+    NIVELES_SANCION {
+        bigint id PK
+        bigint empresa_id FK
+        text codigo
+        smallint peso_riesgo
+        smallint vigencia_meses
+    }
+    SANCIONES {
+        bigint id PK
+        bigint empleado_id FK
+        bigint nivel_sancion_id FK
+        date fecha_hecho
+        date fecha_aplicacion
+        date vencimiento_en
+        estado_sancion estado
+        bigint falta_origen_id FK
+    }
+    SANCION_ADJUNTOS {
+        bigint id PK
+        bigint sancion_id FK
+        text storage_path UK
+    }
+    TIPOS_FALTA ||--o{ FALTAS : "clasifica"
+    FALTAS ||--o{ FALTA_ADJUNTOS : "respalda"
+    NIVELES_SANCION ||--o{ SANCIONES : "califica"
+    SANCIONES ||--o{ SANCION_ADJUNTOS : "evidencia"
+    FALTAS |o--o{ SANCIONES : "origina"
+```
+
+### `tipos_falta`
+
+Catálogo. Valores iniciales a definir por RRHH. El sistema propone `INJUSTIFICADA`, `ENFERMEDAD`, `MOTIVO_PARTICULAR` y `DUELLO`.
+
+| Columna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `id` | `bigint identity` | No | PK |
+| `empresa_id` | `bigint` | No | FK a `empresas` |
+| `codigo` | `text` | No | |
+| `nombre` | `text` | No | |
+| `descuenta_sueldo` | `boolean` | No | Si descuenta cuando no está justificada (RN-FAL-04) |
+| `exige_certificado` | `boolean` | No | Por defecto `false` (RN-FAL-05) |
+| `activo` | `boolean` | No | Por defecto `true` |
+
+Restricciones: único (`empresa_id`, `codigo`).
+
+### `faltas`
+
+| Columna | Tipo | Nulo | Por defecto | Notas |
+|---|---|---|---|---|
+| `id` | `bigint identity` | No | | PK |
+| `empleado_id` | `bigint` | No | | FK a `empleados`, `on delete restrict` |
+| `tipo_falta_id` | `bigint` | No | | FK a `tipos_falta`, `on delete restrict` |
+| `fecha_desde` | `date` | No | | |
+| `fecha_hasta` | `date` | No | | |
+| `estado_justificacion` | `estado_justificacion` | No | `SIN_JUSTIFICAR` | |
+| `justificacion` | `text` | Sí | | Texto del empleado |
+| `observaciones` | `text` | Sí | | Texto de quien registra |
+| `revisada_por` | `uuid` | Sí | | FK a `usuarios` |
+| `revisada_en` | `timestamptz` | Sí | | |
+| `motivo_rechazo` | `text` | Sí | | Obligatorio si está rechazada |
+
+Restricciones:
+
+- `check (fecha_hasta >= fecha_desde)`.
+- `check (estado_justificacion = 'SIN_JUSTIFICAR' or justificacion is not null)`.
+- `check ((estado_justificacion = 'RECHAZADA') = (motivo_rechazo is not null))`.
+- Exclusión de solapamiento sobre (`empleado_id`, rango de fechas) (RN-FAL-03):
+
+```sql
+constraint faltas_sin_solape exclude using gist (
+  empleado_id with =,
+  daterange(fecha_desde, fecha_hasta, '[]') with &&
+);
+```
+
+- Trigger de transiciones válidas de `estado_justificacion`.
+- Índices: (`empleado_id`, `fecha_desde`) y (`estado_justificacion`).
+
+### `falta_adjuntos` y `sancion_adjuntos`
+
+Misma forma. La primera apunta a `faltas`, la segunda a `sanciones`.
+
+| Columna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `id` | `bigint identity` | No | PK |
+| `falta_id` | `bigint` | No | FK a `faltas`, `on delete cascade` |
+| `storage_path` | `text` | No | Único |
+| `nombre_archivo` | `text` | No | |
+| `mime_type` | `text` | No | |
+| `tamano_bytes` | `integer` | No | Máximo 10485760 |
+| `subido_por` | `uuid` | Sí | FK a `usuarios` |
+
+### `niveles_sancion`
+
+Catálogo. El sistema propone cuatro niveles iniciales; RRHH los ajusta.
+
+| código | nombre | `peso_riesgo` | `vigencia_meses` |
+|---|---|---|---|
+| `LEVE` | Leve | 1 | 6 |
+| `MEDIA` | Media | 2 | 12 |
+| `GRAVE` | Grave | 3 | 18 |
+| `GRAVISIMA` | Gravísima | 4 | 24 |
+
+| Columna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `id` | `bigint identity` | No | PK |
+| `empresa_id` | `bigint` | No | FK a `empresas` |
+| `codigo` | `text` | No | |
+| `nombre` | `text` | No | |
+| `peso_riesgo` | `smallint` | No | Mayor que cero |
+| `vigencia_meses` | `smallint` | No | Mayor que cero |
+| `activo` | `boolean` | No | Por defecto `true` |
+
+Restricciones: único (`empresa_id`, `codigo`).
+
+### `sanciones`
+
+| Columna | Tipo | Nulo | Por defecto | Notas |
+|---|---|---|---|---|
+| `id` | `bigint identity` | No | | PK |
+| `empleado_id` | `bigint` | No | | FK a `empleados`, `on delete restrict` |
+| `nivel_sancion_id` | `bigint` | No | | FK a `niveles_sancion`, `on delete restrict` |
+| `fecha_hecho` | `date` | No | | |
+| `fecha_aplicacion` | `date` | No | | |
+| `titulo` | `text` | No | | Motivo breve |
+| `descripcion` | `text` | Sí | | |
+| `estado` | `estado_sancion` | No | `VIGENTE` | |
+| `vencimiento_en` | `date` | No | | Se calcula al crear y no cambia (RN-SAN-03) |
+| `falta_origen_id` | `bigint` | Sí | | FK a `faltas`, `on delete set null` |
+| `impuesta_por` | `uuid` | No | | FK a `usuarios` |
+| `anulada_por` | `uuid` | Sí | | FK a `usuarios` |
+| `motivo_anulacion` | `text` | Sí | | Obligatorio si está anulada |
+
+Restricciones:
+
+- `check (fecha_aplicacion >= fecha_hecho)`.
+- `check ((estado = 'ANULADA') = (motivo_anulacion is not null))`.
+- Trigger: una sanción anulada no vuelve a estar vigente.
+- Índices: (`empleado_id`, `fecha_aplicacion`), (`nivel_sancion_id`) y (`estado`, `vencimiento_en`).
+
+## 6. Vacaciones
+
+```mermaid
+erDiagram
+    ESCALAS_ANTIGUEDAD {
+        bigint id PK
+        bigint empresa_id FK
+        smallint anios_desde
+        smallint anios_hasta
+        smallint dias
+    }
+    VACACIONES_SALDOS {
+        bigint id PK
+        bigint empleado_id FK
+        smallint anio_periodo
+        smallint dias_corresponden
+        smallint anios_antiguedad
+        smallint dias_trabajados
+    }
+    SOLICITUDES_VACACIONES {
+        bigint id PK
+        bigint empleado_id FK
+        smallint anio_periodo
+        date fecha_desde
+        date fecha_hasta
+        smallint dias
+        estado_solicitud estado
+        uuid revisada_por FK
+        uuid cancelada_por FK
+    }
+    EMPLEADOS ||--o{ VACACIONES_SALDOS : "acumula"
+    EMPLEADOS ||--o{ SOLICITUDES_VACACIONES : "pide"
+```
+
+### `escalas_antiguedad`
+
+Valores iniciales, según el régimen general argentino. **A validar con el convenio de la empresa.**
+
+| `anios_desde` | `anios_hasta` | `dias` |
+|---|---|---|
+| 0 | 4 | 14 |
+| 5 | 9 | 21 |
+| 10 | 19 | 28 |
+| 20 | nulo | 35 |
+
+| Columna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `id` | `bigint identity` | No | PK |
+| `empresa_id` | `bigint` | No | FK a `empresas` |
+| `anios_desde` | `smallint` | No | Mayor o igual que cero |
+| `anios_hasta` | `smallint` | Sí | Nulo: sin tope. Mayor que `anios_desde` |
+| `dias` | `smallint` | No | Mayor que cero |
+
+Restricciones: exclusión de solapamiento por empresa sobre el rango de años (RN-VAC-01). La falta de huecos la valida el caso de uso.
+
+### `vacaciones_saldos`
+
+Una fila por empleado y período vacacional. De solo inserción una vez calculada, si ya tiene solicitudes aprobadas (RN-VAC-12).
+
+| Columna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `id` | `bigint identity` | No | PK |
+| `empleado_id` | `bigint` | No | FK a `empleados`, `on delete cascade` |
+| `anio_periodo` | `smallint` | No | Ejemplo: `2026` |
+| `dias_corresponden` | `smallint` | No | Mayor o igual que cero |
+| `anios_antiguedad` | `smallint` | No | Con que se calculó |
+| `dias_trabajados` | `smallint` | No | Con que se calculó |
+| `calculado_por` | `uuid` | Sí | FK a `usuarios` |
+| `calculado_en` | `timestamptz` | No | Por defecto `now()` |
+
+Restricciones: único (`empleado_id`, `anio_periodo`).
+
+### `solicitudes_vacaciones`
+
+| Columna | Tipo | Nulo | Por defecto | Notas |
+|---|---|---|---|---|
+| `id` | `bigint identity` | No | | PK |
+| `empleado_id` | `bigint` | No | | FK a `empleados`, `on delete restrict` |
+| `anio_periodo` | `smallint` | No | | Saldo que descuenta |
+| `fecha_desde` | `date` | No | | |
+| `fecha_hasta` | `date` | No | | |
+| `dias` | `smallint` | No | | Días corridos, incluidas ambas fechas |
+| `estado` | `estado_solicitud` | No | `SOLICITADA` | |
+| `comentario_solicitud` | `text` | Sí | | |
+| `revisada_por` | `uuid` | Sí | | FK a `usuarios` |
+| `revisada_en` | `timestamptz` | Sí | | |
+| `motivo_rechazo` | `text` | Sí | | Obligatorio si está rechazada |
+| `cancelada_por` | `uuid` | Sí | | FK a `usuarios` |
+| `cancelada_en` | `timestamptz` | Sí | | |
+| `comentario_cancelacion` | `text` | Sí | | |
+
+Restricciones:
+
+- `check (fecha_hasta >= fecha_desde)` y `check (dias = fecha_hasta - fecha_desde + 1)` (RN-VAC-07).
+- `check ((estado = 'RECHAZADA') = (motivo_rechazo is not null))`.
+- Trigger de transiciones válidas de `estado`.
+- Índices: (`empleado_id`, `anio_periodo`) y (`empleado_id`, `estado`, `fecha_desde`).
+
+## 7. Liquidación
+
+```mermaid
+erDiagram
+    PERIODOS_LIQUIDACION {
+        bigint id PK
+        bigint empresa_id FK
+        smallint anio
+        smallint mes
+        date fecha_desde
+        date fecha_hasta
+    }
+    CARGAS_HORARIAS {
+        bigint id PK
+        bigint empleado_id FK
+        bigint periodo_id FK
+        numeric horas
+    }
+    CONCEPTOS {
+        bigint id PK
+        bigint empresa_id FK
+        text codigo
+        tipo_concepto tipo
+        smallint orden
+    }
+    CONCEPTOS_VALORES {
+        bigint id PK
+        bigint concepto_id FK
+        numeric tasa
+        date vigente_desde
+        date vigente_hasta
+    }
+    PLANILLAS {
+        bigint id PK
+        bigint periodo_id UK
+        estado_planilla estado
+        date pagada_en
+        numeric total_neto_pagar
+        numeric total_costo_laboral
+    }
+    LINEAS_PLANILLA {
+        bigint id PK
+        bigint planilla_id FK
+        bigint empleado_id FK
+        bigint unidad_negocio_id FK
+        bigint categoria_precio_id FK
+        bigint forma_pago_id FK
+        estado_linea estado
+        numeric neto_pagar
+        numeric costo_laboral
+        jsonb alertas
+    }
+    LINEAS_CONCEPTOS {
+        bigint id PK
+        bigint linea_planilla_id FK
+        bigint concepto_id FK
+        tipo_detalle tipo
+        numeric base
+        numeric tasa
+        numeric importe
+    }
+    PERIODOS_LIQUIDACION ||--|| PLANILLAS : "se liquida en"
+    EMPLEADOS ||--o{ CARGAS_HORARIAS : "declara"
+    PERIODOS_LIQUIDACION ||--o{ CARGAS_HORARIAS : "corresponde a"
+    CONCEPTOS ||--o{ CONCEPTOS_VALORES : "toma"
+    PLANILLAS ||--o{ LINEAS_PLANILLA : "contiene"
+    LINEAS_PLANILLA ||--o{ LINEAS_CONCEPTOS : "se desglosa en"
+    CONCEPTOS |o--o{ LINEAS_CONCEPTOS : "explica"
+```
+
+### `periodos_liquidacion`
+
+| Columna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `id` | `bigint identity` | No | PK |
+| `empresa_id` | `bigint` | No | FK a `empresas` |
+| `anio` | `smallint` | No | |
+| `mes` | `smallint` | No | De 1 a 12 |
+| `fecha_desde` | `date` | No | Primer día del mes |
+| `fecha_hasta` | `date` | No | Último día del mes |
+
+Restricciones: único (`empresa_id`, `anio`, `mes`), `check (mes between 1 and 12)`.
+
+### `cargas_horarias`
+
+| Columna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `id` | `bigint identity` | No | PK |
+| `empleado_id` | `bigint` | No | FK a `empleados`, `on delete cascade` |
+| `periodo_id` | `bigint` | No | FK a `periodos_liquidacion`, `on delete restrict` |
+| `horas` | `numeric(8,2)` | No | Mayor o igual que cero (RN-LIQ-03) |
+| `observaciones` | `text` | Sí | |
+| `cargado_por` | `uuid` | Sí | FK a `usuarios` |
+
+Restricciones: único (`empleado_id`, `periodo_id`).
+
+### `conceptos` y `conceptos_valores`
+
+Catálogo de aportes y contribuciones. **El sistema no trae tasas.** Las carga Finanzas y las valida un contador. El sistema propone los códigos `JUBILACION`, `INSSJP`, `OBRA_SOCIAL`, `SINDICATO` (aportes) y sus contribuciones correspondientes.
+
+| `conceptos` | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `id` | `bigint identity` | No | PK |
+| `empresa_id` | `bigint` | No | FK a `empresas` |
+| `codigo` | `text` | No | |
+| `nombre` | `text` | No | |
+| `tipo` | `tipo_concepto` | No | `APORTE` o `CONTRIBUCION` |
+| `orden` | `smallint` | No | Orden en el detalle de la línea |
+| `activo` | `boolean` | No | Por defecto `true` |
+
+| `conceptos_valores` | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `id` | `bigint identity` | No | PK |
+| `concepto_id` | `bigint` | No | FK a `conceptos`, `on delete cascade` |
+| `tasa` | `numeric(6,3)` | No | Porcentaje, entre 0 y 100 (RN-LIQ-04) |
+| `vigente_desde` | `date` | No | Día 1 de un mes |
+| `vigente_hasta` | `date` | Sí | Nulo: vigente |
+
+Restricciones de `conceptos`: único (`empresa_id`, `codigo`). De `conceptos_valores`: índice único parcial vigente, exclusión de solapamiento y trigger `proteger_historial`.
+
+### `planillas`
+
+| Columna | Tipo | Nulo | Por defecto | Notas |
+|---|---|---|---|---|
+| `id` | `bigint identity` | No | | PK |
+| `periodo_id` | `bigint` | No | | Único (RN-LIQ-01). FK a `periodos_liquidacion`, `on delete restrict` |
+| `estado` | `estado_planilla` | No | `BORRADOR` | |
+| `generado_por` | `uuid` | Sí | | FK a `usuarios` |
+| `generado_en` | `timestamptz` | Sí | | |
+| `enviado_por` | `uuid` | Sí | | FK a `usuarios` |
+| `enviado_en` | `timestamptz` | Sí | | Queda como historia si después se devuelve |
+| `motivo_devolucion` | `text` | Sí | | |
+| `pagada_en` | `date` | Sí | | Fecha de pago que confirma Finanzas |
+| `observaciones` | `text` | Sí | | |
+| `total_remuneracion_bruta` | `numeric(12,2)` | No | `0` | |
+| `total_descuento_faltas` | `numeric(12,2)` | No | `0` | |
+| `total_aportes` | `numeric(12,2)` | No | `0` | |
+| `total_contribuciones` | `numeric(12,2)` | No | `0` | |
+| `total_ajustes` | `numeric(12,2)` | No | `0` | |
+| `total_neto_relacion_dependencia` | `numeric(12,2)` | No | `0` | |
+| `total_monotributo` | `numeric(12,2)` | No | `0` | |
+| `total_neto_pagar` | `numeric(12,2)` | No | `0` | |
+| `total_costo_laboral` | `numeric(12,2)` | No | `0` | |
+
+Restricciones:
+
+- `check ((estado = 'PAGADA') = (pagada_en is not null))`.
+- Trigger de transiciones válidas: `BORRADOR → ENVIADA_A_FINANZAS`, `ENVIADA_A_FINANZAS → BORRADOR`, `ENVIADA_A_FINANZAS → PAGADA`.
+- Trigger `proteger_planilla_pagada`: una planilla `PAGADA` no se modifica más (RN-LIQ-25).
+
+### `lineas_planilla`
+
+Cada fila congela los datos con que se liquidó a un empleado. Se escribe solo al generar o regenerar la planilla.
+
+| Columna | Tipo | Nulo | Por defecto | Notas |
+|---|---|---|---|---|
+| `id` | `bigint identity` | No | | PK |
+| `planilla_id` | `bigint` | No | | FK a `planillas`, `on delete cascade` |
+| `empleado_id` | `bigint` | No | | FK a `empleados`, `on delete restrict` |
+| `legajo` | `text` | No | | Congelado |
+| `nombre_completo` | `text` | No | | Congelado |
+| `cuil`, `cuit` | `text` | Sí | | Congelados |
+| `unidad_negocio_id` | `bigint` | No | | FK a `unidades_negocio`, `on delete restrict` |
+| `unidad_negocio_nombre` | `text` | No | | Congelado |
+| `categoria_id` | `bigint` | No | | FK a `categorias`, `on delete restrict` |
+| `categoria_nombre` | `text` | No | | Congelado |
+| `modalidad` | `modalidad_categoria` | No | | Congelada |
+| `categoria_precio_id` | `bigint` | No | | FK a `categoria_precios`, `on delete restrict`. **El vínculo con el historial de importes** |
+| `importe_unitario` | `numeric(12,2)` | No | | Congelado |
+| `forma_pago_id` | `bigint` | No | | FK a `formas_pago`, `on delete restrict` |
+| `porcentaje_rd` | `numeric(5,2)` | No | | Congelado |
+| `porcentaje_mt` | `numeric(5,2)` | No | | Congelado |
+| `dias_periodo` | `smallint` | No | | Días calendario del mes |
+| `dias_con_actividad` | `smallint` | No | | Días del período dentro del ingreso y el egreso |
+| `dias_falta` | `smallint` | No | `0` | Días de faltas que descuentan |
+| `horas` | `numeric(8,2)` | Sí | | Solo en la modalidad horaria |
+| `remuneracion_bruta` | `numeric(12,2)` | No | | RN-LIQ-09, RN-LIQ-10 |
+| `descuento_faltas` | `numeric(12,2)` | No | `0` | RN-LIQ-11 |
+| `base_calculo` | `numeric(12,2)` | No | | RN-LIQ-12 |
+| `base_relacion_dependencia` | `numeric(12,2)` | No | | RN-LIQ-13 |
+| `base_monotributo` | `numeric(12,2)` | No | | RN-LIQ-13 |
+| `total_aportes` | `numeric(12,2)` | No | `0` | |
+| `total_contribuciones` | `numeric(12,2)` | No | `0` | |
+| `total_ajustes` | `numeric(12,2)` | No | `0` | Puede ser negativo |
+| `neto_relacion_dependencia` | `numeric(12,2)` | No | `0` | RN-LIQ-16 |
+| `monto_monotributo` | `numeric(12,2)` | No | `0` | |
+| `neto_pagar` | `numeric(12,2)` | No | `0` | |
+| `costo_laboral` | `numeric(12,2)` | No | `0` | RN-LIQ-17 |
+| `estado` | `estado_linea` | No | `OK` | |
+| `alertas` | `jsonb` | No | `[]` | Lista de `{codigo, mensaje}` |
+
+Restricciones e índices:
+
+- Único (`planilla_id`, `empleado_id`).
+- `check (porcentaje_rd + porcentaje_mt = 100)`.
+- Trigger `proteger_lineas`: no se insertan, modifican ni borran líneas de una planilla que no está en `BORRADOR`.
+- Índices: (`empleado_id`), (`unidad_negocio_id`), (`categoria_id`) y (`categoria_precio_id`). Estos dos últimos son los que usan los indicadores y el vínculo con el historial.
+
+### `lineas_conceptos`
+
+El desglose de cada línea. Los detalles calculados apuntan al concepto y al valor usados. Los manuales tienen el concepto nulo.
+
+| Columna | Tipo | Nulo | Por defecto | Notas |
+|---|---|---|---|---|
+| `id` | `bigint identity` | No | | PK |
+| `linea_planilla_id` | `bigint` | No | | FK a `lineas_planilla`, `on delete cascade` |
+| `concepto_id` | `bigint` | Sí | | FK a `conceptos`, `on delete restrict` |
+| `concepto_valor_id` | `bigint` | Sí | | FK a `conceptos_valores`, `on delete restrict` |
+| `tipo` | `tipo_detalle` | No | | |
+| `descripcion` | `text` | No | | |
+| `base` | `numeric(12,2)` | Sí | | Solo en los calculados |
+| `tasa` | `numeric(6,3)` | Sí | | Solo en los calculados |
+| `importe` | `numeric(12,2)` | No | | Siempre positivo. El tipo dice si suma o resta |
+| `orden` | `smallint` | No | `0` | |
+
+Restricciones:
+
+- `check (importe > 0)`.
+- `check ((tipo in ('BONIFICACION', 'DESCUENTO')) = (concepto_id is null))`.
+- `check ((tipo in ('APORTE', 'CONTRIBUCION')) = (base is not null and tasa is not null))`.
+- Trigger `proteger_lineas`, igual que en las líneas.
+
+## 8. Auditoría
+
+### `auditoria_eventos`
+
+| Columna | Tipo | Nulo | Por defecto | Notas |
+|---|---|---|---|---|
+| `id` | `bigint identity` | No | | PK |
+| `usuario_id` | `uuid` | Sí | | Sin foránea, para conservar la historia |
+| `accion` | `text` | No | | Por ejemplo `categoria_precios.insert` |
+| `entidad` | `text` | No | | Tabla |
+| `entidad_id` | `bigint` | Sí | | |
+| `datos_anteriores` | `jsonb` | Sí | | Nulo en un alta |
+| `datos_nuevos` | `jsonb` | No | | |
+| `creado_en` | `timestamptz` | No | `now()` | |
+
+Índices: (`entidad`, `entidad_id`) y (`usuario_id`, `creado_en`). El rol de la aplicación solo tiene `INSERT`.
+
+## 9. Triggers y funciones
+
+| Nombre | En qué tablas | Qué hace |
+|---|---|---|
+| `fn_actualizado_en` | Todas con `actualizado_en` | Pone `now()` en cada actualización |
+| `fn_usuario_creado` | `auth.users` (insert) | Crea la fila en `usuarios` con el perfil `EMPLEADO`. El perfil nunca sale de los metadatos del usuario |
+| `fn_proteger_historial` | `categoria_precios`, `conceptos_valores`, `empleado_unidad_negocio`, `empleado_categorias` | Solo permite pasar `vigente_hasta` de nulo a una fecha. Cualquier otro cambio lanza error |
+| `fn_proteger_planilla` | `planillas` | Lanza error si se quiere modificar una planilla `PAGADA`. Valida las transiciones de estado |
+| `fn_proteger_lineas` | `lineas_planilla`, `lineas_conceptos` | Lanza error si la planilla padre no está en `BORRADOR` |
+| `fn_transicion_valida` | `faltas`, `sanciones`, `solicitudes_vacaciones` | Lanza error ante un cambio de estado que no está en el diagrama |
+| `fn_auditar` | Las tablas de RN-AUD-02 | Inserta una fila en `auditoria_eventos` con el estado anterior y el nuevo |
+
+Todos son `SECURITY INVOKER`, que es el valor por defecto.
+
+## 10. Roles y privilegios
+
+| Rol | Para qué | Privilegios |
+|---|---|---|
+| `postgres` (dueño) | Migraciones y seeds, desde la CLI de Supabase | Todos. **Nunca lo usa la aplicación** |
+| `rrhh_app` | La aplicación, en cada transacción | Solo lo que lista la sección 11. No es dueño de nada, no es superusuario y no tiene `BYPASSRLS` |
+| `anon`, `authenticated` | La Data API | Ninguno sobre estas tablas. La Data API no se usa en esta versión |
+
+```sql
+create role rrhh_app login password '<secreto>';
+
+grant usage on schema public to rrhh_app;
+grant usage on schema private to rrhh_app;
+
+-- Lectura y escritura según la matriz de la sección 11
+grant select, insert, update on public.empleados to rrhh_app;
+
+-- Borrado solo donde la regla lo permite
+grant delete on public.empleado_documentos, public.falta_adjuntos, public.sancion_adjuntos to rrhh_app;
+grant delete on public.faltas, public.categoria_precios, public.conceptos_valores to rrhh_app;
+grant delete on public.lineas_planilla, public.lineas_conceptos, public.usuario_unidad_negocio, public.perfil_permisos to rrhh_app;
+
+-- Auditoría: solo insertar
+grant insert on public.auditoria_eventos to rrhh_app;
+
+-- La Data API no se usa
+revoke all on all tables in schema public from anon, authenticated;
+```
+
+El password del rol va en `DATABASE_URL`, nunca en el repositorio.
+
+## 11. RLS
+
+### 11.1 Cómo sabe la base quién consulta
+
+La aplicación fija el usuario al empezar cada transacción: `set_config('app.usuario_id', '<uuid>', true)`. Las políticas leen ese valor. Si no está, usan el usuario de la sesión de Supabase.
+
+```sql
+create schema if not exists private;
+
+create or replace function private.usuario_actual()
+returns uuid language sql stable set search_path = '' as $$
+  select coalesce(
+    nullif(current_setting('app.usuario_id', true), '')::uuid,
+    auth.uid()
+  );
+$$;
+
+create or replace function private.es_perfil(perfiles text[])
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1
+    from public.usuarios u
+    join public.perfiles p on p.id = u.perfil_id
+    where u.id = private.usuario_actual() and u.activo
+      and p.codigo = any(perfiles)
+  );
+$$;
+
+create or replace function private.tiene_permiso(codigo text)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1
+    from public.usuarios u
+    join public.perfil_permisos pp on pp.perfil_id = u.perfil_id
+    join public.permisos pm on pm.id = pp.permiso_id
+    where u.id = private.usuario_actual() and u.activo and pm.codigo = codigo
+  );
+$$;
+
+create or replace function private.unidades_de_acceso()
+returns setof bigint language sql stable security definer set search_path = '' as $$
+  select unidad_negocio_id from public.usuario_unidad_negocio
+  where usuario_id = private.usuario_actual();
+$$;
+
+create or replace function private.empleado_propio()
+returns bigint language sql stable security definer set search_path = '' as $$
+  select id from public.empleados where usuario_id = private.usuario_actual();
+$$;
+
+-- Unidad de negocio del empleado en una fecha
+create or replace function private.unidad_del_empleado_en(emp bigint, fecha date)
+returns bigint language sql stable security definer set search_path = '' as $$
+  select e.unidad_negocio_id
+  from public.empleado_unidad_negocio e
+  where e.empleado_id = emp
+    and fecha >= e.vigente_desde
+    and (e.vigente_hasta is null or fecha <= e.vigente_hasta);
+$$;
+
+-- El empleado está dentro del alcance del usuario: perfil de toda la empresa,
+-- jefe de la unidad del empleado en esa fecha, o el propio empleado vinculado
+create or replace function private.en_alcance(emp bigint, fecha date)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select
+    (select private.es_perfil(array['ADMIN', 'RRHH', 'FINANZAS']))
+    or (select private.empleado_propio()) = emp
+    or (select private.unidad_del_empleado_en(emp, fecha))
+         = any (select private.unidades_de_acceso());
+$$;
+
+revoke execute on all functions in schema private from PUBLIC, anon, authenticated, service_role;
+grant execute on all functions in schema private to rrhh_app;
+```
+
+Por qué son así:
+
+- Son `security definer` porque leen `usuarios` y `perfiles`, que también tienen RLS. Sin eso, la política de `usuarios` se llamaría a sí misma. El skill de Supabase pide para este caso: esquema no expuesto, el identificador del usuario dentro del cuerpo de la función y `EXECUTE` revocado a los roles públicos.
+- En las políticas se llaman dentro de un `(select ...)`, para que se evalúen una vez por consulta y no una vez por fila.
+- `en_alcance` **no** se deriva de los permisos del perfil. El perfil `EMPLEADO` también tiene `personal:leer`, así que deducir el alcance del permiso le dejaría ver todos los legajos. Alcance y permiso se verifican por separado.
+
+Toda política de lectura sigue un único patrón: el permiso de la tabla **y** el alcance del recurso.
+
+```sql
+using (
+  (select private.tiene_permiso('<permiso de lectura de la tabla>'))
+  and (select private.en_alcance(empleado_id, <fecha del hecho>))
+)
+```
+
+### 11.2 Matriz de políticas
+
+Referencias: **A** = `ADMIN`, **R** = `RRHH`, **F** = `FINANZAS`, **J** = `JEFE_UNIDAD` (solo sus unidades), **P** = el propio empleado, **T** = todos los usuarios activos.
+
+| Tabla | `SELECT` | `INSERT` | `UPDATE` | `DELETE` |
+|---|---|---|---|---|
+| `empresas` | T | — | A | — |
+| `unidades_negocio` | T | A | A | — |
+| `perfiles`, `permisos` | T | — | — | — |
+| `perfil_permisos` | A, R | A | A | A |
+| `usuarios` | A, R y cada uno su fila | solo el trigger | A | — |
+| `usuario_unidad_negocio` | A, R, y J las suyas | A | A | A |
+| `empleados` | A, R, F, J, P | R | R, y P solo sus datos de contacto | — |
+| `empleado_unidad_negocio`, `empleado_categorias` | A, R, F, J, P | R | R | — |
+| `empleado_documentos` | R, P | R | — | R |
+| `categorias` | A, R, F, J | R | R | — |
+| `categoria_precios` | A, R, F | R | R | R |
+| `tipos_falta` | A, R, J, P | R | R | — |
+| `faltas` | A, R, J, P | R, J | R, J y P según el estado | R, J |
+| `falta_adjuntos` | A, R, J, P | R, J, P | — | R |
+| `niveles_sancion` | A, R, J, P | R | R | — |
+| `sanciones` | A, R, J, P | R, J | R | — |
+| `sancion_adjuntos` | A, R, J, P | R, J | — | R |
+| `escalas_antiguedad` | A, R, J | R | R | — |
+| `vacaciones_saldos` | A, R, F, J, P | R | R | — |
+| `solicitudes_vacaciones` | A, R, F, J, P | R, P | R, J, P | — |
+| `conceptos`, `conceptos_valores` | A, R, F | R, F | R, F | R, F |
+| `periodos_liquidacion` | A, R, F | R | — | — |
+| `cargas_horarias` | A, R, J | R, J | R, J | — |
+| `formas_pago` | T | R | R | — |
+| `planillas` | A, R, F, y P las pagadas donde tiene líneas | R | R, F | — |
+| `lineas_planilla` | A, R, F, y P las suyas de planillas pagadas | R | R | R |
+| `lineas_conceptos` | A, R, F, y P las de sus líneas | R | R | R |
+| `auditoria_eventos` | A | T, por trigger | — | — |
+
+Las celdas R, F y J de escritura llevan además una condición de estado, que RLS sí puede expresar:
+
+- `lineas_planilla` y `lineas_conceptos`: solo si la planilla padre está en `BORRADOR` (en `WITH CHECK`).
+- `lineas_planilla`, lectura de P: solo si la planilla está `PAGADA`. Un empleado ve su recibo cuando se pagó, no el borrador.
+- `planillas`, escritura de F: solo `ENVIADA_A_FINANZAS → BORRADOR` y `ENVIADA_A_FINANZAS → PAGADA`.
+
+RLS filtra filas, no columnas. "P solo sus datos de contacto" lo hace cumplir el caso de uso, que arma el `UPDATE` solo con esas columnas.
+
+### 11.3 Ejemplos
+
+```sql
+alter table public.empleados enable row level security;
+
+create policy empleados_select on public.empleados
+  for select to rrhh_app
+  using (
+    (select private.tiene_permiso('personal:leer'))
+    and (select private.en_alcance(id, current_date))
+  );
+
+create policy empleados_insert on public.empleados
+  for insert to rrhh_app
+  with check ((select private.es_perfil(array['ADMIN', 'RRHH'])));
+
+create policy empleados_update on public.empleados
+  for update to rrhh_app
+  using (
+    (select private.tiene_permiso('personal:leer'))
+    and (select private.en_alcance(id, current_date))
+  )
+  with check ((select private.es_perfil(array['ADMIN', 'RRHH'])) or id = (select private.empleado_propio()));
+```
+
+```sql
+alter table public.faltas enable row level security;
+
+create policy faltas_select on public.faltas
+  for select to rrhh_app
+  using (
+    (select private.tiene_permiso('disciplina:leer'))
+    and (select private.en_alcance(empleado_id, fecha_desde))
+  );
+
+create policy faltas_insert on public.faltas
+  for insert to rrhh_app
+  with check (
+    (select private.tiene_permiso('faltas:registrar'))
+    and (select private.en_alcance(empleado_id, fecha_desde))
+  );
+```
+
+```sql
+alter table public.lineas_planilla enable row level security;
+
+create policy lineas_select on public.lineas_planilla
+  for select to rrhh_app
+  using (
+    (select private.es_perfil(array['ADMIN', 'RRHH', 'FINANZAS']))
+    or (
+      empleado_id = (select private.empleado_propio())
+      and exists (select 1 from public.planillas p where p.id = planilla_id and p.estado = 'PAGADA')
+    )
+  );
+
+create policy lineas_insert on public.lineas_planilla
+  for insert to rrhh_app
+  with check (
+    (select private.es_perfil(array['ADMIN', 'RRHH']))
+    and exists (select 1 from public.planillas p where p.id = planilla_id and p.estado = 'BORRADOR')
+  );
+```
+
+Dos detalles de RLS que se respetan en todas las tablas: un `UPDATE` necesita también una política de `SELECT`, y toda política de `UPDATE` lleva `USING` y `WITH CHECK`.
+
+## 12. Vistas de indicadores
+
+Todas con `security_invoker = true`. Sin eso, una vista ignora RLS y un jefe vería los datos de toda la empresa.
+
+```sql
+create view public.v_kpi_sueldos with (security_invoker = true) as
+select
+  pe.anio,
+  pe.mes,
+  l.unidad_negocio_id,
+  l.categoria_id,
+  l.forma_pago_id,
+  p.estado,
+  count(*)                                                   as empleados,
+  sum(l.base_calculo)                                        as base,
+  sum(l.descuento_faltas)                                    as descuento_faltas,
+  sum(l.total_aportes)                                       as aportes,
+  sum(l.total_contribuciones)                                as contribuciones,
+  sum(l.total_ajustes)                                       as ajustes,
+  sum(l.neto_relacion_dependencia)                           as neto_rd,
+  sum(l.monto_monotributo)                                   as monotributo,
+  sum(l.neto_pagar)                                          as neto_pagar,
+  sum(l.costo_laboral)                                       as costo_laboral,
+  percentile_cont(0.5) within group (order by l.neto_pagar)  as neto_mediano
+from public.lineas_planilla l
+join public.planillas p on p.id = l.planilla_id
+join public.periodos_liquidacion pe on pe.id = p.periodo_id
+group by pe.anio, pe.mes, l.unidad_negocio_id, l.categoria_id, l.forma_pago_id, p.estado;
+```
+
+```sql
+-- Días en que se esperaba que cada empleado trabajara en cada mes. Es el denominador de la tasa de ausentismo.
+create view public.v_dias_esperados with (security_invoker = true) as
+select
+  em.id                        as empleado_id,
+  m.mes,
+  au.unidad_negocio_id,
+  (least(coalesce(em.fecha_egreso, m.fin_mes), m.fin_mes)
+    - greatest(em.fecha_ingreso, m.mes) + 1) as dias
+from public.empleados em
+cross join lateral (
+  select d::date as mes, (d + interval '1 month - 1 day')::date as fin_mes
+  from generate_series(
+    date_trunc('month', em.fecha_ingreso),
+    date_trunc('month', coalesce(em.fecha_egreso, current_date)),
+    interval '1 month'
+  ) d
+) m
+cross join lateral (
+  select eu.unidad_negocio_id
+  from public.empleado_unidad_negocio eu
+  where eu.empleado_id = em.id
+    and m.mes >= eu.vigente_desde
+    and (eu.vigente_hasta is null or m.mes <= eu.vigente_hasta)
+  limit 1
+) au;
+```
+
+```sql
+create view public.v_kpi_faltas with (security_invoker = true) as
+select
+  date_trunc('month', f.fecha_desde)::date  as mes,
+  au.unidad_negocio_id,
+  f.tipo_falta_id,
+  f.estado_justificacion,
+  count(*)                                   as faltas,
+  sum(f.fecha_hasta - f.fecha_desde + 1)     as dias,
+  count(*) filter (where f.estado_justificacion = 'JUSTIFICADA') as justificadas,
+  sum(f.fecha_hasta - f.fecha_desde + 1)
+    filter (where tf.descuenta_sueldo and f.estado_justificacion <> 'JUSTIFICADA') as dias_que_descuentan
+from public.faltas f
+join public.tipos_falta tf on tf.id = f.tipo_falta_id
+cross join lateral (
+  select eu.unidad_negocio_id
+  from public.empleado_unidad_negocio eu
+  where eu.empleado_id = f.empleado_id
+    and f.fecha_desde >= eu.vigente_desde
+    and (eu.vigente_hasta is null or f.fecha_desde <= eu.vigente_hasta)
+  limit 1
+) au
+group by 1, 2, 3, 4;
+```
+
+```sql
+create view public.v_kpi_sanciones with (security_invoker = true) as
+select
+  date_trunc('month', s.fecha_aplicacion)::date as mes,
+  au.unidad_negocio_id,
+  s.nivel_sancion_id,
+  count(*)                                   as sanciones,
+  count(*) filter (where s.estado = 'VIGENTE' and s.vencimiento_en >= current_date) as vigentes,
+  coalesce(sum(n.peso_riesgo)
+    filter (where s.estado = 'VIGENTE' and s.vencimiento_en >= current_date), 0)   as peso_vigente
+from public.sanciones s
+join public.niveles_sancion n on n.id = s.nivel_sancion_id
+cross join lateral (
+  select eu.unidad_negocio_id
+  from public.empleado_unidad_negocio eu
+  where eu.empleado_id = s.empleado_id
+    and s.fecha_aplicacion >= eu.vigente_desde
+    and (eu.vigente_hasta is null or s.fecha_aplicacion <= eu.vigente_hasta)
+  limit 1
+) au
+group by 1, 2, 3;
+```
+
+```sql
+create view public.v_kpi_vacaciones with (security_invoker = true) as
+select
+  s.empleado_id,
+  au.unidad_negocio_id,
+  s.anio_periodo,
+  s.dias_corresponden,
+  coalesce(sum(sq.dias) filter (where sq.estado = 'APROBADA'), 0)   as aprobadas,
+  coalesce(sum(sq.dias) filter (where sq.estado = 'SOLICITADA'), 0)  as solicitadas,
+  s.dias_corresponden
+    - coalesce(sum(sq.dias) filter (where sq.estado = 'APROBADA'), 0) as pendientes
+from public.vacaciones_saldos s
+left join public.solicitudes_vacaciones sq
+  on sq.empleado_id = s.empleado_id and sq.anio_periodo = s.anio_periodo
+cross join lateral (
+  select eu.unidad_negocio_id
+  from public.empleado_unidad_negocio eu
+  where eu.empleado_id = s.empleado_id
+    and current_date >= eu.vigente_desde
+    and (eu.vigente_hasta is null or current_date <= eu.vigente_hasta)
+  limit 1
+) au
+group by s.empleado_id, au.unidad_negocio_id, s.anio_periodo, s.dias_corresponden;
+```
+
+El rol de la aplicación recibe `SELECT` sobre las cuatro vistas. Los indicadores que cruzan vistas (por ejemplo, la tasa de ausentismo, que divide `v_kpi_faltas` por `v_dias_esperados`) se calculan en la consulta.
+
+## 13. Almacenamiento de archivos
+
+```sql
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values
+  ('certificados-faltas', 'certificados-faltas', false, 10485760,
+   array['application/pdf', 'image/jpeg', 'image/png', 'image/webp']),
+  ('sancion-adjuntos', 'sancion-adjuntos', false, 10485760,
+   array['application/pdf', 'image/jpeg', 'image/png', 'image/webp']),
+  ('legajo-documentos', 'legajo-documentos', false, 10485760,
+   array['application/pdf', 'image/jpeg', 'image/png', 'image/webp']);
+```
+
+Los buckets son privados. La subida y la descarga las hace el servidor: sube con la clave secreta y entrega una URL firmada. Las políticas de `storage.objects` no se usan en esta versión.
+
+## 14. Datos iniciales
+
+El seed crea:
+
+1. Una `empresa`, con sus parámetros por defecto.
+2. Los cinco `perfiles` con `es_sistema = true`.
+3. Los `permisos` del catálogo y la matriz `perfil_permisos` de `04-uml.md`.
+4. Las `formas_pago` iniciales.
+5. Los `niveles_sancion` y los `tipos_falta` propuestos.
+6. La `escalas_antiguedad` de cuatro filas.
+7. Los `conceptos` con sus códigos, **sin valores**: las tasas las carga Finanzas.
+
+No crea tasas, ni empleados, ni unidades de negocio reales.
