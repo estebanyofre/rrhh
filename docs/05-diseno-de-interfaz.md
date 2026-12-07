@@ -1,0 +1,674 @@
+# Diseño de interfaz
+
+Diseño de UX/UI de la aplicación. La dirección visual es la de [`systemdesign.md`](systemdesign.md) (analítica, ligera, cercana), aplicada al alcance real de este sistema y a su pila técnica.
+
+## 1. Decisiones principales
+
+| Tema | Decisión |
+|---|---|
+| Dirección visual | **Analítica.** Tablero de inicio como pantalla emblema, tarjetas de indicadores en pasteles, pantallas administrativas neutras |
+| Pila de interfaz | Next.js con React, Tailwind CSS, primitivas accesibles de shadcn/ui, iconos `lucide-react`, gráficos con Recharts |
+| Identidad | La dan los tokens de diseño de este documento. shadcn/ui aporta comportamiento accesible, sin estilo propio |
+| Paleta | La del prompt, con seis valores corregidos porque no cumplían el propio requisito de accesibilidad (sección 4.1) |
+| Alcance | Los módulos que existen en este sistema. Reclutamiento, desempeño y capacitaciones quedan para una versión posterior |
+| Navegación | La de `04-uml.md`. El menú se arma según los permisos del usuario |
+| Estado | Propuesto, para revisar antes de implementar |
+
+Las referencias a Angular del prompt no aplican: el framework es Next.js con React (ADR 0001). El propio prompt pide respetar la arquitectura existente.
+
+## 2. Qué módulos del prompt existen acá
+
+| El prompt propone | En este sistema | Tratamiento |
+|---|---|---|
+| Dashboard y Analytics | **Inicio** e **Indicadores** | Se diseñan completos. Es el corazón visual |
+| Empleados | **Empleados** y **Legajo** | Completo, con historia y recibos |
+| Departamentos, equipos, organigrama | **Unidades de negocio** | Solo la gestión. El organigrama queda para otra versión |
+| Vacaciones, ausencias, calendario | **Vacaciones** y **Faltas** | Completo, con calendario |
+| Asistencia (fichaje, presentes, horas extras) | No existe. El sistema registra faltas de días completos y horas declaradas | Fuera de alcance |
+| Reportes y People Analytics | **Indicadores**: sueldos, disciplina y vacaciones | Solo los indicadores que definen los datos |
+| Reclutamiento, desempeño, capacitaciones | No existen | Fuera de alcance |
+
+## 3. Principios de experiencia
+
+1. **El estado se reconoce antes de leerse.** Cada estado del dominio tiene un color, un ícono y un texto. Nunca solo un color.
+2. **El dinero siempre con contexto.** Todo importe dice de qué es y a qué parte pertenece (relación de dependencia o monotributo).
+3. **La historia nunca se pierde.** Los precios, las categorías y las asignaciones se muestran como línea de tiempo, no como un valor suelto.
+4. **Nada se rompe sin avisar.** Lo que bloquea se marca antes de que se intente la acción, y el aviso dice cómo resolverlo.
+5. **Cada elemento hace algo.** Sin tarjetas ni botones decorativos.
+6. **Lo irreversible pide confirmación.** Enviar, pagar y anular abren un diálogo que explica la consecuencia.
+7. **Cada persona ve lo suyo.** La interfaz de un jefe y la de un empleado no son la de RRHH con cosas ocultas: son más cortas.
+8. **Serio, no gris.** El peso visual está en los números y en los pasteles. El resto es neutro.
+
+## 4. Sistema de diseño
+
+### 4.1 Color
+
+#### Base
+
+| Token | Valor | Uso |
+|---|---|---|
+| `bg` | `#FAFAF8` | Fondo general |
+| `surface` | `#FFFFFF` | Tarjetas y paneles |
+| `surface-2` | `#F5F6F4` | Encabezados de tabla, áreas secundarias |
+| `surface-3` | `#EEF0EE` | Contenedores dentro de tarjetas |
+| `border` | `#E8EAE8` | Bordes decorativos y divisores |
+| `border-control` | `#7F868C` | Bordes de controles de formulario |
+| `text` | `#252A2E` | Texto principal |
+| `text-2` | `#5C6369` | Texto secundario |
+| `text-3` | `#62696F` | Texto de apoyo y leyendas |
+| `text-disabled` | `#A0A6AA` | Solo texto deshabilitado e íconos decorativos |
+| `dark` | `#20252B` | Botones principales, panel de acceso |
+
+#### Pasteles
+
+| Token | Valor | Significado |
+|---|---|---|
+| `lavender` | `#D8CCF5` | Analítica e indicadores |
+| `soft-purple` | `#BCA9EB` | Series de gráficos |
+| `mint` | `#C7EBDD` | Aprobado, justificado, pagado |
+| `soft-green` | `#A8D9C4` | Crecimiento y progreso |
+| `sky-blue` | `#C8E5F5` | Información |
+| `soft-blue` | `#A9CCE8` | Métricas secundarias |
+| `coral` | `#F4C4B7` | Alertas suaves |
+| `soft-pink` | `#F2D3E0` | Personas |
+| `butter` | `#F6E6AF` | Pendiente |
+| `peach` | `#F5D7C1` | Indicador adicional |
+
+#### Colores de contraste
+
+El prompt pide cumplir WCAG 2.2 AA y, a la vez, fija valores que no lo cumplen. Se mantuvieron los tonos y se ajustaron los valores.
+
+| Tono | Valor del prompt | Contraste sobre blanco | Valor adoptado | Contraste adoptado |
+|---|---|---|---|---|
+| Púrpura (acento) | `#8065C7` | 4,56:1, cumple | `#8065C7` | Se usa como acento, no como texto pequeño |
+| Púrpura (texto) | — | — | `#6A4FB3` | 6,21:1 |
+| Azul | `#527DB8` | 4,21:1, no cumple | `#3D68A0` | 5,70:1 |
+| Verde | `#438F73` | 3,88:1, no cumple | `#2E7256` | 5,74:1 |
+| Coral | `#D77F6D` | 2,94:1, no cumple | `#AD4E3A` | 5,35:1 |
+| Naranja | `#C98A42` | 2,92:1, no cumple | `#8F5A17` | 5,76:1 |
+| Rosa | `#C77D9B` | 3,07:1, no cumple | `#A04A6B` | 5,70:1 |
+
+Los mismos ajustes valen para los textos neutros:
+
+| Texto | Valor del prompt | Sobre el fondo | Valor adoptado | Sobre el fondo |
+|---|---|---|---|---|
+| Secundario | `#727A80` | 4,18:1, no cumple | `#5C6369` | 5,84:1 |
+| De apoyo | `#A0A6AA` | 2,36:1, no cumple | `#62696F` | 5,33:1 |
+
+Todos los valores adoptados superan 4,5:1 también sobre `surface-2` y `surface-3`. El borde `#E8EAE8` del prompt da 1,21:1: sirve para dividir, no para delimitar un control, y por eso los controles usan `border-control`.
+
+#### Reglas de uso
+
+- **Distribución:** 70 % neutros, 20 % pasteles, 10 % contraste.
+- **Texto sobre pastel:** siempre `text` (mínimo 6,9:1). Nunca blanco sobre pastel.
+- **Texto pequeño e íconos significativos:** siempre un color de contraste. Nunca un pastel.
+- **Bordes e íconos decorativos:** pueden ser `border` o `text-disabled`.
+- **Una fila de pasteles por pantalla.** El resto de tarjetas va en blanco.
+- **Colores con función**, nunca al azar: verde para lo resuelto a favor, amarillo para lo pendiente, coral para la alerta, azul para la información, lavanda para la analítica, rosa para las personas.
+
+#### Color por estado del dominio
+
+| Concepto | Estado | Fondo | Ícono |
+|---|---|---|---|
+| Falta | Sin justificar | `coral` | `circle-help` |
+| Falta | Pendiente de revisión | `butter` | `hourglass` |
+| Falta | Justificada | `mint` | `circle-check` |
+| Falta | Rechazada | `coral` | `circle-x` |
+| Sanción | Vigente | `coral` | `shield-alert` |
+| Sanción | Vencida | `surface-3` | `history` |
+| Sanción | Anulada | `surface-3` | `ban` |
+| Solicitud de vacaciones | Solicitada | `butter` | `hourglass` |
+| Solicitud de vacaciones | Aprobada | `mint` | `circle-check` |
+| Solicitud de vacaciones | Rechazada | `coral` | `circle-x` |
+| Solicitud de vacaciones | Cancelada | `surface-3` | `ban` |
+| Planilla | Borrador | `sky-blue` | `file-pen` |
+| Planilla | Enviada a Finanzas | `butter` | `send` |
+| Planilla | Pagada | `mint` | `circle-check` |
+| Línea de planilla | OK | `surface-2` | `circle-check` |
+| Línea de planilla | Con advertencia | `butter` | `triangle-alert` |
+| Línea de planilla | Bloqueada | `coral` | `octagon-alert` |
+| Empleado | Activo | `mint` | `circle-check` |
+| Empleado | Con baja | `surface-3` | `log-out` |
+
+Otros significados fijos:
+
+| Concepto | Color |
+|---|---|
+| Nivel de sanción: leve, media, grave, gravísima | `butter`, `peach`, `coral`, y coral sólido con texto blanco |
+| Forma de pago: dependencia, mixta, monotributo | `soft-blue`, `lavender`, `peach` |
+| Modalidad: mensual, horaria | `lavender`, `sky-blue` |
+| Concepto: aporte, contribución, bonificación, descuento | `soft-blue`, `peach`, `mint`, `coral` |
+| Perfil: Admin, RRHH, Finanzas, Jefe, Empleado | púrpura sólido, `soft-blue`, `soft-green`, `peach`, `soft-pink` |
+| Tendencia a la baja, a la suba | `#2E7256`, `#AD4E3A` según si es buena o mala, con flecha |
+
+La última fila importa: en una planilla, que baje el ausentismo es bueno y que baje el costo también puede serlo. La flecha marca la dirección; el color, si es bueno o malo. Cada indicador declara cuál es.
+
+#### Gráficos
+
+- Líneas, marcas y etiquetas en colores de contraste. Áreas y barras en pasteles.
+- Orden de series: `lavender`, `soft-blue`, `soft-green`, `butter`, `soft-pink`, `peach`, `sky-blue`, `soft-purple`, `mint`, `coral`.
+- Sin degradados. Sin gráficos decorativos: cada gráfico sale de un dato real.
+- Cada gráfico lleva una alternativa en tabla ("Ver datos") para lectores de pantalla.
+
+### 4.2 Tipografía
+
+- **Familia:** Inter, cargada con `next/font` desde el propio servidor. Sin peticiones a terceros.
+- **Cifras:** todas las columnas de importes y métricas usan cifras tabulares, alineadas a la derecha.
+
+| Elemento | Tamaño | Peso | Alto de línea |
+|---|---|---|---|
+| Título de página | 28 px | 650 | 1,2 |
+| Título de sección | 20 px | 600 | 1,3 |
+| Título de tarjeta | 15 px | 600 | 1,4 |
+| Cifra de indicador | 32 px | 650 | 1,1 |
+| Texto | 14 px | 400 | 1,5 |
+| Secundario | 13 px | 400 | 1,5 |
+| Leyenda | 12 px | 400 | 1,4 |
+
+El mínimo es de 12 px. El prompt admite leyendas de 11 px; se descartó por legibilidad.
+
+### 4.3 Iconografía
+
+- Solo SVG, con `lucide-react`. Sin emojis, sin caracteres como íconos, sin fuentes de íconos, sin imágenes.
+- Tamaño 16 px dentro de textos y tablas, 18 px en menús y botones, 20 px en tarjetas de indicador. Trazo uniforme de 1,5.
+- Un ícono por acción, siempre el mismo. Se centralizan en un componente `Icon` que recibe un nombre del dominio, no un componente de la librería.
+
+| Acción o concepto | Ícono |
+|---|---|
+| Inicio | `layout-dashboard` |
+| Indicadores | `chart-column` |
+| Empleados | `users` |
+| Categorías | `layers` |
+| Unidades de negocio | `building-2` |
+| Faltas | `calendar-x` |
+| Sanciones | `gavel` |
+| Vacaciones | `plane` |
+| Calendario | `calendar-days` |
+| Planillas | `file-spreadsheet` |
+| Horas | `clock` |
+| Conceptos y tasas | `percent` |
+| Usuarios | `user-cog` |
+| Crear | `plus` |
+| Buscar | `search` |
+| Exportar | `download` |
+| Adjuntar | `paperclip` |
+| Enviar a Finanzas | `send` |
+| Pagar | `banknote` |
+| Anular | `ban` |
+| Devolver | `undo-2` |
+| Historial | `history` |
+| Cerrar sesión | `log-out` |
+| Ayuda | `circle-help` |
+
+Los nombres son orientativos. Varios íconos de Lucide cambiaron de nombre entre versiones; se verifican contra la versión instalada al empezar la implementación.
+
+### 4.4 Espaciado, forma y profundidad
+
+| Token | Valores |
+|---|---|
+| Espaciado (base 4 px) | 4, 8, 12, 16, 20, 24, 32, 40, 48, 64 |
+| Relleno de página | 24 px en portátil, 32 px en escritorio |
+| Separación entre tarjetas | 16 px en una fila, 24 px entre filas |
+| Relleno de tarjeta | 20 px en tarjetas compactas, 24 px en las de indicador |
+| Ancho máximo del contenido | 1440 px, centrado |
+| Radio | Tarjeta 18 px. Control 10 px. Diálogo 20 px. Insignia y avatar, completos |
+| Sombra de tarjeta | `0 1px 2px rgba(32,37,43,0.04)` |
+| Sombra al pasar el cursor | `0 4px 12px rgba(32,37,43,0.06)` |
+| Sombra de diálogo | `0 16px 48px rgba(32,37,43,0.12)` |
+
+### 4.5 Movimiento
+
+| Interacción | Duración |
+|---|---|
+| Pasar el cursor | 150 ms |
+| Transición de estado | 200 ms |
+| Abrir un diálogo | 220 ms |
+| Aparición de tarjetas | 300 ms, con desfase máximo de 40 ms entre tarjetas |
+
+Curva `cubic-bezier(0.2, 0, 0, 1)`. Con `prefers-reduced-motion` se desactivan desplazamientos y animaciones de entrada.
+
+### 4.6 Componentes
+
+**Base, primera versión**
+
+| Componente | Variantes y estados |
+|---|---|
+| `Button` | Primario (`dark`), secundario (blanco con borde), terciario (sin fondo), destructivo (coral sólido). Default, hover, activo, foco, deshabilitado, cargando |
+| `IconButton` | Mismos estados, con `aria-label` obligatorio |
+| `FormField` | Etiqueta visible, ayuda, error. Agrupa a `Input`, `Select`, `Textarea`, `DatePicker`, `Checkbox` |
+| `Input`, `Textarea` | Con prefijo de ícono. Error en texto, no solo en color |
+| `SearchInput` | Con atajo, botón de limpiar y estado sin resultados |
+| `Select`, `DatePicker` | Fecha con el control nativo estilizado. Teclado y lector de pantalla sin trabajo extra |
+| `Switch` | Activar y desactivar catálogos |
+| `Dialog`, `ConfirmDialog` | El de confirmación explica la consecuencia de la acción |
+| `Sheet` | Detalle lateral en escritorio. Pantalla completa en móvil |
+| `Tabs`, `Tooltip`, `DropdownMenu` | — |
+| `Toast` | Éxito, error. Anunciado por región `aria-live` |
+| `Alert` | Información, éxito, atención, error |
+| `Badge` | Neutro, pastel, sólido |
+| `Avatar`, `AvatarGroup` | Iniciales sobre pastel. Imagen opcional |
+| `Breadcrumb`, `Pagination`, `Separator` | — |
+| `Stepper` | Pasos de la planilla y de una falta |
+
+**De datos, primera versión**
+
+| Componente | Qué muestra |
+|---|---|
+| `KpiCard` | Título, cifra, tendencia, mini gráfico e ícono. Blanca, pastel o de acento |
+| `TrendIndicator` | Flecha, porcentaje y texto "frente al período anterior" |
+| `Sparkline` | Línea mínima en SVG, dibujada en el servidor, sin JavaScript |
+| `ProgressBar` | Proporción sobre un total: saldos, reparto entre formas de pago |
+| `AnalyticsCard` | Título, gráfico, nota al pie y "Ver datos" |
+| `DataTable` | Ordenamiento, filas expandibles, paginación. En móvil se vuelve lista |
+| `EmptyState` | Ícono, título, texto y una acción |
+| `Skeleton` | Carga de tarjetas y tablas |
+| `ActivityTimeline` | Historia con fechas: precios, asignaciones, auditoría |
+| `CalendarView` | Mes con eventos por día y leyenda |
+| `StateBadge` | Estado del dominio con color, ícono y texto |
+| `RiskScale` | Escala de niveles de sanción con su peso |
+| `EmployeeCard`, `EmployeeHeader` | Fila de listado y cabecera del legajo |
+
+**Para más adelante:** `MultiSelect`, `DateRangePicker`, `Accordion`, `KanbanBoard` y `RadioGroup`. El filtro de períodos usa valores predefinidos, que cubren la necesidad sin un selector de rango.
+
+### 4.7 Formatos
+
+| Dato | Formato | Ejemplo |
+|---|---|---|
+| Importe | `$ 1.234.567,89` | Con leyenda "pesos" donde pueda confundir |
+| Porcentaje | `11,5 %` | |
+| Fecha | `03/03/2027` | |
+| Mes y año | `Marzo 2027` | |
+| Antigüedad | `4 años y 2 meses` | |
+| Días | `14 días` | |
+
+Todo en español de Argentina. Los textos de la interfaz se centralizan en un diccionario de mensajes para poder sumar idiomas más adelante.
+
+## 5. Arquitectura de información
+
+### 5.1 Estructura
+
+- **Barra lateral.** 256 px desplegada, 72 px contraída. Fondo `surface`, borde derecho, navegación en grupos que se expanden. La sección activa lleva una pastilla lavanda con ícono púrpura. Contraída, muestra ayudas al pasar el cursor. Abajo: usuario, perfil y "Mi perfil". El estado se recuerda por usuario.
+- **Encabezado.** 64 px. Migas de pan a la izquierda. A la derecha: búsqueda, acción rápida y menú del usuario. No lleva selector de organización, porque hay una sola empresa. Las notificaciones llegan en la fase 7; hasta entonces el lugar lo ocupa el conteo de pendientes, que enlaza al Inicio.
+- **Contenido.** Fondo `bg`, ancho adaptable hasta 1440 px.
+
+### 5.2 Menú
+
+Cada entrada se muestra según un permiso.
+
+| Grupo | Entrada | Ruta | Se ve con |
+|---|---|---|---|
+| Resumen | Inicio | `/` | Todos |
+| Resumen | Indicadores | `/indicadores` | Algún `reportes:*` |
+| Personal | Empleados | `/personal/empleados` | `personal:leer` |
+| Personal | Categorías | `/personal/categorias` | `categorias:administrar` |
+| Disciplina | Faltas | `/disciplina/faltas` | `disciplina:leer` |
+| Disciplina | Sanciones | `/disciplina/sanciones` | `disciplina:leer` |
+| Disciplina | Configuración | `/disciplina/configuracion` | `disciplina:administrar` |
+| Vacaciones | Solicitudes | `/vacaciones/solicitudes` | `vacaciones:solicitar` o `vacaciones:aprobar` |
+| Vacaciones | Calendario | `/vacaciones/calendario` | `vacaciones:leer` |
+| Vacaciones | Saldos y escala | `/vacaciones/configuracion` | `vacaciones:administrar` |
+| Liquidación | Planillas | `/liquidacion/planillas` | `planilla:generar` o `planilla:devolver` |
+| Liquidación | Horas | `/liquidacion/horas` | `horas:cargar` |
+| Liquidación | Conceptos y tasas | `/liquidacion/conceptos` | `conceptos:administrar` |
+| Administración | Usuarios | `/administracion/usuarios` | `usuarios:administrar` |
+| Administración | Unidades de negocio | `/administracion/unidades` | `organizacion:administrar` |
+
+Un empleado ve un menú corto, sin grupos: **Inicio, Mi legajo, Mis faltas, Mis vacaciones, Mis recibos y Mi perfil**. Es el mismo sistema con menos entradas, no uno distinto.
+
+## 6. Pantallas
+
+### 6.1 Inicio
+
+Es la pantalla emblema. Responde "¿qué pasa hoy con la gente?" y guía hacia lo que hay que hacer.
+
+**Cabecera.** Saludo según la hora y nombre, fecha y una línea de contexto. A la derecha, selector de período (mes en curso) y de unidad de negocio. Un jefe no elige: ve su unidad.
+
+```
++-------------+--------------------------------------------------------------+
+|  Barra      |  Personal / Empleados / Legajo 312     [Buscar]  [Nuevo] (o) |
+|  lateral    +--------------------------------------------------------------+
+|             |  Buenas tardes, Esteban            Periodo: [Marzo 2027 v] |
+|  Resumen    |  Esto pasa hoy con tu gente.        Unidad:  [Todas v]      |
+|   Inicio *  |                                                              |
+|  Personal   |  +-----------+ +-----------+ +-----------+ +-----------+      |
+|  Disciplina |  | Activos   | | Costo     | | Ausentis- | | Por       |      |
+|  Vacaciones |  | 128   ^2  | | $42,3 M ^ | | mo 3,1% v | | revisar 3 |      |
+|  Liquidacion|  | ~~~~~~~   | | ~~~~~~~   | | ~~~~~~~   | |           |      |
+|  Admin.     |  +-----------+ +-----------+ +-----------+ +-----------+      |
+|             |                                                              |
+|  (usuario)  |  +---------------------------+ +---------------------------+  |
+|             |  | Evolucion del personal    | | Distribucion por unidad   |  |
+|             |  |  (lineas, 12 meses)       | |  (anillo + leyenda)       |  |
+|             |  +---------------------------+ +---------------------------+  |
+|             |                                                              |
+|             |  +---------------------------+ +---------------------------+  |
+|             |  | Pendientes de accion      | | Proximos                  |  |
+|             |  |  * 3 faltas por revisar   | |  * vacaciones que empiezan|  |
+|             |  |  * 2 solicitudes          | |  * cumpleanos del mes     |  |
+|             |  +---------------------------+ +---------------------------+  |
++-------------+--------------------------------------------------------------+
+```
+
+**Fila 1, tarjetas de indicador.** Cuatro o cinco, cada una en un pastel, con cifra, tendencia y mini gráfico. Se arman según los permisos:
+
+| Tarjeta | Color | Contenido | Requiere |
+|---|---|---|---|
+| Empleados activos | `soft-pink` | Cantidad y diferencia del período | `personal:leer` |
+| Costo laboral del período | `lavender` | Importe y variación | `reportes:sueldos` |
+| Ausentismo | `sky-blue` | Tasa y variación | `reportes:disciplina` |
+| Faltas por revisar | `coral` si hay, `mint` si no | Cantidad. Enlaza a la revisión | `faltas:revisar` |
+| Planilla del período | `soft-blue` | Estado. Enlaza a la planilla | `planilla:generar` o `planilla:pagar` |
+
+**Fila 2, gráficos.** "Evolución del personal" (líneas de activos, incorporaciones y bajas a 12 meses) y "Distribución por unidad de negocio" (anillo). Con permiso de sueldos, un tercero: "Masa salarial por unidad" (barras).
+
+**Fila 3, acción y personas.** "Pendientes de acción" es una lista en la que cada ítem enlaza a resolverlo:
+
+| Ítem | Enlaza a | Requiere |
+|---|---|---|
+| Faltas esperando revisión | Faltas, filtradas por pendiente | `faltas:revisar` |
+| Solicitudes de vacaciones por aprobar | Solicitudes pendientes | `vacaciones:aprobar` |
+| Líneas bloqueadas en la planilla en borrador | La planilla, filtrada por bloqueadas | `planilla:generar` |
+| Empleados con datos de pago incompletos | Empleados, filtro "datos incompletos" | `personal:escribir` |
+| Saldos del último período sin calcular | Saldos | `vacaciones:administrar` |
+
+"Pendientes" vacío muestra "Nada pendiente". Al lado, "Próximos": vacaciones que empiezan en los próximos 14 días, cumpleaños del mes y aniversarios de ingreso.
+
+**Para un empleado**, la pantalla se reemplaza por su versión personal: saldo de vacaciones con el botón de solicitar, sus últimas faltas con la acción de justificar cuando corresponde, y sus últimos recibos.
+
+### 6.2 Indicadores
+
+Análisis con filtros. Es la pantalla a la que llevan las tarjetas del Inicio.
+
+- **Barra de filtros fija.** Período (mes, trimestre, año), unidad de negocio, categoría, forma de pago, nivel de sanción y tipo de falta. Botones "Restablecer" y "Exportar CSV".
+- **Pestañas por bloque:** Sueldos, Disciplina y Vacaciones. Cada una solo aparece con su permiso.
+- **Cada bloque:** fila de indicadores con tendencia, dos gráficos y una tabla por unidad de negocio. Cada columna lleva la definición del indicador.
+
+| Bloque | Indicadores |
+|---|---|
+| Sueldos | Costo laboral, neto a pagar, aportes, contribuciones, parte monotributista, sueldo medio y mediano por categoría |
+| Disciplina | Tasa de ausentismo, faltas y días, proporción de justificadas, índice de riesgo disciplinario, sanciones vigentes, empleados en riesgo |
+| Vacaciones | Días pendientes, días programados a 90 días, solicitudes sin aprobar |
+
+Dos reglas propias de esta pantalla:
+
+- Los grupos con menos empleados que el umbral muestran "—" en los importes, con la leyenda "Grupo demasiado chico para mostrar importes".
+- "Empleados en riesgo" solo muestra nombres a quien puede ver la disciplina de esa unidad.
+
+### 6.3 Empleados
+
+**Listado.** Título con conteo ("128 empleados · 2 dados de baja este mes") y botón "Nuevo empleado". Barra con búsqueda (nombre, legajo o DNI) y filtros: unidad, categoría, estado, modalidad y datos de pago incompletos. Alternancia entre tabla y tarjetas.
+
+| Columna | Contenido |
+|---|---|
+| Empleado | Avatar con iniciales, nombre y número de legajo |
+| Categoría | Nombre e insignia de modalidad |
+| Unidad de negocio | — |
+| Forma de pago | Insignia |
+| Ingreso | Fecha y antigüedad |
+| Estado | Insignia |
+
+Cada fila abre el legajo. En móvil, cada empleado es una tarjeta con avatar, categoría, unidad y estado.
+
+### 6.4 Legajo
+
+La ficha de una persona. Reúne datos, historia y todo lo que le ocurrió.
+
+```
++--------------------------------------------------------------------------+
+|  Personal / Empleados / Martinez, Laura                     [Editar] [...] |
+|   (LM)  Laura Martinez  . Legajo 0042                                    |
+|          Administracion . Categoria: Administrativo . Mixta 50/50        |
+|          Activa desde 01/03/2023 . 4 años                                 |
++--------------------------------------------------------------------------+
+|  Resumen | Datos | Historia | Documentos | Faltas | Sanciones | Vacaciones | Recibos |
++--------------------------------------------------------------------------+
+|  +---------------------+  +---------------------+  +-------------------+ |
+|  | Antiguedad          |  | Faltas del ano      |  | Vacaciones        | |
+|  | 4 años y 2 meses    |  | 6  . 4 justificadas |  | 14 dias a favor   | |
+|  +---------------------+  +---------------------+  +-------------------+ |
+|  Historia reciente (ActivityTimeline)                                     |
+|   01/01/2027  Precio de la categoria: $ 980.000 (antes $ 900.000)        |
+|   01/07/2026  Categoria: Administrativo (antes Asistente)                |
+|   01/04/2026  Unidad: Administracion (antes Comercial)                   |
++--------------------------------------------------------------------------+
+```
+
+**Cabecera.** Avatar, nombre, legajo, categoría, unidad, forma de pago, estado y antigüedad. Acciones: editar, cambiar categoría, cambiar unidad, cargar documento, invitar a la autogestión y registrar baja.
+
+**Pestañas.** Se muestran según permisos.
+
+| Pestaña | Contenido |
+|---|---|
+| Resumen | Antigüedad, ausencias del año, sanciones vigentes y saldo de vacaciones. Historia reciente |
+| Datos | Personales, contacto, domicilio y datos de pago |
+| Historia | Línea de tiempo completa: unidades, categorías y precios de su categoría |
+| Documentos | Lista con vista previa y descarga |
+| Faltas | Sus faltas, con estado y acciones |
+| Sanciones | Sus sanciones, nivel y vencimiento |
+| Vacaciones | Saldos y solicitudes |
+| Recibos | Líneas de planillas pagadas. Requiere `planilla:leer` |
+
+"Recibos" y la historia de precios solo se muestran a quien puede ver sueldos. Un jefe ve la ficha sin importes.
+
+### 6.5 Categorías
+
+**Listado en tarjetas.** Código, nombre, modalidad, precio vigente en cifra grande y cantidad de empleados asignados.
+
+**Detalle.** Tres indicadores (precio actual, empleados, último cambio), un gráfico escalonado del historial de importes y la tabla del historial: desde, hasta, importe, motivo y quién lo cargó. Debajo, la lista de empleados con la categoría.
+
+**"Nuevo precio".** Diálogo con importe, mes de inicio y motivo. Si el mes es anterior al último período pagado, aparece un aviso dentro del diálogo: "Este cambio es anterior al último sueldo pagado. Las planillas ya pagadas no cambian; carga un ajuste en la próxima."
+
+### 6.6 Faltas
+
+**Vista de lista y vista de calendario.** Filtros por estado, tipo, unidad y mes.
+
+- **Lista:** empleado, fechas y días, tipo, estado, certificados y acciones.
+- **Calendario mensual:** cada día con ausencias lleva una ficha por persona, con el color de su estado. Al pasar el cursor se ven los nombres.
+
+**Detalle, en un panel lateral.** Empleado, fechas, tipo y los pasos del estado: Sin justificar, Pendiente, Resuelta. La justificación y los certificados se ven como galería con vista previa. Los certificados se abren en un visor ampliado.
+
+| Quién | Qué puede hacer en el detalle |
+|---|---|
+| Empleado | Presentar o ampliar la justificación y adjuntar certificados |
+| Jefe de unidad | Registrar, y aprobar o rechazar la justificación de su unidad |
+| RRHH | Todo, y borrar si el período no se pagó |
+
+Rechazar pide motivo en el mismo panel. Si la falta cae en un período ya pagado, las acciones aparecen deshabilitadas con el motivo.
+
+### 6.7 Sanciones
+
+**Listado.** Empleado, nivel, fecha del hecho, vencimiento y estado. Filtro por nivel y por vigentes. Arriba, la escala de riesgo con el peso de cada nivel.
+
+**Detalle.** Título y descripción, nivel, fecha del hecho y de aplicación, vencimiento con el tiempo restante, falta asociada con enlace y evidencias.
+
+**Anular** solo lo ve RRHH. Abre una confirmación que dice que no se puede deshacer y pide motivo.
+
+### 6.8 Vacaciones
+
+**Solicitudes.** Pestañas: Pendientes, Aprobadas, Historial. El empleado suma "Nueva solicitud": un formulario con las fechas, el saldo que descuenta y un contador en vivo ("10 días pedidos · quedan 4"). Si el saldo no alcanza, el botón se deshabilita y el formulario explica por qué antes de enviar.
+
+**Calendario.** Un mes, con una fila por empleado o con fichas por día. Aprobadas en `soft-green`, solicitadas en `butter`. Filtros por unidad. Al pie, una franja con la cantidad de personas ausentes por día, para ver de un vistazo los días con poca cobertura.
+
+**Saldos.** Tabla por empleado y período: días que corresponden, usados y pendientes, con una barra de progreso. Acción "Calcular saldos del período".
+
+**Escala de antigüedad.** Tabla editable de años y días.
+
+### 6.9 Planillas
+
+La pantalla más densa del sistema. Debe seguir siendo legible.
+
+**Listado.** Un período por fila: mes, pasos de estado, empleados, neto a pagar y alertas. Botón "Generar período".
+
+**Detalle de una planilla.**
+
+```
++--------------------------------------------------------------------------+
+|  Liquidacion / Planillas / Marzo 2027                                    |
+|  (o)-------------( )-------------( )  [Recalcular] [Enviar a Finanzas]   |
+|  Borrador      Enviada         Pagada                                    |
+|  ! 4 lineas bloqueadas  .  2 con advertencia             [Ver bloqueadas]|
++--------------------------------------------------------------------------+
+|  +--------------+ +--------------+ +--------------+ +--------------+     |
+|  | Neto a pagar | | Rel. depend. | | Monotributo  | | Costo laboral|     |
+|  | $41.802.150  | | $30.120.000  | | $11.682.150  | | $48.970.310  |     |
+|  +--------------+ +--------------+ +--------------+ +--------------+     |
++--------------------------------------------------------------------------+
+|  [Todas] [Por unidad v]   [ ] Solo con alertas        Buscar empleado      |
+|  Empleado          Categoria       Forma     Aportes    Neto RD      Mono  |
+|  Martinez Laura    Administrativo 50/50     157.250     767.750     925.000 |
+|  Gomez Pedro       Operador       100/0     272.000   1.328.000           0 |
+|! Diaz Sofia        Operario (hora)0/100            -           -          - |
+|     v Datos incompletos: falta el CUIT                                 |
+|     v Sin horas cargadas en el periodo                                 |
++--------------------------------------------------------------------------+
+|  Totales por unidad                                                    v  |
++--------------------------------------------------------------------------+
+```
+
+- **Pasos de estado y acciones.** Cada estado habilita las suyas:
+
+| Estado | Acciones |
+|---|---|
+| Borrador | Recalcular, cargar ajustes, cambiar la forma de pago de una línea, exportar, enviar a Finanzas |
+| Enviada a Finanzas | Exportar, devolver (Finanzas y RRHH), confirmar pago (Finanzas) |
+| Pagada | Exportar. Todo lo demás de solo lectura |
+
+- **Fila de totales.** Cuatro tarjetas blancas con cifras grandes: neto a pagar, parte en relación de dependencia, parte monotributista y costo laboral.
+- **Barra de alertas.** Cantidad de líneas bloqueadas y con advertencia, con un acceso que las filtra.
+- **Tabla de líneas.** Empleado, categoría, forma de pago, bruto, aportes, neto en relación de dependencia, monotributo, neto a pagar y estado. La fila expande el desglose de conceptos, el precio usado y las alertas.
+
+**Enviar a Finanzas** se deshabilita mientras haya líneas bloqueadas, y el botón dice cuántas quedan. **Confirmar pago** abre una confirmación: "Después de confirmar, la planilla no se puede modificar." En móvil, cada línea es una tarjeta con importes y estado.
+
+### 6.10 Horas y conceptos
+
+- **Horas.** Selector de período. Una fila por empleado de categoría horaria, con el total de horas en un campo editable y marca de "cargado" o "pendiente".
+- **Conceptos y tasas.** Tarjeta por concepto: nombre, tipo, tasa vigente y línea de tiempo de valores anteriores. "Nueva tasa" abre un diálogo con el mismo aviso de cambio retroactivo que los precios.
+
+### 6.11 Administración
+
+- **Usuarios.** Tabla con avatar, nombre, correo, perfil, alcance, estado y último acceso. Acciones: invitar, modificar, activar o desactivar. Al elegir el perfil Jefe de unidad, el formulario exige al menos una unidad.
+- **Unidades de negocio.** Listado con cantidad de empleados activos y estado.
+
+### 6.12 Autogestión
+
+El empleado entra por un menú corto y ve solo lo suyo:
+
+| Pantalla | Contenido |
+|---|---|
+| Mi legajo | Sus datos de contacto, editables. Sus documentos |
+| Mis faltas | Sus faltas. Justificar y adjuntar certificados |
+| Mis vacaciones | Saldos, solicitudes, nueva solicitud y cancelación |
+| Mis recibos | Sus líneas de planillas pagadas, con el desglose de conceptos |
+| Mi perfil | Nombre, correo y cierre de sesión |
+
+### 6.13 Acceso y páginas de estado
+
+- **Acceso.** Dos paneles: a la izquierda `dark` con una ilustración propia en SVG (barras y una línea en pasteles); a la derecha, la tarjeta con correo, contraseña y errores bajo el campo. Incluye la pantalla de aceptar una invitación y crear la contraseña.
+- **Sin permiso.** Ícono `lock`, explicación de a quién pedir acceso y enlace al Inicio. Nunca un error genérico.
+- **No encontrado.** Ícono `file-question` y enlace al Inicio.
+
+## 7. Estados de pantalla
+
+Toda pantalla contempla los mismos estados.
+
+| Estado | Cómo se ve |
+|---|---|
+| Cargando | Esqueleto con la forma del contenido real. Nunca un giro solo |
+| Vacío | Ícono, título, texto y una acción. "Todavía no hay empleados" con el botón "Crear el primero" |
+| Sin resultados de búsqueda o filtro | Texto que repite el filtro y un botón "Limpiar filtros" |
+| Error | Texto con el identificador del error y botón "Reintentar" |
+| Sin permiso | Sección 6.13 |
+| Guardando | Botón en estado cargando; los demás campos se bloquean |
+
+Los estados vacíos de formularios dependientes explican el paso anterior: "Para generar la planilla cargá primero las horas de marzo" enlaza a Horas.
+
+## 8. Responsive
+
+| Tamaño | Barra lateral | Indicadores | Gráficos | Tablas | Formularios |
+|---|---|---|---|---|---|
+| Móvil, hasta 767 px | Cajón que se abre desde el botón de menú | Una columna | Un por fila, altura reducida | Lista de tarjetas | Una columna |
+| Tableta, 768 a 1023 px | Contraída, o cajón | Dos columnas | Dos por fila | Tabla con columnas principales | Dos columnas |
+| Portátil, 1024 a 1279 px | Desplegada | Tres o cuatro | Dos por fila | Completa | Dos columnas |
+| Escritorio, 1280 px o más | Desplegada | Cuatro o cinco | Dos o tres por fila | Completa, con desglose | Dos columnas |
+
+Cada tabla declara cuáles son sus columnas principales para tamaños chicos. La barra de filtros se vuelve un botón "Filtros" con el conteo de activos. Las acciones primarias se fijan al pie.
+
+## 9. Accesibilidad
+
+WCAG 2.2 AA. Puntos concretos de este diseño:
+
+- **Contraste.** Todos los textos superan 4,5:1 y los bordes de controles 3:1 (sección 4.1).
+- **Nunca solo color.** Cada estado lleva ícono y texto.
+- **Foco visible.** Anillo púrpura de 2 px con separación. El elemento con foco no queda tapado por la barra fija.
+- **Teclado.** Diálogos atrapan el foco y lo devuelven. Los menús se recorren con flechas.
+- **Formularios.** Etiqueta visible en cada campo. El error se anuncia y se asocia al campo.
+- **Tamaño de objetivo.** Mínimo 24 por 24 px. En móvil, 44 px.
+- **Tablas.** Encabezados asociados a las celdas. Las cifras se alinean a la derecha y se anuncian con su unidad.
+- **Avisos.** Se anuncian en una región en vivo, sin interrumpir.
+- **Movimiento.** Se respeta la preferencia de reducirlo.
+- **Idioma.** `lang="es-AR"` en el documento.
+
+## 10. Datos de demostración
+
+Para diseñar y probar con datos realistas antes de que exista la base:
+
+- Tres unidades de negocio, cinco categorías (tres mensuales y dos horarias) y catorce empleados con nombres inventados, con altas y bajas a lo largo de un año.
+- Dos o tres cambios de precio por categoría, en meses distintos, para que las líneas de tiempo y los avisos retroactivos tengan qué mostrar.
+- Doce meses de planillas pagadas, generadas con el mismo cálculo del sistema. Así los indicadores cuadran entre sí.
+- Faltas en todos los estados, sanciones en los cuatro niveles y solicitudes de vacaciones en cada estado.
+- Un usuario de cada perfil, con su alcance.
+
+Los datos viven separados de los componentes, para reemplazarlos por los reales sin tocar la interfaz. Ninguna pantalla muestra una función que no exista.
+
+## 11. Temas y configuración
+
+- Todos los colores pasan por tokens con nombre por función (`surface`, `text-2`, `state-pending`). Ningún componente usa un valor directo.
+- Tema claro por defecto. El tema oscuro se deja preparado: al ser los tokens semánticos, alcanza con redefinirlos.
+- Se deja preparado, sin desarrollar: densidad visual, personalización de colores e idioma de la interfaz.
+
+## 12. Trazabilidad con el prompt
+
+| Sección del prompt | Tratamiento |
+|---|---|
+| 1 y 2. Rol, objetivo y dirección | Aplicado. Analítica como dirección principal |
+| 3. Colores | Aplicado con seis valores corregidos y tres agregados (`border-control`, `text-disabled`, púrpura de texto) |
+| 4. Tipografía | Aplicado. Mínimo de 12 px en lugar de 11 px |
+| 5. Iconografía SVG | Aplicado. Lucide en su variante para React |
+| 6. Layout | Aplicado sin selector de organización. Notificaciones para la fase 7 |
+| 7. Tarjetas analíticas | Aplicado. Regla de una fila de pasteles por pantalla |
+| 8. Dashboard | Aplicado a Inicio e Indicadores. Sin embudo de contratación ni compromiso |
+| 9. Empleados | Aplicado. Sin evaluaciones ni objetivos |
+| 10, 13, 14 y 15. Reclutamiento, organigrama, desempeño, capacitaciones | Fuera del alcance de esta versión |
+| 11. Vacaciones y ausencias | Aplicado a Vacaciones y a Faltas |
+| 12. Asistencia | Fuera del alcance. El sistema no registra fichaje |
+| 16. Reportes | Aplicado a los indicadores que definen los datos |
+| 17. Componentes | Aplicado. Cinco quedan para más adelante |
+| 18 a 24. Botones, tablas, formularios, responsive, movimiento, estados, accesibilidad | Aplicado |
+| 25. Tecnologías | Adaptado: Next.js con React en lugar de Angular. Misma separación por capas de `01-arquitectura.md` |
+| 26 y 27. Datos de demostración y navegación | Aplicado |
+| 28. Temas | Claro implementado. Oscuro y configuración preparados |
+| 29 a 32. Calidad, metodología, criterios, cierre | Aplicado en la sección 13 |
+
+## 13. Cómo se valida el diseño
+
+Criterios de aceptación, medibles:
+
+1. Ningún valor de color fuera de los tokens.
+2. Ningún ícono que no sea SVG de Lucide.
+3. Medición automática de contraste sin errores AA en las pantallas principales.
+4. Navegación completa con teclado en Empleados, Legajo, Faltas, Vacaciones y Planilla.
+5. Las cinco pantallas anteriores revisadas en móvil, tableta, portátil y escritorio.
+6. Cada pantalla con sus estados de carga, vacío, error y sin permiso.
+7. Los datos de demostración dan indicadores que coinciden con las planillas de las que salen.
+
+**Orden de trabajo con el diseño.** Sigue las fases de `01-arquitectura.md`:
+
+| Fase | Diseño |
+|---|---|
+| 0 | Tokens, tipografía, iconografía y componentes base |
+| 1 | Barra lateral, encabezado, acceso y páginas de estado |
+| 2 | Empleados, Legajo y Categorías |
+| 3 y 4 | Faltas, Sanciones y Vacaciones, con el calendario |
+| 5 | Planilla, Horas y Conceptos |
+| 6 | Tarjetas de indicador, gráficos, Inicio e Indicadores |
+| 7 | Revisión responsive y de accesibilidad completa |

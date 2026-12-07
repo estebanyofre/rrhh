@@ -12,6 +12,7 @@ El sistema es un **monolito modular** construido con **DDD táctico** y **TDD**.
 | Planilla | Inmutable desde que Finanzas confirma el pago | [0004](adr/0004-planilla-inmutable-desde-el-cierre.md) |
 | Autorización | En el caso de uso, con RLS como segunda barrera | [0005](adr/0005-autorizacion-en-casos-de-uso-con-rls.md) |
 | Claves primarias | `bigint identity`, salvo `usuarios.id` que es `uuid` | [0006](adr/0006-claves-primarias-bigint-identity.md) |
+| Interfaz | Tailwind CSS, primitivas accesibles de shadcn/ui, iconos Lucide y gráficos con Recharts. El diseño está en [`05-diseno-de-interfaz.md`](05-diseno-de-interfaz.md) | — |
 
 ## 2. Cobertura de requisitos
 
@@ -134,7 +135,10 @@ rrhh/
 │  │  ├─ supabase/                   cliente de servidor, SupabaseAuth.ts, SupabaseArchivos.ts
 │  │  └─ export/                     PlanillaXlsx.ts
 │  ├─ app/                           Rutas del App Router, acciones de servidor, middleware.ts
-│  ├─ components/                    UI compartida: tablas, formularios, gráficos
+│  ├─ components/
+│  │  ├─ ui/                         Sistema de diseño: tokens y componentes base
+│  │  └─ <contexto>/                 Tablas, formularios y gráficos de cada área
+│  ├─ messages/                      Textos de la interfaz, por idioma
 │  └─ lib/                           container.ts, env.ts, sesion.ts
 ├─ supabase/
 │  ├─ config.toml
@@ -367,7 +371,7 @@ Reglas:
 - **Qué períodos:** para sueldos solo cuentan planillas cerradas (`PAGADA`), porque es el historial real de pagos.
 - **Privacidad:** en sueldos, los grupos con menos de `empresas.umbral_grupo_kpi` empleados (por defecto 3) no muestran importes.
 - **Alcance:** un jefe de unidad ve su unidad, porque RLS filtra las filas antes de agregar. Y no ve indicadores de sueldos, porque su perfil no tiene el permiso.
-- **Gráficos:** biblioteca ligera de gráficos en componentes de servidor con datos ya calculados.
+- **Gráficos:** Recharts en componentes de cliente, como islas pequeñas con los datos ya calculados en el servidor. Las mini líneas de las tarjetas son SVG dibujado en el servidor. El diseño de cada pantalla está en `05-diseno-de-interfaz.md`.
 
 ## 18. Exportaciones
 

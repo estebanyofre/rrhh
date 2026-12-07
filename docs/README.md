@@ -13,6 +13,7 @@ Stack: Next.js con TypeScript, Supabase (PostgreSQL, Auth y Storage). Estilo: mo
 | [`02-diseno-entidades.md`](02-diseno-entidades.md) | Modelo de dominio por contexto: agregados, entidades, value objects, reglas de negocio, estados y puertos. |
 | [`03-der.md`](03-der.md) | Modelo de datos en PostgreSQL: tablas, columnas, claves, restricciones, índices, triggers, RLS y vistas de indicadores. |
 | [`04-uml.md`](04-uml.md) | Casos de uso por perfil, matriz de permisos, secuencias de los flujos críticos y diagramas de estado y de actividades. |
+| [`05-diseno-de-interfaz.md`](05-diseno-de-interfaz.md) | Diseño de UX/UI: tokens, componentes, navegación, pantallas, estados, responsive y accesibilidad. Aplica la dirección visual de `systemdesign.md`. |
 | [`adr/`](adr/) | Decisiones difíciles de revertir y el motivo de cada una. |
 | [`diagramas/casos-de-uso.puml`](diagramas/casos-de-uso.puml) | Diagrama de casos de uso en PlantUML. |
 | [`systemdesign.md`](systemdesign.md) | Referencia de diseño UX/UI: dirección visual, paleta, tipografía, iconografía y componentes. Es un prompt de diseño, no una especificación cerrada. Ver «Diseño visual». |
@@ -22,7 +23,7 @@ Stack: Next.js con TypeScript, Supabase (PostgreSQL, Auth y Storage). Estilo: mo
 1. `GLOSSARY.md`, para acordar el vocabulario.
 2. `01-arquitectura.md`, para la forma general.
 3. `02-diseno-entidades.md`, para las reglas de negocio.
-4. `03-der.md` y `04-uml.md`, como referencia de datos y de flujos.
+4. `03-der.md`, `04-uml.md` y `05-diseno-de-interfaz.md`, como referencia de datos, flujos y pantallas.
 5. `adr/`, cuando surja la pregunta "¿por qué lo hicieron así?".
 
 ## Cómo ver los diagramas
@@ -39,11 +40,11 @@ Stack: Next.js con TypeScript, Supabase (PostgreSQL, Auth y Storage). Estilo: mo
 
 ## Diseño visual
 
-`systemdesign.md` fija la dirección visual: estética de tablero de analítica, paleta de neutros y pasteles, tipografía Inter o Manrope, e iconografía SVG con Lucide. Tres cosas se leen con cuidado:
+`systemdesign.md` es la dirección visual del sistema: estética de tablero de analítica, paleta de neutros y pasteles, tipografía Inter o Manrope, e iconografía SVG con Lucide. Se aplica a través de [`05-diseno-de-interfaz.md`](05-diseno-de-interfaz.md), que la adapta en tres puntos y deja asentado cada uno:
 
-- **El framework es Next.js con React** (decisión del proyecto, ADR 0001). El propio documento pide respetar la arquitectura existente, así que sus referencias a Angular no aplican. Tailwind, variables CSS y Lucide sí.
-- **Los módulos de reclutamiento, desempeño, capacitaciones y organigrama** no forman parte de la primera versión. Ver «Fuera de alcance» en `01-arquitectura.md`.
-- **La navegación del sistema es la de** `04-uml.md`, sección 9.
+- **Framework.** El sistema usa Next.js con React (ADR 0001). El propio prompt pide respetar la arquitectura existente, así que sus referencias a Angular no aplican. Tailwind, variables CSS y Lucide sí.
+- **Alcance.** Los módulos de reclutamiento, desempeño, capacitaciones, organigrama y control de asistencia no forman parte de la primera versión. Ver «Fuera de alcance» en `01-arquitectura.md`.
+- **Accesibilidad.** El prompt exige WCAG 2.2 AA, pero seis de sus colores no lo cumplían. Se mantuvieron los tonos y se ajustaron los valores. El detalle está en la sección 4.1 del diseño de interfaz.
 
 ## Estado
 
