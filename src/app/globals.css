@@ -1,0 +1,242 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   Tokens de diseño.
+
+   Fuente única: docs/05-diseno-de-interfaz.md, sección 4.1.
+   Nivel 1: valores literales (paleta).
+   Nivel 2: significado (superficies, texto, estados). Es el que usan los componentes.
+   Ningún componente usa un valor literal: siempre un token de nivel 2 o 3.
+   ───────────────────────────────────────────────────────────────────────────── */
+
+:root {
+  /* Nivel 1 · Base */
+  --bg: #fafaf8;
+  --surface: #ffffff;
+  --surface-2: #f5f6f4;
+  --surface-3: #eef0ee;
+  --border: #e8eae8;
+  --border-control: #7f868c;
+  --text: #252a2e;
+  --text-2: #5c6369;
+  --text-3: #62696f;
+  --text-disabled: #a0a6aa;
+  --dark: #20252b;
+  --on-dark: #ffffff;
+
+  /* Nivel 1 · Pasteles */
+  --lavender: #d8ccf5;
+  --soft-purple: #bca9eb;
+  --mint: #c7ebdd;
+  --soft-green: #a8d9c4;
+  --sky-blue: #c8e5f5;
+  --soft-blue: #a9cce8;
+  --coral: #f4c4b7;
+  --soft-pink: #f2d3e0;
+  --butter: #f6e6af;
+  --peach: #f5d7c1;
+
+  /* Nivel 1 · Contraste: texto pequeño e íconos significativos */
+  --accent-strong: #8065c7;
+  --purple: #6a4fb3;
+  --blue: #3d68a0;
+  --green: #2e7256;
+  --coral-strong: #ad4e3a;
+  --orange: #8f5a17;
+  --pink: #a04a6b;
+
+  /* Nivel 2 · Superficies y texto */
+  --background: var(--bg);
+  --foreground: var(--text);
+  --card: var(--surface);
+  --card-foreground: var(--text);
+  --popover: var(--surface);
+  --popover-foreground: var(--text);
+  --primary: var(--dark);
+  --primary-foreground: var(--on-dark);
+  --secondary: var(--surface-2);
+  --secondary-foreground: var(--text);
+  --muted: var(--surface-2);
+  --muted-foreground: var(--text-2);
+  --accent: var(--lavender);
+  --accent-foreground: var(--text);
+  --destructive: var(--coral-strong);
+  --destructive-foreground: var(--on-dark);
+  --input: var(--border-control);
+  --ring: var(--accent-strong);
+
+  /* Nivel 2 · Series de gráficos, en orden */
+  --chart-1: var(--purple);
+  --chart-2: var(--blue);
+  --chart-3: var(--green);
+  --chart-4: var(--coral-strong);
+  --chart-5: var(--pink);
+  --chart-6: var(--orange);
+
+  /* Nivel 2 · Barra lateral */
+  --sidebar: var(--surface);
+  --sidebar-foreground: var(--text);
+  --sidebar-primary: var(--dark);
+  --sidebar-primary-foreground: var(--on-dark);
+  --sidebar-accent: var(--lavender);
+  --sidebar-accent-foreground: var(--text);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+
+  /* Nivel 3 · Forma */
+  --radius: 1.125rem;
+
+  /* Nivel 3 · Profundidad */
+  --shadow-card: 0 1px 2px rgb(32 37 43 / 0.04);
+  --shadow-card-hover: 0 4px 12px rgb(32 37 43 / 0.06);
+  --shadow-dialog: 0 16px 48px rgb(32 37 43 / 0.12);
+
+  /* Nivel 3 · Movimiento */
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --duration-hover: 150ms;
+  --duration-transition: 200ms;
+  --duration-dialog: 220ms;
+}
+
+/* El tema oscuro no está habilitado. Quedan definidos sus valores para que
+   alcanzar con alternar la clase, como prevé el diseño (sección 11). */
+.dark {
+  --bg: #171a1e;
+  --surface: #20252b;
+  --surface-2: #272d34;
+  --surface-3: #2f353d;
+  --border: #363c44;
+  --border-control: #8c939a;
+  --text: #f5f6f4;
+  --text-2: #b9bec3;
+  --text-3: #a3a9ae;
+  --text-disabled: #6b7278;
+  --dark: #f5f6f4;
+  --on-dark: #20252b;
+  --accent-strong: #bca9eb;
+  --destructive: #e0836f;
+  --destructive-foreground: #20252b;
+}
+
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  --color-canvas: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-border: var(--border);
+  --color-border-control: var(--border-control);
+  --color-text: var(--text);
+  --color-text-2: var(--text-2);
+  --color-text-3: var(--text-3);
+  --color-text-disabled: var(--text-disabled);
+  --color-dark: var(--dark);
+  --color-on-dark: var(--on-dark);
+  --color-accent-strong: var(--accent-strong);
+
+  --color-lavender: var(--lavender);
+  --color-soft-purple: var(--soft-purple);
+  --color-mint: var(--mint);
+  --color-soft-green: var(--soft-green);
+  --color-sky-blue: var(--sky-blue);
+  --color-soft-blue: var(--soft-blue);
+  --color-coral: var(--coral);
+  --color-soft-pink: var(--soft-pink);
+  --color-butter: var(--butter);
+  --color-peach: var(--peach);
+
+  --color-purple: var(--purple);
+  --color-blue: var(--blue);
+  --color-green: var(--green);
+  --color-coral-strong: var(--coral-strong);
+  --color-orange: var(--orange);
+  --color-pink: var(--pink);
+
+  /* Variables semánticas de shadcn/ui */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-chart-6: var(--chart-6);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  /* Radios: tarjeta 18 px, diálogo 20, control 10 */
+  --radius-sm: 10px;
+  --radius-md: 12px;
+  --radius-lg: var(--radius);
+  --radius-xl: 20px;
+  --radius-2xl: 24px;
+  --radius-3xl: 28px;
+  --radius-4xl: 32px;
+
+  --shadow-card: var(--shadow-card);
+  --shadow-card-hover: var(--shadow-card-hover);
+  --shadow-dialog: var(--shadow-dialog);
+
+  --ease-out: var(--ease-out);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-canvas text-text font-sans antialiased;
+  }
+
+  /* Cifras tabulares en todo lo que sea importe o métrica. */
+  .tnum {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer utilities {
+  /* Anillo de foco visible, de 2 px y separado del elemento. */
+  .foco-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
