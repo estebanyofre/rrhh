@@ -8,6 +8,7 @@ Stack: Next.js con TypeScript, Supabase (PostgreSQL, Auth y Storage). Estilo: mo
 
 | Archivo | Contenido |
 |---|---|
+| [`../AGENTS.md`](../AGENTS.md) | Guía para agentes: qué leer antes de cada tarea y las reglas que cruzan todo el proyecto. Los agentes de código lo cargan solo al abrir el proyecto. |
 | [`../GLOSSARY.md`](../GLOSSARY.md) | Lenguaje ubicuo. Es el vocabulario obligatorio en código, documentos y conversación. Léalo primero. |
 | [`01-arquitectura.md`](01-arquitectura.md) | Stack, capas, estructura de carpetas, flujos, transacciones, autenticación, autorización, pruebas y despliegue. |
 | [`02-diseno-entidades.md`](02-diseno-entidades.md) | Modelo de dominio por contexto: agregados, entidades, value objects, reglas de negocio, estados y puertos. |
