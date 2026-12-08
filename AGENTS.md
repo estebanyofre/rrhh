@@ -4,7 +4,7 @@ Sistema interno de RRHH: legajos, categorías y sueldos, faltas, sanciones, vaca
 
 ## Estado
 
-Solo hay documentación: el diseño está escrito y en revisión, y todavía no hay código. Cuando el usuario pida implementar, arrancar por la Fase 0 de `docs/01-arquitectura.md` (sección 24) y completar «Comandos» en este archivo.
+Solo hay documentación y todavía no hay código. El plan de implementación está en `docs/06-plan-de-implementacion.md`, listo para revisar. Cuando el usuario lo apruebe y pida iniciar, ejecutarlo ticket por ticket en el orden de dependencias, detenerse al final de cada hito para mostrar la demo, y completar «Comandos» en este archivo al crear el proyecto.
 
 `next dev` (16.3 o superior) genera sus propias reglas para agentes en `AGENTS.md`. Si eso pasa, conservar este archivo y agregar las de Next.js al final.
 
@@ -19,6 +19,7 @@ Solo hay documentación: el diseño está escrito y en revisión, y todavía no 
 | implementar un caso de uso (`UC-*`), un permiso o una entrada del menú | `docs/04-uml.md` |
 | armar una pantalla, un componente, un color o un ícono | `docs/05-diseno-de-interfaz.md` y `docs/systemdesign.md` |
 | preguntarse por qué algo está hecho así | `docs/adr/` |
+| arrancar la implementación, o retomarla después de una pausa | `docs/06-plan-de-implementacion.md` |
 
 ## Reglas que cruzan todo el proyecto
 
