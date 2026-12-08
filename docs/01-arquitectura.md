@@ -141,7 +141,7 @@ rrhh/
 │  ├─ messages/                      Textos de la interfaz, por idioma
 │  └─ lib/                           container.ts, env.ts, sesion.ts
 ├─ supabase/
-│  ├─ config.toml
+│  ├─ config.jsonc                  Configuración local de Supabase, en el formato por defecto de la CLI
 │  ├─ migrations/                    SQL versionado, aplicado con la CLI de Supabase
 │  └─ seed.sql                       Perfiles, permisos y catálogos iniciales
 └─ tests/

@@ -38,7 +38,7 @@ Solo hay documentación: el diseño está escrito y en revisión, y todavía no 
 
 ## Skills
 
-`tdd`, `domain-modeling`, `codebase-design`, `supabase-postgres-best-practices`, `supabase`, `vercel-react-best-practices`, `modern-web-guidance`, `webapp-testing`.
+`tdd`, `domain-modeling`, `codebase-design`, `supabase-postgres-best-practices`, `supabase`, `supabase-server`, `vercel-react-best-practices`, `modern-web-guidance`, `webapp-testing`, `deploy-to-vercel`, `vercel-cli-with-tokens`, `env-vars`.
 
 ## Comandos
 
