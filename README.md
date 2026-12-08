@@ -30,4 +30,7 @@ npm run dev
 | `npm run dev` | Aplicación en local |
 | `npm run check` | Lint, tipos y tests unitarios |
 | `npm run test:integration` | Tests contra la base local |
+| `npm run db:start` | Levanta Supabase en local |
+| `npm run db:reset` | Reaplica migraciones y seed |
+| `npm run db:test` | Tests SQL con pgTAP |
 | `npm run build` | Build de producción |

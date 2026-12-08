@@ -83,19 +83,19 @@ Cada hito agrega sus datos de demostración al seed, para que las pantallas se d
 
 Es la bala trazadora: pasa por esquema, migración, repositorio, caso de uso, pantalla y las tres capas de test. Todos los tickets siguientes repiten este camino.
 
-- [ ] Test unitario del caso de uso con repositorio en memoria.
-- [ ] Test de integración del repositorio y de RLS con el rol `rrhh_app`.
-- [ ] El test de integración verifica que ese rol no es superusuario, no tiene `BYPASSRLS` y no es dueño de tablas.
-- [ ] Test de componente de la pantalla.
-- [ ] La pantalla usa los tokens de diseño y se ve en móvil.
+- [x] Test unitario del caso de uso con repositorio en memoria.
+- [x] Test de integración del repositorio y de RLS con el rol `rrhh_app`.
+- [x] El test de integración verifica que ese rol no es superusuario, no tiene `BYPASSRLS` y no es dueño de tablas.
+- [x] Test de componente de la pantalla.
+- [x] La pantalla usa los tokens de diseño y se ve en móvil.
 
 #### T0.4 · Integración continua
 
 **Hace posible:** que cada push verifique todo solo.
 **Depende de:** T0.3. **Tamaño:** chico.
 
-- [ ] En cada push: lint, tipos, tests unitarios, Supabase local con migraciones, tests de integración y build.
-- [ ] El pipeline falla si un test falla, y queda registrado en el pull request.
+- [x] En cada push: lint, tipos, tests unitarios, Supabase local con migraciones, tests de integración y build.
+- [x] El pipeline falla si un test falla, y queda registrado en el pull request.
 
 ### Hito 1 · Acceso y primera publicación
 

@@ -43,7 +43,7 @@ Solo hay documentación y todavía no hay código. El plan de implementación es
 
 ## Comandos
 
-`npm run dev` ejecuta en local. `npm run check` corre lint, tipos y tests unitarios. `npm run db:seed:generar` regenera `supabase/seed.sql` desde la matriz de permisos; no se edita a mano. `npm run test:integration` exige `DATABASE_URL_TEST`, `DATABASE_URL_TEST_RRHH`, `SUPABASE_TEST_URL`, `SUPABASE_TEST_KEY` y `SUPABASE_TEST_ADMIN_KEY` para una instancia local de pruebas; la segunda conexión usa `rrhh_app` y requiere habilitarlo temporalmente. No imprimir las credenciales. `supabase test db` ejecuta los tests SQL locales.
+`npm run dev` ejecuta en local. `npm run check` corre lint, tipos y tests unitarios. `npm run db:start` levanta Supabase local; `npm run db:reset` reaplica migraciones y seed; `npm run db:test` ejecuta los tests SQL con pgTAP. `npm run db:seed:generar` regenera `supabase/seed.sql` desde la matriz de permisos; no se edita a mano. `npm run test:integration` exige `DATABASE_URL_TEST`, `DATABASE_URL_TEST_RRHH`, `SUPABASE_TEST_URL`, `SUPABASE_TEST_KEY` y `SUPABASE_TEST_ADMIN_KEY` para una instancia local de pruebas; la segunda conexión usa `rrhh_app` y requiere habilitarlo temporalmente. No imprimir las credenciales. `supabase test db` ejecuta los tests SQL locales.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

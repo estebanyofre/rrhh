@@ -1,0 +1,77 @@
+name: Integración continua
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verificar:
+    name: Lint, tipos, tests, base local y build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Obtener el repositorio
+        uses: actions/checkout@v4
+
+      - name: Preparar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Instalar la CLI de Supabase
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Lint, tipos y tests unitarios
+        run: npm run check
+
+      - name: Levantar Supabase local
+        run: supabase start -x realtime,imgproxy,logflare,vector
+
+      - name: Tests SQL con pgTAP
+        run: supabase test db
+
+      - name: Preparar la conexión de integración
+        run: |
+          propiedad=$(supabase status -o json)
+          url=$(echo "$propiedad" | jq -r .API_URL)
+          anon=$(echo "$propiedad" | jq -r .ANON_KEY)
+          servicio=$(echo "$propiedad" | jq -r .SERVICE_ROLE_KEY)
+          clave_dueno=$(docker exec supabase_db_rrhh printenv POSTGRES_PASSWORD)
+          clave_app=$(openssl rand -hex 24)
+
+          echo "::add-mask::$clave_dueno"
+          echo "::add-mask::$clave_app"
+          echo "SUPABASE_TEST_URL=$url" >> "$GITHUB_ENV"
+          echo "SUPABASE_TEST_KEY=$anon" >> "$GITHUB_ENV"
+          echo "SUPABASE_TEST_ADMIN_KEY=$servicio" >> "$GITHUB_ENV"
+          echo "DATABASE_URL_TEST=postgresql://postgres:${clave_dueno}@127.0.0.1:54322/postgres" >> "$GITHUB_ENV"
+          echo "DATABASE_URL_TEST_RRHH=postgresql://rrhh_app:${clave_app}@127.0.0.1:54322/postgres" >> "$GITHUB_ENV"
+          echo "RRHH_APP_PASSWORD=$clave_app" >> "$GITHUB_ENV"
+
+      - name: Habilitar el rol de la aplicación para las pruebas
+        run: |
+          docker exec supabase_db_rrhh psql -U postgres -d postgres -q \
+            -c "ALTER ROLE rrhh_app LOGIN PASSWORD '$RRHH_APP_PASSWORD'"
+
+      - name: Tests de integración con el rol rrhh_app
+        run: npm run test:integration
+
+      - name: Restaurar el rol de la aplicación
+        if: always()
+        run: |
+          docker exec supabase_db_rrhh psql -U postgres -d postgres -q \
+            -c "ALTER ROLE rrhh_app NOLOGIN PASSWORD NULL" || true
+
+      - name: Build de producción
+        run: npm run build

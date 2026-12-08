@@ -2,8 +2,7 @@ import { sql } from "drizzle-orm";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import type { Repositorios, UnitOfWork } from "@/application/shared/UnitOfWork";
 import type { ContextoUsuario } from "@/application/shared/ContextoUsuario";
-
-type Transaccion = Parameters<Parameters<PostgresJsDatabase["transaction"]>[0]>[0];
+import type { Transaccion } from "./transaccion";
 
 /**
  * El contexto debe provenir de una sesión verificada por el servidor.
