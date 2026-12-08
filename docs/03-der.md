@@ -892,7 +892,7 @@ Restricciones:
 | `datos_nuevos` | `jsonb` | No | | |
 | `creado_en` | `timestamptz` | No | `now()` | |
 
-Índices: (`entidad`, `entidad_id`) y (`usuario_id`, `creado_en`). El rol de la aplicación solo tiene `INSERT`.
+Índices: (`entidad`, `entidad_id`) y (`usuario_id`, `creado_en`). La aplicación no lee ni escribe la tabla: la inserta `private.fn_auditar()`, que corre como dueño. Directo sobre la tabla, `rrhh_app` no tiene ningún privilegio.
 
 ## 9. Triggers y funciones
 
@@ -904,9 +904,9 @@ Restricciones:
 | `fn_proteger_planilla` | `planillas` | Lanza error si se quiere modificar una planilla `PAGADA`. Valida las transiciones de estado |
 | `fn_proteger_lineas` | `lineas_planilla`, `lineas_conceptos` | Lanza error si la planilla padre no está en `BORRADOR` |
 | `fn_transicion_valida` | `faltas`, `sanciones`, `solicitudes_vacaciones` | Lanza error ante un cambio de estado que no está en el diagrama |
-| `fn_auditar` | Las tablas de RN-AUD-02 | Inserta una fila en `auditoria_eventos` con el estado anterior y el nuevo |
+| `private.fn_auditar` | Las tablas de RN-AUD-02 | Inserta una fila en `auditoria_eventos` con el estado anterior y el nuevo |
 
-Todos son `SECURITY INVOKER`, que es el valor por defecto.
+Todos son `SECURITY INVOKER`, salvo `private.fn_auditar`, que es `SECURITY DEFINER` para poder insertar en la auditoría sin darle ese privilegio a la aplicación.
 
 ## 10. Roles y privilegios
 
@@ -930,8 +930,8 @@ grant delete on public.empleado_documentos, public.falta_adjuntos, public.sancio
 grant delete on public.faltas, public.categoria_precios, public.conceptos_valores to rrhh_app;
 grant delete on public.lineas_planilla, public.lineas_conceptos, public.usuario_unidad_negocio, public.perfil_permisos to rrhh_app;
 
--- Auditoría: solo insertar
-grant insert on public.auditoria_eventos to rrhh_app;
+-- Auditoría: solo la inserta el trigger; la aplicación no tiene acceso directo
+revoke all on public.auditoria_eventos from rrhh_app;
 
 -- La Data API no se usa
 revoke all on all tables in schema public from anon, authenticated;
@@ -943,7 +943,9 @@ El password del rol va en `DATABASE_URL`, nunca en el repositorio.
 
 ### 11.1 Cómo sabe la base quién consulta
 
-La aplicación fija el usuario al empezar cada transacción: `set_config('app.usuario_id', '<uuid>', true)`. Las políticas leen ese valor. Si no está, usan el usuario de la sesión de Supabase.
+La aplicación fija el usuario al empezar cada transacción: `set_config('app.usuario_id', '<uuid>', true)`. Las políticas leen exclusivamente ese valor; no usan `auth.uid()` como respaldo, porque la conexión directa no lleva el JWT de Supabase.
+
+**Implementado para organización e identidad:** la política de lectura de organización exige usuario y perfil activos mediante `private.usuario_activo()`; sin contexto niega acceso. Para armar la sesión, `private.contexto_usuario()` es `security definer`, devuelve solo la fila del usuario fijado con su perfil, permisos y unidades, y es la única vía de `rrhh_app` para leer identidad. Esa variable puede fijarla cualquier conexión SQL del rol y no verifica una sesión: el servidor la deriva de Supabase Auth antes de establecer el contexto. El rol se define sin inicio de sesión; las pruebas de integración lo habilitan temporalmente y lo revierten. El SQL que sigue es el diseño propuesto para las tablas restantes, no políticas ya implementadas.
 
 ```sql
 create schema if not exists private;

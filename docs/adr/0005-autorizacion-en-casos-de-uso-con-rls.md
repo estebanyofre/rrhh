@@ -6,6 +6,8 @@ status: proposed
 
 El perfil y el alcance de un usuario viven en tablas y se verifican en cada caso de uso; el token de sesión solo prueba la identidad. Además, cada transacción fija el usuario con `set_config('app.usuario_id', …, true)` y las políticas RLS filtran filas por perfil y por unidad de negocio. Son dos capas porque este sistema guarda sueldos: un error en un caso de uso los expone, y RLS sigue filtrando aunque ese caso de uso tenga un error.
 
+**Límite de confianza:** `app.usuario_id` es una variable que puede fijar cualquier conexión SQL con el rol de aplicación. No demuestra la identidad del usuario frente a una consulta SQL arbitraria ni protege si se compromete esa credencial. RLS solo puede servir de segunda barrera contra errores de filtrado cuando el servidor de confianza establece correctamente el contexto; no debe considerarse una barrera independiente contra suplantación. El servidor verifica la sesión con Supabase Auth, fija el identificador y carga el contexto con `private.contexto_usuario()`, que devuelve solo la fila de ese usuario con su perfil, permisos y unidades. `rrhh_app` no tiene `SELECT` directo sobre las tablas de identidad y se crea sin inicio de sesión; las pruebas de integración habilitan un login temporal con contraseña aleatoria y lo revierten al terminar.
+
 ## Considered options
 
 - **Solo autorización en la aplicación.** Descartado como única capa: un `where` olvidado expone toda una tabla.

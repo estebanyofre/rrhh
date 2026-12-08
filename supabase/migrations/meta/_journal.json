@@ -1,0 +1,34 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1796736277224,
+      "tag": "20261208132437_organizacion_inicial",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796736557614,
+      "tag": "20261208132917_identidad_inicial",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796738481250,
+      "tag": "20261208140121_extensiones_y_tipos",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796738513568,
+      "tag": "20261208140153_auditoria",
+      "breakpoints": true
+    }
+  ]
+}

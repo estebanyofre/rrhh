@@ -1,0 +1,74 @@
+-- Ejecutar únicamente contra una base local de pruebas como administrador.
+-- Las filas y los cambios de rol se revierten al terminar.
+BEGIN;
+INSERT INTO auth.users (id, email) VALUES
+  ('11111111-1111-4111-8111-111111111111', 'rls-activo@example.invalid'),
+  ('22222222-2222-4222-8222-222222222222', 'rls-inactivo@example.invalid');
+INSERT INTO public.perfiles (codigo, nombre) VALUES ('RLS_TEST', 'Prueba');
+INSERT INTO public.usuarios (id, email, perfil_id, activo)
+SELECT v.id::uuid, v.email, p.id, v.activo
+FROM (VALUES
+  ('11111111-1111-4111-8111-111111111111', 'rls-activo@example.invalid', true),
+  ('22222222-2222-4222-8222-222222222222', 'rls-inactivo@example.invalid', false)
+) AS v(id, email, activo)
+CROSS JOIN public.perfiles p WHERE p.codigo = 'RLS_TEST';
+INSERT INTO public.empresas (nombre) VALUES ('Empresa prueba RLS');
+INSERT INTO public.unidades_negocio (empresa_id, codigo, nombre)
+SELECT id, 'RLS_TEST', 'Unidad prueba RLS'
+FROM public.empresas WHERE nombre = 'Empresa prueba RLS';
+
+SET LOCAL ROLE rrhh_app;
+DO $$
+BEGIN
+  IF (SELECT count(*) FROM public.unidades_negocio WHERE codigo = 'RLS_TEST') <> 0 THEN
+    RAISE EXCEPTION 'Sin contexto no debe haber lectura';
+  END IF;
+END $$;
+SELECT set_config('app.usuario_id', '11111111-1111-4111-8111-111111111111', true);
+DO $$
+BEGIN
+  IF (SELECT count(*) FROM public.unidades_negocio WHERE codigo = 'RLS_TEST') <> 1 THEN
+    RAISE EXCEPTION 'Usuario activo debe poder leer la unidad';
+  END IF;
+  IF (SELECT count(*) FROM public.empresas WHERE nombre = 'Empresa prueba RLS') <> 1 THEN
+    RAISE EXCEPTION 'Usuario activo debe poder leer la empresa';
+  END IF;
+  IF has_table_privilege(current_user, 'public.unidades_negocio', 'INSERT') THEN
+    RAISE EXCEPTION 'El rol no debe poder escribir unidades todavía';
+  END IF;
+END $$;
+SELECT set_config('app.usuario_id', '22222222-2222-4222-8222-222222222222', true);
+DO $$
+BEGIN
+  IF (SELECT count(*) FROM public.unidades_negocio WHERE codigo = 'RLS_TEST') <> 0 THEN
+    RAISE EXCEPTION 'Usuario inactivo no debe leer unidades';
+  END IF;
+END $$;
+SELECT set_config('app.usuario_id', '33333333-3333-4333-8333-333333333333', true);
+DO $$
+BEGIN
+  IF (SELECT count(*) FROM public.empresas WHERE nombre = 'Empresa prueba RLS') <> 0 THEN
+    RAISE EXCEPTION 'Usuario inexistente no debe leer empresas';
+  END IF;
+END $$;
+SELECT set_config('app.usuario_id', 'no-es-un-uuid', true);
+DO $$
+BEGIN
+  IF (SELECT count(*) FROM public.empresas WHERE nombre = 'Empresa prueba RLS') <> 0 THEN
+    RAISE EXCEPTION 'Identidad inválida no debe leer empresas';
+  END IF;
+END $$;
+RESET ROLE;
+UPDATE public.perfiles SET activo = false WHERE codigo = 'RLS_TEST';
+SET LOCAL ROLE rrhh_app;
+SELECT set_config('app.usuario_id', '11111111-1111-4111-8111-111111111111', true);
+DO $$
+BEGIN
+  IF (SELECT count(*) FROM public.empresas WHERE nombre = 'Empresa prueba RLS') <> 0 THEN
+    RAISE EXCEPTION 'Perfil inactivo no debe leer empresas';
+  END IF;
+  IF has_table_privilege(current_user, 'public.usuarios', 'SELECT') THEN
+    RAISE EXCEPTION 'El rol no debe leer directamente la identidad';
+  END IF;
+END $$;
+ROLLBACK;

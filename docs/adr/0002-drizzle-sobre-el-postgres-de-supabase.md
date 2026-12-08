@@ -16,4 +16,5 @@ Los repositorios usan Drizzle sobre una conexión directa al PostgreSQL de Supab
 - La Data API no se usa. Los roles `anon` y `authenticated` no tienen permisos sobre las tablas.
 - La aplicación se conecta con un rol propio, `rrhh_app`, que no es dueño de las tablas. Por eso RLS se aplica también a la aplicación.
 - La conexión pasa por el pooler en modo transacción, con las consultas preparadas desactivadas.
-- Las migraciones las genera `drizzle-kit` y las aplica la CLI de Supabase. En la fase 0 se confirma que los nombres de archivo son compatibles.
+- Las migraciones las genera `drizzle-kit` y las aplica la CLI de Supabase. La prueba local confirmó `migrations: { prefix: "supabase" }`: genera un nombre con fecha de 14 dígitos que `supabase migration up` aplica y registra. Las medidas de seguridad se incluyen en la misma migración que crea cada tabla, antes de aplicarla.
+- Por ahora se generan los esquemas de organización e identidad: los demás están en desarrollo y no deben crear tablas expuestas sin sus medidas de seguridad.

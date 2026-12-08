@@ -69,12 +69,12 @@ Cada hito agrega sus datos de demostración al seed, para que las pantallas se d
 **Hace posible:** levantar Supabase en local y aplicar cambios de esquema de forma repetible.
 **Depende de:** T0.1. **Tamaño:** medio. **Cubre:** secciones 1, 9, 10 y 11 del DER.
 
-- [ ] `supabase start` levanta el stack local con Docker.
-- [ ] Primera migración: extensiones, tipos enumerados, `empresas` y `unidades_negocio`.
-- [ ] Rol `rrhh_app` con sus permisos, la función genérica de auditoría y las funciones de apoyo de RLS en el esquema `private`.
-- [ ] RLS activa en las dos tablas, con políticas.
-- [ ] Unidad de trabajo que abre la transacción y fija `app.usuario_id`.
-- [ ] Prueba de concepto resuelta: cómo se generan y se nombran las migraciones desde Drizzle. El resultado se registra en el ADR 0002.
+- [x] `supabase start` levanta el stack local con Docker.
+- [x] Migraciones iniciales: extensiones, tipos enumerados, `empresas` y `unidades_negocio`.
+- [x] Rol `rrhh_app` con sus permisos, la función genérica de auditoría y las funciones de apoyo de RLS en el esquema `private`.
+- [x] RLS activa en las dos tablas, con políticas.
+- [x] Unidad de trabajo que abre la transacción y fija `app.usuario_id`.
+- [x] Prueba de concepto resuelta: cómo se generan y se nombran las migraciones desde Drizzle. El resultado se registra en el ADR 0002.
 
 #### T0.3 · Lista de unidades de negocio
 

@@ -1,0 +1,24 @@
+import { pgEnum } from "drizzle-orm/pg-core";
+
+/**
+ * Tipos enumerados del DER (docs/03-der.md, sección 1). Se declaran acá para
+ * que Drizzle los conozca antes de usarlos en las tablas de cada módulo.
+ */
+export const modalidadCategoria = pgEnum("modalidad_categoria", ["MENSUAL", "HORARIA"]);
+export const estadoJustificacion = pgEnum("estado_justificacion", [
+  "SIN_JUSTIFICAR",
+  "PENDIENTE_REVISION",
+  "JUSTIFICADA",
+  "RECHAZADA",
+]);
+export const estadoSancion = pgEnum("estado_sancion", ["VIGENTE", "ANULADA"]);
+export const estadoSolicitud = pgEnum("estado_solicitud", [
+  "SOLICITADA",
+  "APROBADA",
+  "RECHAZADA",
+  "CANCELADA",
+]);
+export const estadoPlanilla = pgEnum("estado_planilla", ["BORRADOR", "ENVIADA_A_FINANZAS", "PAGADA"]);
+export const estadoLinea = pgEnum("estado_linea", ["OK", "ADVERTENCIA", "BLOQUEADA"]);
+export const tipoConcepto = pgEnum("tipo_concepto", ["APORTE", "CONTRIBUCION"]);
+export const tipoDetalle = pgEnum("tipo_detalle", ["APORTE", "CONTRIBUCION", "BONIFICACION", "DESCUENTO"]);
