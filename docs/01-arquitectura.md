@@ -13,6 +13,7 @@ El sistema es un **monolito modular** construido con **DDD táctico** y **TDD**.
 | Autorización | En el caso de uso, con RLS como segunda barrera | [0005](adr/0005-autorizacion-en-casos-de-uso-con-rls.md) |
 | Claves primarias | `bigint identity`, salvo `usuarios.id` que es `uuid` | [0006](adr/0006-claves-primarias-bigint-identity.md) |
 | Interfaz | Tailwind CSS, primitivas accesibles de shadcn/ui, iconos Lucide y gráficos con Recharts. El diseño está en [`05-diseno-de-interfaz.md`](05-diseno-de-interfaz.md) | — |
+| Listados y formularios | Filtros en la URL, acciones por fila con confirmación y alta o edición en pantalla propia | [0007](adr/0007-patron-de-listados-y-formularios.md) |
 
 ## 2. Cobertura de requisitos
 

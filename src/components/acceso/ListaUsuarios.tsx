@@ -1,14 +1,18 @@
 import type { UsuarioResumen } from "@/application/identidad/ListarUsuarios";
-import Link from "next/link";
+import { AccionesFila } from "@/components/ui/acciones-fila";
+import { BotonConfirmacion } from "@/components/ui/boton-confirmacion";
 import { ESTILO_PERFIL, ETIQUETA_PERFIL, iniciales } from "@/components/layout/perfil";
 
 const fecha = new Intl.DateTimeFormat("es-AR", {
   dateStyle: "short", timeStyle: "short", timeZone: process.env.APP_TIMEZONE ?? "America/Argentina/Buenos_Aires",
 });
 
-export function ListaUsuarios({ usuarios, puedeEditar }: {
+type AccionEstado = (estado: { error?: string }, form: FormData) => Promise<{ error?: string }>;
+
+export function ListaUsuarios({ usuarios, puedeEditar, accionEstado }: {
   readonly usuarios: readonly UsuarioResumen[];
   readonly puedeEditar: boolean;
+  readonly accionEstado?: AccionEstado;
 }) {
   if (!usuarios.length) return <p className="rounded-lg border bg-surface p-5">Todavía no hay usuarios.</p>;
 
@@ -26,7 +30,7 @@ export function ListaUsuarios({ usuarios, puedeEditar }: {
                 </div>
               ))}
             </dl>
-            {puedeEditar && <EditarUsuario usuario={usuario} />}
+            {puedeEditar && <AccionesUsuario usuario={usuario} accionEstado={accionEstado} />}
           </li>
         ))}
       </ul>
@@ -49,7 +53,9 @@ export function ListaUsuarios({ usuarios, puedeEditar }: {
                 {datosUsuario(usuario).map(([etiqueta, valor]) => (
                   <td key={etiqueta} className="px-4 py-3">{valor}</td>
                 ))}
-                {puedeEditar && <td className="px-4 py-3"><EditarUsuario usuario={usuario} /></td>}
+                {puedeEditar && (
+                  <td className="px-4 py-3"><AccionesUsuario usuario={usuario} accionEstado={accionEstado} /></td>
+                )}
               </tr>
             ))}
           </tbody>
@@ -59,12 +65,30 @@ export function ListaUsuarios({ usuarios, puedeEditar }: {
   );
 }
 
-function EditarUsuario({ usuario }: { readonly usuario: UsuarioResumen }) {
+function AccionesUsuario({ usuario, accionEstado }: {
+  readonly usuario: UsuarioResumen;
+  readonly accionEstado?: AccionEstado;
+}) {
   return (
-    <Link href={`/administracion/usuarios?editar=${usuario.id}#editar-perfil`}
-      className="inline-flex min-h-11 items-center text-purple underline" aria-label={`Editar usuario: ${usuario.nombre}`}>
-      Editar usuario
-    </Link>
+    <AccionesFila
+      editarHref={`/administracion/usuarios/${usuario.id}/editar`}
+      etiquetaEditar={`Editar usuario: ${usuario.nombre}`}
+    >
+      {accionEstado && (
+        <BotonConfirmacion
+          accion={accionEstado}
+          etiqueta={usuario.activo ? "Desactivar" : "Activar"}
+          titulo={usuario.activo ? `Desactivar a ${usuario.nombre}` : `Activar a ${usuario.nombre}`}
+          descripcion={usuario.activo
+            ? "Perderá el acceso aunque tenga una sesión abierta. Su registro y su historial se conservan."
+            : "Recuperará el acceso con su perfil y su alcance actuales."}
+          etiquetaConfirmar={usuario.activo ? "Sí, desactivar" : "Sí, activar"}
+          camposOcultos={{ usuario: usuario.id, activo: String(!usuario.activo) }}
+          variant={usuario.activo ? "destructive" : "outline"}
+          icono={usuario.activo ? "anular" : "activar"}
+        />
+      )}
+    </AccionesFila>
   );
 }
 

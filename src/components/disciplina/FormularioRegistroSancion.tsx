@@ -1,9 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import { Alerta } from "@/components/ui/alerta";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 export type EstadoRegistroSancion = { error?: string; guardada?: boolean };
 type Opcion = { id: string; nombre: string };
@@ -19,27 +21,46 @@ export function FormularioRegistroSancion({ empleados, niveles, accion }: {
     { campo: "nivel", etiqueta: "Nivel de sanción", opciones: niveles },
   ];
   return (
-    <form action={guardar} className="max-w-xl space-y-4 rounded-lg border bg-surface p-5">
+    <form action={guardar} aria-label="Registrar sanción"
+      className="max-w-xl space-y-4 rounded-lg border border-border bg-surface p-5 shadow-card">
       <fieldset disabled={pendiente} className="space-y-4">
-        <legend className="font-semibold">Registrar sanción</legend>
+        <legend className="sr-only">Datos de la sanción</legend>
         {selectores.map(({ campo, etiqueta, opciones }) => (
-          <label className="block" key={campo}>{etiqueta}
-            <select name={campo} required defaultValue="" className="block min-h-12 w-full rounded-md border border-border-control bg-surface px-3">
+          <div key={campo} className="space-y-1">
+            <Label htmlFor={`sancion-${campo}`}>{etiqueta}</Label>
+            <select id={`sancion-${campo}`} name={campo} required defaultValue=""
+              className="block min-h-12 w-full rounded-sm border border-border-control bg-surface px-3 text-base">
               <option value="">Seleccioná una opción</option>
               {opciones.map(({ id, nombre }) => <option key={id} value={id}>{nombre}</option>)}
             </select>
-          </label>
+          </div>
         ))}
-        <label className="block">Fecha del hecho <Input name="hecho" type="date" required /></label>
-        <label className="block">Fecha de aplicación <Input name="aplicacion" type="date" required /></label>
-        <label className="block">Motivo breve <Input name="titulo" required /></label>
-        <label className="block">Descripción (opcional)
-          <textarea name="descripcion" rows={3} className="block w-full rounded-md border border-border-control p-2" />
-        </label>
-        <Button type="submit">{pendiente ? "Registrando…" : "Registrar sanción"}</Button>
+        <div className="space-y-1">
+          <Label htmlFor="sancion-hecho">Fecha del hecho</Label>
+          <Input id="sancion-hecho" name="hecho" type="date" required className="min-h-12 text-base" />
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor="sancion-aplicacion">Fecha de aplicación</Label>
+          <Input id="sancion-aplicacion" name="aplicacion" type="date" required className="min-h-12 text-base" />
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor="sancion-titulo">Motivo breve</Label>
+          <Input id="sancion-titulo" name="titulo" required className="min-h-12 text-base" />
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor="sancion-descripcion">Descripción (opcional)</Label>
+          <textarea id="sancion-descripcion" name="descripcion" rows={3}
+            className="block w-full rounded-sm border border-border-control bg-surface p-2 text-base" />
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button type="submit" className="min-h-12">{pendiente ? "Guardando…" : "Guardar"}</Button>
+          <Link href="/disciplina/sanciones" className="inline-flex min-h-11 items-center text-sm text-purple underline">
+            Cancelar
+          </Link>
+        </div>
       </fieldset>
       {estado.error && <Alerta>{estado.error}</Alerta>}
-      <p role="status">{estado.guardada ? "Sanción registrada." : ""}</p>
+      <p role="status" className="text-sm text-green">{estado.guardada ? "Sanción registrada." : ""}</p>
     </form>
   );
 }

@@ -37,3 +37,25 @@ export async function guardarFalta(_: EstadoRegistroFalta, form: FormData): Prom
   revalidatePath("/disciplina/faltas");
   return { guardada: true };
 }
+
+/** Acción de la fila del listado: borra la falta y sus certificados con confirmación. */
+export async function borrarFaltaDesdeListado(_: { error?: string }, form: FormData): Promise<{ error?: string }> {
+  const { sesion, disciplina } = crearContenedor();
+  const actor = await sesion.actual();
+  if (!actor?.permisos.has("faltas:revisar")) return { error: "No tenés permiso para borrar faltas." };
+  const falta = id.safeParse(form.get("falta"));
+  if (!falta.success) return { error: "La falta no es válida." };
+  try {
+    await disciplina.borrarFalta(actor, idDe<"Falta">(falta.data));
+  } catch (error) {
+    if (error instanceof DomainError && ["AUT-SIN-PERMISO", "AUT-FUERA-DE-ALCANCE"].includes(error.codigo)) {
+      return { error: "La falta no está disponible para borrar." };
+    }
+    if (error instanceof DomainError && error.codigo === "FAL-PERIODO-PAGADO") {
+      return { error: "La falta pertenece a un período con planilla pagada y no se puede borrar." };
+    }
+    throw error;
+  }
+  revalidatePath("/disciplina/faltas");
+  return {};
+}

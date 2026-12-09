@@ -8,11 +8,9 @@ const unidades = [
 ];
 
 describe("lista de unidades de negocio", () => {
-  it("muestra el conteo, el código, el nombre y el estado de cada unidad", () => {
+  it("muestra el código, el nombre y el estado de cada unidad", () => {
     render(<ListaUnidades unidades={unidades} />);
 
-    expect(screen.getByRole("heading", { name: "Unidades de negocio" })).toBeInTheDocument();
-    expect(screen.getByText("2 unidades · 1 activa")).toBeInTheDocument();
     const tabla = screen.getByRole("table", { name: "Unidades de negocio" });
     expect(within(tabla).getByText("ADM")).toBeInTheDocument();
     expect(within(tabla).getByText("Administración")).toBeInTheDocument();

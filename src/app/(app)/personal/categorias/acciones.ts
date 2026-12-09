@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { DomainError } from "@/domain/shared/DomainError";
+import { idDe } from "@/domain/shared/Ids";
 import { crearContenedor } from "@/lib/container";
 import type { EstadoAltaCategoria } from "@/components/personal/FormularioCategoria";
 import { leerCentavos } from "./importe";
@@ -41,4 +42,28 @@ export async function guardarCategoria(_: EstadoAltaCategoria, form: FormData): 
   }
   revalidatePath("/personal/categorias");
   return { creada: true };
+}
+
+/** Acción de la fila del listado: desactiva sin borrar y conserva el historial. */
+export async function desactivarCategoriaDesdeListado(_: { error?: string }, form: FormData): Promise<{ error?: string }> {
+  const { sesion, personal } = crearContenedor();
+  const actor = await sesion.actual();
+  if (!actor?.permisos.has("categorias:administrar")) return { error: "No tenés permiso para desactivar categorías." };
+  const valor = form.get("categoria");
+  const id = typeof valor === "string" && /^[1-9]\d*$/.test(valor) ? Number(valor) : NaN;
+  if (!Number.isSafeInteger(id)) return { error: "La categoría no es válida." };
+  try {
+    await personal.desactivarCategoria(actor, idDe<"Categoria">(id));
+  } catch (error) {
+    if (error instanceof DomainError && error.codigo === "CAT-CON-EMPLEADOS") {
+      return { error: "La categoría tiene empleados con asignación vigente y no se puede desactivar." };
+    }
+    if (error instanceof DomainError && error.codigo === "CAT-NO-ENCONTRADA") {
+      return { error: "La categoría ya no está disponible." };
+    }
+    throw error;
+  }
+  revalidatePath("/personal/categorias");
+  revalidatePath(`/personal/categorias/${id}`);
+  return {};
 }

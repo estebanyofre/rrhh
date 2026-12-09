@@ -1,51 +1,79 @@
+import type { Metadata } from "next";
+import Link from "next/link";
 import { perfilesParaInvitar } from "@/application/identidad/InvitarUsuario";
-import { FormularioInvitarUsuario } from "@/components/acceso/FormularioInvitarUsuario";
 import { SinPermiso } from "@/components/acceso/SinPermiso";
 import { ListaUsuarios } from "@/components/acceso/ListaUsuarios";
-import { FormularioPerfilUsuario } from "@/components/acceso/FormularioPerfilUsuario";
-import { FormularioEstadoUsuario } from "@/components/acceso/FormularioEstadoUsuario";
-import { esUuid, uuidDe } from "@/domain/shared/Ids";
+import { ETIQUETA_PERFIL } from "@/components/layout/perfil";
+import { BotonNuevo, EncabezadoListado } from "@/components/ui/encabezado-listado";
+import { BarraFiltros, FiltroSelect, FiltroTexto } from "@/components/ui/filtros";
 import { crearContenedor } from "@/lib/container";
-import { enviarInvitacion, guardarEstado, guardarPerfil } from "./acciones";
+import { guardarEstado } from "./acciones";
 
-export const metadata = { title: "Usuarios" };
+export const metadata: Metadata = { title: "Usuarios" };
 
+/** Listado de usuarios (docs/05-diseno-de-interfaz.md, 5.3 y 6.11). */
 export default async function UsuariosPage({ searchParams }: PageProps<"/administracion/usuarios">) {
   const { sesion, identidad } = crearContenedor();
   const operador = await sesion.actual();
   if (!operador) return <SinPermiso />;
   const perfiles = perfilesParaInvitar(operador);
   if (!perfiles.length) return <SinPermiso />;
-  const [usuarios, unidades, legajos] = await Promise.all([
-    identidad.listarUsuarios(operador),
-    identidad.listarUnidadesParaInvitar(operador),
-    identidad.listarLegajosParaInvitar(operador),
-  ]);
+
   const parametros = await searchParams;
+  const usuarios = await identidad.listarUsuarios(operador);
+  const busqueda = typeof parametros.buscar === "string" ? parametros.buscar.trim() : "";
+  const perfil = typeof parametros.perfil === "string" && parametros.perfil in ETIQUETA_PERFIL
+    ? parametros.perfil
+    : "";
+  const estado = parametros.estado === "activos" || parametros.estado === "inactivos" ? parametros.estado : "";
+  const texto = busqueda.toLocaleLowerCase("es-AR");
+  const filtrados = usuarios.filter((usuario) => {
+    const coincideTexto = !texto || `${usuario.nombre} ${usuario.email}`.toLocaleLowerCase("es-AR").includes(texto);
+    const coincidePerfil = !perfil || usuario.perfil === perfil;
+    const coincideEstado = !estado || (estado === "activos" ? usuario.activo : !usuario.activo);
+    return coincideTexto && coincidePerfil && coincideEstado;
+  });
+  const filtrado = Boolean(busqueda || perfil || estado);
   const puedeEditar = operador.perfil === "ADMIN";
-  const seleccionado = puedeEditar && usuarios.find((usuario) => usuario.id === parametros.editar);
-  const asignadas = seleccionado && esUuid(seleccionado.id)
-    ? await identidad.leerUnidadesAsignadas(operador, uuidDe<"Usuario">(seleccionado.id))
-    : [];
 
   return (
-    <section className="mx-auto max-w-5xl space-y-6">
-      <h1 className="text-[28px] font-semibold">Usuarios</h1>
-      {parametros["perfil-actualizado"] === "1" && <p role="status">Perfil y alcance actualizados.</p>}
-      {parametros["estado-actualizado"] === "1" && <p role="status">Estado del usuario actualizado.</p>}
-      {seleccionado && (
-        <div key={seleccionado.id} className="space-y-4">
-          <FormularioPerfilUsuario usuario={seleccionado} perfiles={perfiles}
-            unidades={unidades} asignadas={asignadas} accion={guardarPerfil} />
-          <FormularioEstadoUsuario usuario={seleccionado} accion={guardarEstado} />
-        </div>
+    <section className="mx-auto w-full max-w-5xl space-y-6">
+      <EncabezadoListado
+        titulo="Usuarios"
+        descripcion={`${filtrados.length} ${filtrados.length === 1 ? "usuario" : "usuarios"}`}
+        accion={<BotonNuevo href="/administracion/usuarios/nuevo">Invitar usuario</BotonNuevo>}
+      />
+
+      {parametros["perfil-actualizado"] === "1" && (
+        <p role="status" className="rounded-lg bg-mint px-4 py-3 text-sm text-green">Perfil y alcance actualizados.</p>
       )}
-      <ListaUsuarios usuarios={usuarios} puedeEditar={puedeEditar} />
-      <div className="max-w-xl space-y-4 rounded-lg border bg-surface p-5 shadow-card sm:p-6">
-        <h2 id="titulo-invitacion" className="text-xl font-semibold">Invitar usuario</h2>
-        <p className="text-sm text-text-2">La persona recibirá un correo para crear su contraseña.</p>
-        <FormularioInvitarUsuario accion={enviarInvitacion} perfiles={perfiles} unidades={unidades} legajos={legajos} />
-      </div>
+      {parametros["estado-actualizado"] === "1" && (
+        <p role="status" className="rounded-lg bg-mint px-4 py-3 text-sm text-green">Estado del usuario actualizado.</p>
+      )}
+
+      <BarraFiltros accion="/administracion/usuarios" filtrado={filtrado} limpiarHref="/administracion/usuarios">
+        <FiltroTexto id="buscar-usuario" etiqueta="Buscar por nombre o correo" valor={busqueda}
+          marcador="Ana Paz, ana@…" />
+        <FiltroSelect id="filtrar-perfil-usuario" name="perfil" etiqueta="Perfil" valor={perfil}
+          opciones={Object.entries(ETIQUETA_PERFIL).map(([valor, etiqueta]) => ({ valor, etiqueta }))} />
+        <FiltroSelect id="filtrar-estado-usuario" name="estado" etiqueta="Estado" valor={estado} opciones={[
+          { valor: "activos", etiqueta: "Activos" },
+          { valor: "inactivos", etiqueta: "Inactivos" },
+        ]} />
+      </BarraFiltros>
+
+      {filtrados.length === 0 && filtrado ? (
+        <p className="rounded-lg border border-border bg-surface p-5 text-sm text-text-2">
+          No hay usuarios que coincidan con la búsqueda y los filtros.{" "}
+          <Link href="/administracion/usuarios" className="text-purple underline">Limpiar filtros</Link>
+        </p>
+      ) : (
+        <ListaUsuarios
+          usuarios={filtrados}
+          puedeEditar={puedeEditar}
+          accionEstado={puedeEditar ? guardarEstado : undefined}
+        />
+      )}
     </section>
   );
 }

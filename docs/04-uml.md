@@ -394,12 +394,12 @@ Las fórmulas son las reglas RN-LIQ-09 a RN-LIQ-20.
 | Ruta | Casos de uso |
 |---|---|
 | `/login` | UC-01 |
-| `/administracion/usuarios` | UC-02, UC-03, UC-04, UC-15 |
-| `/administracion/unidades` | UC-05 |
-| `/personal/empleados` y `/personal/empleados/[id]` | UC-06, UC-07, UC-08, UC-09, UC-12, UC-13, UC-14 |
-| `/personal/categorias` y `/personal/categorias/[id]` | UC-10, UC-11 |
-| `/disciplina/faltas` y `/disciplina/faltas/[id]` | UC-17, UC-18, UC-19 |
-| `/disciplina/sanciones` | UC-20, UC-21 |
+| `/administracion/usuarios`, `/administracion/usuarios/nuevo` y `/administracion/usuarios/[id]/editar` | UC-02, UC-03, UC-04, UC-15 |
+| `/administracion/unidades`, `/administracion/unidades/nueva` y `/administracion/unidades/[id]/editar` | UC-05 |
+| `/personal/empleados`, `/personal/empleados/[id]`, `/personal/empleados/nuevo`, `/personal/empleados/[id]/editar` y `/personal/empleados/[id]/baja` | UC-06, UC-07, UC-08, UC-09, UC-12, UC-13, UC-14 |
+| `/personal/categorias`, `/personal/categorias/[id]`, `/personal/categorias/nueva` y `/personal/categorias/[id]/editar` | UC-10, UC-11 |
+| `/disciplina/faltas`, `/disciplina/faltas/[id]` y `/disciplina/faltas/nueva` | UC-17, UC-18, UC-19 |
+| `/disciplina/sanciones` y `/disciplina/sanciones/nueva` | UC-20, UC-21 |
 | `/disciplina/configuracion` | UC-16 |
 | `/vacaciones/solicitudes` | UC-24, UC-25, UC-26 |
 | `/vacaciones/calendario` | UC-27 |

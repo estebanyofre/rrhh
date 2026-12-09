@@ -3,8 +3,7 @@ import { notFound } from "next/navigation";
 import { SinPermiso } from "@/components/acceso/SinPermiso";
 import { idDe } from "@/domain/shared/Ids";
 import { crearContenedor } from "@/lib/container";
-import { FormularioBajaEmpleado } from "@/components/personal/FormularioBajaEmpleado";
-import { adjuntarDocumento, guardarBajaEmpleado } from "./acciones";
+import { adjuntarDocumento } from "./acciones";
 import { FormularioDocumentoLegajo } from "@/components/personal/FormularioDocumentoLegajo";
 import type { EventoLegajo } from "@/application/personal/ConsultarLegajo";
 
@@ -63,6 +62,10 @@ export default async function LegajoPage({ params, searchParams }: PageProps<"/p
           {actor.permisos.has("categorias:administrar") &&
             <Link href={`${ruta}/cambiar-categoria`} className="inline-flex min-h-11 items-center text-sm text-purple underline">
               Cambiar categoría
+            </Link>}
+          {actor.permisos.has("personal:escribir") &&
+            <Link href={`${ruta}/baja`} className="inline-flex min-h-11 items-center text-sm text-purple underline">
+              Registrar baja
             </Link>}
         </div>
       )}
@@ -148,9 +151,6 @@ export default async function LegajoPage({ params, searchParams }: PageProps<"/p
           ) : <p>No hay documentos adjuntos.</p>}
           {actor.permisos.has("personal:escribir") && <FormularioDocumentoLegajo accion={adjuntarDocumento.bind(null, id)} />}
         </section>
-      )}
-      {vista === "resumen" && !legajo.fechaEgreso && actor.permisos.has("personal:escribir") && (
-        <FormularioBajaEmpleado accion={guardarBajaEmpleado.bind(null, id)} />
       )}
     </section>
   );

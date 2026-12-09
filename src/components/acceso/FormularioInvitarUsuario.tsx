@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useState } from "react";
 import type { CodigoPerfil } from "@/application/shared/ContextoUsuario";
 import type { UnidadNegocioResumen } from "@/application/organizacion/ListarUnidades";
@@ -23,7 +24,7 @@ export function FormularioInvitarUsuario({ accion, perfiles, unidades, legajos }
   const [estado, enviar, pendiente] = useActionState(accion, {});
   const [perfil, setPerfil] = useState("");
   return (
-    <form action={enviar} aria-labelledby="titulo-invitacion" className="space-y-4">
+    <form action={enviar} aria-label="Invitar usuario" className="max-w-xl space-y-4 rounded-lg border border-border bg-surface p-5 shadow-card">
       <fieldset disabled={pendiente} className="space-y-4">
         <legend className="sr-only">Datos del nuevo usuario</legend>
         <div className="space-y-1">
@@ -69,9 +70,14 @@ export function FormularioInvitarUsuario({ accion, perfiles, unidades, legajos }
             ))}
           </fieldset>
         )}
-        <Button type="submit" disabled={pendiente} aria-busy={pendiente} className="min-h-12">
-          {pendiente ? "Enviando…" : "Enviar invitación"}
-        </Button>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button type="submit" disabled={pendiente} aria-busy={pendiente} className="min-h-12">
+            {pendiente ? "Guardando…" : "Guardar"}
+          </Button>
+          <Link href="/administracion/usuarios" className="inline-flex min-h-11 items-center text-sm text-purple underline">
+            Cancelar
+          </Link>
+        </div>
       </fieldset>
       {estado.error && <Alerta>{estado.error}</Alerta>}
       <p role="status" className="text-sm text-green">{estado.enviada ? "Invitación enviada." : ""}</p>

@@ -1,9 +1,8 @@
 import Link from "next/link";
 import { SinPermiso } from "@/components/acceso/SinPermiso";
-import { buttonVariants } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { ListaEmpleados } from "@/components/personal/ListaEmpleados";
+import { BotonNuevo, EncabezadoListado } from "@/components/ui/encabezado-listado";
+import { BarraFiltros, FiltroSelect, FiltroTexto } from "@/components/ui/filtros";
 import { crearContenedor } from "@/lib/container";
 import type { FiltrosEmpleados } from "@/application/personal/ListarEmpleados";
 
@@ -28,48 +27,35 @@ export default async function EmpleadosPage({ searchParams }: Pick<PageProps<"/p
     personal.filtrosEmpleados(usuario),
   ]);
   const filtrado = Boolean(busqueda || filtros.unidadId || filtros.categoriaId || filtros.estado);
-  const opcionesFiltros = [
-    { campo: "unidad", etiqueta: "Unidad de negocio", seleccion: filtros.unidadId, valores: opciones.unidades },
-    { campo: "categoria", etiqueta: "Categoría", seleccion: filtros.categoriaId, valores: opciones.categorias },
-    { campo: "estado", etiqueta: "Estado", seleccion: filtros.estado, valores: [
-      { id: "activo", nombre: "Activo" }, { id: "baja", nombre: "Con baja" },
-    ] },
-  ];
+  const puedeEditar = usuario.permisos.has("personal:escribir");
 
   return (
-    <section className="mx-auto max-w-5xl space-y-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-[28px] font-semibold">Empleados</h1>
-        {usuario.permisos.has("personal:escribir") && (
-          <Link href="/personal/empleados/nuevo" className={buttonVariants({ className: "min-h-11" })}>Nuevo empleado</Link>
-        )}
-      </header>
-      <search>
-        <form action="/personal/empleados" method="get" className="flex flex-wrap items-end gap-3">
-          <div className="min-w-56 flex-1 space-y-1">
-            <Label htmlFor="buscar-empleado">Nombre, legajo o DNI</Label>
-            <Input id="buscar-empleado" name="buscar" type="search" defaultValue={busqueda} className="min-h-11" />
-          </div>
-          {opcionesFiltros.map(({ campo, etiqueta, seleccion, valores }) => (
-            <div key={campo} className="min-w-36 space-y-1">
-              <Label htmlFor={`filtrar-empleado-${campo}`}>{etiqueta}</Label>
-              <select id={`filtrar-empleado-${campo}`} name={campo} defaultValue={seleccion ?? ""}
-                className="min-h-11 w-full rounded-sm border border-border-control bg-surface px-3 text-sm">
-                <option value="">Todos</option>
-                {seleccion && !valores.some(({ id }) => id === seleccion) && (
-                  <option value={seleccion}>Selección no disponible</option>
-                )}
-                {valores.map(({ id, nombre }) => <option key={id} value={id}>{nombre}</option>)}
-              </select>
-            </div>
-          ))}
-          <button type="submit" className={buttonVariants({ className: "min-h-11" })}>Buscar</button>
-          {filtrado && <Link href="/personal/empleados" className={buttonVariants({ variant: "outline", className: "min-h-11" })}>Limpiar filtros</Link>}
-        </form>
-      </search>
-      {empleados.length > 0 ? <ListaEmpleados empleados={empleados} /> : (
-        <p className="rounded-lg border bg-surface p-5">
-          {filtrado ? "No hay legajos que coincidan con la búsqueda y los filtros." : "No hay legajos disponibles."}
+    <section className="mx-auto w-full max-w-5xl space-y-6">
+      <EncabezadoListado
+        titulo="Empleados"
+        descripcion={`${empleados.length} ${empleados.length === 1 ? "legajo" : "legajos"}`}
+        accion={puedeEditar ? <BotonNuevo href="/personal/empleados/nuevo">Nuevo empleado</BotonNuevo> : undefined}
+      />
+
+      <BarraFiltros accion="/personal/empleados" filtrado={filtrado} limpiarHref="/personal/empleados">
+        <FiltroTexto id="buscar-empleado" etiqueta="Nombre, legajo o DNI" valor={busqueda}
+          marcador="Ana Paz, 0042, 30123456" />
+        <FiltroSelect id="filtrar-empleado-unidad" name="unidad" etiqueta="Unidad de negocio"
+          valor={filtros.unidadId} opciones={opciones.unidades.map(({ id, nombre }) => ({ valor: id, etiqueta: nombre }))} />
+        <FiltroSelect id="filtrar-empleado-categoria" name="categoria" etiqueta="Categoría"
+          valor={filtros.categoriaId} opciones={opciones.categorias.map(({ id, nombre }) => ({ valor: id, etiqueta: nombre }))} />
+        <FiltroSelect id="filtrar-empleado-estado" name="estado" etiqueta="Estado" valor={filtros.estado} opciones={[
+          { valor: "activo", etiqueta: "Activo" },
+          { valor: "baja", etiqueta: "Con baja" },
+        ]} />
+      </BarraFiltros>
+
+      {empleados.length > 0 ? <ListaEmpleados empleados={empleados} puedeEditar={puedeEditar} /> : (
+        <p className="rounded-lg border border-border bg-surface p-5 text-sm text-text-2">
+          {filtrado ? (
+            <>No hay legajos que coincidan con la búsqueda y los filtros.{" "}
+              <Link href="/personal/empleados" className="text-purple underline">Limpiar filtros</Link></>
+          ) : "No hay legajos disponibles."}
         </p>
       )}
     </section>

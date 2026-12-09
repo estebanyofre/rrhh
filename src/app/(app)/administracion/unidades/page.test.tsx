@@ -15,6 +15,9 @@ vi.mock("@/lib/container", () => ({
     organizacion: { listarUnidades: mocks.listarUnidades },
   }),
 }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: vi.fn() }),
+}));
 
 beforeEach(() => {
   mocks.sesionActual.mockReset();

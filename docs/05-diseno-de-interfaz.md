@@ -270,6 +270,15 @@ Curva `cubic-bezier(0.2, 0, 0, 1)`. Con `prefers-reduced-motion` se desactivan d
 
 **Para más adelante:** `MultiSelect`, `DateRangePicker`, `Accordion`, `KanbanBoard` y `RadioGroup`. El filtro de períodos usa valores predefinidos, que cubren la necesidad sin un selector de rango.
 
+**De listado y formularios, primera versión**
+
+| Componente | Qué resuelve |
+|---|---|
+| `EncabezadoListado` + `BotonNuevo` | Título, conteo y acción de alta alineada con el título |
+| `BarraFiltros`, `FiltroTexto`, `FiltroSelect` | Búsqueda libre y filtros que viajan en la URL |
+| `AccionesFila` | Enlace a editar o ver, más las acciones destructivas de la fila |
+| `BotonConfirmacion` | Diálogo que explica la consecuencia, pide el motivo si hace falta y confirma |
+
 ### 4.7 Formatos
 
 | Dato | Formato | Ejemplo |
@@ -314,6 +323,29 @@ Cada entrada se muestra según un permiso.
 | Administración | Unidades de negocio | `/administracion/unidades` | `organizacion:administrar` |
 
 Un empleado ve un menú corto, sin grupos: **Inicio, Mi legajo, Mis faltas, Mis vacaciones, Mis recibos y Mi perfil**. Es el mismo sistema con menos entradas, no uno distinto.
+
+### 5.3 Patrón de listados y formularios
+
+Toda pantalla que muestra una colección sigue el mismo esqueleto. No es una preferencia estética: hace predecible dónde se busca, dónde se agrega y cómo se modifica o se da de baja un registro.
+
+1. **Encabezado.** El título y el conteo van a la izquierda. La acción de alta (`Nuevo empleado`, `Nueva unidad`, `Registrar falta`, etc.) va a la derecha, alineada con la altura del título y visible sin desplazarse.
+2. **Filtros.** Siempre hay una búsqueda de texto libre y los filtros propios del módulo. La búsqueda cubre los campos representativos del listado: nombre, código, legajo, DNI, correo, motivo o tipo. Los filtros viven en la URL (`?buscar=…&estado=…`) para poder compartir o recargar la pantalla sin perderlos. "Limpiar filtros" vuelve a la URL base. En móvil, los filtros se apilan.
+3. **Contenido.** Tabla en escritorio y tarjetas en móvil. La primera columna enlaza al detalle cuando existe. Si no hay resultados por los filtros, el estado vacío lo dice y ofrece limpiarlos; si no hay datos, ofrece la acción de alta.
+4. **Acciones de fila.** Cada fila muestra "Editar" y la acción de baja que admita el dominio. Si el registro es de solo lectura, "Editar" se reemplaza por "Ver detalle". Las acciones llevan texto, no solo ícono, y tienen un área táctil de al menos 36 px.
+5. **Confirmación.** Las acciones que dan de baja, desactivan, anulan o borran abren un `ConfirmDialog`. El texto explica la consecuencia, aclara si el registro se conserva y, cuando el caso de uso lo exige, pide el motivo. Nunca se borra un registro histórico: se usa la acción equivalente del dominio.
+6. **Alta y edición.** "Nuevo" y "Editar" navegan a una ruta propia (`/…/nueva` o `/…/[id]/editar`), no abren un formulario dentro del listado. El formulario es de una columna y termina con **Guardar** y **Cancelar**. Cancelar vuelve al listado sin guardar. Los errores se muestran junto al campo y el envío queda deshabilitado mientras se guarda.
+7. **Permisos.** El botón de alta y las acciones de fila solo se muestran si el usuario tiene el permiso correspondiente. La pantalla y el caso de uso vuelven a verificarlo: ocultar el botón no es autorización.
+
+| Recurso | Acción de edición | Acción de baja | Qué pasa |
+|---|---|---|---|
+| Unidades de negocio | Editar nombre | Desactivar | La unidad queda inactiva; conserva código e historial |
+| Usuarios | Editar perfil y alcance | Activar o desactivar | Se conserva el registro y se corta o restaura el acceso |
+| Empleados | Editar datos | Dar de baja | Se registra fecha y motivo; el legajo y su historia se conservan |
+| Categorías | Editar precio | Desactivar | Se conserva el historial de precios y no se puede asignar a nuevos empleados |
+| Faltas | Ver detalle | Borrar | Solo antes del cierre del período; se borran también sus certificados |
+| Sanciones | Ver detalle en el legajo | Anular | Exige motivo y es definitivo; la sanción no se borra |
+
+Las excepciones a "Editar" se explican solas: una falta se justifica o se revisa en su detalle y una sanción no se modifica, se anula. En esos casos la acción principal de la fila es "Ver detalle".
 
 ## 6. Pantallas
 
@@ -409,6 +441,8 @@ Dos reglas propias de esta pantalla:
 
 Cada fila abre el legajo. En móvil, cada empleado es una tarjeta con avatar, categoría, unidad y estado.
 
+Las filas de quien tiene `personal:escribir` suman **Editar** y **Dar de baja**. La baja se registra en una pantalla propia con fecha y motivo, y vuelve al legajo; no se borra nada. La tabla y las tarjetas muestran los mismos datos y las mismas acciones.
+
 ### 6.4 Legajo
 
 La ficha de una persona. Reúne datos, historia y todo lo que le ocurrió.
@@ -452,7 +486,9 @@ La ficha de una persona. Reúne datos, historia y todo lo que le ocurrió.
 
 ### 6.5 Categorías
 
-**Listado en tarjetas.** Código, nombre, modalidad, precio vigente en cifra grande y cantidad de empleados asignados.
+**Listado en tarjetas.** Código, nombre, modalidad, precio vigente en cifra grande y cantidad de empleados asignados. Arriba, búsqueda por código o nombre y filtros por modalidad y estado. Cada tarjeta suma **Editar** y **Desactivar**; desactivar pide confirmación y conserva el historial.
+
+**Editar.** Pantalla propia con el código, el nombre y la modalidad como datos fijos, y el formulario de nuevo precio con **Guardar** y **Cancelar**. El código no se modifica y el precio anterior nunca se reescribe: se cierra su vigencia y empieza la del nuevo.
 
 **Detalle.** Tres indicadores (precio actual, empleados, último cambio), un gráfico escalonado del historial de importes y la tabla del historial: desde, hasta, importe, motivo y quién lo cargó. Debajo, la lista de empleados con la categoría.
 
@@ -460,10 +496,10 @@ La ficha de una persona. Reúne datos, historia y todo lo que le ocurrió.
 
 ### 6.6 Faltas
 
-**Vista de lista y vista de calendario.** Filtros por estado, tipo, unidad y mes.
+**Vista de lista y vista de calendario.** Filtros por estado, tipo y mes; la búsqueda libre cubre empleado y tipo. El botón "Registrar falta" abre una pantalla propia con **Guardar** y **Cancelar**.
 
-- **Lista:** empleado, fechas y días, tipo, estado, certificados y acciones.
-- **Calendario mensual:** cada día con ausencias lleva una ficha por persona, con el color de su estado. Al pasar el cursor se ven los nombres.
+- **Lista:** empleado, fechas y días, tipo, estado, certificados y acciones. "Ver detalle" abre la falta; "Borrar" solo aparece con `faltas:revisar`, pide confirmación y elimina también los certificados.
+- **Calendario mensual:** cada día con ausencias lleva una ficha por persona, con el color de su estado. Al pasar el cursor se ven los nombres. Respeta los mismos filtros que la lista.
 
 **Detalle, en un panel lateral.** Empleado, fechas, tipo y los pasos del estado: Sin justificar, Pendiente, Resuelta. La justificación y los certificados se ven como galería con vista previa. Los certificados se abren en un visor ampliado.
 
@@ -477,7 +513,7 @@ Rechazar pide motivo en el mismo panel. Si la falta cae en un período ya pagado
 
 ### 6.7 Sanciones
 
-**Listado.** Empleado, nivel, fecha del hecho, vencimiento y estado. Filtro por nivel y por vigentes. Arriba, la escala de riesgo con el peso de cada nivel.
+**Listado.** Empleado, nivel, fecha del hecho, vencimiento y estado. Búsqueda por empleado, motivo o nivel, y filtros por nivel y por estado (vigentes o anuladas). Arriba, la escala de riesgo con el peso de cada nivel. "Registrar sanción" abre una pantalla propia con **Guardar** y **Cancelar**.
 
 **Detalle.** Título y descripción, nivel, fecha del hecho y de aplicación, vencimiento con el tiempo restante, falta asociada con enlace y evidencias.
 
@@ -546,8 +582,8 @@ La pantalla más densa del sistema. Debe seguir siendo legible.
 
 ### 6.11 Administración
 
-- **Usuarios.** Tabla con avatar, nombre, correo, perfil, alcance, estado y último acceso. Acciones: invitar, modificar, activar o desactivar. Al elegir el perfil Jefe de unidad, el formulario exige al menos una unidad.
-- **Unidades de negocio.** Listado con cantidad de empleados activos y estado.
+- **Usuarios.** Tabla con avatar, nombre, correo, perfil, alcance, estado y último acceso. Búsqueda por nombre o correo, filtros por perfil y estado. Acciones: invitar, modificar, activar o desactivar. Al elegir el perfil Jefe de unidad, el formulario exige al menos una unidad. "Invitar usuario" y "Editar perfil y alcance" son pantallas propias con **Guardar** y **Cancelar**; activar o desactivar pide confirmación.
+- **Unidades de negocio.** Listado con código, nombre, cantidad de empleados activos y estado. Búsqueda por código o nombre, y filtro por estado. Acciones: editar el nombre y desactivar con confirmación. La edición y el alta son pantallas propias con **Guardar** y **Cancelar**.
 
 ### 6.12 Autogestión
 

@@ -1,5 +1,8 @@
 import type { EmpleadoEnListado } from "@/application/personal/ListarEmpleados";
 import Link from "next/link";
+import { UserMinus } from "lucide-react";
+import { AccionesFila } from "@/components/ui/acciones-fila";
+import { buttonVariants } from "@/components/ui/button";
 
 function EnlaceLegajo({ empleado }: { readonly empleado: EmpleadoEnListado }) {
   return (
@@ -22,7 +25,10 @@ function celdas(empleado: EmpleadoEnListado) {
 
 const columnas = ["Legajo", "DNI", "Unidad de negocio", "Categoría", "Ingreso", "Estado"];
 
-export function ListaEmpleados({ empleados }: { readonly empleados: readonly EmpleadoEnListado[] }) {
+export function ListaEmpleados({ empleados, puedeEditar = false }: {
+  readonly empleados: readonly EmpleadoEnListado[];
+  readonly puedeEditar?: boolean;
+}) {
   return (
     <div className="@container">
       <ul aria-label="Legajos encontrados" className="divide-y rounded-lg border bg-surface @min-[42rem]:hidden">
@@ -37,6 +43,7 @@ export function ListaEmpleados({ empleados }: { readonly empleados: readonly Emp
                 </div>
               ))}
             </dl>
+            {puedeEditar && <AccionesEmpleado empleado={empleado} />}
           </li>
         ))}
       </ul>
@@ -47,6 +54,7 @@ export function ListaEmpleados({ empleados }: { readonly empleados: readonly Emp
             <tr>
               <th scope="col" className="px-4 py-3">Empleado</th>
               {columnas.map((titulo) => <th key={titulo} scope="col" className="px-4 py-3">{titulo}</th>)}
+              {puedeEditar && <th scope="col" className="px-4 py-3">Acciones</th>}
             </tr>
           </thead>
           <tbody>
@@ -54,11 +62,31 @@ export function ListaEmpleados({ empleados }: { readonly empleados: readonly Emp
               <tr key={empleado.id} className="border-t">
                 <th scope="row" className="px-4 py-3"><EnlaceLegajo empleado={empleado} /></th>
                 {celdas(empleado).map(([etiqueta, valor]) => <td key={etiqueta} className="px-4 py-3">{valor}</td>)}
+                {puedeEditar && (
+                  <td className="px-4 py-3"><AccionesEmpleado empleado={empleado} /></td>
+                )}
               </tr>
             ))}
           </tbody>
         </table>
       </div>
     </div>
+  );
+}
+
+function AccionesEmpleado({ empleado }: { readonly empleado: EmpleadoEnListado }) {
+  return (
+    <AccionesFila
+      editarHref={`/personal/empleados/${empleado.id}/editar`}
+      etiquetaEditar={`Editar legajo: ${empleado.nombres} ${empleado.apellido}`}
+    >
+      {!empleado.fechaEgreso && (
+        <Link href={`/personal/empleados/${empleado.id}/baja`}
+          className={buttonVariants({ variant: "outline", size: "sm", className: "min-h-9 gap-1.5" })}>
+          <UserMinus size={16} aria-hidden="true" />
+          Dar de baja
+        </Link>
+      )}
+    </AccionesFila>
   );
 }

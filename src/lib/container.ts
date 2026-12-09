@@ -28,7 +28,10 @@ import { crearAdjuntarDocumentoLegajo } from "@/application/personal/AdjuntarDoc
 import { DrizzleRegistroDocumentosLegajo } from "@/infrastructure/persistence/drizzle/DrizzleRegistroDocumentosLegajo";
 import { ArchivosLegajoSupabase } from "@/infrastructure/storage/ArchivosLegajoSupabase";
 import { crearGuardarEscalaAntiguedad } from "@/application/vacaciones/GestionarEscalaAntiguedad";
+import { crearCalcularSaldosVacaciones } from "@/application/vacaciones/CalcularSaldosVacaciones";
+import { crearConsultarSaldosVacaciones } from "@/application/vacaciones/ConsultarSaldosVacaciones";
 import { DrizzleRegistroEscalasAntiguedad } from "@/infrastructure/persistence/drizzle/DrizzleRegistroEscalasAntiguedad";
+import { DrizzleRegistroSaldosVacaciones } from "@/infrastructure/persistence/drizzle/DrizzleRegistroSaldosVacaciones";
 import { exigirPermiso } from "@/application/shared/Autorizacion";
 import type { EmpleadoId, IdDe } from "@/domain/shared/Ids";
 import { crearConsultarFiltrosEmpleados, crearListarEmpleados } from "@/application/personal/ListarEmpleados";
@@ -133,6 +136,10 @@ export function crearContenedor() {
       },
       guardarEscalaAntiguedad: (...args: Parameters<ReturnType<typeof crearGuardarEscalaAntiguedad>>) =>
         crearGuardarEscalaAntiguedad(new DrizzleRegistroEscalasAntiguedad(obtenerDb()))(...args),
+      consultarSaldos: (...args: Parameters<ReturnType<typeof crearConsultarSaldosVacaciones>>) =>
+        crearConsultarSaldosVacaciones(new DrizzleRegistroSaldosVacaciones(obtenerDb()))(...args),
+      calcularSaldos: (...args: Parameters<ReturnType<typeof crearCalcularSaldosVacaciones>>) =>
+        crearCalcularSaldosVacaciones(new DrizzleRegistroSaldosVacaciones(obtenerDb()))(...args),
     },
     personal: {
       listarDocumentosLegajo: (actor: ContextoUsuario, empleado: EmpleadoId) => {

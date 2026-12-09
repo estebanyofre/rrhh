@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import { Alerta } from "@/components/ui/alerta";
 import { Button } from "@/components/ui/button";
@@ -12,12 +13,13 @@ export interface EstadoNuevoPrecio {
   readonly guardado?: boolean;
 }
 
-export function FormularioNuevoPrecio({ accion }: {
+export function FormularioNuevoPrecio({ accion, cancelarHref = "/personal/categorias" }: {
   readonly accion: (estado: EstadoNuevoPrecio, datos: FormData) => Promise<EstadoNuevoPrecio>;
+  readonly cancelarHref?: string;
 }) {
   const [estado, guardar, pendiente] = useActionState(accion, {});
   return (
-    <section className="max-w-xl rounded-lg border bg-surface p-5">
+    <section className="max-w-xl rounded-lg border border-border bg-surface p-5 shadow-card">
       <h2 id="titulo-nuevo-precio" className="text-xl font-semibold">Nuevo precio</h2>
       <form action={guardar} aria-labelledby="titulo-nuevo-precio" className="mt-4 space-y-3">
         <fieldset disabled={pendiente} className="space-y-3">
@@ -37,7 +39,12 @@ export function FormularioNuevoPrecio({ accion }: {
             <Label htmlFor="precio-motivo">Motivo (opcional)</Label>
             <Input id="precio-motivo" name="motivo" defaultValue={estado.datos?.motivo} className="min-h-12 text-base" />
           </div>
-          <Button type="submit" disabled={pendiente} className="min-h-12">{pendiente ? "Guardando…" : "Guardar nuevo precio"}</Button>
+          <div className="flex flex-wrap items-center gap-3">
+            <Button type="submit" disabled={pendiente} className="min-h-12">{pendiente ? "Guardando…" : "Guardar"}</Button>
+            <Link href={cancelarHref} className="inline-flex min-h-11 items-center text-sm text-purple underline">
+              Cancelar
+            </Link>
+          </div>
         </fieldset>
         {estado.error && <Alerta>{estado.error}</Alerta>}
         <p role="status" className="text-sm text-green">{estado.guardado ? "Nuevo precio guardado." : ""}</p>
