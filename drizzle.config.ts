@@ -29,6 +29,7 @@ export default defineConfig({
     "./src/infrastructure/persistence/drizzle/schema/vacacionesSaldos.ts",
     "./src/infrastructure/persistence/drizzle/schema/solicitudesVacaciones.ts",
     "./src/infrastructure/persistence/drizzle/schema/conceptos.ts",
+    "./src/infrastructure/persistence/drizzle/schema/liquidacion.ts",
   ],
   out: "./supabase/migrations",
   migrations: { prefix: "supabase" },

@@ -18,6 +18,7 @@ describe("navegación lateral", () => {
       "Calendario",
       "Configuración",
       "Conceptos y tasas",
+      "Horas trabajadas",
       "Usuarios",
       "Unidades de negocio",
     ]);
@@ -29,7 +30,7 @@ describe("navegación lateral", () => {
 
     expect(rrhh.flatMap((grupo) => grupo.entradas).map((entrada) => entrada.href)).toEqual([
       "/", "/personal/empleados", "/personal/categorias", "/disciplina/faltas", "/disciplina/sanciones",
-      "/disciplina/configuracion", "/vacaciones/solicitudes", "/vacaciones/calendario", "/vacaciones/configuracion", "/liquidacion/conceptos", "/administracion/usuarios",
+      "/disciplina/configuracion", "/vacaciones/solicitudes", "/vacaciones/calendario", "/vacaciones/configuracion", "/liquidacion/conceptos", "/liquidacion/horas", "/administracion/usuarios",
     ]);
     expect(finanzas.flatMap((grupo) => grupo.entradas).map((entrada) => entrada.href)).toEqual(["/", "/personal/empleados", "/vacaciones/calendario", "/liquidacion/conceptos"]);
   });

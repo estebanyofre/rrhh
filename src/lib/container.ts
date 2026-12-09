@@ -41,6 +41,8 @@ import { DrizzleRegistroEscalasAntiguedad } from "@/infrastructure/persistence/d
 import { DrizzleRegistroSaldosVacaciones } from "@/infrastructure/persistence/drizzle/DrizzleRegistroSaldosVacaciones";
 import { DrizzleSolicitudesVacaciones } from "@/infrastructure/persistence/drizzle/DrizzleSolicitudesVacaciones";
 import { crearCargarTasaConcepto } from "@/application/liquidacion/GestionarConceptos";
+import { crearCargarHoras, crearConsultarHorariosPeriodo } from "@/application/liquidacion/CargarHoras";
+import { DrizzleCargasHorarias } from "@/infrastructure/persistence/drizzle/DrizzleCargasHorarias";
 import { DrizzleConceptos } from "@/infrastructure/persistence/drizzle/DrizzleConceptos";
 import { exigirPermiso } from "@/application/shared/Autorizacion";
 import type { EmpleadoId, IdDe } from "@/domain/shared/Ids";
@@ -174,6 +176,10 @@ export function crearContenedor() {
       },
       cargarTasaConcepto: (...args: Parameters<ReturnType<typeof crearCargarTasaConcepto>>) =>
         crearCargarTasaConcepto(new DrizzleConceptos(obtenerDb()))(...args),
+      cargarHoras: (...args: Parameters<ReturnType<typeof crearCargarHoras>>) =>
+        crearCargarHoras(new DrizzleCargasHorarias(obtenerDb()))(...args),
+      consultarHorariosPeriodo: (...args: Parameters<ReturnType<typeof crearConsultarHorariosPeriodo>>) =>
+        crearConsultarHorariosPeriodo(new DrizzleCargasHorarias(obtenerDb()))(...args),
     },
     personal: {
       listarDocumentosLegajo: (actor: ContextoUsuario, empleado: EmpleadoId) => {

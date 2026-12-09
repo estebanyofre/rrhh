@@ -59,6 +59,7 @@ const MENU: readonly GrupoNavegacion[] = [
     titulo: "Liquidación",
     entradas: [
       { href: "/liquidacion/conceptos", etiqueta: "Conceptos y tasas", icono: "categorias", permiso: "conceptos:administrar" },
+      { href: "/liquidacion/horas", etiqueta: "Horas trabajadas", icono: "categorias", permiso: "horas:cargar" },
     ],
   },
   {

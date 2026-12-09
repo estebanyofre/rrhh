@@ -690,7 +690,7 @@ stateDiagram-v2
 | Operación | UC | Permiso | Garantías y errores |
 |---|---|---|---|
 | Gestionar conceptos y tasas | UC-28 | `conceptos:administrar` | `TASA-VIGENCIA-SOLAPADA`, `LIQ-TASA-VALOR-INVALIDO`, `LIQ-TASA-VIGENCIA-INVALIDA`, `LIQ-CONCEPTO-NO-ENCONTRADO` |
-| Cargar horas trabajadas | UC-29 | `horas:cargar` | Un jefe carga solo su unidad. |
+| Cargar horas trabajadas | UC-29 | `horas:cargar` | Un jefe carga solo su unidad. `LIQ-HORAS-INVALIDAS`, `LIQ-PERIODO-INVALIDO`, `LIQ-EMPRESA-INVALIDA` |
 | Generar o recalcular planilla | UC-30 | `planilla:generar` | Bloquea la planilla mientras calcula. `LIQ-PERIODO-DUPLICADO` |
 | Cargar ajustes | UC-31 | `planilla:generar` | Solo en borrador. |
 | Enviar planilla a Finanzas | UC-32 | `planilla:enviar` | `LIQ-LINEAS-BLOQUEADAS`, `LIQ-TRANSICION-INVALIDA` |

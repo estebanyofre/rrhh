@@ -367,8 +367,8 @@ UC-12 implementa y verifica el cambio transaccional de categoría, incluidos sol
 **Hace posible:** cargar las horas del período de los empleados por hora.
 **Depende de:** T2.4. **Tamaño:** chico. **Cubre:** UC-29 · RN-LIQ-03.
 
-- [ ] Una carga por empleado y período.
-- [ ] Un jefe carga solo su unidad.
+- [x] Una carga por empleado y período, verificado con pgTAP (9 comprobaciones) e integración: recargar reemplaza.
+- [x] Un jefe carga solo su unidad, verificado en pgTAP, integración y recorrido HTTP local en `/liquidacion/horas`.
 
 #### T5.3 · Motor de cálculo
 
