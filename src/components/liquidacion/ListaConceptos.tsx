@@ -4,7 +4,7 @@ import type { EstadoTasa } from "./FormularioTasa";
 
 const fecha = (valor: string) => valor.split("-").reverse().join("/");
 
-const formatear = (tasa: number) => tasa.toLocaleString("es-AR", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+const formatear = (tasa: number) => (tasa / 1000).toLocaleString("es-AR", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 
 export function ListaConceptos({ conceptos, accion }: {
   readonly conceptos: readonly ConceptoVista[];

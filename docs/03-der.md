@@ -12,7 +12,7 @@ Modelo de datos en PostgreSQL (Supabase). Las reglas de negocio que respalda est
 | Texto | `text`, sin longitud |
 | Dinero | `numeric(12,2)` |
 | Tasas | `numeric(6,3)` (porcentaje) y `numeric(5,2)` (porcentaje de forma de pago) |
-| Fechas | `date` para fechas calendario, `timestamptz` para momentos |
+| Fechas | `date` para fechas calendario, en ISO `YYYY-MM-DD`; `timestamptz` para momentos |
 | Booleanos | `boolean`, nunca texto |
 | Enumeraciones | Tipos `enum` de PostgreSQL para los estados |
 | Borrado | Los datos con historia no se borran. Se desactivan o se cierran con fecha |
@@ -849,11 +849,11 @@ Cada fila congela los datos con que se liquidó a un empleado. Se escribe solo a
 | `cuil`, `cuit` | `text` | Sí | | Congelados |
 | `unidad_negocio_id` | `bigint` | No | | FK a `unidades_negocio`, `on delete restrict` |
 | `unidad_negocio_nombre` | `text` | No | | Congelado |
-| `categoria_id` | `bigint` | No | | FK a `categorias`, `on delete restrict` |
-| `categoria_nombre` | `text` | No | | Congelado |
-| `modalidad` | `modalidad_categoria` | No | | Congelada |
-| `categoria_precio_id` | `bigint` | No | | FK a `categoria_precios`, `on delete restrict`. **El vínculo con el historial de importes** |
-| `importe_unitario` | `numeric(12,2)` | No | | Congelado |
+| `categoria_id` | `bigint` | Sí | | FK a `categorias`, `on delete restrict`; nulo si falta categoría en línea bloqueada |
+| `categoria_nombre` | `text` | Sí | | Congelado; nulo si falta categoría en línea bloqueada |
+| `modalidad` | `modalidad_categoria` | Sí | | Congelada; nula si falta categoría en línea bloqueada |
+| `categoria_precio_id` | `bigint` | Sí | | FK a `categoria_precios`, `on delete restrict`; nulo si falta precio en línea bloqueada. **El vínculo con el historial de importes** |
+| `importe_unitario` | `numeric(12,2)` | Sí | | Congelado; nulo si falta precio en línea bloqueada |
 | `forma_pago_id` | `bigint` | No | | FK a `formas_pago`, `on delete restrict` |
 | `porcentaje_rd` | `numeric(5,2)` | No | | Congelado |
 | `porcentaje_mt` | `numeric(5,2)` | No | | Congelado |
@@ -861,24 +861,26 @@ Cada fila congela los datos con que se liquidó a un empleado. Se escribe solo a
 | `dias_con_actividad` | `smallint` | No | | Días del período dentro del ingreso y el egreso |
 | `dias_falta` | `smallint` | No | `0` | Días de faltas que descuentan |
 | `horas` | `numeric(8,2)` | Sí | | Solo en la modalidad horaria |
-| `remuneracion_bruta` | `numeric(12,2)` | No | | RN-LIQ-09, RN-LIQ-10 |
-| `descuento_faltas` | `numeric(12,2)` | No | `0` | RN-LIQ-11 |
-| `base_calculo` | `numeric(12,2)` | No | | RN-LIQ-12 |
-| `base_relacion_dependencia` | `numeric(12,2)` | No | | RN-LIQ-13 |
-| `base_monotributo` | `numeric(12,2)` | No | | RN-LIQ-13 |
-| `total_aportes` | `numeric(12,2)` | No | `0` | |
-| `total_contribuciones` | `numeric(12,2)` | No | `0` | |
+| `remuneracion_bruta` | `numeric(12,2)` | Sí | | RN-LIQ-09, RN-LIQ-10; nulo si no se puede calcular |
+| `descuento_faltas` | `numeric(12,2)` | Sí | | RN-LIQ-11; nulo si no se puede calcular |
+| `base_calculo` | `numeric(12,2)` | Sí | | RN-LIQ-12; nulo si no se puede calcular |
+| `base_relacion_dependencia` | `numeric(12,2)` | Sí | | RN-LIQ-13; nulo si no se puede calcular |
+| `base_monotributo` | `numeric(12,2)` | Sí | | RN-LIQ-13; nulo si no se puede calcular |
+| `total_aportes` | `numeric(12,2)` | Sí | | Nulo si no se puede calcular |
+| `total_contribuciones` | `numeric(12,2)` | Sí | | Nulo si no se puede calcular |
 | `total_ajustes` | `numeric(12,2)` | No | `0` | Puede ser negativo |
-| `neto_relacion_dependencia` | `numeric(12,2)` | No | `0` | RN-LIQ-16 |
-| `monto_monotributo` | `numeric(12,2)` | No | `0` | |
-| `neto_pagar` | `numeric(12,2)` | No | `0` | |
-| `costo_laboral` | `numeric(12,2)` | No | `0` | RN-LIQ-17 |
+| `neto_relacion_dependencia` | `numeric(12,2)` | Sí | | RN-LIQ-16; nulo si no se puede calcular |
+| `monto_monotributo` | `numeric(12,2)` | Sí | | Nulo si no se puede calcular |
+| `neto_pagar` | `numeric(12,2)` | Sí | | Nulo si no se puede calcular |
+| `costo_laboral` | `numeric(12,2)` | Sí | | RN-LIQ-17; nulo si no se puede calcular |
 | `estado` | `estado_linea` | No | `OK` | |
 | `alertas` | `jsonb` | No | `[]` | Lista de `{codigo, mensaje}` |
 
 Restricciones e índices:
 
 - Único (`planilla_id`, `empleado_id`).
+- Solo una línea `BLOQUEADA` puede tener datos de categoría o precio faltantes; las demás requieren los cinco campos completos (ADR 0009).
+- Los importes calculados no disponibles solo pueden ser nulos en líneas `BLOQUEADA`; las líneas sin bloqueo requieren todos esos importes (ADR 0009).
 - `check (porcentaje_rd + porcentaje_mt = 100)`.
 - Trigger `proteger_lineas`: no se insertan, modifican ni borran líneas de una planilla que no está en `BORRADOR`.
 - Índices: (`empleado_id`), (`unidad_negocio_id`), (`categoria_id`) y (`categoria_precio_id`). Estos dos últimos son los que usan los indicadores y el vínculo con el historial.

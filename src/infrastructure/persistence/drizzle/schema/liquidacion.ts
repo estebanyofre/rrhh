@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
-import { bigint, check, date, numeric, pgTable, smallint, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { bigint, check, date, numeric, pgTable, smallint, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { empleados } from "./empleados";
+import { estadoPlanilla } from "./enums";
 import { usuarios } from "./identidad";
 import { empresas } from "./organizacion";
 
@@ -31,4 +32,30 @@ export const cargasHorarias = pgTable("cargas_horarias", {
 }, (t) => [
   uniqueIndex("cargas_horarias_empleado_periodo").on(t.empleadoId, t.periodoId),
   check("cargas_horarias_no_negativas", sql`${t.horas} >= 0 and ${t.horas} <> 'NaN'::numeric`),
+]);
+
+export const planillas = pgTable("planillas", {
+  id: bigint("id", { mode: "number" }).generatedAlwaysAsIdentity().primaryKey(),
+  periodoId: bigint("periodo_id", { mode: "number" }).notNull()
+    .references(() => periodosLiquidacion.id, { onDelete: "restrict" }),
+  estado: estadoPlanilla("estado").notNull().default("BORRADOR"),
+  generadoPor: uuid("generado_por").references(() => usuarios.id),
+  generadoEn: timestamp("generado_en", { withTimezone: true }),
+  enviadoPor: uuid("enviado_por").references(() => usuarios.id),
+  enviadoEn: timestamp("enviado_en", { withTimezone: true }),
+  motivoDevolucion: text("motivo_devolucion"),
+  pagadaEn: date("pagada_en"),
+  observaciones: text("observaciones"),
+  totalRemuneracionBruta: numeric("total_remuneracion_bruta", { precision: 12, scale: 2 }).notNull().default("0"),
+  totalDescuentoFaltas: numeric("total_descuento_faltas", { precision: 12, scale: 2 }).notNull().default("0"),
+  totalAportes: numeric("total_aportes", { precision: 12, scale: 2 }).notNull().default("0"),
+  totalContribuciones: numeric("total_contribuciones", { precision: 12, scale: 2 }).notNull().default("0"),
+  totalAjustes: numeric("total_ajustes", { precision: 12, scale: 2 }).notNull().default("0"),
+  totalNetoRelacionDependencia: numeric("total_neto_relacion_dependencia", { precision: 12, scale: 2 }).notNull().default("0"),
+  totalMonotributo: numeric("total_monotributo", { precision: 12, scale: 2 }).notNull().default("0"),
+  totalNetoPagar: numeric("total_neto_pagar", { precision: 12, scale: 2 }).notNull().default("0"),
+  totalCostoLaboral: numeric("total_costo_laboral", { precision: 12, scale: 2 }).notNull().default("0"),
+}, (t) => [
+  uniqueIndex("planillas_periodo_unico").on(t.periodoId),
+  check("planillas_fecha_pago_coherente", sql`(${t.estado} = 'PAGADA') = (${t.pagadaEn} is not null)`),
 ]);

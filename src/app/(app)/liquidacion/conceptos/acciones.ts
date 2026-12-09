@@ -14,10 +14,14 @@ export async function cargarTasa(_: EstadoTasa, form: FormData): Promise<EstadoT
   const conceptoId = Number(form.get("conceptoId"));
   const tasaTexto = typeof form.get("tasa") === "string" ? (form.get("tasa") as string).replace(",", ".").trim() : "";
   const vigencia = typeof form.get("vigencia") === "string" ? (form.get("vigencia") as string) : "";
-  const tasa = Number(tasaTexto);
+  const partes = /^(\d{1,3})(?:\.(\d{1,3}))?$/.exec(tasaTexto);
+  const tasa = partes ? Number(partes[1]) * 1000 + Number((partes[2] ?? "").padEnd(3, "0")) : NaN;
   const desde = /^\d{4}-\d{2}$/.test(vigencia) ? `${vigencia}-01` : vigencia;
 
   if (!Number.isSafeInteger(conceptoId) || conceptoId < 1) return { error: "El concepto no es válido." };
+  if (!Number.isSafeInteger(tasa) || tasa < 0 || tasa > 100000) {
+    return { error: "La tasa tiene que estar entre 0 y 100, con hasta tres decimales." };
+  }
   try {
     await liquidacion.cargarTasaConcepto(actor, idDe<"Concepto">(conceptoId), tasa, desde);
   } catch (error) {

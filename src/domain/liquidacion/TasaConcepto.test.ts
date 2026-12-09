@@ -1,15 +1,14 @@
 import { expect, it } from "vitest";
 import { validarTasaConcepto } from "./TasaConcepto";
 
-it("RN-LIQ-04: acepta una tasa entre 0 y 100 con hasta tres decimales", () => {
-  expect(validarTasaConcepto(11, "2027-01-01")).toBe(11);
+it("RN-LIQ-04: acepta tasas enteras en milésimas de punto porcentual", () => {
+  expect(validarTasaConcepto(11000, "2027-01-01")).toBe(11000);
   expect(validarTasaConcepto(0, "2027-01-01")).toBe(0);
-  expect(validarTasaConcepto(100, "2027-01-01")).toBe(100);
-  expect(validarTasaConcepto(10.95, "2027-01-01")).toBe(10.95);
-  expect(validarTasaConcepto(3.001, "2027-01-01")).toBeCloseTo(3.001);
+  expect(validarTasaConcepto(100000, "2027-01-01")).toBe(100000);
+  expect(validarTasaConcepto(10950, "2027-01-01")).toBe(10950);
 });
 
-it.each([-0.5, 100.001, Number.NaN, Number.POSITIVE_INFINITY])(
+it.each([-1, 100001, 10.95, Number.NaN, Number.POSITIVE_INFINITY])(
   "RN-LIQ-04: rechaza la tasa inválida %s",
   (tasa) => {
     expect(() => validarTasaConcepto(tasa, "2027-01-01"))

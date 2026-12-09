@@ -238,7 +238,7 @@ Curva `cubic-bezier(0.2, 0, 0, 1)`. Con `prefers-reduced-motion` se desactivan d
 | `FormField` | Etiqueta visible, ayuda, error. Agrupa a `Input`, `Select`, `Textarea`, `DatePicker`, `Checkbox` |
 | `Input`, `Textarea` | Con prefijo de ícono. Error en texto, no solo en color |
 | `SearchInput` | Con atajo, botón de limpiar y estado sin resultados |
-| `Select`, `DatePicker` | Fecha con el control nativo estilizado. Teclado y lector de pantalla sin trabajo extra |
+| `Select`, `DatePicker` | Fecha con el control nativo estilizado: muestra e ingresa `DD/MM/YYYY` y entrega el valor ISO `YYYY-MM-DD`. Teclado y lector de pantalla sin trabajo extra |
 | `Switch` | Activar y desactivar catálogos |
 | `Dialog`, `ConfirmDialog` | El de confirmación explica la consecuencia de la acción |
 | `Sheet` | Detalle lateral en escritorio. Pantalla completa en móvil |
@@ -285,12 +285,12 @@ Curva `cubic-bezier(0.2, 0, 0, 1)`. Con `prefers-reduced-motion` se desactivan d
 |---|---|---|
 | Importe | `$ 1.234.567,89` | Con leyenda "pesos" donde pueda confundir |
 | Porcentaje | `11,5 %` | |
-| Fecha | `03/03/2027` | |
+| Fecha | `DD/MM/YYYY` | `03/03/2027` |
 | Mes y año | `Marzo 2027` | |
 | Antigüedad | `4 años y 2 meses` | |
 | Días | `14 días` | |
 
-Todo en español de Argentina. Los textos de la interfaz se centralizan en un diccionario de mensajes para poder sumar idiomas más adelante.
+Todo en español de Argentina. Toda fecha se muestra y se ingresa siempre en formato `DD/MM/YYYY`. Ese formato es solo de presentación: el valor que llega al servidor es la fecha ISO `YYYY-MM-DD` (ADR 0008). Los textos de la interfaz se centralizan en un diccionario de mensajes para poder sumar idiomas más adelante.
 
 ## 5. Arquitectura de información
 

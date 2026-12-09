@@ -14,6 +14,7 @@ El sistema es un **monolito modular** construido con **DDD táctico** y **TDD**.
 | Claves primarias | `bigint identity`, salvo `usuarios.id` que es `uuid` | [0006](adr/0006-claves-primarias-bigint-identity.md) |
 | Interfaz | Tailwind CSS, primitivas accesibles de shadcn/ui, iconos Lucide y gráficos con Recharts. El diseño está en [`05-diseno-de-interfaz.md`](05-diseno-de-interfaz.md) | — |
 | Listados y formularios | Filtros en la URL, acciones por fila con confirmación y alta o edición en pantalla propia | [0007](adr/0007-patron-de-listados-y-formularios.md) |
+| Fechas calendario | `DD/MM/YYYY` al mostrar e ingresar en la interfaz; ISO `YYYY-MM-DD` en dominio, aplicación y base | [0008](adr/0008-fecha-dd-mm-yyyy-en-la-interfaz-iso-en-el-backend.md) |
 
 ## 2. Cobertura de requisitos
 
@@ -349,7 +350,7 @@ Reglas:
 |---|---|---|
 | Dinero | Entero en centavos, con moneda (`Dinero`) | `numeric(12,2)` |
 | Tasa | Entero en milésimas de punto porcentual: 11 % es `11000` (`Tasa`) | `numeric(6,3)` |
-| Fecha calendario | Texto ISO `YYYY-MM-DD` (`Fecha`), sin hora ni zona | `date` |
+| Fecha calendario | Texto ISO `YYYY-MM-DD` (`Fecha`), sin hora ni zona; en la interfaz se muestra y se ingresa como `DD/MM/YYYY` | `date` |
 | Momento | `Date` de JavaScript | `timestamptz` |
 | Porcentaje de forma de pago | Entero en centésimas de punto: 50 % es `5000` | `numeric(5,2)` |
 
@@ -357,6 +358,7 @@ Reglas:
 - El redondeo es half-up a dos decimales y se hace una vez por rubro. Los totales son la suma de rubros ya redondeados, así la suma siempre cierra.
 - "Hoy" es la fecha calendario en `America/Argentina/Buenos_Aires`.
 - La aritmética de fechas (días entre fechas, años cumplidos) vive en `domain/shared/Fecha.ts`, como funciones puras probadas con casos de borde (año bisiesto, fin de mes).
+- `DD/MM/YYYY` es solo un formato de presentación: la conversión desde y hacia ISO `YYYY-MM-DD` ocurre en la capa de presentación, al mostrar una fecha y al convertir el ingreso del usuario en una `Fecha`. Dominio, aplicación, persistencia y base trabajan siempre en ISO.
 
 ## 16. Errores
 

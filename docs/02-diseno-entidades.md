@@ -48,7 +48,7 @@ classDiagram
 |---|---|---|
 | `Dinero` | Entero en centavos más moneda. Inmutable. | Redondea half-up. Nunca usa coma flotante. |
 | `Tasa` | Entero en milésimas de punto porcentual. 11 % es `11000`. | Va de 0 a 100000. |
-| `Fecha` | Fecha calendario `YYYY-MM-DD`, sin hora ni zona. | Toda la aritmética (días entre fechas, años cumplidos, fin de mes) son funciones puras de `domain/shared/Fecha.ts`. |
+| `Fecha` | Fecha calendario ISO `YYYY-MM-DD`, sin hora ni zona. En la interfaz se muestra y se ingresa como `DD/MM/YYYY`. | Toda la aritmética (días entre fechas, años cumplidos, fin de mes) son funciones puras de `domain/shared/Fecha.ts`. La conversión a `DD/MM/YYYY` es solo de presentación y no entra al dominio. |
 | `Vigencia` | Fecha desde y fecha hasta, incluidas ambas. `hasta` nulo significa vigente. | Nunca se modifica un extremo ya cerrado. |
 | `DomainError` | Error de regla de negocio. | Lleva código estable y parámetros para el mensaje. |
 | Identificadores | `EmpleadoId`, `CategoriaId`, etc. | Son tipos distintos; no se mezclan. |

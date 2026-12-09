@@ -387,7 +387,7 @@ Es la única pieza sin pantalla: una función pura con tests de tabla.
 **Hace posible:** generar la planilla de un período y revisarla.
 **Depende de:** T5.3 y T3.4. **Tamaño:** grande. **Cubre:** UC-30 · RN-LIQ-01, 07, 08, 19 a 22.
 
-- [ ] Una planilla por período.
+- [x] Una planilla por período: la tabla `planillas` tiene unicidad sobre `periodo_id`, RLS y acceso directo revocado; verificado con pgTAP. La generación transaccional y las líneas siguen pendientes.
 - [ ] Entra todo empleado con al menos un día activo, con la categoría y el precio del primer día trabajado.
 - [ ] Cada línea congela sus datos y apunta a la versión del precio usada.
 - [ ] La base impide escribir líneas de una planilla que no está en borrador.

@@ -33,7 +33,7 @@ Solo hay documentación y todavía no hay código. El plan de implementación es
 
 - Claves primarias `bigint identity`; `uuid` solo en `usuarios.id` (ADR 0006).
 - Dinero en centavos y tasas en milésimas de punto, siempre enteros (`01-arquitectura.md`, sección 15).
-- Fechas calendario como texto `YYYY-MM-DD`, sin zona horaria (`01-arquitectura.md`, sección 15).
+- Fechas calendario: texto ISO `YYYY-MM-DD` (`Fecha`) en el backend y `date` en la base; en la interfaz se muestran y se ingresan siempre como `DD/MM/YYYY`, sin hora ni zona (`01-arquitectura.md`, sección 15; ADR 0008).
 - La aplicación se conecta con el rol `rrhh_app`; las migraciones, como dueño (`03-der.md`, sección 10).
 - Un precio cerrado nunca se modifica y una planilla pagada es inmutable (ADR 0003 y ADR 0004).
 

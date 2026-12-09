@@ -5,6 +5,7 @@ import type { IdDe } from "@/domain/shared/Ids";
 
 export interface ValorConceptoVista {
   readonly id: number;
+  /** Milésimas de punto porcentual: 11 % es 11000. */
   readonly tasa: number;
   readonly vigenteDesde: string;
   readonly vigenteHasta: string | null;

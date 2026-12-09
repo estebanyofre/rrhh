@@ -120,6 +120,20 @@
       "when": 1796823098372,
       "tag": "20261209133138_periodos_y_cargas_horarias",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796831199357,
+      "tag": "20261209154639_planillas",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796831421247,
+      "tag": "20261209155021_lineas_planilla",
+      "breakpoints": true
     }
   ]
 }

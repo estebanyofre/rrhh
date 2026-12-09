@@ -22,7 +22,7 @@ export class DrizzleConceptos {
         tipo: c.tipo === "CONTRIBUCION" ? "CONTRIBUCION" : "APORTE",
         orden: Number(c.orden), activo: Boolean(c.activo),
         valores: (c.valores ?? []).map((v) => ({
-          id: Number(v.id), tasa: Number(v.tasa),
+          id: Number(v.id), tasa: Math.round(Number(v.tasa) * 1000),
           vigenteDesde: String(v.vigenteDesde),
           vigenteHasta: v.vigenteHasta ? String(v.vigenteHasta) : null,
         })),
@@ -34,7 +34,7 @@ export class DrizzleConceptos {
     await this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
       const [fila] = await tx.execute<{ error: string | null }>(sql`
-        select private.cargar_tasa_concepto(${concepto}::bigint, ${tasa}::numeric, ${vigenteDesde}::date) as error
+        select private.cargar_tasa_concepto(${concepto}::bigint, (${tasa}::numeric / 1000), ${vigenteDesde}::date) as error
       `);
       if (!fila) throw new Error("No se obtuvo el resultado de la carga de la tasa.");
       if (fila.error) throw new DomainError(fila.error);
