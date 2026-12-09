@@ -106,32 +106,34 @@ Es la bala trazadora: pasa por esquema, migración, repositorio, caso de uso, pa
 **Hace posible:** entrar con correo y contraseña y ver el esqueleto de la aplicación.
 **Depende de:** T0.4. **Tamaño:** medio. **Cubre:** UC-01 · RN-AUT-01 a 04.
 
-- [ ] `/login` con estados de carga, error y acceso por invitación.
-- [ ] Barra lateral, encabezado y navegación, con las entradas filtradas por permisos (sección 5.2 del diseño).
-- [ ] Cada petición carga el usuario, su perfil, sus permisos y su alcance.
-- [ ] `RN-AUT-02`: un usuario inactivo es rechazado aunque tenga la sesión abierta.
-- [ ] `RN-AUT-03` y `RN-AUT-04`: sin permiso o fuera de alcance, `AUT-SIN-PERMISO` o `AUT-FUERA-DE-ALCANCE`, antes de leer datos.
-- [ ] Páginas de "sin permiso" y "no encontrado".
-- [ ] Seed: un usuario de cada perfil.
+- [x] `/login` con estados de carga, error y acceso por invitación. El enlace recibido en Mailpit abre `/auth/aceptar`, permite crear la contraseña y luego iniciar una sesión nueva.
+- [x] Barra lateral, encabezado y navegación, con las entradas filtradas por permisos (sección 5.2 del diseño). Cada módulo agrega su entrada al habilitar su ruta.
+- [x] Cada petición privada carga el usuario, su perfil, sus permisos y su alcance.
+- [x] `RN-AUT-02`: un usuario inactivo es rechazado aunque tenga la sesión abierta.
+- [x] `RN-AUT-03` y `RN-AUT-04`: sin permiso o fuera de alcance, `AUT-SIN-PERMISO` o `AUT-FUERA-DE-ALCANCE`, antes de leer datos.
+- [x] Páginas de "sin permiso" y "no encontrado".
+- [x] Seed local: un usuario de cada perfil y tres unidades de negocio. No aplicar este seed de demostración al proyecto publicado.
 
 #### T1.2 · Usuarios
 
 **Hace posible:** invitar usuarios, asignarles perfil y alcance, y desactivarlos.
 **Depende de:** T1.1. **Tamaño:** medio. **Cubre:** UC-02, UC-03, UC-04 · RN-AUT-05, 06, 07.
 
-- [ ] Invitar crea el usuario en Supabase Auth y su fila en `usuarios`.
-- [ ] `RN-AUT-06`: RRHH no puede asignar `ADMIN`; recibe `AUT-PERMISO-INSUFICIENTE`.
-- [ ] `RN-AUT-05`: un jefe de unidad queda siempre con al menos una unidad.
-- [ ] Desactivar no borra nada, y el usuario deja de entrar.
+- [x] `/administracion/usuarios` permite invitar con un perfil autorizado. Se verificó en Supabase local la creación en Auth y en `usuarios`, la recepción en Mailpit y el acceso posterior con el perfil asignado.
+- [x] `RN-AUT-06`: RRHH no puede asignar `ADMIN`; recibe `AUT-PERMISO-INSUFICIENTE`.
+- [x] ADMIN y RRHH pueden consultar el listado protegido con perfil, alcance, estado y último acceso.
+- [x] UC-03: ADMIN modifica perfil y alcance desde el listado. PostgreSQL guarda ambos cambios en una transacción y vuelve a comprobar el permiso.
+- [x] `RN-AUT-05`: un jefe de unidad queda siempre con al menos una unidad.
+- [x] UC-04: solo ADMIN activa o desactiva desde Usuarios. Desactivar conserva el registro y corta el acceso en la siguiente petición, incluso con una sesión abierta.
 
 #### T1.3 · Gestionar unidades de negocio
 
 **Hace posible:** crear, editar y desactivar unidades.
 **Depende de:** T0.3 y T1.1. **Tamaño:** chico. **Cubre:** UC-05 · RN-ORG-01 a 05.
 
-- [ ] `RN-ORG-01`: código duplicado dentro de la empresa, rechazado.
-- [ ] `RN-ORG-02`: desactivar, en lugar de borrar.
-- [ ] `RN-ORG-03`: no se desactiva una unidad con empleados. La validación se escribe acá y su test se agrega cuando existan empleados (Hito 2).
+- [x] `RN-ORG-01`: el alta rechaza códigos duplicados dentro de la empresa, incluso con intentos concurrentes. En `/administracion/unidades` se puede editar el nombre; el código se muestra como texto y `rrhh_app` no puede modificarlo.
+- [x] `RN-ORG-02`: `/administracion/unidades` desactiva sin borrar. La unidad inactiva sigue en el listado y repetir la operación conserva el estado.
+- [x] `RN-ORG-03`: PostgreSQL rechaza desactivar una unidad con asignaciones vigentes. La integración verifica que conserva el estado activo y que una asignación ya finalizada no bloquea la operación.
 
 #### T1.4 · Primera publicación
 
@@ -140,7 +142,7 @@ Es la bala trazadora: pasa por esquema, migración, repositorio, caso de uso, pa
 
 - [ ] Proyecto en Supabase, y migraciones aplicadas con `supabase db push`.
 - [ ] Repositorio importado en el hosting, con las variables de entorno de la sección 21 de la arquitectura.
-- [ ] Un script de arranque, que se ejecuta una vez, crea el primer usuario `ADMIN`.
+- [x] `npm run db:admin:crear` crea el primer usuario `ADMIN`. Verificado en un Supabase local sin seed: coinciden los UUID de Auth y PostgreSQL, el usuario puede iniciar sesión, y repetir el comando no crea ni cambia otro usuario.
 - [ ] Cada push a `main` se publica solo, y cada pull request tiene su propia dirección de prueba.
 - [ ] Se entra con ese usuario desde la URL publicada.
 
@@ -153,19 +155,21 @@ Es la bala trazadora: pasa por esquema, migración, repositorio, caso de uso, pa
 **Hace posible:** crear una categoría indicando modalidad e importe inicial, y verla en el listado.
 **Depende de:** T1.3. **Tamaño:** medio. **Cubre:** UC-10 · RN-CAT-01, 02, 05, 06, 09.
 
-- [ ] Migraciones de `categorias`, `categoria_precios` y `formas_pago`, con la carga inicial de las tres formas de pago.
+Avance: UC-10 valida permiso e importe y guarda la categoría y su primer precio en una transacción. Una prueba con `rrhh_app` confirma que PostgreSQL rechaza cero y negativos y no deja categorías sin precio cuando falla el alta. El recorrido local con RRHH verifica el alta desde `/personal/categorias` y que el listado muestra código, nombre, modalidad, importe y vigencia.
+
+- [x] Migraciones de `categorias`, `categoria_precios` y `formas_pago`, con las tres formas de pago disponibles para empresas existentes y nuevas.
 - [ ] Índice único del precio vigente y restricción contra solapamientos.
-- [ ] Trigger que impide modificar un precio cerrado.
+- [x] Trigger que impide modificar, reabrir o borrar un precio cerrado, incluso al borrar su categoría. El cierre solo fija la fecha final.
 - [ ] `RN-CAT-01` y `RN-CAT-06`: código duplicado e importe no positivo, rechazados.
-- [ ] `RN-CAT-09`: no se desactiva una categoría con empleados. La validación se escribe acá y su test se agrega en T2.3.
+- [x] `RN-CAT-09`: PostgreSQL y el detalle de la categoría rechazan la desactivación si hay asignaciones vigentes.
 
 #### T2.2 · Cambiar el precio de una categoría
 
 **Hace posible:** cargar un nuevo importe y ver el historial como línea de tiempo.
 **Depende de:** T2.1. **Tamaño:** medio. **Cubre:** UC-11 · RN-CAT-03, 04, 07, 08.
 
-- [ ] `RN-CAT-03`: la fecha tiene que ser el primer día de un mes.
-- [ ] `RN-CAT-04`: el nuevo precio empieza después del vigente, y el vigente termina el día anterior, en la misma transacción.
+- [x] `RN-CAT-03`: el caso de uso y PostgreSQL exigen el primer día de un mes.
+- [x] `RN-CAT-04`: el nuevo precio empieza después del vigente, y el vigente termina el día anterior, en la misma transacción. La prueba local verifica el cierre en año bisiesto y la reversión si falla el precio nuevo. El recorrido con RRHH verifica el formulario y ambas vigencias en la línea de tiempo de `/personal/categorias/[id]`.
 - [ ] `RN-CAT-07`: corregir o borrar un precio usado por una planilla devuelve `CAT-PRECIO-EN-USO`. Su test completo se agrega en T5.4.
 - [ ] `RN-CAT-08`: aviso de cambio retroactivo. Se habilita en T5.7, cuando existe el último período pagado.
 
@@ -174,31 +178,40 @@ Es la bala trazadora: pasa por esquema, migración, repositorio, caso de uso, pa
 **Hace posible:** dar de alta un legajo con su unidad y su categoría desde el primer día.
 **Depende de:** T2.2. **Tamaño:** grande. **Cubre:** UC-06 · RN-EMP-01 a 05, 10.
 
-- [ ] Migraciones de `empleados`, `empleado_unidad_negocio` y `empleado_categorias`, con sus restricciones de unicidad y solapamiento.
-- [ ] Empleado y sus dos asignaciones iniciales en una sola transacción.
-- [ ] `RN-EMP-02`: DNI duplicado devuelve `EMP-DNI-DUPLICADO`.
-- [ ] `RN-EMP-05`: siempre hay una sola asignación vigente de unidad y una sola de categoría.
-- [ ] `RN-EMP-10`: DNI, CUIL, CUIT y CBU con su cantidad de dígitos.
-- [ ] El formulario se divide en secciones y se ve en una columna en móvil.
+- [x] Migraciones de `empleados`, `empleado_unidad_negocio` y `empleado_categorias`, con sus restricciones de unicidad y solapamiento.
+- [x] Empleado y sus dos asignaciones iniciales en una sola transacción. La prueba local confirma que, si se rechaza la categoría al final del alta, el legajo no queda guardado.
+- [x] `RN-EMP-02`: DNI duplicado devuelve `EMP-DNI-DUPLICADO`.
+- [x] `RN-EMP-05`: una sola asignación abierta por empleado para unidad y categoría, con restricciones de solapamiento en PostgreSQL.
+- [x] `RN-EMP-10`: el alta valida DNI, CUIL, CUIT y CBU. Los datos opcionales se guardan junto con el legajo y las asignaciones; la integración local verifica los campos persistidos y el rechazo de longitudes inválidas.
+- [x] `/personal/empleados/nuevo` tiene el formulario protegido de alta, dividido en secciones y en una columna. El recorrido local con RRHH verifica que guarda el legajo y ambas asignaciones desde la fecha de ingreso.
 
 #### T2.4 · Listado y legajo
 
 **Hace posible:** buscar empleados y ver la ficha de uno.
 **Depende de:** T2.3. **Tamaño:** grande. **Cubre:** UC-13 · RN-AUT-04, 08.
 
+Avance: `/personal/empleados` muestra tabla o tarjetas, busca por nombre, DNI o legajo y filtra por unidad, categoría y estado. `/personal/empleados/[id]` ofrece Resumen, Datos básicos e Historia reciente de asignaciones. Cada vista requiere `personal:leer` y acceso al legajo. Una prueba con `rrhh_app` confirma que los filtros, el detalle y la historia respetan el alcance del jefe y que un empleado solo abre su propio legajo.
+
 - [ ] Búsqueda por nombre, legajo y DNI, con filtros por unidad, categoría y estado.
 - [ ] Vista de tabla y vista de tarjetas.
 - [ ] Ficha con sus pestañas y su historia reciente.
 - [ ] Un jefe de unidad ve solo los empleados de sus unidades; un empleado, solo su legajo. Verificado en el caso de uso y en RLS.
-- [ ] Test de `RN-CAT-09` y de `RN-ORG-03` ahora que existen empleados.
+- [x] Test de `RN-ORG-03` con empleados asignados.
+- [x] Test de `RN-CAT-09`: una asignación vigente impide desactivar la categoría; una asignación finalizada no la bloquea.
 
 #### T2.5 · Historia del legajo
+
+Avance: UC-07 permite editar datos personales, de domicilio, contacto y banco desde el legajo. La integración verifica que se conservan el número de legajo, la fecha de ingreso y las asignaciones existentes.
+
+UC-09 cierra la asignación anterior y abre la unidad nueva en una transacción. La prueba de integración verifica vigencias inclusivas, rechazo de solapamientos, concurrencia y reversión si falla la inserción. El recorrido local con RRHH verifica el formulario del legajo y las dos vigencias en Historia, incluso si el traslado todavía está programado.
+
+UC-12 implementa y verifica el cambio transaccional de categoría, incluidos solapamientos, concurrencia y reversión. El recorrido local con RRHH verifica que el formulario del legajo guarda el cambio y muestra ambas vigencias en Historia.
 
 **Hace posible:** editar datos, cambiar de unidad o de categoría, y registrar la baja.
 **Depende de:** T2.4. **Tamaño:** medio. **Cubre:** UC-07, UC-08, UC-09, UC-12 · RN-EMP-06 a 09, 11, 12.
 
 - [ ] `RN-EMP-06` y `RN-EMP-07`: cambiar de unidad o de categoría cierra la asignación anterior y abre una nueva.
-- [ ] `RN-EMP-08`: la baja cierra las asignaciones en la fecha de egreso.
+- [x] `RN-EMP-08`: desde Resumen, RRHH registra fecha y motivo de baja. La transacción cierra las asignaciones y el formulario vuelve a Historia. Queda pendiente el cálculo del saldo de vacaciones de UC-08.
 - [ ] `RN-EMP-12`: con baja, no se le registran faltas ni sanciones posteriores. Su test se completa en el Hito 3.
 - [ ] La pestaña "Historia" muestra la línea de tiempo completa.
 - [ ] Al registrar la baja se calcula el saldo de vacaciones. Se conecta en T4.2.
@@ -208,18 +221,18 @@ Es la bala trazadora: pasa por esquema, migración, repositorio, caso de uso, pa
 **Hace posible:** adjuntar documentos a un legajo y descargarlos.
 **Depende de:** T2.4. **Tamaño:** medio. **Cubre:** UC-14 · sección 14 de la arquitectura.
 
-- [ ] Bucket privado `legajo-documentos` y subida con validación de tipo y tamaño.
-- [ ] Si la transacción falla, el archivo subido se borra.
-- [ ] Descarga por enlace firmado, generado en el servidor.
+- [x] Bucket privado `legajo-documentos` y subida con validación de tipo y tamaño.
+- [x] Si falla el guardado de metadatos, el caso de uso elimina el archivo subido; probado en Supabase local.
+- [x] La pestaña Documentos permite adjuntar y descargar por enlace firmado. En el recorrido HTTP con Supabase local, RRHH adjuntó y descargó un PDF, el titular lo descargó sin opción de adjuntar y Finanzas no vio el archivo y recibió `404` al abrir directamente la descarga.
 
 #### T2.7 · Invitar un empleado a la autogestión
 
 **Hace posible:** que un empleado tenga usuario y vea solo lo suyo.
 **Depende de:** T1.2 y T2.4. **Tamaño:** chico. **Cubre:** UC-15 · RN-AUT-08, 09.
 
-- [ ] Un legajo se vincula a lo sumo a un usuario.
+- [x] El formulario de invitación ofrece un selector de legajos sin vincular. El recorrido HTTP local verifica que RRHH envía la invitación vinculada y que el invitado abre su legajo y recibe `404` al intentar abrir otro. La integración también verifica que se rechaza una segunda vinculación.
 - [ ] El menú del empleado es el corto, sin grupos.
-- [ ] `RN-AUT-08`: un jefe que también es empleado accede a sus propios datos con los permisos de `EMPLEADO`. El caso de los recibos se verifica en T5.8.
+- [x] `RN-AUT-08` en Personal: un jefe accede a su legajo e historial aun fuera de sus unidades; la integración verifica que no puede abrir otro legajo de esa unidad. El caso de los recibos se verifica en T5.8.
 
 ### Hito 3 · Disciplina
 
@@ -230,47 +243,48 @@ Es la bala trazadora: pasa por esquema, migración, repositorio, caso de uso, pa
 **Hace posible:** ajustar los dos catálogos.
 **Depende de:** T2.4. **Tamaño:** chico. **Cubre:** UC-16 · RN-SAN-08.
 
-- [ ] Carga inicial de los catálogos propuestos.
-- [ ] `RN-SAN-08`: un nivel en uso no se borra; se desactiva.
+- [x] Carga inicial de los catálogos propuestos para empresas existentes y nuevas. RRHH todavía debe definir los tipos que descuentan sueldo o exigen certificado.
+- [x] `RN-SAN-08`: PostgreSQL impide borrar niveles en uso y permite desactivarlos con `disciplina:administrar`. En `/disciplina/configuracion`, el recorrido HTTP local verificó que RRHH edita ambos catálogos y desactiva niveles, y que Finanzas no puede consultar ni guardar.
 
 #### T3.2 · Registrar falta
 
 **Hace posible:** registrar una falta y verla en la lista y en el calendario.
 **Depende de:** T3.1. **Tamaño:** medio. **Cubre:** UC-17 · RN-FAL-01 a 03.
 
-- [ ] `RN-FAL-01`: rango de fechas válido y no futuro.
-- [ ] `RN-FAL-03`: dos faltas del mismo empleado no se superponen, también a nivel de la base.
-- [ ] Un jefe registra solo en su unidad.
-- [ ] Vista de calendario mensual.
+- [x] `RN-FAL-01`: UC-17 valida el rango antes de invocar el repositorio PostgreSQL, que vuelve a comprobar las fechas. El formulario está en `/disciplina/faltas`.
+- [x] `RN-FAL-03`: PostgreSQL rechaza rangos inclusivos solapados del mismo empleado; verificado con pgTAP.
+- [x] Un jefe registra solo en sus unidades asignadas. El recorrido HTTP local confirmó que RRHH guarda la falta y que un envío directo del jefe para un legajo ajeno no persiste.
+- [x] Calendario mensual en `/disciplina/faltas`, con navegación entre meses. Las pruebas SQL verifican el alcance de RRHH y del jefe, y la inclusión de faltas que cruzan el límite del mes.
 
 #### T3.3 · Justificar con certificado
 
 **Hace posible:** que el empleado presente la justificación de su falta y adjunte el certificado.
 **Depende de:** T3.2. **Tamaño:** medio. **Cubre:** UC-18 · RN-FAL-05, 08.
 
-- [ ] `RN-FAL-05`: la justificación exige el texto y, si el tipo lo pide, un certificado.
-- [ ] `RN-FAL-08`: un empleado solo justifica faltas propias y no cambia tipo ni fechas.
-- [ ] El certificado se previsualiza y se descarga.
+- [x] `RN-FAL-05`: UC-18 y PostgreSQL exigen texto y, cuando corresponde, un certificado. La integración local verifica la subida al bucket privado, los metadatos y la eliminación del archivo si PostgreSQL rechaza el guardado.
+- [x] `RN-FAL-08`: PostgreSQL permite justificar solo al titular con permiso y conserva tipo y fechas; verificado con pgTAP.
+- [x] El titular abre su falta desde el calendario y envía la justificación con certificado por el formulario. En el recorrido HTTP local, un usuario ajeno recibió `404` y su envío directo fue rechazado.
+- [x] El detalle permite abrir la vista previa en el navegador y descargar el certificado mediante enlaces firmados de 60 segundos. La integración local verifica ambos modos para RRHH y el titular, y el rechazo de un jefe ajeno.
 
 #### T3.4 · Revisar la justificación
 
 **Hace posible:** aprobar o rechazar una justificación.
 **Depende de:** T3.3. **Tamaño:** medio. **Cubre:** UC-19 · RN-FAL-06, 07, 10.
 
-- [ ] `RN-FAL-07`: rechazar exige motivo; una falta rechazada acepta nueva justificación; una justificada no cambia.
-- [ ] La base rechaza un cambio de estado que no esté en el diagrama.
-- [ ] Borrar una falta mientras su período no esté pagado. La verificación del período se completa en T5.7.
+- [x] `RN-FAL-07`: el detalle permite aprobar y rechazar justificaciones pendientes. El recorrido HTTP local verificó ambas decisiones y que un rechazo sin motivo conserva el estado pendiente. PostgreSQL permite una nueva justificación tras el rechazo e impide volver a revisar una falta justificada; pgTAP verifica también el alcance del jefe.
+- [x] PostgreSQL aplica el diagrama de estados también a escrituras directas. pgTAP verifica que una falta justificada no puede reabrirse y que no se puede crear una falta ya aprobada.
+- [x] Borrado con confirmación desde el detalle, verificado por HTTP con RRHH y con un jefe fuera de alcance. La verificación del período pagado y la regeneración del borrador se completan en T5.7.
 
 #### T3.5 · Sanciones
 
 **Hace posible:** registrar una sanción, verla y anularla.
 **Depende de:** T3.1. **Tamaño:** medio. **Cubre:** UC-20, UC-21 · RN-SAN-01 a 07.
 
-- [ ] `RN-SAN-03`: el vencimiento se calcula al crear y no cambia.
-- [ ] `RN-SAN-04`: "vencida" se calcula por fecha y no se guarda.
-- [ ] `RN-SAN-05`: anular exige motivo, lo hace solo RRHH y no se puede deshacer.
-- [ ] `RN-SAN-06`: un jefe sanciona solo a empleados de sus unidades.
-- [ ] Las pestañas "Faltas" y "Sanciones" del legajo muestran lo de ese empleado.
+- [x] `RN-SAN-03`: PostgreSQL calcula y guarda el vencimiento y rechaza cambios directos. El recorrido HTTP con RRHH en `/disciplina/sanciones` confirmó el registro y el vencimiento del 29/02/2024.
+- [x] `RN-SAN-04`: el listado calcula «Vencida» al consultar por fecha; no modifica el estado guardado.
+- [x] `RN-SAN-05`: RRHH anula desde el listado con motivo obligatorio. El recorrido HTTP confirmó el rechazo sin motivo y con ADMIN, y que repetir el envío conserva el estado y el motivo originales. Un trigger impide revertir la anulación.
+- [x] `RN-SAN-06`: el jefe solo sanciona dentro de sus unidades. El recorrido HTTP verificó que un legajo ajeno no aparece en el selector y que un envío directo se rechaza.
+- [x] Las pestañas «Faltas» y «Sanciones» muestran solo registros del legajo. El recorrido HTTP local confirmó acceso para RRHH y el titular, `404` para un jefe fuera de alcance y rechazo por permiso para Finanzas.
 
 ### Hito 4 · Vacaciones
 
@@ -281,15 +295,17 @@ Es la bala trazadora: pasa por esquema, migración, repositorio, caso de uso, pa
 **Hace posible:** editar la escala y calcular los días que corresponden.
 **Depende de:** T2.4. **Tamaño:** medio. **Cubre:** UC-22 · RN-VAC-01 a 04.
 
-- [ ] `RN-VAC-01`: la escala no se solapa, a nivel de la base.
-- [ ] `RN-VAC-02` a `RN-VAC-04`: cálculo puro con tests de tabla (año completo, año parcial, cambio de antigüedad).
+- [x] `RN-VAC-01`: PostgreSQL rechaza tramos solapados de la misma empresa. UC-22 consulta y reemplaza la escala desde `/vacaciones/configuracion`. Se verificó localmente que RRHH puede guardar y consultar los tramos y que un envío inválido o sin permiso conserva la escala anterior.
+- [x] `RN-VAC-02`: antigüedad al 31 de diciembre, con pruebas de tabla.
+- [x] `RN-VAC-03`: cálculo de días para un año completo según la escala de la empresa, con pruebas de los límites de cada tramo.
+- [x] `RN-VAC-04`: cálculo puro de días para un año parcial a partir de los días trabajados, con pruebas de tabla. La validación con el convenio aplicable sigue pendiente antes de usarlo con datos reales.
 
 #### T4.2 · Saldos
 
 **Hace posible:** calcular y ver los saldos de un período.
 **Depende de:** T4.1. **Tamaño:** medio. **Cubre:** UC-23 · RN-VAC-12.
 
-- [ ] Un saldo por empleado y período, con barra de progreso.
+- [ ] PostgreSQL garantiza un único saldo por empleado y período, verificado con pgTAP. Faltan el cálculo, la consulta de saldos y la barra de progreso.
 - [ ] `RN-VAC-12`: un saldo con solicitudes aprobadas no se recalcula.
 - [ ] Al registrar una baja se calcula el saldo del período en curso.
 

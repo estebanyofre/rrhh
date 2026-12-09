@@ -148,6 +148,8 @@ Una sola fila. Guarda los parámetros de la empresa.
 
 Restricciones: único (`empresa_id`, `codigo`).
 
+La desactivación de una categoría conserva sus precios y su historial. `private.proteger_categoria_con_empleados()` rechaza la transición a inactiva si hay una asignación vigente a la fecha de negocio (RN-CAT-09).
+
 ### `perfiles`
 
 | Columna | Tipo | Nulo | Por defecto | Notas |
@@ -298,6 +300,26 @@ El legajo. Nunca se borra.
 
 Restricciones `check`: `dni ~ '^\d{8}$'`, `cuil IS NULL OR cuil ~ '^\d{11}$'`, ídem `cuit`, `cbu IS NULL OR cbu ~ '^\d{22}$'`, `fecha_egreso IS NULL OR fecha_egreso > fecha_ingreso`.
 
+En UC-06, el número de legajo se genera con `empleados_legajo_seq`. La función privada `registrar_empleado()` valida el permiso y el alcance, y registra el legajo y las dos asignaciones iniciales con la fecha de ingreso en una transacción. `rrhh_app` no recibe acceso directo a las tablas de legajos y asignaciones en este tramo.
+
+La variante de `registrar_empleado()` que recibe los datos opcionales es el punto de entrada de la aplicación. Si falla un dato opcional, se revierten el legajo y ambas asignaciones; los campos omitidos quedan en `NULL`.
+
+En UC-07, `private.datos_editables_empleado()` y `private.editar_datos_empleado()` exigen `personal:escribir` y acceso al legajo. La actualización enumera los campos personales, de domicilio, contacto y banco permitidos; no modifica legajo, fechas laborales ni asignaciones.
+
+En UC-09, `private.cambiar_unidad_empleado()` bloquea el legajo y valida que la unidad destino esté activa y pertenezca a la empresa. En la misma transacción cierra la asignación abierta en `inicio - 1` y abre la nueva. La restricción de exclusión impide solapamientos.
+
+En UC-12, `private.cambiar_categoria_empleado()` exige `categorias:administrar` y acceso al legajo, toma el mismo bloqueo y valida la categoría activa de la empresa. Cierra la asignación anterior y abre la nueva en la misma transacción.
+
+En UC-08, `private.registrar_baja_empleado()` exige `personal:escribir` y acceso al legajo. Comparte el bloqueo con ambos cambios de asignación y guarda el egreso junto con el cierre inclusivo de las vigencias. Si existe una asignación que empieza después del egreso solicitado, devuelve `EMP-BAJA-INVALIDA` y conserva la historia.
+
+En UC-13, la consulta de listado y la política de lectura directa aplican `private.puede_leer_empleado()`. Exigen un usuario activo con `personal:leer`; un jefe solo ve empleados con asignación vigente en sus unidades, y un empleado solo ve su legajo vinculado. El listado expone nombre, DNI, legajo, fechas laborales y unidad, sin datos de contacto ni de pago.
+
+`private.filtrar_empleados()` aplica el mismo alcance antes de devolver los resultados de búsqueda o los filtros por unidad, categoría y estado. Las opciones de unidad y categoría se obtienen únicamente de los legajos visibles para ese usuario.
+
+`private.historia_reciente_legajo()` exige acceso al legajo y devuelve hasta diez asignaciones iniciadas de unidad y categoría. Para un jefe de unidad, limita las asignaciones de unidad a sus unidades y las de categoría a las iniciadas durante una asignación en una de ellas. La consulta no incluye importes ni datos bancarios.
+
+La vista Historia usa `private.historia_asignaciones_legajo()` con los mismos permisos y alcance. Incluye todas las asignaciones visibles, también las programadas; Resumen conserva solo las recientes ya iniciadas.
+
 ### `formas_pago`
 
 Catálogo editable. Las tres iniciales son `DEPENDENCIA_100` (100/0), `MIXTO_50_50` (50/50) y `MONOTRIBUTO_100` (0/100).
@@ -313,6 +335,8 @@ Catálogo editable. Las tres iniciales son `DEPENDENCIA_100` (100/0), `MIXTO_50_
 | `activo` | `boolean` | No | Por defecto `true` |
 
 Restricciones: único (`empresa_id`, `codigo`). `check`: ambos porcentajes entre 0 y 100 y su suma igual a 100 (RN-LIQ-02).
+
+La migración carga las tres formas en las empresas existentes. Al crear una empresa, un trigger carga el mismo catálogo en la transacción del alta, incluso sin datos de demostración. En T2.1 se habilita solo la lectura para usuarios y perfiles activos; las escrituras desde la aplicación se incorporan cuando exista la gestión del catálogo.
 
 ### `empleado_unidad_negocio` y `empleado_categorias`
 
@@ -369,10 +393,14 @@ El historial de cambios de importe. Cada fila es un precio con vigencia.
 
 Restricciones:
 
-- `check (importe > 0)` (RN-CAT-06) y `check` de rango válido.
+- `check (importe > 0 and importe <> 'NaN'::numeric)` (RN-CAT-06) y `check` de rango válido.
 - Índice único parcial sobre (`categoria_id`) `where vigente_hasta is null` (RN-CAT-05).
 - Exclusión de solapamiento sobre (`categoria_id`, rango de vigencia) (RN-CAT-05).
-- Trigger `proteger_historial`: solo permite pasar `vigente_hasta` de nulo a una fecha (RN-CAT-07).
+- Trigger `proteger_historial`: para cerrar un precio solo permite asignar `vigente_hasta`. Un precio ya cerrado no admite actualización ni borrado, incluso por cascada (RN-CAT-07). La validación de correcciones sobre precios vigentes usados en planillas se completa en T5.4.
+
+En UC-10, `rrhh_app` inserta la categoría y su primer precio en una sola transacción. RLS exige `categorias:administrar` y usuario y perfil activos. El importe entra como centavos enteros y se convierte a `numeric(12,2)` en PostgreSQL.
+
+En UC-11, `private.bloquear_categoria_para_precio()` comprueba el permiso vigente y bloquea la fila de la categoría. La transacción cierra el precio previo el día anterior al nuevo inicio e inserta el siguiente precio. `rrhh_app` solo puede actualizar `vigente_hasta` de un precio abierto mediante la política de cierre; si falla el nuevo precio, se revierte también el cierre.
 
 ### `empleado_documentos`
 
@@ -610,7 +638,7 @@ Valores iniciales, según el régimen general argentino. **A validar con el conv
 | `anios_hasta` | `smallint` | Sí | Nulo: sin tope. Mayor que `anios_desde` |
 | `dias` | `smallint` | No | Mayor que cero |
 
-Restricciones: exclusión de solapamiento por empresa sobre el rango de años (RN-VAC-01). La falta de huecos la valida el caso de uso.
+Restricciones: exclusión de solapamiento por empresa sobre el rango inclusivo de años (RN-VAC-01). UC-22 y `private.reemplazar_escala_antiguedad()` exigen cobertura continua desde cero y un último tramo sin tope. La función verifica `vacaciones:administrar`, bloquea la empresa y reemplaza todos sus tramos en una transacción.
 
 ### `vacaciones_saldos`
 
@@ -899,8 +927,8 @@ Restricciones:
 | Nombre | En qué tablas | Qué hace |
 |---|---|---|
 | `fn_actualizado_en` | Todas con `actualizado_en` | Pone `now()` en cada actualización |
-| `fn_usuario_creado` | `auth.users` (insert) | Crea la fila en `usuarios` con el perfil `EMPLEADO`. El perfil nunca sale de los metadatos del usuario |
-| `fn_proteger_historial` | `categoria_precios`, `conceptos_valores`, `empleado_unidad_negocio`, `empleado_categorias` | Solo permite pasar `vigente_hasta` de nulo a una fecha. Cualquier otro cambio lanza error |
+| `private.proteger_historial_categoria` | `categoria_precios` | Impide modificar o borrar precios cerrados. Para cerrar un precio, solo se puede asignar `vigente_hasta` |
+| `fn_proteger_historial` (previsto) | `conceptos_valores`, `empleado_unidad_negocio`, `empleado_categorias` | Solo permite pasar `vigente_hasta` de nulo a una fecha |
 | `fn_proteger_planilla` | `planillas` | Lanza error si se quiere modificar una planilla `PAGADA`. Valida las transiciones de estado |
 | `fn_proteger_lineas` | `lineas_planilla`, `lineas_conceptos` | Lanza error si la planilla padre no está en `BORRADOR` |
 | `fn_transicion_valida` | `faltas`, `sanciones`, `solicitudes_vacaciones` | Lanza error ante un cambio de estado que no está en el diagrama |
@@ -946,6 +974,20 @@ El password del rol va en `DATABASE_URL`, nunca en el repositorio.
 La aplicación fija el usuario al empezar cada transacción: `set_config('app.usuario_id', '<uuid>', true)`. Las políticas leen exclusivamente ese valor; no usan `auth.uid()` como respaldo, porque la conexión directa no lleva el JWT de Supabase.
 
 **Implementado para organización e identidad:** la política de lectura de organización exige usuario y perfil activos mediante `private.usuario_activo()`; sin contexto niega acceso. Para armar la sesión, `private.contexto_usuario()` es `security definer`, devuelve solo la fila del usuario fijado con su perfil, permisos y unidades, y es la única vía de `rrhh_app` para leer identidad. Esa variable puede fijarla cualquier conexión SQL del rol y no verifica una sesión: el servidor la deriva de Supabase Auth antes de establecer el contexto. El rol se define sin inicio de sesión; las pruebas de integración lo habilitan temporalmente y lo revierten. El SQL que sigue es el diseño propuesto para las tablas restantes, no políticas ya implementadas.
+
+**UC-02:** Supabase Auth emite la invitación. `private.registrar_invitacion()` vuelve a verificar el permiso y los perfiles que puede asignar el operador, vincula la invitación por UUID y correo, e inserta el usuario y sus unidades en una transacción. `rrhh_app` ejecuta la función sin obtener acceso directo de escritura a las tablas de identidad. El perfil nunca sale de metadatos de Auth. Ante un rechazo confirmado del registro se revierte la invitación en Auth; ante un resultado de transacción incierto se conserva el usuario de Auth para evitar borrar un registro confirmado por la clave foránea en cascada.
+
+El listado de administración se obtiene con `private.listar_usuarios()`. La función exige un usuario y perfil activos, `usuarios:administrar` y perfil ADMIN o RRHH. Devuelve datos de gestión y el último inicio de sesión sin otorgar acceso directo a las tablas de identidad.
+
+**UC-03:** `private.alcance_para_editar()` carga las unidades asignadas para el formulario de ADMIN. `private.modificar_perfil_y_alcance()` exige ADMIN activo con `usuarios:administrar`, bloquea la fila del usuario al actualizar su perfil y reemplaza sus unidades en la misma transacción. Si una unidad no existe, se revierte todo el cambio. Un jefe de unidad debe conservar al menos una asignación.
+
+**UC-04:** `private.cambiar_estado_usuario()` exige ADMIN activo con `usuarios:administrar` y cambia el estado sin eliminar registros ni asignaciones. La cookie de Auth puede seguir siendo válida: el contexto de autorización y RLS vuelven a comprobar `usuarios.activo`. Al reactivar al usuario, una sesión de Auth que siga vigente puede volver a usarse.
+
+**UC-05 (alta):** `rrhh_app` puede insertar únicamente `empresa_id`, `codigo` y `nombre`, y la política de alta exige `organizacion:administrar` con usuario y perfil activos. El índice único `(empresa_id, codigo)` decide incluso entre altas simultáneas; el conflicto se informa como `ORG-CODIGO-DUPLICADO`.
+
+**UC-05 (edición):** la política de actualización exige `organizacion:administrar`, usuario y perfil activos y alcance sobre la unidad. `rrhh_app` puede actualizar `nombre` y `actualizado_en`; no puede actualizar `codigo`.
+
+**UC-05 (desactivación):** la misma política protege la actualización de `activa`. El rol de aplicación no tiene permiso de borrado; la unidad conserva su identidad y código. `private.proteger_unidad_con_empleados()` rechaza la transición a inactiva si hay una asignación vigente a la fecha de negocio, con `ORG-UNIDAD-CON-EMPLEADOS` (RN-ORG-03). El alta de legajos bloquea la misma fila al validar la unidad activa.
 
 ```sql
 create schema if not exists private;
@@ -1041,7 +1083,7 @@ Referencias: **A** = `ADMIN`, **R** = `RRHH`, **F** = `FINANZAS`, **J** = `JEFE_
 | `unidades_negocio` | T | A | A | — |
 | `perfiles`, `permisos` | T | — | — | — |
 | `perfil_permisos` | A, R | A | A | A |
-| `usuarios` | A, R y cada uno su fila | solo el trigger | A | — |
+| `usuarios` | A, R y cada uno su fila | vía `private.registrar_invitacion()` | A | — |
 | `usuario_unidad_negocio` | A, R, y J las suyas | A | A | A |
 | `empleados` | A, R, F, J, P | R | R, y P solo sus datos de contacto | — |
 | `empleado_unidad_negocio`, `empleado_categorias` | A, R, F, J, P | R | R | — |

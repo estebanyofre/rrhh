@@ -433,11 +433,18 @@ Reglas:
 | `NEXT_PUBLIC_SUPABASE_URL` | Navegador y servidor | URL del proyecto Supabase |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Navegador y servidor | Clave publicable, para la sesión |
 | `SUPABASE_SECRET_KEY` | Solo servidor | Invitar y administrar usuarios |
+| `APP_URL` | Solo servidor | URL base de la aplicación para construir el enlace de invitación |
 | `DATABASE_URL` | Solo servidor | Conexión del pooler en modo transacción, con el rol `rrhh_app` |
 | `DATABASE_URL_OWNER` | Solo migraciones | Conexión directa como dueño; nunca en el runtime |
 | `APP_TIMEZONE` | Servidor | `America/Argentina/Buenos_Aires` |
 
 Ninguna variable con `NEXT_PUBLIC_` lleva una clave secreta.
+
+### Arranque del primer administrador
+
+Después de aplicar las migraciones, ejecutar `npm run db:admin:crear` con `DATABASE_URL_OWNER`, `NEXT_PUBLIC_SUPABASE_URL` y `SUPABASE_SECRET_KEY` del mismo proyecto, más `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NOMBRES` y `ADMIN_APELLIDO`. Las credenciales de arranque se usan solo para este comando. Si la base no tiene perfiles, el script instala el catálogo generado en `supabase/catalogo-identidad.sql`, sin cargar `supabase/seed.sql` ni sus datos de demostración. Si ya hay un ADMIN, no cambia usuarios ni contraseñas.
+
+Para probar invitaciones en local, usar `APP_URL=http://127.0.0.1:3000`, abrir la aplicación en esa misma dirección y leer el correo en Mailpit. En el proyecto publicado, incluir `${APP_URL}/auth/aceptar` en las URLs de redirección permitidas de Auth y usar `supabase/templates/invite.html` como plantilla de invitación. Si no se pueden personalizar las plantillas con el SMTP predeterminado, configurar un proveedor SMTP propio.
 
 ## 22. Fuera de alcance de la primera versión
 

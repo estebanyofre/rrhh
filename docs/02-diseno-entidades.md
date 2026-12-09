@@ -523,7 +523,7 @@ Las reglas RN-VAC-04 y RN-VAC-05 siguen el régimen general argentino. **A valid
 
 | Operación | UC | Permiso | Garantías y errores |
 |---|---|---|---|
-| Gestionar escala de antigüedad | UC-22 | `vacaciones:administrar` | `VAC-ESCALA-SOLAPADA` |
+| Gestionar escala de antigüedad | UC-22 | `vacaciones:administrar` | `VAC-ESCALA-SOLAPADA`, `VAC-ESCALA-INVALIDA` (huecos, falta de cobertura o valores inválidos) |
 | Calcular saldos del período | UC-23 | `vacaciones:administrar` | Un saldo por empleado y período. |
 | Solicitar vacaciones | UC-24 | `vacaciones:solicitar` | Un empleado, solo para sí. `VAC-SALDO-INSUFICIENTE`, `VAC-PERIODO-NO-DISPONIBLE`, `VAC-SALDO-NO-CALCULADO` |
 | Aprobar o rechazar solicitud | UC-25 | `vacaciones:aprobar` | Bloquea el saldo antes de verificar. `VAC-SALDO-INSUFICIENTE`, `VAC-SOLAPADA`, `VAC-MOTIVO-REQUERIDO` |
