@@ -396,11 +396,13 @@ Restricciones:
 - `check (importe > 0 and importe <> 'NaN'::numeric)` (RN-CAT-06) y `check` de rango válido.
 - Índice único parcial sobre (`categoria_id`) `where vigente_hasta is null` (RN-CAT-05).
 - Exclusión de solapamiento sobre (`categoria_id`, rango de vigencia) (RN-CAT-05).
-- Trigger `proteger_historial`: para cerrar un precio solo permite asignar `vigente_hasta`. Un precio ya cerrado no admite actualización ni borrado, incluso por cascada (RN-CAT-07). La validación de correcciones sobre precios vigentes usados en planillas se completa en T5.4.
+- Trigger `proteger_historial`: para cerrar un precio solo permite asignar `vigente_hasta`; para corregir el precio abierto (UC-10) permite `importe` y `vigente_desde` solo si ninguna línea de planilla usa el precio (`CAT-PRECIO-EN-USO`). Un precio ya cerrado no admite actualización ni borrado, incluso por cascada (RN-CAT-07).
 
 En UC-10, `rrhh_app` inserta la categoría y su primer precio en una sola transacción. RLS exige `categorias:administrar` y usuario y perfil activos. El importe entra como centavos enteros y se convierte a `numeric(12,2)` en PostgreSQL.
 
 En UC-11, `private.bloquear_categoria_para_precio()` comprueba el permiso vigente y bloquea la fila de la categoría. La transacción cierra el precio previo el día anterior al nuevo inicio e inserta el siguiente precio. `rrhh_app` solo puede actualizar `vigente_hasta` de un precio abierto mediante la política de cierre; si falla el nuevo precio, se revierte también el cierre.
+
+En la edición de UC-10, la misma función bloquea la categoría mientras la transacción corrige `nombre` y, si vienen, el `importe` y el `vigente_desde` del precio abierto. `rrhh_app` tiene `UPDATE (nombre)` sobre `categorias` (política `categorias_edicion`, con `categorias:administrar`) y `UPDATE (importe, vigente_desde)` sobre `categoria_precios` (política `categoria_precios_correccion`, que exige precio abierto). `private.precio_categoria_en_uso()` comprueba el permiso y si alguna línea de planilla referencia el precio; el trigger `proteger_historial` repite esa guarda en la base. La fecha corregida no puede solapar al precio cerrado anterior.
 
 ### `empleado_documentos`
 

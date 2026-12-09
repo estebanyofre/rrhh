@@ -261,6 +261,7 @@ Dos agregados:
 | RN-CAT-07 | Un precio cerrado no se modifica ni se borra. El vigente se corrige o se borra solo si ninguna línea de planilla lo usa. | Base, Caso de uso |
 | RN-CAT-08 | Si el nuevo precio rige desde antes del último día del último período pagado, el sistema avisa que el cambio es retroactivo. No lo impide. | Caso de uso |
 | RN-CAT-09 | No se desactiva una categoría con empleados asignados vigentemente. | Caso de uso |
+| RN-CAT-10 | El nombre se puede corregir; el código (RN-CAT-01) y la modalidad (RN-CAT-02) no cambian. | Caso de uso |
 
 ### Operaciones del módulo
 
@@ -272,6 +273,7 @@ Dos agregados:
 | Cambiar de unidad de negocio | UC-09 | `personal:escribir` | Cierra la asignación anterior y abre una nueva. `EMP-VIGENCIA-SOLAPADA` |
 | Cambiar categoría de un empleado | UC-12 | `categorias:administrar` | Ídem, sobre la asignación de categoría. `EMP-VIGENCIA-SOLAPADA` |
 | Gestionar categorías | UC-10 | `categorias:administrar` | `CAT-CODIGO-DUPLICADO`, `CAT-MODALIDAD-INMUTABLE`, `CAT-CON-EMPLEADOS` |
+| Editar nombre y corregir precio vigente | UC-10 | `categorias:administrar` | Corrige el nombre y el importe/la fecha desde del precio abierto en una transacción, con bloqueo de la categoría. Un precio cerrado o en uso en una línea no se corrige (RN-CAT-07). `CAT-NOMBRE-VACIO`, `CAT-VIGENCIA-SOLAPADA`, `CAT-PRECIO-EN-USO`, `CAT-SIN-PRECIO-VIGENTE`, `CAT-NO-ENCONTRADA` |
 | Cambiar precio de categoría | UC-11 | `categorias:administrar` | Cierra el precio vigente y abre el nuevo en una transacción, con bloqueo de la categoría. `CAT-FECHA-NO-PRIMER-DIA`, `CAT-VIGENCIA-SOLAPADA`, `CAT-PRECIO-EN-USO` |
 | Consultar legajo e historial | UC-13 | `personal:leer` | Un jefe ve solo su unidad; un empleado, solo su legajo. |
 | Adjuntar documento al legajo | UC-14 | `personal:escribir` | Valida tipo y tamaño antes de subir. |
@@ -764,7 +766,7 @@ No tiene agregados. Son definiciones de lectura que la base calcula. Las vistas 
 |---|---|---|
 | Perfiles de usuario | RN-AUT-01 a 09 | UC-02 a UC-05, UC-15 |
 | Personal con toda su información | RN-EMP-01 a 12 | UC-06 a UC-09, UC-13, UC-14 |
-| Categorías con sueldo mensual o por hora e historial de importes | RN-CAT-01 a 09 | UC-10 a UC-12 |
+| Categorías con sueldo mensual o por hora e historial de importes | RN-CAT-01 a 10 | UC-10 a UC-12 |
 | Empresa y unidades de negocio | RN-ORG-01 a 05, RN-EMP-05, RN-EMP-06 | UC-05, UC-09 |
 | Vínculo del historial de precios con los pagos | RN-LIQ-07, RN-LIQ-21, RN-CAT-07 | UC-11, UC-30, UC-34 |
 | Sanciones con nivel de riesgo | RN-SAN-01 a 08 | UC-16, UC-20, UC-21 |

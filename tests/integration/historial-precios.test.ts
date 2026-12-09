@@ -29,11 +29,18 @@ it("RN-CAT-07: PostgreSQL permite cerrar un precio y rechaza editarlo o borrarlo
           where id = ${precio.id}
         `;
       })).rejects.toMatchObject({ message: "CAT-PRECIO-CERRADO" });
+      // UC-10 / RN-CAT-07: el precio abierto se corrige en el lugar antes de cerrarlo.
+      const [corregido] = await tx`
+        update public.categoria_precios
+        set importe = 3600.50, vigente_desde = '2027-02-01'
+        where id = ${precio.id} returning importe::text, vigente_desde::text
+      `;
+      expect(corregido).toMatchObject({ importe: "3600.50", vigente_desde: "2027-02-01" });
       const [cerrado] = await tx`
-        update public.categoria_precios set vigente_hasta = '2027-01-31'
+        update public.categoria_precios set vigente_hasta = '2027-02-28'
         where id = ${precio.id} returning vigente_hasta::text
       `;
-      expect(cerrado?.vigente_hasta).toBe("2027-01-31");
+      expect(cerrado?.vigente_hasta).toBe("2027-02-28");
 
       await expect(tx.savepoint(async (sp) => {
         await sp`update public.categoria_precios set importe = 4000 where id = ${precio.id}`;
@@ -51,7 +58,7 @@ it("RN-CAT-07: PostgreSQL permite cerrar un precio y rechaza editarlo o borrarlo
       const [persistido] = await tx`
         select importe::text, vigente_hasta::text from public.categoria_precios where id = ${precio.id}
       `;
-      expect(persistido).toMatchObject({ importe: "3500.25", vigente_hasta: "2027-01-31" });
+      expect(persistido).toMatchObject({ importe: "3600.50", vigente_hasta: "2027-02-28" });
       throw revertirPrueba;
     })).rejects.toBe(revertirPrueba);
   } finally {

@@ -375,6 +375,13 @@ Las fórmulas son las reglas RN-LIQ-09 a RN-LIQ-20.
 - **Avisos:** cambio retroactivo sobre un período pagado. El sistema sugiere un ajuste manual en la próxima planilla.
 - **Postcondición:** el historial tiene una fila más. Ninguna planilla existente cambia.
 
+### UC-10: editar nombre y corregir el precio vigente de una categoría
+
+- **Precondición:** la categoría existe. Para corregir importe o fecha, tiene un precio abierto.
+- **Flujo:** RRHH corrige el nombre y, si corresponde, el importe y la fecha desde del precio vigente, precargados en el formulario. El sistema bloquea la categoría y guarda ambos cambios en una transacción. El código y la modalidad no cambian.
+- **Alternativos:** nombre vacío (`CAT-NOMBRE-VACIO`). Importe no positivo (`CAT-IMPORTE-INVALIDO`). La fecha no es día 1 (`CAT-FECHA-NO-PRIMER-DIA`). La fecha se solapa con el precio cerrado anterior (`CAT-VIGENCIA-SOLAPADA`). El precio ya lo usó una línea de planilla (`CAT-PRECIO-EN-USO`, RN-CAT-07): se sugiere cargar un nuevo precio (UC-11) desde el historial.
+- **Postcondición:** el precio sigue siendo el mismo registro, con los datos corregidos; ningún precio cerrado se modificó.
+
 ### UC-30: generar o recalcular la planilla
 
 - **Precondición:** el período tiene planilla en `BORRADOR`, o no tiene planilla.

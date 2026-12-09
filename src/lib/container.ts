@@ -11,6 +11,7 @@ import { crearRegistrarUnidad } from "@/application/organizacion/RegistrarUnidad
 import { crearRenombrarUnidad } from "@/application/organizacion/RenombrarUnidad";
 import { crearDesactivarUnidad } from "@/application/organizacion/DesactivarUnidad";
 import { crearAltaCategoria } from "@/application/personal/CrearCategoria";
+import { crearEditarCategoria } from "@/application/personal/EditarCategoria";
 import { crearDesactivarCategoria } from "@/application/personal/DesactivarCategoria";
 import { crearAltaEmpleado } from "@/application/personal/CrearEmpleado";
 import { crearEditarEmpleado } from "@/application/personal/EditarEmpleado";
@@ -238,6 +239,8 @@ export function crearContenedor() {
         crearListarCategorias(new DrizzleRegistroCategorias(obtenerDb()))(actor),
       crearCategoria: (...args: Parameters<ReturnType<typeof crearAltaCategoria>>) =>
         crearAltaCategoria(new DrizzleRegistroCategorias(obtenerDb()))(...args),
+      editarCategoria: (...args: Parameters<ReturnType<typeof crearEditarCategoria>>) =>
+        crearEditarCategoria(new DrizzleRegistroCategorias(obtenerDb()))(...args),
     },
     sesion: {
       actual: obtenerContextoUsuario,

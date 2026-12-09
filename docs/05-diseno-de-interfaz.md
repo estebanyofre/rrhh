@@ -488,7 +488,7 @@ La ficha de una persona. Reúne datos, historia y todo lo que le ocurrió.
 
 **Listado en tarjetas.** Código, nombre, modalidad, precio vigente en cifra grande y cantidad de empleados asignados. Arriba, búsqueda por código o nombre y filtros por modalidad y estado. Cada tarjeta suma **Editar** y **Desactivar**; desactivar pide confirmación y conserva el historial.
 
-**Editar.** Pantalla propia con el código, el nombre y la modalidad como datos fijos, y el formulario de nuevo precio con **Guardar** y **Cancelar**. El código no se modifica y el precio anterior nunca se reescribe: se cierra su vigencia y empieza la del nuevo.
+**Editar.** Pantalla propia con el nombre editable y, si hay un precio abierto, el importe y la fecha desde precargados para corregir el precio vigente, con **Guardar** y **Cancelar**. El código y la modalidad no se modifican; un precio cerrado o ya usado en una planilla no se puede corregir. Para un importe nuevo con vigencia propia está «Nuevo precio» en el historial, donde el precio anterior nunca se reescribe: se cierra su vigencia y empieza la del nuevo.
 
 **Detalle.** Tres indicadores (precio actual, empleados, último cambio), un gráfico escalonado del historial de importes y la tabla del historial: desde, hasta, importe, motivo y quién lo cargó. Debajo, la lista de empleados con la categoría.
 
