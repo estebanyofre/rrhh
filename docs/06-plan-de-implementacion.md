@@ -358,8 +358,8 @@ UC-12 implementa y verifica el cambio transaccional de categoría, incluidos sol
 **Hace posible:** cargar aportes y contribuciones con sus tasas y su historial.
 **Depende de:** T2.4. **Tamaño:** medio. **Cubre:** UC-28 · RN-LIQ-04, 05.
 
-- [ ] Carga inicial de los conceptos, sin tasas.
-- [ ] `RN-LIQ-04`: una sola tasa vigente por concepto, sin solapamientos, y la cerrada no se modifica.
+- [x] Carga inicial de los conceptos, sin tasas: JUBILACION, INSSJP, OBRA_SOCIAL y SINDICATO como aportes, con sus contribuciones correspondientes, al crear cada empresa.
+- [x] `RN-LIQ-04`: una sola tasa vigente por concepto, sin solapamientos, y la cerrada no se modifica. Verificado en dominio, aplicación, pgTAP (15 comprobaciones) e integración; la pantalla `/liquidacion/conceptos` muestra el historial y permite cargar tasas (recorrido HTTP local).
 - [ ] `RN-LIQ-05`: aviso de tasa retroactiva. Se habilita en T5.7.
 
 #### T5.2 · Horas trabajadas

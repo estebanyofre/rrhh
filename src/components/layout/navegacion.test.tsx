@@ -6,7 +6,7 @@ describe("navegación lateral", () => {
   it("UC-01: ADMIN ve el inicio y la administración de la organización", () => {
     const grupos = navegacionVisible(new Set(PERMISOS_POR_PERFIL.ADMIN), "ADMIN");
 
-    expect(grupos.map((grupo) => grupo.titulo)).toEqual(["Resumen", "Personal", "Disciplina", "Vacaciones", "Administración"]);
+    expect(grupos.map((grupo) => grupo.titulo)).toEqual(["Resumen", "Personal", "Disciplina", "Vacaciones", "Liquidación", "Administración"]);
     expect(grupos.flatMap((grupo) => grupo.entradas).map((entrada) => entrada.etiqueta)).toEqual([
       "Inicio",
       "Empleados",
@@ -17,6 +17,7 @@ describe("navegación lateral", () => {
       "Solicitudes",
       "Calendario",
       "Configuración",
+      "Conceptos y tasas",
       "Usuarios",
       "Unidades de negocio",
     ]);
@@ -28,9 +29,9 @@ describe("navegación lateral", () => {
 
     expect(rrhh.flatMap((grupo) => grupo.entradas).map((entrada) => entrada.href)).toEqual([
       "/", "/personal/empleados", "/personal/categorias", "/disciplina/faltas", "/disciplina/sanciones",
-      "/disciplina/configuracion", "/vacaciones/solicitudes", "/vacaciones/calendario", "/vacaciones/configuracion", "/administracion/usuarios",
+      "/disciplina/configuracion", "/vacaciones/solicitudes", "/vacaciones/calendario", "/vacaciones/configuracion", "/liquidacion/conceptos", "/administracion/usuarios",
     ]);
-    expect(finanzas.flatMap((grupo) => grupo.entradas).map((entrada) => entrada.href)).toEqual(["/", "/personal/empleados", "/vacaciones/calendario"]);
+    expect(finanzas.flatMap((grupo) => grupo.entradas).map((entrada) => entrada.href)).toEqual(["/", "/personal/empleados", "/vacaciones/calendario", "/liquidacion/conceptos"]);
   });
 
   it("UC-01: un empleado ve el menú corto, sin títulos de grupo", () => {

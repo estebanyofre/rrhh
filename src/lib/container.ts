@@ -40,6 +40,8 @@ import { crearConsultarCalendarioVacaciones } from "@/application/vacaciones/Con
 import { DrizzleRegistroEscalasAntiguedad } from "@/infrastructure/persistence/drizzle/DrizzleRegistroEscalasAntiguedad";
 import { DrizzleRegistroSaldosVacaciones } from "@/infrastructure/persistence/drizzle/DrizzleRegistroSaldosVacaciones";
 import { DrizzleSolicitudesVacaciones } from "@/infrastructure/persistence/drizzle/DrizzleSolicitudesVacaciones";
+import { crearCargarTasaConcepto } from "@/application/liquidacion/GestionarConceptos";
+import { DrizzleConceptos } from "@/infrastructure/persistence/drizzle/DrizzleConceptos";
 import { exigirPermiso } from "@/application/shared/Autorizacion";
 import type { EmpleadoId, IdDe } from "@/domain/shared/Ids";
 import { crearConsultarFiltrosEmpleados, crearListarEmpleados } from "@/application/personal/ListarEmpleados";
@@ -164,6 +166,14 @@ export function crearContenedor() {
         crearConsultarSolicitudesRevision(new DrizzleSolicitudesVacaciones(obtenerDb()))(...args),
       consultarCalendario: (...args: Parameters<ReturnType<typeof crearConsultarCalendarioVacaciones>>) =>
         crearConsultarCalendarioVacaciones(new DrizzleSolicitudesVacaciones(obtenerDb()))(...args),
+    },
+    liquidacion: {
+      consultarConceptos: (actor: ContextoUsuario) => {
+        exigirPermiso(actor, "conceptos:administrar");
+        return new DrizzleConceptos(obtenerDb()).consultar(actor);
+      },
+      cargarTasaConcepto: (...args: Parameters<ReturnType<typeof crearCargarTasaConcepto>>) =>
+        crearCargarTasaConcepto(new DrizzleConceptos(obtenerDb()))(...args),
     },
     personal: {
       listarDocumentosLegajo: (actor: ContextoUsuario, empleado: EmpleadoId) => {
