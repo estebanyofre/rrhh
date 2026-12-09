@@ -1,0 +1,60 @@
+import { CODIGOS_DE_PERFIL, type CodigoPerfil } from "@/domain/identidad/Perfil";
+import { DomainError } from "@/domain/shared/DomainError";
+import type { EmpleadoId, UnidadNegocioId, UsuarioId } from "@/domain/shared/Ids";
+import { exigirPermiso } from "../shared/Autorizacion";
+import type { ContextoUsuario } from "../shared/ContextoUsuario";
+
+export interface DatosInvitacion {
+  readonly email: string;
+  readonly nombres: string;
+  readonly apellido: string;
+  readonly perfil: CodigoPerfil;
+  readonly unidades: readonly UnidadNegocioId[];
+  readonly empleadoId?: EmpleadoId;
+}
+
+export interface ProveedorInvitaciones {
+  invitar(email: string): Promise<UsuarioId>;
+  eliminarInvitacion(id: UsuarioId): Promise<void>;
+}
+
+export interface RegistroInvitacion {
+  registrar(actor: UsuarioId, id: UsuarioId, datos: DatosInvitacion): Promise<void>;
+}
+
+export function perfilesParaInvitar(actor: ContextoUsuario): readonly CodigoPerfil[] {
+  if (!actor.permisos.has("usuarios:administrar")) return [];
+  if (actor.perfil === "ADMIN") return CODIGOS_DE_PERFIL;
+  return actor.perfil === "RRHH" ? ["EMPLEADO", "JEFE_UNIDAD"] : [];
+}
+
+export function crearInvitarUsuario(auth: ProveedorInvitaciones, registro: RegistroInvitacion) {
+  return async (actor: ContextoUsuario, datos: DatosInvitacion): Promise<UsuarioId> => {
+    exigirPermiso(actor, "usuarios:administrar");
+    if (!perfilesParaInvitar(actor).includes(datos.perfil)) {
+      throw new DomainError("AUT-PERMISO-INSUFICIENTE");
+    }
+
+    const unidades = datos.perfil === "JEFE_UNIDAD" ? [...new Set(datos.unidades)] : [];
+    if (datos.perfil === "JEFE_UNIDAD" && unidades.length === 0) {
+      throw new DomainError("USR-JEFE-SIN-UNIDAD");
+    }
+    const email = datos.email.trim().toLowerCase();
+    const id = await auth.invitar(email);
+    try {
+      await registro.registrar(actor.id, id, { ...datos, email, unidades });
+    } catch (error) {
+      // Solo se compensa un rechazo confirmado: un fallo de conexión puede
+      // ocurrir después de que PostgreSQL haya confirmado la transacción.
+      if (error instanceof DomainError) {
+        try {
+          await auth.eliminarInvitacion(id);
+        } catch (errorCompensacion) {
+          throw new AggregateError([error, errorCompensacion], "No se pudo revertir la invitación");
+        }
+      }
+      throw error;
+    }
+    return id;
+  };
+}

@@ -1,8 +1,21 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { crearClienteSesion } from "./clienteSesion";
 
-/** Renueva cookies por petición; no sustituye la autorización en cada ruta. */
-export async function actualizarSesion(request: NextRequest, url: string, clavePublicable: string) {
+export interface SesionActualizada {
+  readonly respuesta: NextResponse;
+  readonly autenticado: boolean;
+}
+
+/**
+ * Renueva las cookies de la sesión y avisa si hay un usuario de Auth. No
+ * sustituye la autorización de cada ruta: el layout y los casos de uso vuelven
+ * a cargar el perfil y los permisos desde la base.
+ */
+export async function actualizarSesion(
+  request: NextRequest,
+  url: string,
+  clavePublicable: string,
+): Promise<SesionActualizada> {
   let response = NextResponse.next({ request });
   const supabase = crearClienteSesion(url, clavePublicable, {
     getAll: () => request.cookies.getAll(),
@@ -19,6 +32,7 @@ export async function actualizarSesion(request: NextRequest, url: string, claveP
       Object.entries(headers).forEach(([name, value]) => response.headers.set(name, value));
     },
   });
-  await supabase.auth.getClaims();
-  return response;
+
+  const { data } = await supabase.auth.getClaims();
+  return { respuesta: response, autenticado: Boolean(data?.claims?.sub) };
 }

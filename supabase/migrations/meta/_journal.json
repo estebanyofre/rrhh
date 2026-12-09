@@ -29,6 +29,76 @@
       "when": 1796738513568,
       "tag": "20261208140153_auditoria",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796751414740,
+      "tag": "20261208173654_categorias_y_primer_precio",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796751797155,
+      "tag": "20261208174317_formas_pago_iniciales",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796752309913,
+      "tag": "20261208175149_legajos_y_asignaciones_iniciales",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796775251448,
+      "tag": "20261209001411_motivo_egreso",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796775546216,
+      "tag": "20261209001906_escalas_antiguedad",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796778845109,
+      "tag": "20261209011405_documentos_legajo",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796810870711,
+      "tag": "20261209100750_catalogos_disciplina",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796811252596,
+      "tag": "20261209101412_registrar_faltas",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796811761461,
+      "tag": "20261209102241_justificar_falta",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796813395425,
+      "tag": "20261209104955_vacaciones_saldos",
+      "breakpoints": true
     }
   ]
 }

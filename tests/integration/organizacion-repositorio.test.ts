@@ -3,6 +3,10 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import postgres from "postgres";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { crearListarUnidades } from "@/application/organizacion/ListarUnidades";
+import { crearRegistrarUnidad } from "@/application/organizacion/RegistrarUnidad";
+import { crearRenombrarUnidad } from "@/application/organizacion/RenombrarUnidad";
+import { crearDesactivarUnidad } from "@/application/organizacion/DesactivarUnidad";
+import { empresaId as idDeEmpresa } from "@/domain/shared/Ids";
 import { DrizzleUnitOfWork } from "@/infrastructure/persistence/drizzle/DrizzleUnitOfWork";
 import { crearRepositoriosDrizzle } from "@/infrastructure/persistence/drizzle/repositorios";
 import { unUsuario } from "@/testing/usuario";
@@ -22,7 +26,7 @@ if (new URL(appUrl).username !== "rrhh_app") {
 }
 
 const owner = postgres(ownerUrl, { max: 1, prepare: false });
-const app = postgres(appUrl, { max: 1, prepare: false });
+const app = postgres(appUrl, { max: 2, prepare: false });
 const uow = new DrizzleUnitOfWork(drizzle(app), crearRepositoriosDrizzle);
 const activo = randomUUID();
 const inactivo = randomUUID();
@@ -52,6 +56,7 @@ afterAll(async () => {
     await owner`DELETE FROM auth.users WHERE id = ANY(${[activo, inactivo]}::uuid[])`;
     if (empresaId) {
       await owner`DELETE FROM public.unidades_negocio WHERE empresa_id = ${empresaId}`;
+      await owner`DELETE FROM public.formas_pago WHERE empresa_id = ${empresaId}`;
       await owner`DELETE FROM public.empresas WHERE id = ${empresaId}`;
     }
   } finally {
@@ -60,10 +65,68 @@ afterAll(async () => {
 });
 
 describe("repositorio Drizzle de organización", () => {
+  it("UC-05 · RN-ORG-02: desactiva la unidad y conserva su registro", async () => {
+    const usuario = unUsuario({ id: activo, perfil: "ADMIN" });
+    const codigo = `Desactivación ${empresaNombre}`;
+    const id = await crearRegistrarUnidad(uow)(usuario, {
+      empresaId: idDeEmpresa(Number(empresaId)), codigo, nombre: "Unidad por desactivar",
+    });
+    const desactivar = crearDesactivarUnidad(uow);
+    await desactivar(usuario, id);
+    await desactivar(usuario, id);
+    await expect(app.begin(async (tx) => {
+      await tx`select set_config('app.usuario_id', ${activo}, true)`;
+      await tx`delete from public.unidades_negocio where id = ${id}`;
+    })).rejects.toMatchObject({ code: "42501" });
+    expect(await crearListarUnidades(uow)(usuario)).toContainEqual({
+      id, codigo, nombre: "Unidad por desactivar", activa: false,
+    });
+  });
+
+  it("UC-05 · RN-ORG-01: cambia el nombre de una unidad y protege su código en PostgreSQL", async () => {
+    const usuario = unUsuario({ id: activo, perfil: "ADMIN" });
+    const codigo = `Edición ${empresaNombre}`;
+    const id = await crearRegistrarUnidad(uow)(usuario, {
+      empresaId: idDeEmpresa(Number(empresaId)), codigo, nombre: "Nombre anterior",
+    });
+    await expect(crearRenombrarUnidad(uow)(usuario, id, "Nombre nuevo")).resolves.toBeUndefined();
+    await expect(app.begin(async (tx) => {
+      await tx`select set_config('app.usuario_id', ${activo}, true)`;
+      await tx`update public.unidades_negocio set codigo = 'MODIFICADO' where id = ${id}`;
+    })).rejects.toMatchObject({ code: "42501" });
+    expect(await crearListarUnidades(uow)(usuario)).toContainEqual({
+      id, codigo, nombre: "Nombre nuevo", activa: true,
+    });
+  });
+
+  it("UC-05 · RN-ORG-01: rechaza códigos duplicados dentro de la empresa, incluso en altas concurrentes", async () => {
+    const registrar = crearRegistrarUnidad(uow);
+    const usuario = unUsuario({ id: activo, perfil: "ADMIN" });
+    const empresa = idDeEmpresa(Number(empresaId));
+    await expect(registrar(usuario, { empresaId: empresa, codigo: `A-${empresaNombre}`, nombre: "Otra" }))
+      .rejects.toMatchObject({ codigo: "ORG-CODIGO-DUPLICADO" });
+    const codigo = `Nueva ${empresaNombre}`;
+    const resultados = await Promise.allSettled([
+      registrar(usuario, { empresaId: empresa, codigo, nombre: "Nueva" }),
+      registrar(usuario, { empresaId: empresa, codigo, nombre: "Otra nueva" }),
+    ]);
+    expect(resultados).toContainEqual({ status: "fulfilled", value: expect.any(Number) });
+    expect(resultados).toContainEqual({ status: "rejected", reason: expect.objectContaining({ codigo: "ORG-CODIGO-DUPLICADO" }) });
+  });
+
+  it("UC-05 · RN-AUT-02: RLS impide el alta desde un contexto inactivo", async () => {
+    const usuario = unUsuario({ id: inactivo, perfil: "ADMIN" });
+    await expect(crearRegistrarUnidad(uow)(usuario, {
+      empresaId: idDeEmpresa(Number(empresaId)),
+      codigo: `Bloqueada ${empresaNombre}`,
+      nombre: "Bloqueada",
+    })).rejects.toMatchObject({ cause: { code: "42501" } });
+  });
+
   it("lista todas las unidades, activas e inactivas, en orden de código", async () => {
     const listar = crearListarUnidades(uow);
     const unidades = await listar(unUsuario({ id: activo, perfil: "ADMIN" }));
-    expect(unidades).toEqual([
+    expect(unidades.filter((unidad) => unidad.codigo.endsWith(`-${empresaNombre}`))).toEqual([
       { id: expect.any(Number), codigo: `A-${empresaNombre}`, nombre: "Administración", activa: true },
       { id: expect.any(Number), codigo: `B-${empresaNombre}`, nombre: "Comercial", activa: true },
       { id: expect.any(Number), codigo: `C-${empresaNombre}`, nombre: "Depósito", activa: false },

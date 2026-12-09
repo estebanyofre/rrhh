@@ -127,3 +127,72 @@ FROM (VALUES
 JOIN public.perfiles p ON p.codigo = asignado.perfil
 JOIN public.permisos pm ON pm.codigo = asignado.permiso
 ON CONFLICT DO NOTHING;
+
+-- Organización de demostración.
+INSERT INTO public.empresas (nombre, razon_social, cuit)
+SELECT 'RRHH Demo S.A.', 'RRHH Demo S.A.', '30712345678'
+WHERE NOT EXISTS (SELECT 1 FROM public.empresas);
+
+INSERT INTO public.unidades_negocio (empresa_id, codigo, nombre, activa)
+SELECT e.id, v.codigo, v.nombre, true
+FROM (VALUES
+  ('ADM', 'Administración'),
+  ('DEP', 'Depósito'),
+  ('VEN', 'Ventas')
+) AS v(codigo, nombre)
+CROSS JOIN (SELECT id FROM public.empresas ORDER BY id LIMIT 1) AS e
+ON CONFLICT (empresa_id, codigo) DO UPDATE SET nombre = EXCLUDED.nombre;
+
+-- Usuarios de Auth y su fila en public.usuarios. La contraseña es de demo.
+INSERT INTO auth.users (
+  instance_id, id, aud, role, email, encrypted_password,
+  email_confirmed_at, created_at, updated_at,
+  raw_app_meta_data, raw_user_meta_data,
+  confirmation_token, recovery_token, email_change_token_new, email_change
+) VALUES
+  ('00000000-0000-0000-0000-000000000000', '00000000-0000-4000-8000-000000000101', 'authenticated', 'authenticated', 'admin@rrhh.local', crypt('Demo.2026!', gen_salt('bf')), now(), now(), now(), '{"provider":"email","providers":["email"]}'::jsonb, '{"email_verified":true}'::jsonb, '', '', '', ''),
+  ('00000000-0000-0000-0000-000000000000', '00000000-0000-4000-8000-000000000102', 'authenticated', 'authenticated', 'rrhh@rrhh.local', crypt('Demo.2026!', gen_salt('bf')), now(), now(), now(), '{"provider":"email","providers":["email"]}'::jsonb, '{"email_verified":true}'::jsonb, '', '', '', ''),
+  ('00000000-0000-0000-0000-000000000000', '00000000-0000-4000-8000-000000000103', 'authenticated', 'authenticated', 'finanzas@rrhh.local', crypt('Demo.2026!', gen_salt('bf')), now(), now(), now(), '{"provider":"email","providers":["email"]}'::jsonb, '{"email_verified":true}'::jsonb, '', '', '', ''),
+  ('00000000-0000-0000-0000-000000000000', '00000000-0000-4000-8000-000000000104', 'authenticated', 'authenticated', 'jefe@rrhh.local', crypt('Demo.2026!', gen_salt('bf')), now(), now(), now(), '{"provider":"email","providers":["email"]}'::jsonb, '{"email_verified":true}'::jsonb, '', '', '', ''),
+  ('00000000-0000-0000-0000-000000000000', '00000000-0000-4000-8000-000000000105', 'authenticated', 'authenticated', 'empleado@rrhh.local', crypt('Demo.2026!', gen_salt('bf')), now(), now(), now(), '{"provider":"email","providers":["email"]}'::jsonb, '{"email_verified":true}'::jsonb, '', '', '', '')
+ON CONFLICT (id) DO UPDATE SET
+  email = EXCLUDED.email,
+  encrypted_password = EXCLUDED.encrypted_password,
+  email_confirmed_at = EXCLUDED.email_confirmed_at,
+  updated_at = now(),
+  raw_app_meta_data = EXCLUDED.raw_app_meta_data,
+  raw_user_meta_data = EXCLUDED.raw_user_meta_data;
+
+INSERT INTO auth.identities (provider_id, user_id, identity_data, provider, last_sign_in_at, created_at, updated_at) VALUES
+  ('00000000-0000-4000-8000-000000000101', '00000000-0000-4000-8000-000000000101', jsonb_build_object('sub', '00000000-0000-4000-8000-000000000101', 'email', 'admin@rrhh.local', 'email_verified', true, 'phone_verified', false), 'email', now(), now(), now()),
+  ('00000000-0000-4000-8000-000000000102', '00000000-0000-4000-8000-000000000102', jsonb_build_object('sub', '00000000-0000-4000-8000-000000000102', 'email', 'rrhh@rrhh.local', 'email_verified', true, 'phone_verified', false), 'email', now(), now(), now()),
+  ('00000000-0000-4000-8000-000000000103', '00000000-0000-4000-8000-000000000103', jsonb_build_object('sub', '00000000-0000-4000-8000-000000000103', 'email', 'finanzas@rrhh.local', 'email_verified', true, 'phone_verified', false), 'email', now(), now(), now()),
+  ('00000000-0000-4000-8000-000000000104', '00000000-0000-4000-8000-000000000104', jsonb_build_object('sub', '00000000-0000-4000-8000-000000000104', 'email', 'jefe@rrhh.local', 'email_verified', true, 'phone_verified', false), 'email', now(), now(), now()),
+  ('00000000-0000-4000-8000-000000000105', '00000000-0000-4000-8000-000000000105', jsonb_build_object('sub', '00000000-0000-4000-8000-000000000105', 'email', 'empleado@rrhh.local', 'email_verified', true, 'phone_verified', false), 'email', now(), now(), now())
+ON CONFLICT (provider_id, provider) DO UPDATE SET
+  identity_data = EXCLUDED.identity_data, updated_at = now();
+
+INSERT INTO public.usuarios (id, apellido, nombres, email, perfil_id, activo)
+SELECT v.id::uuid, v.apellido, v.nombres, v.email, p.id, true
+FROM (VALUES
+  ('00000000-0000-4000-8000-000000000101', 'Torres', 'Ana', 'admin@rrhh.local', 'ADMIN'),
+  ('00000000-0000-4000-8000-000000000102', 'Ríos', 'Bruno', 'rrhh@rrhh.local', 'RRHH'),
+  ('00000000-0000-4000-8000-000000000103', 'Méndez', 'Carla', 'finanzas@rrhh.local', 'FINANZAS'),
+  ('00000000-0000-4000-8000-000000000104', 'Sosa', 'Diego', 'jefe@rrhh.local', 'JEFE_UNIDAD'),
+  ('00000000-0000-4000-8000-000000000105', 'Vargas', 'Elena', 'empleado@rrhh.local', 'EMPLEADO')
+) AS v(id, apellido, nombres, email, perfil)
+JOIN public.perfiles p ON p.codigo = v.perfil
+ON CONFLICT (id) DO UPDATE SET
+  apellido = EXCLUDED.apellido,
+  nombres = EXCLUDED.nombres,
+  email = EXCLUDED.email,
+  perfil_id = EXCLUDED.perfil_id,
+  activo = EXCLUDED.activo;
+
+-- RN-AUT-05: el jefe de unidad queda con una unidad asignada.
+INSERT INTO public.usuario_unidad_negocio (usuario_id, unidad_negocio_id)
+SELECT u.id, un.id
+FROM public.usuarios u
+JOIN public.unidades_negocio un ON un.codigo = 'DEP'
+WHERE u.email = 'jefe@rrhh.local'
+ON CONFLICT DO NOTHING;

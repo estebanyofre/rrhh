@@ -1,0 +1,47 @@
+"use client";
+
+import { useActionState } from "react";
+import { Alerta } from "@/components/ui/alerta";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+
+export interface EstadoNuevoPrecio {
+  readonly datos?: { importe: string; mes: string; motivo: string };
+  readonly error?: string;
+  readonly guardado?: boolean;
+}
+
+export function FormularioNuevoPrecio({ accion }: {
+  readonly accion: (estado: EstadoNuevoPrecio, datos: FormData) => Promise<EstadoNuevoPrecio>;
+}) {
+  const [estado, guardar, pendiente] = useActionState(accion, {});
+  return (
+    <section className="max-w-xl rounded-lg border bg-surface p-5">
+      <h2 id="titulo-nuevo-precio" className="text-xl font-semibold">Nuevo precio</h2>
+      <form action={guardar} aria-labelledby="titulo-nuevo-precio" className="mt-4 space-y-3">
+        <fieldset disabled={pendiente} className="space-y-3">
+          <legend className="sr-only">Datos del nuevo precio</legend>
+          <div className="space-y-1">
+            <Label htmlFor="precio-importe">Importe en pesos</Label>
+            <Input id="precio-importe" name="importe" inputMode="decimal" required
+              defaultValue={estado.datos?.importe} className="min-h-12 text-base" />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="precio-mes">Mes de inicio</Label>
+            <Input id="precio-mes" name="mes" type="month" required pattern="[0-9]{4}-[0-9]{2}"
+              defaultValue={estado.datos?.mes} aria-describedby="precio-mes-ayuda" className="min-h-12 text-base" />
+            <p id="precio-mes-ayuda" className="text-sm text-text-2">Formato AAAA-MM. El precio empieza el primer día del mes.</p>
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="precio-motivo">Motivo (opcional)</Label>
+            <Input id="precio-motivo" name="motivo" defaultValue={estado.datos?.motivo} className="min-h-12 text-base" />
+          </div>
+          <Button type="submit" disabled={pendiente} className="min-h-12">{pendiente ? "Guardando…" : "Guardar nuevo precio"}</Button>
+        </fieldset>
+        {estado.error && <Alerta>{estado.error}</Alerta>}
+        <p role="status" className="text-sm text-green">{estado.guardado ? "Nuevo precio guardado." : ""}</p>
+      </form>
+    </section>
+  );
+}

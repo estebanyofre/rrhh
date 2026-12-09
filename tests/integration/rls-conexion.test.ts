@@ -55,6 +55,8 @@ afterAll(async () => {
       await admin.begin(async (tx) => {
         await tx`DELETE FROM auth.users WHERE id = ${usuarioId}`;
         await tx`DELETE FROM public.perfiles WHERE id = ${perfilAEliminar} AND codigo = ${perfilCodigo}`;
+        await tx`DELETE FROM public.formas_pago WHERE empresa_id IN
+          (SELECT id FROM public.empresas WHERE id = ${empresaAEliminar} AND nombre = ${perfilCodigo})`;
         await tx`DELETE FROM public.empresas WHERE id = ${empresaAEliminar} AND nombre = ${perfilCodigo}`;
       });
     }

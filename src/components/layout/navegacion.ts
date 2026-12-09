@@ -1,0 +1,86 @@
+import type { CodigoPerfil, CodigoPermiso } from "@/application/shared/ContextoUsuario";
+
+/** Íconos disponibles para el menú. La interfaz los resuelve a `lucide-react`. */
+export type IconoNavegacion = "inicio" | "unidades" | "usuarios" | "categorias" | "empleados";
+
+export interface EntradaNavegacion {
+  readonly href: string;
+  readonly etiqueta: string;
+  readonly icono: IconoNavegacion;
+  /** Sin permiso, la entrada no se muestra. */
+  readonly permiso?: CodigoPermiso;
+}
+
+export interface GrupoNavegacion {
+  /** `null` en el menú corto del empleado, que no lleva títulos. */
+  readonly titulo: string | null;
+  readonly entradas: readonly EntradaNavegacion[];
+}
+
+/** Nombre de la cookie que recuerda el estado de la barra por usuario. */
+export function cookieNavegacion(usuarioId: string): string {
+  return `rrhh_navegacion_${usuarioId}`;
+}
+
+/**
+ * Menú de docs/05-diseno-de-interfaz.md, sección 5.2. Solo incluye las rutas
+ * que ya existen: una entrada que lleva a una pantalla inexistente no se
+ * muestra. Cada ticket que agrega una pantalla agrega su entrada acá.
+ */
+const MENU: readonly GrupoNavegacion[] = [
+  {
+    titulo: "Resumen",
+    entradas: [{ href: "/", etiqueta: "Inicio", icono: "inicio" }],
+  },
+  {
+    titulo: "Personal",
+    entradas: [
+      { href: "/personal/empleados", etiqueta: "Empleados", icono: "empleados", permiso: "personal:leer" },
+      { href: "/personal/categorias", etiqueta: "Categorías", icono: "categorias", permiso: "categorias:administrar" },
+    ],
+  },
+  {
+    titulo: "Disciplina",
+    entradas: [
+      { href: "/disciplina/faltas", etiqueta: "Faltas", icono: "categorias", permiso: "disciplina:leer" },
+      { href: "/disciplina/sanciones", etiqueta: "Sanciones", icono: "categorias", permiso: "disciplina:leer" },
+      { href: "/disciplina/configuracion", etiqueta: "Configuración de disciplina", icono: "categorias", permiso: "disciplina:administrar" },
+    ],
+  },
+  {
+    titulo: "Vacaciones",
+    entradas: [{ href: "/vacaciones/configuracion", etiqueta: "Configuración", icono: "categorias", permiso: "vacaciones:administrar" }],
+  },
+  {
+    titulo: "Administración",
+    entradas: [
+      { href: "/administracion/usuarios", etiqueta: "Usuarios", icono: "usuarios", permiso: "usuarios:administrar" },
+      {
+        href: "/administracion/unidades",
+        etiqueta: "Unidades de negocio",
+        icono: "unidades",
+        permiso: "organizacion:administrar",
+      },
+    ],
+  },
+];
+
+/**
+ * Filtra el menú por los permisos vigentes del usuario. El empleado ve una
+ * lista corta y sin grupos; el resto, el menú completo con sus títulos.
+ */
+export function navegacionVisible(
+  permisos: ReadonlySet<CodigoPermiso>,
+  perfil: CodigoPerfil,
+): readonly GrupoNavegacion[] {
+  const grupos = MENU.map((grupo) => ({
+    ...grupo,
+    entradas: grupo.entradas.filter((entrada) => !entrada.permiso || permisos.has(entrada.permiso)),
+  })).filter((grupo) => grupo.entradas.length > 0);
+
+  if (perfil !== "EMPLEADO") return grupos;
+  return grupos.length === 0 ? [] : [{
+    titulo: null,
+    entradas: grupos.flatMap((grupo) => grupo.entradas).filter((entrada) => entrada.href !== "/personal/empleados"),
+  }];
+}

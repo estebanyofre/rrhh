@@ -104,6 +104,7 @@ afterAll(async () => {
     await owner`DELETE FROM auth.users WHERE id = ANY(${Object.values(ids)}::uuid[])`;
     if (empresaId) {
       await owner`DELETE FROM public.unidades_negocio WHERE empresa_id = ${empresaId}`;
+      await owner`DELETE FROM public.formas_pago WHERE empresa_id = ${empresaId}`;
       await owner`DELETE FROM public.empresas WHERE id = ${empresaId}`;
     }
     for (const mapping of mappingsInsertados) {

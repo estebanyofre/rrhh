@@ -1,28 +1,251 @@
+import { createClient } from "@supabase/supabase-js";
+import { crearInvitarUsuario, type DatosInvitacion } from "@/application/identidad/InvitarUsuario";
+import { crearListarUsuarios } from "@/application/identidad/ListarUsuarios";
+import { crearCambiarEstadoUsuario } from "@/application/identidad/CambiarEstadoUsuario";
+import { crearModificarPerfilYAlcance, exigirAdministrarPerfil } from "@/application/identidad/ModificarPerfilYAlcance";
+import type { UsuarioId } from "@/domain/shared/Ids";
 import type { ContextoUsuario } from "@/application/shared/ContextoUsuario";
+import { crearIniciarSesion } from "@/application/shared/IniciarSesion";
 import { crearListarUnidades } from "@/application/organizacion/ListarUnidades";
+import { crearRegistrarUnidad } from "@/application/organizacion/RegistrarUnidad";
+import { crearRenombrarUnidad } from "@/application/organizacion/RenombrarUnidad";
+import { crearDesactivarUnidad } from "@/application/organizacion/DesactivarUnidad";
+import { crearAltaCategoria } from "@/application/personal/CrearCategoria";
+import { crearDesactivarCategoria } from "@/application/personal/DesactivarCategoria";
+import { crearAltaEmpleado } from "@/application/personal/CrearEmpleado";
+import { crearEditarEmpleado } from "@/application/personal/EditarEmpleado";
+import { crearCambiarUnidadEmpleado } from "@/application/personal/CambiarUnidadEmpleado";
+import { crearCambiarCategoriaEmpleado } from "@/application/personal/CambiarCategoriaEmpleado";
+import { crearRegistrarBajaEmpleado } from "@/application/personal/RegistrarBajaEmpleado";
+import { DrizzleCatalogosDisciplina } from "@/infrastructure/persistence/drizzle/DrizzleCatalogosDisciplina";
+import { crearRegistrarFalta } from "@/application/disciplina/RegistrarFalta";
+import { DrizzleRegistroFaltas } from "@/infrastructure/persistence/drizzle/DrizzleRegistroFaltas";
+import { DrizzleRegistroSanciones } from "@/infrastructure/persistence/drizzle/DrizzleRegistroSanciones";
+import { crearJustificarFalta } from "@/application/disciplina/JustificarFalta";
+import { DrizzleJustificacionFalta } from "@/infrastructure/persistence/drizzle/DrizzleJustificacionFalta";
+import { CertificadosFaltasSupabase } from "@/infrastructure/storage/CertificadosFaltasSupabase";
+import { crearAdjuntarDocumentoLegajo } from "@/application/personal/AdjuntarDocumentoLegajo";
+import { DrizzleRegistroDocumentosLegajo } from "@/infrastructure/persistence/drizzle/DrizzleRegistroDocumentosLegajo";
+import { ArchivosLegajoSupabase } from "@/infrastructure/storage/ArchivosLegajoSupabase";
+import { crearGuardarEscalaAntiguedad } from "@/application/vacaciones/GestionarEscalaAntiguedad";
+import { DrizzleRegistroEscalasAntiguedad } from "@/infrastructure/persistence/drizzle/DrizzleRegistroEscalasAntiguedad";
+import { exigirPermiso } from "@/application/shared/Autorizacion";
+import type { EmpleadoId, IdDe } from "@/domain/shared/Ids";
+import { crearConsultarFiltrosEmpleados, crearListarEmpleados } from "@/application/personal/ListarEmpleados";
+import { crearConsultarLegajo } from "@/application/personal/ConsultarLegajo";
+import { DrizzleLectorEmpleados } from "@/infrastructure/persistence/drizzle/DrizzleLectorEmpleados";
+import { crearConsultarOpcionesAlta } from "@/application/personal/ConsultarOpcionesAlta";
+import { DrizzleRegistroEmpleados } from "@/infrastructure/persistence/drizzle/DrizzleRegistroEmpleados";
+import { crearCambioPrecioCategoria } from "@/application/personal/CambiarPrecioCategoria";
+import { crearConsultarHistorialCategoria } from "@/application/personal/ConsultarHistorialCategoria";
+import { DrizzleCambiosPrecio } from "@/infrastructure/persistence/drizzle/DrizzleCambiosPrecio";
+import { crearListarCategorias } from "@/application/personal/ListarCategorias";
+import { DrizzleRegistroCategorias } from "@/infrastructure/persistence/drizzle/DrizzleRegistroCategorias";
+import { DrizzleLectorContextoUsuario } from "@/infrastructure/persistence/drizzle/DrizzleLectorContextoUsuario";
+import { DrizzleLectorUsuarios } from "@/infrastructure/persistence/drizzle/DrizzleLectorUsuarios";
+import { DrizzleEstadoUsuario } from "@/infrastructure/persistence/drizzle/DrizzleEstadoUsuario";
+import { DrizzlePerfilYAlcance } from "@/infrastructure/persistence/drizzle/DrizzlePerfilYAlcance";
+import { DrizzleRegistroInvitacion } from "@/infrastructure/persistence/drizzle/DrizzleRegistroInvitacion";
 import { DrizzleUnitOfWork } from "@/infrastructure/persistence/drizzle/DrizzleUnitOfWork";
 import { obtenerDb } from "@/infrastructure/persistence/drizzle/cliente";
 import { crearRepositoriosDrizzle } from "@/infrastructure/persistence/drizzle/repositorios";
+import { AutenticacionSupabase } from "@/infrastructure/supabase/AutenticacionSupabase";
+import { InvitacionesSupabase } from "@/infrastructure/supabase/InvitacionesSupabase";
+import { VerificadorSesionSupabase } from "@/infrastructure/supabase/VerificadorSesionSupabase";
+import { obtenerClienteSesion } from "@/infrastructure/supabase/clienteServidor";
 import { obtenerContextoUsuario } from "@/infrastructure/supabase/contextoServidor";
 
 /**
  * Contenedor de dependencias de una petición. Es el único punto por el que la
  * interfaz toca la infraestructura (docs/01-arquitectura.md, sección 6).
  *
- * La conexión se abre recién cuando un caso de uso la necesita: sin sesión no
- * hay motivo para tocar la base.
+ * La conexión a la base y el cliente de Auth se abren recién cuando un caso de
+ * uso los necesita.
  */
 export function crearContenedor() {
+  const archivosCertificados = () => {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const clave = process.env.SUPABASE_SECRET_KEY;
+    if (!url || !clave) throw new Error("El almacenamiento de certificados no está configurado.");
+    const cliente = createClient(url, clave, { auth: { persistSession: false, autoRefreshToken: false } });
+    return new CertificadosFaltasSupabase(cliente.storage);
+  };
+  const registroJustificacion = () => new DrizzleJustificacionFalta(obtenerDb(), archivosCertificados());
   let unidadDeTrabajo: DrizzleUnitOfWork | undefined;
   const uow = () =>
     (unidadDeTrabajo ??= new DrizzleUnitOfWork(obtenerDb(), crearRepositoriosDrizzle));
 
+  const autenticacion = async () => {
+    const supabase = await obtenerClienteSesion();
+    if (!supabase) throw new Error("Supabase Auth no está configurado");
+    return new AutenticacionSupabase(supabase.auth);
+  };
+  const lector = () => new DrizzleLectorContextoUsuario(obtenerDb());
+
   return {
+    disciplina: {
+      consultarLegajo: (...args: Parameters<DrizzleRegistroFaltas["consultarDisciplinaLegajo"]>) =>
+        new DrizzleRegistroFaltas(obtenerDb()).consultarDisciplinaLegajo(...args),
+      anularSancion: (...args: Parameters<DrizzleRegistroSanciones["anular"]>) =>
+        new DrizzleRegistroSanciones(obtenerDb()).anular(...args),
+      consultarSanciones: (actor: ContextoUsuario) => new DrizzleRegistroSanciones(obtenerDb()).consultar(actor),
+      registrarSancion: (...args: Parameters<DrizzleRegistroSanciones["registrar"]>) =>
+        new DrizzleRegistroSanciones(obtenerDb()).registrar(...args),
+      borrarFalta: async (actor: ContextoUsuario, falta: IdDe<"Falta">) => {
+        exigirPermiso(actor, "faltas:revisar");
+        const archivos = archivosCertificados();
+        const rutas = await new DrizzleRegistroFaltas(obtenerDb()).borrar(actor, falta);
+        await Promise.all(rutas.map((ruta) => archivos.borrar(ruta)));
+      },
+      detalleRevisionFalta: (actor: ContextoUsuario, falta: IdDe<"Falta">) =>
+        new DrizzleRegistroFaltas(obtenerDb()).detalleRevision(actor, falta),
+      revisarJustificacion: (...args: Parameters<DrizzleRegistroFaltas["revisar"]>) =>
+        new DrizzleRegistroFaltas(obtenerDb()).revisar(...args),
+      listarCertificados: (actor: ContextoUsuario, falta: IdDe<"Falta">) => {
+        exigirPermiso(actor, "disciplina:leer");
+        return registroJustificacion().certificados(actor.id, falta);
+      },
+      enlazarCertificado: async (actor: ContextoUsuario, falta: IdDe<"Falta">, adjunto: string, descargar: boolean) => {
+        exigirPermiso(actor, "disciplina:leer");
+        const archivo = await registroJustificacion().certificado(actor.id, falta, adjunto);
+        return archivo ? archivosCertificados().firmar(archivo.ruta, archivo.nombre, descargar) : null;
+      },
+      consultarFaltaParaJustificar: (actor: ContextoUsuario, falta: IdDe<"Falta">) => {
+        exigirPermiso(actor, "faltas:justificar");
+        return registroJustificacion().consultarPropia(actor.id, falta);
+      },
+      justificarFalta: (...args: Parameters<ReturnType<typeof crearJustificarFalta>>) =>
+        crearJustificarFalta(registroJustificacion())(...args),
+      listarFaltasMes: (actor: ContextoUsuario, inicio: string) => new DrizzleRegistroFaltas(obtenerDb()).listarMes(actor, inicio),
+      opcionesRegistrarFalta: (actor: ContextoUsuario) => new DrizzleRegistroFaltas(obtenerDb()).opciones(actor),
+      registrarFalta: (...args: Parameters<ReturnType<typeof crearRegistrarFalta>>) =>
+        crearRegistrarFalta(new DrizzleRegistroFaltas(obtenerDb()), () =>
+          new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Argentina/Buenos_Aires" }).format(new Date()),
+        )(...args),
+      consultarCatalogos: (actor: ContextoUsuario) => new DrizzleCatalogosDisciplina(obtenerDb()).consultar(actor),
+      editarCatalogo: (...args: Parameters<DrizzleCatalogosDisciplina["editar"]>) =>
+        new DrizzleCatalogosDisciplina(obtenerDb()).editar(...args),
+    },
+    vacaciones: {
+      consultarEscala: (actor: ContextoUsuario) => {
+        exigirPermiso(actor, "vacaciones:administrar");
+        return new DrizzleRegistroEscalasAntiguedad(obtenerDb()).consultar(actor);
+      },
+      guardarEscalaAntiguedad: (...args: Parameters<ReturnType<typeof crearGuardarEscalaAntiguedad>>) =>
+        crearGuardarEscalaAntiguedad(new DrizzleRegistroEscalasAntiguedad(obtenerDb()))(...args),
+    },
+    personal: {
+      listarDocumentosLegajo: (actor: ContextoUsuario, empleado: EmpleadoId) => {
+        exigirPermiso(actor, "personal:leer");
+        return new DrizzleRegistroDocumentosLegajo(obtenerDb()).listar(actor, empleado);
+      },
+      descargarDocumentoLegajo: async (actor: ContextoUsuario, empleado: EmpleadoId, documento: string) => {
+        exigirPermiso(actor, "personal:leer");
+        const datos = await new DrizzleRegistroDocumentosLegajo(obtenerDb()).buscarParaDescarga(actor, empleado, documento);
+        if (!datos) return null;
+        const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+        const clave = process.env.SUPABASE_SECRET_KEY;
+        if (!url || !clave) throw new Error("El almacenamiento de documentos no está configurado.");
+        const cliente = createClient(url, clave, { auth: { persistSession: false, autoRefreshToken: false } });
+        return new ArchivosLegajoSupabase(cliente.storage).firmar(datos.ruta, datos.nombre);
+      },
+      adjuntarDocumentoLegajo: (...args: Parameters<ReturnType<typeof crearAdjuntarDocumentoLegajo>>) => {
+        const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+        const clave = process.env.SUPABASE_SECRET_KEY;
+        if (!url || !clave) throw new Error("El almacenamiento de documentos no está configurado.");
+        const cliente = createClient(url, clave, { auth: { persistSession: false, autoRefreshToken: false } });
+        return crearAdjuntarDocumentoLegajo(
+          new DrizzleRegistroDocumentosLegajo(obtenerDb()),
+          new ArchivosLegajoSupabase(cliente.storage),
+        )(...args);
+      },
+      registrarBajaEmpleado: (...args: Parameters<ReturnType<typeof crearRegistrarBajaEmpleado>>) =>
+        crearRegistrarBajaEmpleado(new DrizzleRegistroEmpleados(obtenerDb()))(...args),
+      cambiarCategoriaEmpleado: (...args: Parameters<ReturnType<typeof crearCambiarCategoriaEmpleado>>) =>
+        crearCambiarCategoriaEmpleado(new DrizzleRegistroEmpleados(obtenerDb()))(...args),
+      cambiarUnidadEmpleado: (...args: Parameters<ReturnType<typeof crearCambiarUnidadEmpleado>>) =>
+        crearCambiarUnidadEmpleado(new DrizzleRegistroEmpleados(obtenerDb()))(...args),
+      editarEmpleado: (...args: Parameters<ReturnType<typeof crearEditarEmpleado>>) =>
+        crearEditarEmpleado(new DrizzleRegistroEmpleados(obtenerDb()))(...args),
+      datosEditablesEmpleado: (actor: ContextoUsuario, id: EmpleadoId) => {
+        exigirPermiso(actor, "personal:escribir");
+        return new DrizzleRegistroEmpleados(obtenerDb()).datosEditables(actor, id);
+      },
+      desactivarCategoria: (...args: Parameters<ReturnType<typeof crearDesactivarCategoria>>) =>
+        crearDesactivarCategoria(new DrizzleRegistroCategorias(obtenerDb()))(...args),
+      filtrosEmpleados: (actor: ContextoUsuario) =>
+        crearConsultarFiltrosEmpleados(new DrizzleLectorEmpleados(obtenerDb()))(actor),
+      consultarLegajo: (...args: Parameters<ReturnType<typeof crearConsultarLegajo>>) =>
+        crearConsultarLegajo(new DrizzleLectorEmpleados(obtenerDb()))(...args),
+      listarEmpleados: (...args: Parameters<ReturnType<typeof crearListarEmpleados>>) =>
+        crearListarEmpleados(new DrizzleLectorEmpleados(obtenerDb()))(...args),
+      opcionesAltaEmpleado: (actor: ContextoUsuario) =>
+        crearConsultarOpcionesAlta(new DrizzleRegistroEmpleados(obtenerDb()))(actor),
+      crearEmpleado: (...args: Parameters<ReturnType<typeof crearAltaEmpleado>>) =>
+        crearAltaEmpleado(new DrizzleRegistroEmpleados(obtenerDb()))(...args),
+      consultarHistorialCategoria: (...args: Parameters<ReturnType<typeof crearConsultarHistorialCategoria>>) =>
+        crearConsultarHistorialCategoria(new DrizzleRegistroCategorias(obtenerDb()))(...args),
+      cambiarPrecioCategoria: (...args: Parameters<ReturnType<typeof crearCambioPrecioCategoria>>) =>
+        crearCambioPrecioCategoria(new DrizzleCambiosPrecio(obtenerDb()))(...args),
+      listarCategorias: (actor: ContextoUsuario) =>
+        crearListarCategorias(new DrizzleRegistroCategorias(obtenerDb()))(actor),
+      crearCategoria: (...args: Parameters<ReturnType<typeof crearAltaCategoria>>) =>
+        crearAltaCategoria(new DrizzleRegistroCategorias(obtenerDb()))(...args),
+    },
     sesion: {
       actual: obtenerContextoUsuario,
+      verificar: async () => {
+        const supabase = await obtenerClienteSesion();
+        if (!supabase) return null;
+        return new VerificadorSesionSupabase(supabase.auth).verificar();
+      },
+    },
+    autenticacion: {
+      iniciarSesion: async (email: string, password: string) =>
+        crearIniciarSesion(await autenticacion(), lector())(email, password),
+      cerrarSesion: async () => (await autenticacion()).cerrarSesion(),
+      verificarInvitacion: async (tokenHash: string, tipo: "invite" | "recovery") =>
+        (await autenticacion()).verificarInvitacion(tokenHash, tipo),
+      actualizarPassword: async (password: string) => (await autenticacion()).actualizarPassword(password),
     },
     organizacion: {
+      desactivarUnidad: (...args: Parameters<ReturnType<typeof crearDesactivarUnidad>>) =>
+        crearDesactivarUnidad(uow())(...args),
+      renombrarUnidad: (...args: Parameters<ReturnType<typeof crearRenombrarUnidad>>) =>
+        crearRenombrarUnidad(uow())(...args),
+      registrarUnidad: (...args: Parameters<ReturnType<typeof crearRegistrarUnidad>>) =>
+        crearRegistrarUnidad(uow())(...args),
       listarUnidades: async (usuario: ContextoUsuario) => crearListarUnidades(uow())(usuario),
+    },
+    identidad: {
+      cambiarEstado: (...args: Parameters<ReturnType<typeof crearCambiarEstadoUsuario>>) =>
+        crearCambiarEstadoUsuario(new DrizzleEstadoUsuario(obtenerDb()))(...args),
+      modificarPerfil: (...args: Parameters<ReturnType<typeof crearModificarPerfilYAlcance>>) =>
+        crearModificarPerfilYAlcance(new DrizzlePerfilYAlcance(obtenerDb()))(...args),
+      leerUnidadesAsignadas: (actor: ContextoUsuario, objetivo: UsuarioId) => {
+        exigirAdministrarPerfil(actor);
+        return new DrizzlePerfilYAlcance(obtenerDb()).leerUnidades(actor.id, objetivo);
+      },
+      listarUsuarios: (usuario: ContextoUsuario) =>
+        crearListarUsuarios(new DrizzleLectorUsuarios(obtenerDb()))(usuario),
+      listarUnidadesParaInvitar: async (usuario: ContextoUsuario) =>
+        crearListarUnidades(uow(), "usuarios:administrar")(usuario),
+      listarLegajosParaInvitar: (usuario: ContextoUsuario) => {
+        exigirPermiso(usuario, "usuarios:administrar");
+        return new DrizzleRegistroInvitacion(obtenerDb()).listarLegajosDisponibles(usuario.id);
+      },
+      invitarUsuario: async (usuario: ContextoUsuario, datos: DatosInvitacion) => {
+        const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+        const clave = process.env.SUPABASE_SECRET_KEY;
+        const sitio = process.env.APP_URL;
+        if (!url || !clave || !sitio) throw new Error("El envío de invitaciones no está configurado");
+        const cliente = createClient(url, clave, { auth: { persistSession: false, autoRefreshToken: false } });
+        const destino = new URL("/auth/aceptar", sitio).href;
+        return crearInvitarUsuario(
+          new InvitacionesSupabase(cliente.auth.admin, destino),
+          new DrizzleRegistroInvitacion(obtenerDb()),
+        )(usuario, datos);
+      },
     },
   } as const;
 }

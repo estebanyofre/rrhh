@@ -5,6 +5,7 @@ const nextConfig: NextConfig = {
   // casi todos los datos dependen del usuario que los pide. Ver
   // docs/01-arquitectura.md, sección 9.
   cacheComponents: false,
+  experimental: { serverActions: { bodySizeLimit: "11mb" } },
   turbopack: {
     rules: {
       "*.css": {

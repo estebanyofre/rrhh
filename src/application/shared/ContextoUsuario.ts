@@ -1,6 +1,9 @@
-import type { CodigoPermiso } from "@/domain/identidad/Permiso";
-import type { CodigoPerfil } from "@/domain/identidad/Perfil";
+import type { CodigoPermiso as PermisoDePerfil } from "@/domain/identidad/Permiso";
+import type { CodigoPerfil as PerfilDeSistema } from "@/domain/identidad/Perfil";
 import type { EmpleadoId, UnidadNegocioId, UsuarioId } from "@/domain/shared/Ids";
+
+export type { CodigoPerfil } from "@/domain/identidad/Perfil";
+export type { CodigoPermiso } from "@/domain/identidad/Permiso";
 
 /**
  * Sobre qué unidades de negocio puede ejercer sus permisos un usuario.
@@ -20,8 +23,8 @@ export interface ContextoUsuario {
   readonly id: UsuarioId;
   readonly email: string;
   readonly nombre: string;
-  readonly perfil: CodigoPerfil;
-  readonly permisos: ReadonlySet<CodigoPermiso>;
+  readonly perfil: PerfilDeSistema;
+  readonly permisos: ReadonlySet<PermisoDePerfil>;
   readonly alcance: Alcance;
   /** Legajo vinculado al usuario, si tiene uno. */
   readonly empleadoId: EmpleadoId | null;

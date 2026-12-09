@@ -7,6 +7,9 @@ import { crearResolverSesion } from "@/application/shared/ResolverSesion";
 import { DrizzleLectorContextoUsuario } from "@/infrastructure/persistence/drizzle/DrizzleLectorContextoUsuario";
 import { crearClienteSesion } from "@/infrastructure/supabase/clienteSesion";
 import { VerificadorSesionSupabase } from "@/infrastructure/supabase/VerificadorSesionSupabase";
+import { crearCambiarEstadoUsuario } from "@/application/identidad/CambiarEstadoUsuario";
+import { DrizzleEstadoUsuario } from "@/infrastructure/persistence/drizzle/DrizzleEstadoUsuario";
+import { uuidDe } from "@/domain/shared/Ids";
 
 const url = process.env.SUPABASE_TEST_URL;
 const key = process.env.SUPABASE_TEST_KEY;
@@ -56,6 +59,32 @@ afterAll(async () => {
 });
 
 describe("sesión SSR contra Auth local", () => {
+  it("UC-04 · RN-AUT-02: solo ADMIN cambia el estado y la sesión abierta pierde acceso sin borrar al usuario", async () => {
+    const administrador = await lector.cargar(uuidDe<"Usuario">("00000000-0000-4000-8000-000000000101"));
+    const rrhh = await lector.cargar(uuidDe<"Usuario">("00000000-0000-4000-8000-000000000102"));
+    if (!administrador || !rrhh) throw new Error("Faltan los operadores de prueba");
+    const destino = uuidDe<"Usuario">(id);
+    const registro = new DrizzleEstadoUsuario(drizzle(app));
+    const cambiar = crearCambiarEstadoUsuario(registro);
+    const almacen = new Map<string, string>();
+    const cliente = crearClienteSesion(url, key, {
+      getAll: () => [...almacen].map(([name, value]) => ({ name, value })),
+      setAll: (valores) => valores.forEach(({ name, value }) => almacen.set(name, value)),
+    });
+    expect((await cliente.auth.signInWithPassword({ email, password })).error).toBeNull();
+    const verificador = new VerificadorSesionSupabase(cliente.auth);
+    const resolver = crearResolverSesion(verificador, lector);
+    expect(await resolver()).toMatchObject({ id });
+    await expect(cambiar(rrhh.contexto, destino, false)).rejects.toMatchObject({ codigo: "AUT-PERMISO-INSUFICIENTE" });
+    await expect(registro.guardar(rrhh.contexto.id, destino, false)).rejects.toMatchObject({ codigo: "AUT-PERMISO-INSUFICIENTE" });
+    await cambiar(administrador.contexto, destino, false);
+    expect(await verificador.verificar()).toBe(id);
+    expect(await resolver()).toBeNull();
+    expect(await lector.cargar(destino)).toMatchObject({ activo: false, contexto: { id, email } });
+    await cambiar(administrador.contexto, destino, true);
+    expect(await resolver()).toMatchObject({ id });
+  });
+
   it("verifica la sesión desde cookies de una petición y aísla otra sin cookies", async () => {
     const almacen = new Map<string, string>();
     const cookies = {

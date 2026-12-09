@@ -1,0 +1,89 @@
+BEGIN;
+SELECT plan(19);
+INSERT INTO public.empresas (nombre) VALUES ('UC-18 prueba');
+INSERT INTO public.empleados (dni, nombres, apellido, fecha_ingreso, forma_pago_default_id, usuario_id)
+SELECT '00000003', 'Titular', 'UC-18 prueba', '2020-01-01', f.id, '00000000-0000-4000-8000-000000000105'
+FROM public.formas_pago f JOIN public.empresas e ON e.id = f.empresa_id
+WHERE e.nombre = 'UC-18 prueba' AND f.codigo = 'DEPENDENCIA_100';
+INSERT INTO public.empleados (dni, nombres, apellido, fecha_ingreso, forma_pago_default_id)
+SELECT '00000004', 'Ajeno', apellido, fecha_ingreso, forma_pago_default_id FROM public.empleados WHERE dni = '00000003';
+UPDATE public.tipos_falta SET exige_certificado = true
+WHERE codigo = 'ENFERMEDAD' AND empresa_id = (SELECT id FROM public.empresas WHERE nombre = 'UC-18 prueba');
+INSERT INTO public.faltas (empleado_id, tipo_falta_id, fecha_desde, fecha_hasta)
+SELECT e.id, t.id, '2020-01-01', '2020-01-02' FROM public.empleados e
+JOIN public.formas_pago f ON f.id = e.forma_pago_default_id
+JOIN public.tipos_falta t ON t.empresa_id = f.empresa_id AND t.codigo = 'ENFERMEDAD'
+WHERE e.apellido = 'UC-18 prueba';
+SELECT set_config('app.usuario_id', '00000000-0000-4000-8000-000000000105', true);
+SELECT set_config('test.falta_propia', (SELECT f.id::text FROM public.faltas f JOIN public.empleados e ON e.id = f.empleado_id WHERE e.dni = '00000003'), true);
+SELECT is(private.justificar_falta((SELECT f.id FROM public.faltas f JOIN public.empleados e ON e.id = f.empleado_id
+  WHERE e.dni = '00000004'), 'Motivo'), 'AUT-FUERA-DE-ALCANCE', 'UC-18 · RN-FAL-08: rechaza una falta ajena');
+SELECT is(private.justificar_falta(current_setting('test.falta_propia')::bigint, 'Motivo'),
+  'FAL-JUSTIFICACION-INCOMPLETA', 'UC-18 · RN-FAL-05: exige certificado según el tipo');
+SELECT is(private.justificar_falta(current_setting('test.falta_propia')::bigint, 'Motivo',
+  current_setting('test.falta_propia') || '/00000000-0000-4000-8000-000000000001', 'certificado.pdf', 'application/pdf', 8),
+  'FAL-JUSTIFICACION-INCOMPLETA', 'UC-18: una ruta sin archivo en el bucket no cuenta como certificado');
+UPDATE public.tipos_falta SET exige_certificado = false
+WHERE codigo = 'ENFERMEDAD' AND empresa_id = (SELECT id FROM public.empresas WHERE nombre = 'UC-18 prueba');
+SELECT is(private.justificar_falta(current_setting('test.falta_propia')::bigint, ' Motivo '),
+  NULL, 'UC-18: guarda la justificación propia cuando el certificado es opcional');
+SELECT is(private.justificar_falta(current_setting('test.falta_propia')::bigint, 'Otro motivo'),
+  'FAL-TRANSICION-INVALIDA', 'UC-18: no sobrescribe una justificación pendiente');
+SELECT results_eq(
+  $$ SELECT t.codigo, f.fecha_desde, f.fecha_hasta, f.estado_justificacion::text, f.justificacion
+     FROM public.faltas f JOIN public.tipos_falta t ON t.id = f.tipo_falta_id
+     WHERE f.id = current_setting('test.falta_propia')::bigint $$,
+  $$ VALUES ('ENFERMEDAD'::text, date '2020-01-01', date '2020-01-02', 'PENDIENTE_REVISION'::text, 'Motivo'::text) $$,
+  'RN-FAL-08: se conserva el tipo y las fechas al cambiar de estado'
+);
+
+SELECT set_config('app.usuario_id', '00000000-0000-4000-8000-000000000104', true);
+SELECT is(private.revisar_justificacion(current_setting('test.falta_propia')::bigint, true, NULL),
+  'AUT-FUERA-DE-ALCANCE', 'UC-19 · RN-FAL-06: un jefe ajeno no puede aprobar');
+SELECT set_config('app.usuario_id', '00000000-0000-4000-8000-000000000102', true);
+SELECT is(private.revisar_justificacion(current_setting('test.falta_propia')::bigint, false, '   '),
+  'FAL-MOTIVO-REQUERIDO', 'UC-19 · RN-FAL-07: rechazar exige motivo');
+SELECT results_eq(
+  $$ SELECT estado_justificacion::text, motivo_rechazo, revisada_por, revisada_en FROM public.faltas
+     WHERE id = current_setting('test.falta_propia')::bigint $$,
+  $$ VALUES ('PENDIENTE_REVISION'::text, NULL::text, NULL::uuid, NULL::timestamptz) $$,
+  'UC-19: un rechazo sin motivo no modifica el estado ni los metadatos de revisión'
+);
+SELECT is(private.revisar_justificacion(current_setting('test.falta_propia')::bigint, false, ' Falta información '),
+  NULL, 'UC-19: RRHH puede rechazar con motivo');
+SELECT is((SELECT motivo_rechazo FROM public.faltas WHERE id = current_setting('test.falta_propia')::bigint),
+  'Falta información', 'RN-FAL-07: se guarda el motivo del rechazo');
+SELECT set_config('app.usuario_id', '00000000-0000-4000-8000-000000000105', true);
+SELECT is(private.justificar_falta(current_setting('test.falta_propia')::bigint, 'Motivo ampliado'),
+  NULL, 'RN-FAL-07: el titular puede justificar de nuevo');
+SELECT set_config('app.usuario_id', '00000000-0000-4000-8000-000000000102', true);
+SELECT is(private.revisar_justificacion(current_setting('test.falta_propia')::bigint, true, NULL),
+  NULL, 'UC-19: RRHH puede aprobar una justificación pendiente sin motivo');
+SELECT ok((SELECT estado_justificacion = 'JUSTIFICADA' AND revisada_por = current_setting('app.usuario_id')::uuid
+  AND revisada_en IS NOT NULL AND motivo_rechazo IS NULL FROM public.faltas
+  WHERE id = current_setting('test.falta_propia')::bigint), 'UC-19: guarda la aprobación y su revisor');
+SELECT is(private.revisar_justificacion(current_setting('test.falta_propia')::bigint, false, 'Otro motivo'),
+  'FAL-TRANSICION-INVALIDA', 'RN-FAL-07: no vuelve a revisar una falta justificada');
+SELECT set_config('app.usuario_id', '00000000-0000-4000-8000-000000000104', true);
+INSERT INTO public.empleado_unidad_negocio (empleado_id, unidad_negocio_id, vigente_desde)
+SELECT (SELECT id FROM public.empleados WHERE dni = '00000004'), unidad_negocio_id, '2020-01-01'
+FROM public.usuario_unidad_negocio WHERE usuario_id = current_setting('app.usuario_id')::uuid LIMIT 1;
+UPDATE public.faltas SET estado_justificacion = 'PENDIENTE_REVISION', justificacion = 'En revisión'
+WHERE empleado_id = (SELECT id FROM public.empleados WHERE dni = '00000004');
+SELECT is(private.revisar_justificacion((SELECT f.id FROM public.faltas f JOIN public.empleados e ON e.id = f.empleado_id
+  WHERE e.dni = '00000004'), true, NULL), NULL, 'RN-FAL-06: el jefe puede revisar dentro de su unidad');
+SELECT throws_ok(
+  $$ UPDATE public.faltas SET estado_justificacion = 'PENDIENTE_REVISION'
+     WHERE id = current_setting('test.falta_propia')::bigint $$,
+  '23514', 'FAL-TRANSICION-INVALIDA', 'RN-FAL-07: una escritura directa no reabre una falta justificada'
+);
+SELECT is((SELECT estado_justificacion::text FROM public.faltas WHERE id = current_setting('test.falta_propia')::bigint),
+  'JUSTIFICADA', 'RN-FAL-07: el intento directo conserva el estado final');
+SELECT throws_ok(
+  $$ INSERT INTO public.faltas (empleado_id, tipo_falta_id, fecha_desde, fecha_hasta, estado_justificacion, justificacion)
+     SELECT empleado_id, tipo_falta_id, '2020-02-01', '2020-02-01', 'JUSTIFICADA', 'Prueba'
+     FROM public.faltas WHERE id = current_setting('test.falta_propia')::bigint $$,
+  '23514', 'FAL-TRANSICION-INVALIDA', 'RN-FAL-07: una falta nueva no nace aprobada'
+);
+SELECT * FROM finish();
+ROLLBACK;

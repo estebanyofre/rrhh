@@ -1,0 +1,83 @@
+BEGIN;
+SELECT plan(13);
+
+INSERT INTO public.empresas (nombre) VALUES ('RN-VAC-01 A'), ('RN-VAC-01 B');
+
+SELECT lives_ok(
+  $$ INSERT INTO public.escalas_antiguedad (empresa_id, anios_desde, anios_hasta, dias)
+     SELECT id, tramo.desde, tramo.hasta, tramo.dias
+     FROM public.empresas CROSS JOIN (VALUES (0, 4, 14), (5, 9, 21), (10, NULL, 28)) tramo(desde, hasta, dias)
+     WHERE nombre = 'RN-VAC-01 A' $$,
+  'RN-VAC-01: acepta tramos contiguos y un tramo final sin tope'
+);
+
+SELECT throws_ok(
+  $$ INSERT INTO public.escalas_antiguedad (empresa_id, anios_desde, anios_hasta, dias)
+     SELECT id, 4, 5, 18 FROM public.empresas WHERE nombre = 'RN-VAC-01 A' $$,
+  '23P01', NULL, 'RN-VAC-01: rechaza solapamientos en los límites inclusivos'
+);
+
+SELECT throws_ok(
+  $$ INSERT INTO public.escalas_antiguedad (empresa_id, anios_desde, anios_hasta, dias)
+     SELECT id, 20, NULL, 35 FROM public.empresas WHERE nombre = 'RN-VAC-01 A' $$,
+  '23P01', NULL, 'RN-VAC-01: un tramo sin tope cubre todas las antigüedades superiores'
+);
+
+SELECT lives_ok(
+  $$ INSERT INTO public.escalas_antiguedad (empresa_id, anios_desde, anios_hasta, dias)
+     SELECT id, 0, 4, 18 FROM public.empresas WHERE nombre = 'RN-VAC-01 B' $$,
+  'RN-VAC-01: dos empresas pueden usar el mismo rango'
+);
+
+SELECT set_config('app.usuario_id', '00000000-0000-4000-8000-000000000104', true);
+SELECT is(
+  private.reemplazar_escala_antiguedad((SELECT id FROM public.empresas WHERE nombre = 'RN-VAC-01 A'), '[]'),
+  'AUT-SIN-PERMISO', 'UC-22: rechaza a un jefe sin permiso'
+);
+
+SELECT set_config('app.usuario_id', '00000000-0000-4000-8000-000000000102', true);
+SELECT set_config('test.empresa_escala', (SELECT id::text FROM public.empresas WHERE nombre = 'RN-VAC-01 A'), true);
+SELECT is(
+  private.reemplazar_escala_antiguedad((SELECT id FROM public.empresas WHERE nombre = 'RN-VAC-01 A'),
+    '[{"anios_desde":0,"anios_hasta":4,"dias":15},{"anios_desde":4,"dias":22}]'),
+  'VAC-ESCALA-SOLAPADA', 'UC-22: rechaza un reemplazo solapado'
+);
+SELECT is(
+  (SELECT count(*) FROM public.escalas_antiguedad s JOIN public.empresas e ON e.id = s.empresa_id
+   WHERE e.nombre = 'RN-VAC-01 A'), 3::bigint, 'UC-22: el reemplazo fallido conserva los tramos anteriores'
+);
+SELECT ok(
+  has_function_privilege('rrhh_app', 'private.reemplazar_escala_antiguedad(bigint,jsonb)', 'EXECUTE')
+  AND NOT has_table_privilege('rrhh_app', 'public.escalas_antiguedad', 'DELETE')
+  AND NOT has_function_privilege('authenticated', 'private.reemplazar_escala_antiguedad(bigint,jsonb)', 'EXECUTE'),
+  'UC-22: el rol de aplicación solo puede escribir mediante la función protegida'
+);
+SELECT is(
+  private.reemplazar_escala_antiguedad(current_setting('test.empresa_escala')::bigint,
+    '[{"anios_desde":0,"anios_hasta":4,"dias":15},{"anios_desde":6,"dias":22}]'),
+  'VAC-ESCALA-INVALIDA', 'UC-22: rechaza una escala con huecos'
+);
+SELECT results_eq(
+  $$ SELECT s.dias FROM public.escalas_antiguedad s JOIN public.empresas e ON e.id = s.empresa_id
+     WHERE e.nombre = 'RN-VAC-01 A' ORDER BY s.anios_desde $$,
+  $$ VALUES (14::smallint), (21::smallint), (28::smallint) $$,
+  'UC-22: un hueco revierte el reemplazo completo'
+);
+SELECT is(
+  private.reemplazar_escala_antiguedad(current_setting('test.empresa_escala')::bigint,
+    '[{"anios_desde":0,"dias":25}]'),
+  NULL, 'UC-22: RRHH reemplaza la escala'
+);
+SELECT results_eq(
+  $$ SELECT s.anios_desde, s.anios_hasta, s.dias FROM public.escalas_antiguedad s
+     JOIN public.empresas e ON e.id = s.empresa_id WHERE e.nombre = 'RN-VAC-01 A' $$,
+  $$ VALUES (0::smallint, NULL::smallint, 25::smallint) $$,
+  'UC-22: solo queda la escala nueva de la empresa objetivo'
+);
+SELECT is(
+  (SELECT s.dias FROM public.escalas_antiguedad s JOIN public.empresas e ON e.id = s.empresa_id
+   WHERE e.nombre = 'RN-VAC-01 B'), 18::smallint, 'UC-22: conserva la escala de la otra empresa'
+);
+
+SELECT * FROM finish();
+ROLLBACK;

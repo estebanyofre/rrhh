@@ -1,12 +1,14 @@
 import { Building2, CircleCheck, CircleSlash } from "lucide-react";
 import { cn } from "cn";
 import type { UnidadNegocioResumen } from "@/application/organizacion/ListarUnidades";
+import Link from "next/link";
 
 interface Props {
   readonly unidades: readonly UnidadNegocioResumen[];
+  readonly editables?: ReadonlySet<number>;
 }
 
-export function ListaUnidades({ unidades }: Props) {
+export function ListaUnidades({ unidades, editables }: Props) {
   const activas = unidades.filter((unidad) => unidad.activa).length;
 
   return (
@@ -51,6 +53,7 @@ export function ListaUnidades({ unidades }: Props) {
                   <EstadoDeUnidad activa={unidad.activa} />
                 </div>
                 <p className="text-xs font-medium uppercase tracking-wide text-text-3 tnum">{unidad.codigo}</p>
+                {editables?.has(unidad.id) && <EditarUnidad unidad={unidad} />}
               </li>
             ))}
           </ul>
@@ -72,6 +75,7 @@ export function ListaUnidades({ unidades }: Props) {
                     <th scope="col" className="px-5 py-3">
                       Estado
                     </th>
+                    {Boolean(editables?.size) && <th scope="col" className="px-5 py-3">Acciones</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -85,6 +89,7 @@ export function ListaUnidades({ unidades }: Props) {
                       <td className="px-5 py-4">
                         <EstadoDeUnidad activa={unidad.activa} />
                       </td>
+                      {Boolean(editables?.size) && <td className="px-5">{editables?.has(unidad.id) && <EditarUnidad unidad={unidad} />}</td>}
                     </tr>
                   ))}
                 </tbody>
@@ -94,6 +99,15 @@ export function ListaUnidades({ unidades }: Props) {
         </>
       )}
     </section>
+  );
+}
+
+function EditarUnidad({ unidad }: { readonly unidad: UnidadNegocioResumen }) {
+  return (
+    <Link href={`/administracion/unidades?editar=${unidad.id}#editar-unidad`}
+      aria-label={`Editar unidad: ${unidad.nombre}`} className="inline-flex min-h-11 items-center text-sm text-purple underline">
+      Editar
+    </Link>
   );
 }
 
