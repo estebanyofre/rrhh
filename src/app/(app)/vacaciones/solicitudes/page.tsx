@@ -4,9 +4,17 @@ import { Label } from "@/components/ui/label";
 import { EncabezadoListado } from "@/components/ui/encabezado-listado";
 import { FormularioSolicitud } from "@/components/vacaciones/FormularioSolicitud";
 import { ListaSolicitudes } from "@/components/vacaciones/ListaSolicitudes";
+import { ListaRevisionSolicitudes } from "@/components/vacaciones/ListaRevisionSolicitudes";
 import { crearContenedor } from "@/lib/container";
 import { idDe, type EmpleadoId } from "@/domain/shared/Ids";
-import { solicitarVacaciones } from "./acciones";
+import { puedeCancelarEnVista, type PestaniaRevision } from "@/application/vacaciones/ResolverSolicitudesVacaciones";
+import { aprobarSolicitud, cancelarSolicitud, rechazarSolicitud, solicitarVacaciones } from "./acciones";
+
+const PESTANIAS: readonly { id: PestaniaRevision; etiqueta: string }[] = [
+  { id: "pendientes", etiqueta: "Pendientes" },
+  { id: "aprobadas", etiqueta: "Aprobadas" },
+  { id: "historial", etiqueta: "Historial" },
+];
 
 export const metadata = { title: "Solicitudes de vacaciones" };
 
@@ -24,11 +32,19 @@ export default async function SolicitudesVacacionesPage({ searchParams }: Pick<P
   const parametros = await searchParams;
   const esEmpleado = actor.perfil === "EMPLEADO";
   const objetivo = esEmpleado ? null : empleadoIdParam(parametros.empleado);
-  const [opciones, datos] = await Promise.all([
+  const pestania: PestaniaRevision = parametros.pestania === "aprobadas" || parametros.pestania === "historial"
+    ? parametros.pestania
+    : "pendientes";
+  const puedeAprobar = actor.permisos.has("vacaciones:aprobar");
+  const [opciones, datos, revision] = await Promise.all([
     esEmpleado ? Promise.resolve([]) : personal.listarEmpleados(actor, "", {}).catch(() => []),
     vacaciones.consultarVacacionesEmpleado(actor, objetivo),
+    puedeAprobar ? vacaciones.consultarSolicitudesRevision(actor, pestania) : Promise.resolve([]),
   ]);
   const puedePedir = actor.permisos.has("vacaciones:solicitar") && datos !== null;
+  const hoy = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Argentina/Buenos_Aires" }).format(new Date());
+  const puedeCancelar = (solicitud: { estado: string; desde: string }) =>
+    puedeCancelarEnVista(actor, solicitud, hoy);
 
   return (
     <section className="mx-auto w-full max-w-6xl space-y-6">
@@ -75,7 +91,7 @@ export default async function SolicitudesVacacionesPage({ searchParams }: Pick<P
           </section>
           <section aria-labelledby="titulo-solicitudes" className="space-y-4">
             <h2 id="titulo-solicitudes" className="text-xl font-semibold">Solicitudes</h2>
-            <ListaSolicitudes solicitudes={datos.solicitudes} />
+            <ListaSolicitudes solicitudes={datos.solicitudes} cancelar={cancelarSolicitud} puedeCancelar={puedeCancelar} />
           </section>
         </>
       ) : (
@@ -84,6 +100,30 @@ export default async function SolicitudesVacacionesPage({ searchParams }: Pick<P
             ? "Todavía no tenés un legajo vinculado a tu usuario."
             : "No se encontraron los saldos de ese empleado."}
         </p>
+      )}
+
+      {puedeAprobar && (
+        <section aria-labelledby="titulo-revision" className="space-y-4">
+          <div className="space-y-1">
+            <h2 id="titulo-revision" className="text-xl font-semibold">Revisión de solicitudes</h2>
+            <p className="text-sm text-text-2">Las solicitudes dentro de tu alcance, para aprobar o rechazar.</p>
+          </div>
+          <nav aria-label="Pestañas de revisión" className="flex flex-wrap gap-2">
+            {PESTANIAS.map(({ id, etiqueta }) => {
+              const href = `/vacaciones/solicitudes?pestania=${id}${objetivo ? `&empleado=${objetivo}` : ""}`;
+              return (
+                <a key={id} href={href} aria-current={pestania === id ? "page" : undefined}
+                  className={`inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium ${
+                    pestania === id ? "bg-primary text-primary-foreground" : "border border-border bg-surface text-text hover:bg-surface-2"
+                  }`}>
+                  {etiqueta}
+                </a>
+              );
+            })}
+          </nav>
+          <ListaRevisionSolicitudes solicitudes={revision} pestania={pestania}
+            aprobar={aprobarSolicitud} rechazar={rechazarSolicitud} />
+        </section>
       )}
     </section>
   );

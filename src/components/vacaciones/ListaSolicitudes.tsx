@@ -1,4 +1,7 @@
 import type { SolicitudVista } from "@/application/vacaciones/ConsultarVacacionesEmpleado";
+import type { EstadoConfirmacion } from "@/components/ui/boton-confirmacion";
+import { BotonConfirmacion } from "@/components/ui/boton-confirmacion";
+import { AccionesFila } from "@/components/ui/acciones-fila";
 
 const fecha = (valor: string) => valor.split("-").reverse().join("/");
 
@@ -9,7 +12,11 @@ const ETIQUETAS: Record<string, string> = {
   CANCELADA: "Cancelada",
 };
 
-export function ListaSolicitudes({ solicitudes }: { readonly solicitudes: readonly SolicitudVista[] }) {
+export function ListaSolicitudes({ solicitudes, cancelar, puedeCancelar }: {
+  readonly solicitudes: readonly SolicitudVista[];
+  readonly cancelar?: (objetivo: string, estado: EstadoConfirmacion, form: FormData) => Promise<EstadoConfirmacion>;
+  readonly puedeCancelar?: (solicitud: SolicitudVista) => boolean;
+}) {
   if (solicitudes.length === 0) {
     return (
       <div className="rounded-lg border border-border bg-surface p-10 text-center shadow-card">
@@ -32,6 +39,14 @@ export function ListaSolicitudes({ solicitudes }: { readonly solicitudes: readon
               Período {solicitud.anioPeriodo} · {solicitud.dias} días · {ETIQUETAS[solicitud.estado] ?? solicitud.estado}
             </p>
             {solicitud.comentario && <p className="text-sm text-text-2">{solicitud.comentario}</p>}
+            {cancelar && puedeCancelar?.(solicitud) && (
+              <AccionesFila>
+                <BotonConfirmacion accion={cancelar.bind(null, String(solicitud.id))} etiqueta="Cancelar"
+                  titulo={`Cancelar la solicitud del ${fecha(solicitud.desde)} al ${fecha(solicitud.hasta)}`}
+                  descripcion="La solicitud queda cancelada y, si estaba aprobada, los días vuelven al saldo."
+                  etiquetaConfirmar="Cancelar solicitud" icono="anular" />
+              </AccionesFila>
+            )}
           </li>
         ))}
       </ul>
@@ -41,7 +56,7 @@ export function ListaSolicitudes({ solicitudes }: { readonly solicitudes: readon
           <caption className="sr-only">Solicitudes de vacaciones</caption>
           <thead className="bg-surface-2 text-xs font-medium uppercase tracking-wide text-text-2">
             <tr>
-              {["Desde", "Hasta", "Período", "Días", "Estado", "Comentario"].map((titulo) => (
+              {["Desde", "Hasta", "Período", "Días", "Estado", "Comentario", ...(cancelar ? ["Acciones"] : [])].map((titulo) => (
                 <th key={titulo} scope="col" className="px-4 py-3">{titulo}</th>
               ))}
             </tr>
@@ -57,6 +72,18 @@ export function ListaSolicitudes({ solicitudes }: { readonly solicitudes: readon
                 <td className="px-4 py-3 text-text-2">{solicitud.dias}</td>
                 <td className="px-4 py-3 text-text-2">{ETIQUETAS[solicitud.estado] ?? solicitud.estado}</td>
                 <td className="px-4 py-3 text-text-2">{solicitud.comentario ?? "—"}</td>
+                {cancelar && (
+                  <td className="px-4 py-3">
+                    {puedeCancelar?.(solicitud) && (
+                      <AccionesFila>
+                        <BotonConfirmacion accion={cancelar.bind(null, String(solicitud.id))} etiqueta="Cancelar"
+                          titulo={`Cancelar la solicitud del ${fecha(solicitud.desde)} al ${fecha(solicitud.hasta)}`}
+                          descripcion="La solicitud queda cancelada y, si estaba aprobada, los días vuelven al saldo."
+                          etiquetaConfirmar="Cancelar solicitud" icono="anular" />
+                      </AccionesFila>
+                    )}
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>

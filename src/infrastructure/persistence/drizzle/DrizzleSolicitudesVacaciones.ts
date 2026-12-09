@@ -5,6 +5,9 @@ import { DomainError } from "@/domain/shared/DomainError";
 import { idDe, type EmpleadoId } from "@/domain/shared/Ids";
 import type { DatosSolicitudVacaciones } from "@/application/vacaciones/SolicitarVacaciones";
 import type { VacacionesEmpleadoVista } from "@/application/vacaciones/ConsultarVacacionesEmpleado";
+import type {
+  PestaniaRevision, SolicitudRevisionVista, SolicitudVacacionesId,
+} from "@/application/vacaciones/ResolverSolicitudesVacaciones";
 
 interface DatosVacaciones {
   empleado: { id: number; legajo: string; apellido: string; nombres: string };
@@ -25,6 +28,44 @@ export class DrizzleSolicitudesVacaciones {
       `);
       if (!fila) throw new Error("No se obtuvo el resultado de la solicitud de vacaciones.");
       if (fila.error) throw new DomainError(fila.error);
+    });
+  }
+
+  async aprobar(actor: ContextoUsuario, solicitud: SolicitudVacacionesId): Promise<void> {
+    await this.ejecutar(actor, sql`select private.aprobar_solicitud_vacaciones(${solicitud}::bigint) as error`);
+  }
+
+  async rechazar(actor: ContextoUsuario, solicitud: SolicitudVacacionesId, motivo: string): Promise<void> {
+    await this.ejecutar(actor, sql`select private.rechazar_solicitud_vacaciones(${solicitud}::bigint, ${motivo}) as error`);
+  }
+
+  async cancelar(actor: ContextoUsuario, solicitud: SolicitudVacacionesId, comentario: string | null): Promise<void> {
+    await this.ejecutar(actor, sql`select private.cancelar_solicitud_vacaciones(${solicitud}::bigint, ${comentario}) as error`);
+  }
+
+  private async ejecutar(actor: ContextoUsuario, consulta: ReturnType<typeof sql>) {
+    await this.db.transaction(async (tx) => {
+      await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      const [fila] = await tx.execute<{ error: string | null }>(consulta);
+      if (!fila) throw new Error("No se obtuvo el resultado de la operación.");
+      if (fila.error) throw new DomainError(fila.error);
+    });
+  }
+
+  async consultarRevision(actor: ContextoUsuario, pestania: PestaniaRevision): Promise<readonly SolicitudRevisionVista[]> {
+    return this.db.transaction(async (tx) => {
+      await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      const [fila] = await tx.execute<{ datos: SolicitudRevisionVista[] | null }>(sql`
+        select private.solicitudes_en_revision(${pestania}) as datos
+      `);
+      return (fila?.datos ?? []).map((s) => ({
+        id: Number(s.id), empleadoId: Number(s.empleadoId), legajo: String(s.legajo),
+        apellido: String(s.apellido), nombres: String(s.nombres), unidad: String(s.unidad ?? ""),
+        anioPeriodo: Number(s.anioPeriodo), desde: String(s.desde), hasta: String(s.hasta),
+        dias: Number(s.dias), estado: String(s.estado),
+        comentario: s.comentario ? String(s.comentario) : null,
+        motivoRechazo: s.motivoRechazo ? String(s.motivoRechazo) : null,
+      }));
     });
   }
 

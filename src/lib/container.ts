@@ -31,6 +31,10 @@ import { crearGuardarEscalaAntiguedad } from "@/application/vacaciones/Gestionar
 import { crearCalcularSaldosVacaciones } from "@/application/vacaciones/CalcularSaldosVacaciones";
 import { crearConsultarSaldosVacaciones } from "@/application/vacaciones/ConsultarSaldosVacaciones";
 import { crearSolicitarVacaciones } from "@/application/vacaciones/SolicitarVacaciones";
+import {
+  crearAprobarSolicitudVacaciones, crearCancelarSolicitudVacaciones,
+  crearConsultarSolicitudesRevision, crearRechazarSolicitudVacaciones,
+} from "@/application/vacaciones/ResolverSolicitudesVacaciones";
 import { crearConsultarVacacionesEmpleado } from "@/application/vacaciones/ConsultarVacacionesEmpleado";
 import { DrizzleRegistroEscalasAntiguedad } from "@/infrastructure/persistence/drizzle/DrizzleRegistroEscalasAntiguedad";
 import { DrizzleRegistroSaldosVacaciones } from "@/infrastructure/persistence/drizzle/DrizzleRegistroSaldosVacaciones";
@@ -149,6 +153,14 @@ export function crearContenedor() {
         )(...args),
       consultarVacacionesEmpleado: (...args: Parameters<ReturnType<typeof crearConsultarVacacionesEmpleado>>) =>
         crearConsultarVacacionesEmpleado(new DrizzleSolicitudesVacaciones(obtenerDb()))(...args),
+      aprobarSolicitud: (...args: Parameters<ReturnType<typeof crearAprobarSolicitudVacaciones>>) =>
+        crearAprobarSolicitudVacaciones(new DrizzleSolicitudesVacaciones(obtenerDb()))(...args),
+      rechazarSolicitud: (...args: Parameters<ReturnType<typeof crearRechazarSolicitudVacaciones>>) =>
+        crearRechazarSolicitudVacaciones(new DrizzleSolicitudesVacaciones(obtenerDb()))(...args),
+      cancelarSolicitud: (...args: Parameters<ReturnType<typeof crearCancelarSolicitudVacaciones>>) =>
+        crearCancelarSolicitudVacaciones(new DrizzleSolicitudesVacaciones(obtenerDb()))(...args),
+      consultarSolicitudesRevision: (...args: Parameters<ReturnType<typeof crearConsultarSolicitudesRevision>>) =>
+        crearConsultarSolicitudesRevision(new DrizzleSolicitudesVacaciones(obtenerDb()))(...args),
     },
     personal: {
       listarDocumentosLegajo: (actor: ContextoUsuario, empleado: EmpleadoId) => {

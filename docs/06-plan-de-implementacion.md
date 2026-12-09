@@ -337,9 +337,9 @@ UC-12 implementa y verifica el cambio transaccional de categoría, incluidos sol
 **Hace posible:** resolver una solicitud y cancelarla.
 **Depende de:** T4.3. **Tamaño:** medio. **Cubre:** UC-25, UC-26 · RN-VAC-08 a 11.
 
-- [ ] `RN-VAC-08`: no se aprueba si los días superan el saldo, con el saldo bloqueado durante la verificación.
-- [ ] `RN-VAC-09`: dos aprobadas del mismo empleado no se superponen.
-- [ ] `RN-VAC-11`: el empleado cancela solo antes del inicio; RRHH, siempre. Los días vuelven al saldo.
+- [x] `RN-VAC-08`: no se aprueba si los días superan el saldo, con el saldo bloqueado durante la verificación. `RN-VAC-10`: rechazar exige motivo.
+- [x] `RN-VAC-09`: dos aprobadas del mismo empleado no se superponen.
+- [x] `RN-VAC-11`: el empleado cancela solo antes del inicio; RRHH, siempre. Los días vuelven al saldo. Todo verificado en dominio, aplicación, pgTAP (17 comprobaciones, incluida la cola de revisión por alcance) e integración; en `/vacaciones/solicitudes`, RRHH ve las pestañas Pendientes/Aprobadas/Historial con Aprobar y Rechazar, y el jefe solo las de sus unidades (recorrido HTTP local).
 
 #### T4.5 · Calendario
 

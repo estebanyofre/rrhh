@@ -5,6 +5,8 @@ import { DomainError } from "@/domain/shared/DomainError";
 import { idDe } from "@/domain/shared/Ids";
 import { crearContenedor } from "@/lib/container";
 import type { EstadoSolicitud } from "@/components/vacaciones/FormularioSolicitud";
+import type { EstadoConfirmacion } from "@/components/ui/boton-confirmacion";
+import type { SolicitudVacacionesId } from "@/application/vacaciones/ResolverSolicitudesVacaciones";
 
 export async function solicitarVacaciones(_: EstadoSolicitud, form: FormData): Promise<EstadoSolicitud> {
   const { sesion, vacaciones } = crearContenedor();
@@ -41,4 +43,81 @@ export async function solicitarVacaciones(_: EstadoSolicitud, form: FormData): P
   }
   revalidatePath("/vacaciones/solicitudes");
   return { guardada: true };
+}
+
+function idSolicitud(form: FormData, objetivo: string): SolicitudVacacionesId | null {
+  const texto = /^[1-9]\d*$/.test(objetivo) ? objetivo : String(form.get("solicitud") ?? "");
+  return /^[1-9]\d*$/.test(texto) ? idDe<"SolicitudVacaciones">(Number(texto)) : null;
+}
+
+function mensajeError(codigo: string): string | null {
+  switch (codigo) {
+    case "AUT-SIN-PERMISO": return "No tenés permiso para resolver solicitudes de vacaciones.";
+    case "AUT-FUERA-DE-ALCANCE": return "Esa solicitud está fuera de tu alcance.";
+    case "VAC-TRANSICION-INVALIDA": return "Esa solicitud ya no se puede modificar.";
+    case "VAC-SOLICITUD-NO-ENCONTRADA": return "No se encontró esa solicitud.";
+    case "VAC-SALDO-INSUFICIENTE": return "Los días pedidos superan el saldo disponible.";
+    case "VAC-SOLAPADA": return "Esas fechas se solapan con otras vacaciones ya aprobadas de la misma persona.";
+    case "VAC-SALDO-NO-CALCULADO": return "Todavía no se calculó el saldo de ese período.";
+    case "VAC-MOTIVO-REQUERIDO": return "Ingresá el motivo del rechazo.";
+    default: return null;
+  }
+}
+
+export async function aprobarSolicitud(objetivo: string, _: EstadoConfirmacion, _form: FormData): Promise<EstadoConfirmacion> {
+  const { sesion, vacaciones } = crearContenedor();
+  const actor = await sesion.actual();
+  if (!actor?.permisos.has("vacaciones:aprobar")) return { error: "No tenés permiso para aprobar solicitudes." };
+  const solicitud = idSolicitud(_form, objetivo);
+  if (!solicitud) return { error: "La solicitud no es válida." };
+  try {
+    await vacaciones.aprobarSolicitud(actor, solicitud);
+  } catch (error) {
+    if (!(error instanceof DomainError)) throw error;
+    const mensaje = mensajeError(error.codigo);
+    if (!mensaje) throw error;
+    return { error: mensaje };
+  }
+  revalidatePath("/vacaciones/solicitudes");
+  return {};
+}
+
+export async function rechazarSolicitud(objetivo: string, _: EstadoConfirmacion, form: FormData): Promise<EstadoConfirmacion> {
+  const { sesion, vacaciones } = crearContenedor();
+  const actor = await sesion.actual();
+  if (!actor?.permisos.has("vacaciones:aprobar")) return { error: "No tenés permiso para rechazar solicitudes." };
+  const solicitud = idSolicitud(form, objetivo);
+  if (!solicitud) return { error: "La solicitud no es válida." };
+  const motivo = typeof form.get("motivo") === "string" ? (form.get("motivo") as string) : "";
+  if (!motivo.trim()) return { error: "Ingresá el motivo del rechazo." };
+  try {
+    await vacaciones.rechazarSolicitud(actor, solicitud, motivo);
+  } catch (error) {
+    if (!(error instanceof DomainError)) throw error;
+    const mensaje = mensajeError(error.codigo);
+    if (!mensaje) throw error;
+    return { error: mensaje };
+  }
+  revalidatePath("/vacaciones/solicitudes");
+  return {};
+}
+
+export async function cancelarSolicitud(objetivo: string, _: EstadoConfirmacion, form: FormData): Promise<EstadoConfirmacion> {
+  const { sesion, vacaciones } = crearContenedor();
+  const actor = await sesion.actual();
+  if (!actor?.permisos.has("vacaciones:solicitar")) return { error: "No tenés permiso para cancelar solicitudes." };
+  const solicitud = idSolicitud(form, objetivo);
+  if (!solicitud) return { error: "La solicitud no es válida." };
+  try {
+    await vacaciones.cancelarSolicitud(actor, solicitud, null);
+  } catch (error) {
+    if (!(error instanceof DomainError)) throw error;
+    const mensaje = mensajeError(error.codigo);
+    if (!mensaje) throw error;
+    return { error: mensaje === "No tenés permiso para resolver solicitudes de vacaciones."
+      ? "No tenés permiso para cancelar solicitudes."
+      : mensaje };
+  }
+  revalidatePath("/vacaciones/solicitudes");
+  return {};
 }
