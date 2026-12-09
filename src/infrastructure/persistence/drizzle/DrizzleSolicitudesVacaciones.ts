@@ -8,6 +8,8 @@ import type { VacacionesEmpleadoVista } from "@/application/vacaciones/Consultar
 import type {
   PestaniaRevision, SolicitudRevisionVista, SolicitudVacacionesId,
 } from "@/application/vacaciones/ResolverSolicitudesVacaciones";
+import type { CalendarioVacacionesVista } from "@/application/vacaciones/ConsultarCalendarioVacaciones";
+import type { IdDe as IdDeTipo } from "@/domain/shared/Ids";
 
 interface DatosVacaciones {
   empleado: { id: number; legajo: string; apellido: string; nombres: string };
@@ -66,6 +68,30 @@ export class DrizzleSolicitudesVacaciones {
         comentario: s.comentario ? String(s.comentario) : null,
         motivoRechazo: s.motivoRechazo ? String(s.motivoRechazo) : null,
       }));
+    });
+  }
+
+  async consultarCalendario(
+    actor: ContextoUsuario, desde: string, hasta: string, unidadId: IdDeTipo<"UnidadNegocio"> | null,
+  ): Promise<CalendarioVacacionesVista | null> {
+    return this.db.transaction(async (tx) => {
+      await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      const [fila] = await tx.execute<{ datos: CalendarioVacacionesVista | null }>(sql`
+        select private.calendario_vacaciones(${desde}::date, ${hasta}::date, ${unidadId}::bigint) as datos
+      `);
+      const datos = fila?.datos;
+      if (!datos) return null;
+      return {
+        solicitudes: (datos.solicitudes ?? []).map((s) => ({
+          id: Number(s.id), empleadoId: Number(s.empleadoId), legajo: String(s.legajo),
+          apellido: String(s.apellido), nombres: String(s.nombres),
+          desde: String(s.desde), hasta: String(s.hasta), dias: Number(s.dias),
+          estado: String(s.estado), anioPeriodo: Number(s.anioPeriodo),
+        })),
+        ausenciasPorDia: (datos.ausenciasPorDia ?? []).map((d) => ({
+          fecha: String(d.fecha), cantidad: Number(d.cantidad),
+        })),
+      };
     });
   }
 

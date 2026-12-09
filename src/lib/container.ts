@@ -36,6 +36,7 @@ import {
   crearConsultarSolicitudesRevision, crearRechazarSolicitudVacaciones,
 } from "@/application/vacaciones/ResolverSolicitudesVacaciones";
 import { crearConsultarVacacionesEmpleado } from "@/application/vacaciones/ConsultarVacacionesEmpleado";
+import { crearConsultarCalendarioVacaciones } from "@/application/vacaciones/ConsultarCalendarioVacaciones";
 import { DrizzleRegistroEscalasAntiguedad } from "@/infrastructure/persistence/drizzle/DrizzleRegistroEscalasAntiguedad";
 import { DrizzleRegistroSaldosVacaciones } from "@/infrastructure/persistence/drizzle/DrizzleRegistroSaldosVacaciones";
 import { DrizzleSolicitudesVacaciones } from "@/infrastructure/persistence/drizzle/DrizzleSolicitudesVacaciones";
@@ -161,6 +162,8 @@ export function crearContenedor() {
         crearCancelarSolicitudVacaciones(new DrizzleSolicitudesVacaciones(obtenerDb()))(...args),
       consultarSolicitudesRevision: (...args: Parameters<ReturnType<typeof crearConsultarSolicitudesRevision>>) =>
         crearConsultarSolicitudesRevision(new DrizzleSolicitudesVacaciones(obtenerDb()))(...args),
+      consultarCalendario: (...args: Parameters<ReturnType<typeof crearConsultarCalendarioVacaciones>>) =>
+        crearConsultarCalendarioVacaciones(new DrizzleSolicitudesVacaciones(obtenerDb()))(...args),
     },
     personal: {
       listarDocumentosLegajo: (actor: ContextoUsuario, empleado: EmpleadoId) => {

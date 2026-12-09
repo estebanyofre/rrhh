@@ -15,6 +15,7 @@ describe("navegación lateral", () => {
       "Sanciones",
       "Configuración de disciplina",
       "Solicitudes",
+      "Calendario",
       "Configuración",
       "Usuarios",
       "Unidades de negocio",
@@ -27,9 +28,9 @@ describe("navegación lateral", () => {
 
     expect(rrhh.flatMap((grupo) => grupo.entradas).map((entrada) => entrada.href)).toEqual([
       "/", "/personal/empleados", "/personal/categorias", "/disciplina/faltas", "/disciplina/sanciones",
-      "/disciplina/configuracion", "/vacaciones/solicitudes", "/vacaciones/configuracion", "/administracion/usuarios",
+      "/disciplina/configuracion", "/vacaciones/solicitudes", "/vacaciones/calendario", "/vacaciones/configuracion", "/administracion/usuarios",
     ]);
-    expect(finanzas.flatMap((grupo) => grupo.entradas).map((entrada) => entrada.href)).toEqual(["/", "/personal/empleados"]);
+    expect(finanzas.flatMap((grupo) => grupo.entradas).map((entrada) => entrada.href)).toEqual(["/", "/personal/empleados", "/vacaciones/calendario"]);
   });
 
   it("UC-01: un empleado ve el menú corto, sin títulos de grupo", () => {

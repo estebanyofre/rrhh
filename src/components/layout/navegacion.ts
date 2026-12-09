@@ -51,6 +51,7 @@ const MENU: readonly GrupoNavegacion[] = [
     titulo: "Vacaciones",
     entradas: [
       { href: "/vacaciones/solicitudes", etiqueta: "Solicitudes", icono: "categorias", permiso: ["vacaciones:solicitar", "vacaciones:aprobar"] },
+      { href: "/vacaciones/calendario", etiqueta: "Calendario", icono: "categorias", permiso: ["vacaciones:aprobar", "reportes:vacaciones"] },
       { href: "/vacaciones/configuracion", etiqueta: "Configuración", icono: "categorias", permiso: "vacaciones:administrar" },
     ],
   },

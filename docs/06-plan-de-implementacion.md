@@ -346,8 +346,8 @@ UC-12 implementa y verifica el cambio transaccional de categoría, incluidos sol
 **Hace posible:** ver en un mes quién está de vacaciones.
 **Depende de:** T4.4. **Tamaño:** medio. **Cubre:** UC-27.
 
-- [ ] Vista mensual con filtros por unidad.
-- [ ] Franja con la cantidad de personas ausentes por día.
+- [x] Vista mensual con filtros por unidad. Un jefe ve solo sus unidades; RRHH y Finanzas, todas.
+- [x] Franja con la cantidad de personas ausentes por día (vacaciones aprobadas). Verificado en pgTAP (6 comprobaciones), integración y recorrido HTTP local en `/vacaciones/calendario`.
 
 ### Hito 5 · Liquidación
 
