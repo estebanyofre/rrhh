@@ -146,6 +146,20 @@ Es la bala trazadora: pasa por esquema, migración, repositorio, caso de uso, pa
 - [ ] Cada push a `main` se publica solo, y cada pull request tiene su propia dirección de prueba.
 - [ ] Se entra con ese usuario desde la URL publicada.
 
+#### T1.5 · Patrón común de listados y formularios
+
+**Hace posible:** que todas las pantallas con listado se busquen, se filtren, se den de alta y se editen siempre igual.
+**Depende de:** T1.4. **Tamaño:** medio. **Cubre:** sección 5.3 del diseño y ADR 0007.
+
+Se aplica sobre las pantallas ya construidas en T1.2, T1.3, T2.1, T2.2, T2.4, T2.5, T3.2 y T3.5.
+
+- [x] Encabezado con título, conteo y botón de alta; filtros con búsqueda de texto libre y parámetros en la URL.
+- [x] Acciones de fila para editar y para la baja que admita el dominio, con confirmación y motivo cuando corresponde.
+- [x] Alta y edición en rutas propias (`nueva`, `[id]/editar` o `[id]/baja`) con **Guardar** y **Cancelar**.
+- [x] Usuarios, unidades, empleados, categorías, faltas y sanciones usan el mismo patrón.
+- [x] `docs/05-diseno-de-interfaz.md` (sección 5.3), `docs/04-uml.md` y el ADR 0007 actualizados.
+- [x] Lint, tipos y tests unitarios en verde.
+
 ### Hito 2 · Personal y categorías
 
 **Demo:** categorías con su historial de precios, y legajos con su historia de unidad y de categoría.
@@ -214,7 +228,7 @@ UC-12 implementa y verifica el cambio transaccional de categoría, incluidos sol
 - [x] `RN-EMP-08`: desde Resumen, RRHH registra fecha y motivo de baja. La transacción cierra las asignaciones y el formulario vuelve a Historia. Queda pendiente el cálculo del saldo de vacaciones de UC-08.
 - [ ] `RN-EMP-12`: con baja, no se le registran faltas ni sanciones posteriores. Su test se completa en el Hito 3.
 - [ ] La pestaña "Historia" muestra la línea de tiempo completa.
-- [ ] Al registrar la baja se calcula el saldo de vacaciones. Se conecta en T4.2.
+- [x] Al registrar la baja se calcula el saldo de vacaciones. Se conecta en T4.2.
 
 #### T2.6 · Documentos del legajo
 
@@ -305,9 +319,9 @@ UC-12 implementa y verifica el cambio transaccional de categoría, incluidos sol
 **Hace posible:** calcular y ver los saldos de un período.
 **Depende de:** T4.1. **Tamaño:** medio. **Cubre:** UC-23 · RN-VAC-12.
 
-- [ ] PostgreSQL garantiza un único saldo por empleado y período, verificado con pgTAP. Faltan el cálculo, la consulta de saldos y la barra de progreso.
-- [ ] `RN-VAC-12`: un saldo con solicitudes aprobadas no se recalcula.
-- [ ] Al registrar una baja se calcula el saldo del período en curso.
+- [x] PostgreSQL garantiza un único saldo por empleado y período, verificado con pgTAP. UC-23 calcula los saldos del período (año completo con la escala, RN-VAC-02/03; año parcial, un día por cada veinte días trabajados, RN-VAC-04) y los consulta en `/vacaciones/configuracion` con días usados, pendientes y barra de progreso. Lo verifican las pruebas puras de dominio, los casos de uso, pgTAP (24 comprobaciones), la integración con el rol de aplicación y el recorrido HTTP local (RRHH ve los saldos y la escala; un jefe recibe «Sin permiso»).
+- [x] `RN-VAC-12`: un saldo con solicitudes aprobadas no se recalcula, verificado en pgTAP y en la integración.
+- [x] Al registrar una baja se calcula el saldo del período en curso en la misma transacción, verificado en pgTAP y en la integración.
 
 #### T4.3 · Solicitar vacaciones
 
