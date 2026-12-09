@@ -328,9 +328,9 @@ UC-12 implementa y verifica el cambio transaccional de categoría, incluidos sol
 **Hace posible:** que un empleado pida días y vea cuántos le quedan.
 **Depende de:** T4.2. **Tamaño:** medio. **Cubre:** UC-24 · RN-VAC-05 a 07.
 
-- [ ] `RN-VAC-05`: solo se piden días de un período que ya se puede usar.
-- [ ] `RN-VAC-06` y `RN-VAC-07`: al menos un día, y los días son los corridos entre las fechas.
-- [ ] El contador en vivo y el botón deshabilitado si el saldo no alcanza.
+- [x] `RN-VAC-05`: solo se piden días de un período que ya se puede usar, verificado en dominio, aplicación, pgTAP e integración.
+- [x] `RN-VAC-06` y `RN-VAC-07`: al menos un día, y los días son los corridos entre las fechas.
+- [x] El contador en vivo y el botón deshabilitado si el saldo no alcanza. En `/vacaciones/solicitudes` el empleado pide para sí y RRHH para cualquier empleado; lo verifican las pruebas del formulario y el recorrido HTTP local.
 
 #### T4.4 · Aprobar, rechazar y cancelar
 

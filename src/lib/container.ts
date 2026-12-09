@@ -30,8 +30,11 @@ import { ArchivosLegajoSupabase } from "@/infrastructure/storage/ArchivosLegajoS
 import { crearGuardarEscalaAntiguedad } from "@/application/vacaciones/GestionarEscalaAntiguedad";
 import { crearCalcularSaldosVacaciones } from "@/application/vacaciones/CalcularSaldosVacaciones";
 import { crearConsultarSaldosVacaciones } from "@/application/vacaciones/ConsultarSaldosVacaciones";
+import { crearSolicitarVacaciones } from "@/application/vacaciones/SolicitarVacaciones";
+import { crearConsultarVacacionesEmpleado } from "@/application/vacaciones/ConsultarVacacionesEmpleado";
 import { DrizzleRegistroEscalasAntiguedad } from "@/infrastructure/persistence/drizzle/DrizzleRegistroEscalasAntiguedad";
 import { DrizzleRegistroSaldosVacaciones } from "@/infrastructure/persistence/drizzle/DrizzleRegistroSaldosVacaciones";
+import { DrizzleSolicitudesVacaciones } from "@/infrastructure/persistence/drizzle/DrizzleSolicitudesVacaciones";
 import { exigirPermiso } from "@/application/shared/Autorizacion";
 import type { EmpleadoId, IdDe } from "@/domain/shared/Ids";
 import { crearConsultarFiltrosEmpleados, crearListarEmpleados } from "@/application/personal/ListarEmpleados";
@@ -140,6 +143,12 @@ export function crearContenedor() {
         crearConsultarSaldosVacaciones(new DrizzleRegistroSaldosVacaciones(obtenerDb()))(...args),
       calcularSaldos: (...args: Parameters<ReturnType<typeof crearCalcularSaldosVacaciones>>) =>
         crearCalcularSaldosVacaciones(new DrizzleRegistroSaldosVacaciones(obtenerDb()))(...args),
+      solicitarVacaciones: (...args: Parameters<ReturnType<typeof crearSolicitarVacaciones>>) =>
+        crearSolicitarVacaciones(new DrizzleSolicitudesVacaciones(obtenerDb()), () =>
+          new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Argentina/Buenos_Aires" }).format(new Date()),
+        )(...args),
+      consultarVacacionesEmpleado: (...args: Parameters<ReturnType<typeof crearConsultarVacacionesEmpleado>>) =>
+        crearConsultarVacacionesEmpleado(new DrizzleSolicitudesVacaciones(obtenerDb()))(...args),
     },
     personal: {
       listarDocumentosLegajo: (actor: ContextoUsuario, empleado: EmpleadoId) => {

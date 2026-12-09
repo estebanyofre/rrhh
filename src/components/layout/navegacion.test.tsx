@@ -14,6 +14,7 @@ describe("navegación lateral", () => {
       "Faltas",
       "Sanciones",
       "Configuración de disciplina",
+      "Solicitudes",
       "Configuración",
       "Usuarios",
       "Unidades de negocio",
@@ -26,7 +27,7 @@ describe("navegación lateral", () => {
 
     expect(rrhh.flatMap((grupo) => grupo.entradas).map((entrada) => entrada.href)).toEqual([
       "/", "/personal/empleados", "/personal/categorias", "/disciplina/faltas", "/disciplina/sanciones",
-      "/disciplina/configuracion", "/vacaciones/configuracion", "/administracion/usuarios",
+      "/disciplina/configuracion", "/vacaciones/solicitudes", "/vacaciones/configuracion", "/administracion/usuarios",
     ]);
     expect(finanzas.flatMap((grupo) => grupo.entradas).map((entrada) => entrada.href)).toEqual(["/", "/personal/empleados"]);
   });
@@ -36,6 +37,6 @@ describe("navegación lateral", () => {
 
     expect(grupos).toHaveLength(1);
     expect(grupos[0]?.titulo).toBeNull();
-    expect(grupos[0]?.entradas.map((entrada) => entrada.etiqueta)).toEqual(["Inicio", "Faltas", "Sanciones"]);
+    expect(grupos[0]?.entradas.map((entrada) => entrada.etiqueta)).toEqual(["Inicio", "Faltas", "Sanciones", "Solicitudes"]);
   });
 });

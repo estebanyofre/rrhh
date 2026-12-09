@@ -25,7 +25,8 @@ SELECT set_config('app.usuario_id', '00000000-0000-4000-8000-000000000102', true
 
 SELECT is(private.calcular_saldos_vacaciones(2025), NULL, 'UC-23: RRHH calcula los saldos del período');
 SELECT is(
-  (SELECT count(*) FROM public.vacaciones_saldos WHERE anio_periodo = 2025),
+  (SELECT count(*) FROM public.vacaciones_saldos s JOIN public.empleados e ON e.id = s.empleado_id
+   WHERE s.anio_periodo = 2025 AND e.dni LIKE '0000010%'),
   5::bigint, 'UC-23: un saldo por empleado que trabajó en el período'
 );
 SELECT results_eq(
@@ -57,7 +58,8 @@ SELECT is(
 
 SELECT is(private.calcular_saldos_vacaciones(2025), NULL, 'UC-23: se puede recalcular el período');
 SELECT is(
-  (SELECT count(*) FROM public.vacaciones_saldos WHERE anio_periodo = 2025),
+  (SELECT count(*) FROM public.vacaciones_saldos s JOIN public.empleados e ON e.id = s.empleado_id
+   WHERE s.anio_periodo = 2025 AND e.dni LIKE '0000010%'),
   5::bigint, 'UC-23: recalcular no duplica los saldos'
 );
 

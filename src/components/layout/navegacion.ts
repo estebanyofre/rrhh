@@ -7,8 +7,8 @@ export interface EntradaNavegacion {
   readonly href: string;
   readonly etiqueta: string;
   readonly icono: IconoNavegacion;
-  /** Sin permiso, la entrada no se muestra. */
-  readonly permiso?: CodigoPermiso;
+  /** Sin al menos uno de estos permisos, la entrada no se muestra. */
+  readonly permiso?: CodigoPermiso | readonly CodigoPermiso[];
 }
 
 export interface GrupoNavegacion {
@@ -49,7 +49,10 @@ const MENU: readonly GrupoNavegacion[] = [
   },
   {
     titulo: "Vacaciones",
-    entradas: [{ href: "/vacaciones/configuracion", etiqueta: "Configuración", icono: "categorias", permiso: "vacaciones:administrar" }],
+    entradas: [
+      { href: "/vacaciones/solicitudes", etiqueta: "Solicitudes", icono: "categorias", permiso: ["vacaciones:solicitar", "vacaciones:aprobar"] },
+      { href: "/vacaciones/configuracion", etiqueta: "Configuración", icono: "categorias", permiso: "vacaciones:administrar" },
+    ],
   },
   {
     titulo: "Administración",
@@ -73,9 +76,14 @@ export function navegacionVisible(
   permisos: ReadonlySet<CodigoPermiso>,
   perfil: CodigoPerfil,
 ): readonly GrupoNavegacion[] {
+  const tienePermiso = (entrada: EntradaNavegacion): boolean => {
+    if (!entrada.permiso) return true;
+    const requeridos: readonly CodigoPermiso[] = Array.isArray(entrada.permiso) ? entrada.permiso : [entrada.permiso];
+    return requeridos.some((permiso) => permisos.has(permiso));
+  };
   const grupos = MENU.map((grupo) => ({
     ...grupo,
-    entradas: grupo.entradas.filter((entrada) => !entrada.permiso || permisos.has(entrada.permiso)),
+    entradas: grupo.entradas.filter(tienePermiso),
   })).filter((grupo) => grupo.entradas.length > 0);
 
   if (perfil !== "EMPLEADO") return grupos;
