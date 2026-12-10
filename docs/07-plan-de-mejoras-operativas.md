@@ -41,6 +41,8 @@ Los tickets sin dependencias entre sí pueden avanzar por separado. Al terminar 
 - En detalle y edición, indicar que el importe utilizado está protegido y ofrecer **Agregar nuevo precio** en la misma categoría. El precio nuevo empieza el primer día del período elegido; el anterior termina el día previo, de forma atómica y sin solapamientos. Mostrar el historial y conservar la advertencia retroactiva; confirmar si debe prohibirse iniciar vigencias dentro de períodos ya pagados.
 - Aclarar si proteger el precio alcanza también al nombre u otros datos de la categoría. La propuesta mantiene separada la edición de esos datos y trata «agregar una nueva» como una nueva vigencia de precio.
 - Probar en aplicación y PostgreSQL: corregir o borrar un precio protegido se rechaza; el alta del siguiente precio funciona; un fallo al guardarlo no cierra el anterior; el detalle y recibo de la planilla pagada conservan el importe original.
+- **Decisiones aprobadas:** `PAGADA` significa cierre («finalizada» no incluye `ENVIADA_A_FINANZAS`, que tampoco cuenta como período pagado para la advertencia retroactiva); se conserva la protección de cualquier precio referenciado por una línea, incluso en borrador; el nombre y los demás datos de la categoría se editan por separado del precio; la advertencia retroactiva se mantiene y no se prohíbe el alta retroactiva.
+- **Avance (TK-10):** el historial expone si cada precio está en uso y el detalle lo muestra como «Precio protegido» con el enlace **Agregar nuevo precio**; en la edición, el precio protegido se muestra deshabilitado con el aviso y el nombre se guarda igual por separado. Sin cambios de esquema: la protección RN-CAT-07 vigente en PostgreSQL se conserva. Verificado con tests de componente y de detalle (rojo primero), integración transaccional con rollback (precio en uso por una línea en borrador, nombre editable aparte, nuevo precio atómico y línea con su importe original) y `npm run check`; `db:test` no se pudo ejecutar en el entorno local por una falla del CLI de Supabase, pero este ticket no cambia SQL.
 
 ### M1.4 · Admin carga vacaciones de un empleado
 
@@ -108,7 +110,7 @@ Los tickets sin dependencias entre sí pueden avanzar por separado. Al terminar 
 
 | Antes de implementar | Confirmar |
 |---|---|
-| M1.2 y M1.3 | Si la configuración de disciplina afecta faltas previas; qué significa «finalizada» y qué campos de la categoría quedan protegidos; si se bloquea un precio nuevo retroactivo o se mantiene el aviso. |
+| M1.2 | Si la configuración de disciplina afecta faltas previas. (M1.3 ya resuelto en TK-10: `PAGADA` es el cierre, se protege cualquier precio referenciado, el nombre se edita por separado y la advertencia retroactiva se mantiene sin bloquear el alta.) |
 | M1.4 y M3.1 | Si Admin registra una solicitud pendiente o puede aprobar directamente; quién configura cobertura; advertir, bloquear o permitir excepción; qué ausencias y qué fechas cuentan. |
 | M2.1–M2.3 | Pausas, feriados, madrugada; faltas completas o parciales; fórmula mensual y horaria, pago de faltas sin descuento, redondeo y tratamiento de horas adicionales y vacaciones. |
 | M4.1 | Tipos de concepto, alcance, vigencia, base, etapa, orden y efecto sobre las partes de pago. |

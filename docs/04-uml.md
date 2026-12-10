@@ -372,14 +372,14 @@ Las fórmulas son las reglas RN-LIQ-09 a RN-LIQ-20.
 - **Precondición:** la categoría tiene un precio vigente.
 - **Flujo:** sección 5.1.
 - **Alternativos:** la fecha no es día 1 (`CAT-FECHA-NO-PRIMER-DIA`). La fecha no es posterior al inicio del precio vigente (`CAT-VIGENCIA-SOLAPADA`).
-- **Avisos:** cambio retroactivo sobre un período pagado. El sistema sugiere un ajuste manual en la próxima planilla.
+- **Avisos:** cambio retroactivo sobre un período pagado (solo cuentan las planillas `PAGADA`; `ENVIADA_A_FINANZAS` no es el cierre). El aviso no impide el alta. El sistema sugiere un ajuste manual en la próxima planilla.
 - **Postcondición:** el historial tiene una fila más. Ninguna planilla existente cambia.
 
 ### UC-10: editar nombre y corregir el precio vigente de una categoría
 
 - **Precondición:** la categoría existe. Para corregir importe o fecha, tiene un precio abierto.
-- **Flujo:** RRHH corrige el nombre y, si corresponde, el importe y la fecha desde del precio vigente, precargados en el formulario. El sistema bloquea la categoría y guarda ambos cambios en una transacción. El código y la modalidad no cambian.
-- **Alternativos:** nombre vacío (`CAT-NOMBRE-VACIO`). Importe no positivo (`CAT-IMPORTE-INVALIDO`). La fecha no es día 1 (`CAT-FECHA-NO-PRIMER-DIA`). La fecha se solapa con el precio cerrado anterior (`CAT-VIGENCIA-SOLAPADA`). El precio ya lo usó una línea de planilla (`CAT-PRECIO-EN-USO`, RN-CAT-07): se sugiere cargar un nuevo precio (UC-11) desde el historial.
+- **Flujo:** RRHH corrige el nombre y, si corresponde, el importe y la fecha desde del precio vigente, precargados en el formulario. El sistema bloquea la categoría y guarda ambos cambios en una transacción. El código y la modalidad no cambian. El nombre y los demás datos de la categoría se editan por separado del precio: si el precio vigente está protegido, el nombre se guarda igual, sin tocarlo (RN-CAT-10).
+- **Alternativos:** nombre vacío (`CAT-NOMBRE-VACIO`). Importe no positivo (`CAT-IMPORTE-INVALIDO`). La fecha no es día 1 (`CAT-FECHA-NO-PRIMER-DIA`). La fecha se solapa con el precio cerrado anterior (`CAT-VIGENCIA-SOLAPADA`). El precio ya lo usó una línea de planilla —en cualquier estado, incluido borrador— (`CAT-PRECIO-EN-USO`, RN-CAT-07): la pantalla lo indica como protegido, deshabilita su corrección y ofrece agregar un nuevo precio (UC-11) en la misma categoría desde el historial.
 - **Postcondición:** el precio sigue siendo el mismo registro, con los datos corregidos; ningún precio cerrado se modificó.
 
 ### UC-30: generar o recalcular la planilla

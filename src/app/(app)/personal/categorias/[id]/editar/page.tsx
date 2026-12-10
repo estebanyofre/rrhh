@@ -26,15 +26,16 @@ export default async function EditarCategoriaPage({ params }: PageProps<"/person
       <Link href={`/personal/categorias/${id}`} className="text-sm text-purple underline">Volver al historial</Link>
       <EncabezadoListado
         titulo="Editar categoría"
-        descripcion={`${categoria.codigo} · ${categoria.modalidad === "HORARIA" ? "Por hora" : "Mensual"}. El código y la modalidad no se modifican. Acá corregís el nombre y el precio vigente; un precio cerrado o ya usado en una planilla no se puede corregir. Para un nuevo precio, usá el historial.`}
+        descripcion={`${categoria.codigo} · ${categoria.modalidad === "HORARIA" ? "Por hora" : "Mensual"}. El código y la modalidad no se modifican. Acá corregís el nombre y el precio vigente; un precio cerrado o ya usado en una planilla no se puede corregir, pero el nombre sí se guarda por separado. Para un nuevo precio, usá el historial.`}
       />
       <FormularioEditarCategoria
         accion={guardarEdicion.bind(null, id)}
         cancelarHref={`/personal/categorias/${id}`}
+        nuevoPrecioHref={`/personal/categorias/${id}#nuevo-precio`}
         iniciales={{
           nombre: categoria.nombre,
           precio: abierto
-            ? { importe: abierto.importe.replace(".", ","), vigenteDesde: abierto.vigenteDesde }
+            ? { importe: abierto.importe.replace(".", ","), vigenteDesde: abierto.vigenteDesde, enUso: abierto.enUso }
             : null,
         }}
       />

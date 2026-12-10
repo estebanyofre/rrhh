@@ -141,10 +141,11 @@ export class DrizzleRegistroCategorias implements RegistroCategorias, RegistroEd
       `);
       if (!categoria) return null;
       const precios = await tx.execute<PrecioCategoriaResumen>(sql`
-        select id::text, importe::text, vigente_desde::text as "vigenteDesde",
-          vigente_hasta::text as "vigenteHasta", motivo
-        from ${categoriaPrecios} where categoria_id = ${id}
-        order by vigente_desde desc, id desc
+        select p.id::text, p.importe::text, p.vigente_desde::text as "vigenteDesde",
+          p.vigente_hasta::text as "vigenteHasta", p.motivo,
+          private.precio_categoria_en_uso(p.id) as "enUso"
+        from ${categoriaPrecios} p where p.categoria_id = ${id}
+        order by p.vigente_desde desc, p.id desc
       `);
       return { ...categoria, precios };
     });

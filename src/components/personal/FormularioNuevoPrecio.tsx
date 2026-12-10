@@ -20,7 +20,7 @@ export function FormularioNuevoPrecio({ accion, cancelarHref = "/personal/catego
 }) {
   const [estado, guardar, pendiente] = useActionState(accion, {});
   return (
-    <section className="max-w-xl rounded-lg border border-border bg-surface p-5 shadow-card">
+    <section id="nuevo-precio" className="max-w-xl scroll-mt-6 rounded-lg border border-border bg-surface p-5 shadow-card">
       <h2 id="titulo-nuevo-precio" className="text-xl font-semibold">Nuevo precio</h2>
       <form action={guardar} aria-labelledby="titulo-nuevo-precio" className="mt-4 space-y-3">
         <fieldset disabled={pendiente} className="space-y-3">
