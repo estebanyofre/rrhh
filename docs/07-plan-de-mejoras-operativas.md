@@ -20,9 +20,13 @@ Los tickets sin dependencias entre sí pueden avanzar por separado. Al terminar 
 
 ## Hito 1 · Operación diaria
 
+**Estado del hito:** M1.1–M1.4 están implementados e integrados en `main`: M1.1 (ticket #8, PR #14), M1.2 (ticket #9, PR #17), M1.3 (ticket #10, PR #16) y M1.4 (ticket #11, PR #15). Demo conjunta ejecutada en un Supabase local aislado; queda pendiente la aprobación del hito.
+
+**Demo conjunta (TK-20):** Playwright confirmó la búsqueda sin tilde y la selección y paginación por teclado en Faltas, y la búsqueda por apellido en Vacaciones. Admin guardó los dos indicadores de un tipo de falta y RRHH guardó el peso de un nivel de sanción; ambos cambios persistieron al recargar. La categoría mostró el precio protegido y guardó una nueva vigencia desde el 01/03/2027, cerrando la anterior el 28/02/2027. Admin cargó cinco días de vacaciones como solicitud pendiente; RRHH la aprobó y el saldo pasó de 21 a 16 días. También se verificó la autogestión del Empleado. `npm run build` pasó; los recorridos de búsqueda, disciplina y vacaciones se verificaron con el build de producción.
+
 ### M1.1 · Buscador de empleados reutilizable
 
-**Estado:** implementado en la rama `feat/TK-8-buscador-de-empleados` (ticket #8), pendiente de demostración y aprobación. El Hito 1 no se da por cerrado.
+**Estado:** implementado e integrado en `main` mediante [PR #14](https://github.com/estebanyofre/rrhh/pull/14) ([ticket #8](https://github.com/estebanyofre/rrhh/issues/8)).
 
 - Reemplazar los selectores de empleados en registro de faltas, sanciones, solicitudes de vacaciones e invitación vinculada a legajo. Inventariar otros formularios o filtros que seleccionen un empleado, e incorporar el buscador en los nuevos recorridos de horas y cobertura.
 - Buscar por nombres, apellido o número de legajo, con coincidencias parciales, insensible a mayúsculas y tildes en nombres. Mostrar nombre completo y legajo para distinguir homónimos. Paginar si hay más coincidencias; preservar legajos con ceros a la izquierda o prefijos.
@@ -31,13 +35,21 @@ Los tickets sin dependencias entre sí pueden avanzar por separado. Al terminar 
 
 ### M1.2 · Configuración de disciplina: guardado y reglas
 
-- Reproducir desde `/disciplina/configuracion` el fallo reportado de **Guardar** con Admin y RRHH. Con un recorrido de navegador, seguir el envío de ambos catálogos hasta la acción de servidor y PostgreSQL. Agregar la prueba de regresión antes de corregir la causa; el diagnóstico aún no está confirmado.
+**Estado:** implementado e integrado en `main` mediante [PR #17](https://github.com/estebanyofre/rrhh/pull/17) ([ticket #9](https://github.com/estebanyofre/rrhh/issues/9)).
+
+- Reproducir desde `/disciplina/configuracion` el fallo reportado de **Guardar** con Admin y RRHH. Con un recorrido de navegador, seguir el envío de ambos catálogos hasta la acción de servidor y PostgreSQL. Agregar la prueba de regresión antes de corregir la causa.
 - Separar «Tipos de falta» y «Niveles de sanción». Usar listados compactos con un editor por registro y acciones visibles **Guardar** y **Cancelar**. Mostrar guardado en curso, confirmación, errores concretos y valores ingresados si hay error.
 - Mostrar dos opciones independientes: «Descuenta sueldo si la falta no está justificada» y «Exige certificado al justificar». Guardar y recargar las cuatro combinaciones. Verificar que una falta no justificada descuente solo cuando corresponde (`RN-FAL-04`) y que la justificación sin certificado se rechace solo si se exige (`RN-FAL-05`). Mantener las transiciones y permisos vigentes para revisar justificaciones.
-- Definir desde qué fecha surte efecto cambiar estas opciones. Propuesta a validar: aplicar a faltas nuevas según la vigencia del tipo y conservar las condiciones que ya aplicaban a faltas anteriores. Verificar el caso de una justificación en trámite y la invariabilidad de planillas pagadas.
+- Definir desde qué fecha surte efecto cambiar estas opciones. Decisión aprobada (ADR 0011): cada falta guarda copiados del tipo, en la misma transacción que la registra, los indicadores que le aplicaban al registrarse; las faltas nuevas usan la configuración vigente. Verificar el caso de una justificación en trámite y la invariabilidad de planillas pagadas.
 - En niveles de sanción, verificar guardado de nombre, estado, peso de riesgo y vigencia; conservar protección de niveles en uso y mostrar el motivo cuando una operación se rechaza.
 
+**Decisión registrada (ADR 0011):** la falta guarda `descuenta_sueldo` (RN-FAL-04) y `exige_certificado` (RN-FAL-05) copiados del tipo dentro de la misma transacción que la registra; todos los consumidores leen la copia de la falta. Una falta ya registrada —incluida una justificación en trámite— conserva las condiciones que le aplicaban al registrarse, las faltas nuevas toman las del tipo vigente y las planillas pagadas permanecen invariantes (ADR 0004).
+
+**Verificación (TK-9):** prueba de regresión vista en rojo antes de corregir la causa; guardado y recarga de las cuatro combinaciones de indicadores en tipos de falta y de nombre, estado, peso de riesgo y vigencia en niveles de sanción, con la protección de niveles en uso y el motivo visible cuando una operación se rechaza; `RN-FAL-04` y `RN-FAL-05` comportándose según la condición de cada falta; permisos confirmados en pantalla, caso de uso y base (Admin y RRHH consultan y guardan; Finanzas y Jefe de unidad no pueden consultar ni guardar); documentación actualizada en el mismo cambio (glosario, entidades, DER, casos de uso e interfaz) con la decisión en el ADR 0011; `npm run check`, `npm run db:test`, integración con `rrhh_app` y recorrido de navegador como Admin y como RRHH con recarga de los datos.
+
 ### M1.3 · Precio de categoría protegido al usarlo en una planilla
+
+**Estado:** implementado e integrado en `main` mediante [PR #16](https://github.com/estebanyofre/rrhh/pull/16) ([ticket #10](https://github.com/estebanyofre/rrhh/issues/10)).
 
 - La regla existente `RN-CAT-07` protege cualquier precio referenciado por una línea, incluso en borrador. Tomar como `PAGADA` el estado de cierre que ya existe, a confirmar si «finalizada» incluye `ENVIADA`. Conservar la protección vigente salvo decisión explícita de cambiar qué se permite antes del cierre.
 - En detalle y edición, indicar que el importe utilizado está protegido y ofrecer **Agregar nuevo precio** en la misma categoría. El precio nuevo empieza el primer día del período elegido; el anterior termina el día previo, de forma atómica y sin solapamientos. Mostrar el historial y conservar la advertencia retroactiva; confirmar si debe prohibirse iniciar vigencias dentro de períodos ya pagados.
@@ -48,7 +60,7 @@ Los tickets sin dependencias entre sí pueden avanzar por separado. Al terminar 
 
 ### M1.4 · Admin carga vacaciones de un empleado
 
-**Estado:** implementado en la rama `feat/TK-11-vacaciones-por-admin` (ticket #11), pendiente de demostración y aprobación. **Decisión confirmada por el usuario:** Admin guarda la solicitud pendiente y sigue el flujo de revisión vigente; no hay carga directamente aprobada ni histórica.
+**Estado:** implementado e integrado en `main` mediante [PR #15](https://github.com/estebanyofre/rrhh/pull/15) ([ticket #11](https://github.com/estebanyofre/rrhh/issues/11)). **Decisión confirmada por el usuario:** Admin guarda la solicitud pendiente y sigue el flujo de revisión vigente; no hay carga directamente aprobada ni histórica.
 
 - La matriz ya incluye `vacaciones:solicitar` para Admin y RRHH; el flujo existente documenta el recorrido de RRHH. Verificar navegación, búsqueda, consulta de saldo, registro y visibilidad en revisión como Admin; corregir diferencias entre permisos de pantalla, caso de uso y base.
 - Desde `/vacaciones/solicitudes`, seleccionar empleado, período vacacional y fechas, ver días corridos y saldo, y guardar dejando auditado quién hizo la carga y para qué empleado. Conservar la autogestión: un empleado solo carga para sí.
@@ -114,7 +126,7 @@ Los tickets sin dependencias entre sí pueden avanzar por separado. Al terminar 
 
 | Antes de implementar | Confirmar |
 |---|---|
-| M1.2 | Si la configuración de disciplina afecta faltas previas. |
+| M1.2 | Resuelto en el ticket #9 (ADR 0011): la falta conserva los indicadores del tipo vigentes al registrarse —descuento sin justificación (RN-FAL-04) y exigencia de certificado (RN-FAL-05)—, copiados en la misma transacción; las faltas nuevas usan la configuración vigente y las planillas pagadas no cambian. |
 | M1.3 | Resuelto en TK-10: `PAGADA` es el cierre, se protege cualquier precio referenciado, el nombre se edita por separado y la advertencia retroactiva se mantiene sin bloquear el alta. |
 | M1.4 | Resuelto en el ticket #11: Admin registra una solicitud **pendiente** y sigue el flujo de revisión vigente (sin carga directamente aprobada ni histórica); la carga audita quién la hizo y para qué empleado. |
 | M3.1 | Quién configura cobertura; advertir, bloquear o permitir excepción; qué ausencias y qué fechas cuentan. |
