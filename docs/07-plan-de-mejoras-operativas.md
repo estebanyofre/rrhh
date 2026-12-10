@@ -22,6 +22,8 @@ Los tickets sin dependencias entre sí pueden avanzar por separado. Al terminar 
 
 ### M1.1 · Buscador de empleados reutilizable
 
+**Estado:** implementado en la rama `feat/TK-8-buscador-de-empleados` (ticket #8), pendiente de demostración y aprobación. El Hito 1 no se da por cerrado.
+
 - Reemplazar los selectores de empleados en registro de faltas, sanciones, solicitudes de vacaciones e invitación vinculada a legajo. Inventariar otros formularios o filtros que seleccionen un empleado, e incorporar el buscador en los nuevos recorridos de horas y cobertura.
 - Buscar por nombres, apellido o número de legajo, con coincidencias parciales, insensible a mayúsculas y tildes en nombres. Mostrar nombre completo y legajo para distinguir homónimos. Paginar si hay más coincidencias; preservar legajos con ceros a la izquierda o prefijos.
 - Mostrar carga, sin coincidencias, error y selección actual; permitir limpiar, recorrer y seleccionar con teclado, lector de pantalla o tacto. Una respuesta tardía no reemplaza resultados de una búsqueda más reciente.

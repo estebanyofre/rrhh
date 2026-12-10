@@ -238,6 +238,7 @@ Curva `cubic-bezier(0.2, 0, 0, 1)`. Con `prefers-reduced-motion` se desactivan d
 | `FormField` | Etiqueta visible, ayuda, error. Agrupa a `Input`, `Select`, `Textarea`, `DatePicker`, `Checkbox` |
 | `Input`, `Textarea` | Con prefijo de ícono. Error en texto, no solo en color |
 | `SearchInput` | Con atajo, botón de limpiar y estado sin resultados |
+| `BuscadorEmpleado` | Combobox accesible para elegir un empleado: busca en el servidor por nombre, apellido o legajo (parcial, sin distinguir tildes), pagina, muestra carga, sin coincidencias y error con reintento, conserva la selección actual y se recorre con flechas, `Enter` y `Escape`. Deja el id elegido en un campo oculto; el servidor revalida permiso, alcance y elegibilidad al buscar y al guardar |
 | `Select`, `DatePicker` | Fecha con el control nativo estilizado: muestra e ingresa `DD/MM/YYYY` y entrega el valor ISO `YYYY-MM-DD`. Teclado y lector de pantalla sin trabajo extra |
 | `Switch` | Activar y desactivar catálogos |
 | `Dialog`, `ConfirmDialog` | El de confirmación explica la consecuencia de la acción |

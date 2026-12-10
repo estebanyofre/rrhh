@@ -1,6 +1,6 @@
 import { SinPermiso } from "@/components/acceso/SinPermiso";
+import { BuscadorEmpleado } from "@/components/personal/BuscadorEmpleado";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import { EncabezadoListado } from "@/components/ui/encabezado-listado";
 import { FormularioSolicitud } from "@/components/vacaciones/FormularioSolicitud";
 import { ListaSolicitudes } from "@/components/vacaciones/ListaSolicitudes";
@@ -25,7 +25,7 @@ function empleadoIdParam(valor: string | string[] | undefined): EmpleadoId | nul
 }
 
 export default async function SolicitudesVacacionesPage({ searchParams }: Pick<PageProps<"/vacaciones/solicitudes">, "searchParams">) {
-  const { sesion, personal, vacaciones } = crearContenedor();
+  const { sesion, vacaciones } = crearContenedor();
   const actor = await sesion.actual();
   if (!actor?.permisos.has("vacaciones:solicitar") && !actor?.permisos.has("vacaciones:aprobar")) return <SinPermiso />;
 
@@ -36,8 +36,7 @@ export default async function SolicitudesVacacionesPage({ searchParams }: Pick<P
     ? parametros.pestania
     : "pendientes";
   const puedeAprobar = actor.permisos.has("vacaciones:aprobar");
-  const [opciones, datos, revision] = await Promise.all([
-    esEmpleado ? Promise.resolve([]) : personal.listarEmpleados(actor, "", {}).catch(() => []),
+  const [datos, revision] = await Promise.all([
     vacaciones.consultarVacacionesEmpleado(actor, objetivo),
     puedeAprobar ? vacaciones.consultarSolicitudesRevision(actor, pestania) : Promise.resolve([]),
   ]);
@@ -55,19 +54,11 @@ export default async function SolicitudesVacacionesPage({ searchParams }: Pick<P
           : "Elegí un empleado para ver sus saldos y solicitudes."}
       />
 
-      {!esEmpleado && opciones.length > 0 && (
+      {!esEmpleado && (
         <form method="get" className="flex flex-wrap items-end gap-3 rounded-lg border border-border bg-surface p-4">
-          <div className="min-w-56 flex-1 space-y-1">
-            <Label htmlFor="empleado">Empleado</Label>
-            <select id="empleado" name="empleado" defaultValue={objetivo ? String(objetivo) : ""}
-              className="min-h-11 w-full rounded-sm border border-border-control bg-surface px-3 text-sm">
-              <option value="">Elegí un empleado</option>
-              {opciones.map((empleado) => (
-                <option key={empleado.id} value={empleado.id}>
-                  {empleado.apellido}, {empleado.nombres} · {empleado.legajo}
-                </option>
-              ))}
-            </select>
+          <div className="min-w-56 flex-1">
+            <BuscadorEmpleado id="empleado" nombre="empleado" etiqueta="Empleado" proposito="vacaciones"
+              valorInicial={datos ? { ...datos.empleado, id: String(datos.empleado.id) } : null} />
           </div>
           <Button type="submit" variant="outline" className="min-h-11">Ver empleado</Button>
         </form>
