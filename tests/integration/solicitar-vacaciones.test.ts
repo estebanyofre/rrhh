@@ -48,10 +48,13 @@ it("UC-24 · RN-VAC-05/06/07: solicita vacaciones y las consulta con el saldo pe
     await solicitar(actor, datos);
 
     const [fila] = await owner`
-      select dias, estado, comentario_solicitud
+      select dias, estado, comentario_solicitud, solicitada_por
       from public.solicitudes_vacaciones where empleado_id = ${empleado.id}
     `;
-    expect(fila).toMatchObject({ dias: 5, estado: "SOLICITADA", comentario_solicitud: "Inicio de año" });
+    expect(fila).toMatchObject({
+      dias: 5, estado: "SOLICITADA", comentario_solicitud: "Inicio de año",
+      solicitada_por: "00000000-0000-4000-8000-000000000102",
+    });
 
     const vista = await crearConsultarVacacionesEmpleado(registro)(actor, datos.empleadoId);
     expect(vista?.saldos).toContainEqual({
@@ -59,6 +62,35 @@ it("UC-24 · RN-VAC-05/06/07: solicita vacaciones y las consulta con el saldo pe
     });
     expect(vista?.solicitudes).toHaveLength(1);
     expect(vista?.solicitudes[0]).toMatchObject({ dias: 5, estado: "SOLICITADA", desde: "2027-01-04" });
+
+    // M1.4: Admin carga pendiente para otro empleado, con el actor auditado.
+    const admin = unUsuario({ perfil: "ADMIN", id: "00000000-0000-4000-8000-000000000101" });
+    await solicitar(admin, { ...datos, desde: "2027-01-11", hasta: "2027-01-13", comentario: "Cargada por Admin" });
+    const [deAdmin] = await owner`
+      select solicitada_por, estado, dias from public.solicitudes_vacaciones
+      where empleado_id = ${empleado.id} and fecha_desde = '2027-01-11'
+    `;
+    expect(deAdmin).toMatchObject({
+      solicitada_por: "00000000-0000-4000-8000-000000000101", estado: "SOLICITADA", dias: 3,
+    });
+
+    // M1.4: la autogestión carga para sí y audita al propio usuario como actor.
+    await owner`
+      update public.empleados set usuario_id = '00000000-0000-4000-8000-000000000105'
+      where id = ${empleado.id}
+    `;
+    const empleadoActor = {
+      ...unUsuario({ perfil: "EMPLEADO", id: "00000000-0000-4000-8000-000000000105" }),
+      empleadoId: datos.empleadoId,
+    };
+    await solicitar(empleadoActor, { ...datos, desde: "2027-01-18", hasta: "2027-01-19", comentario: null });
+    const [propia] = await owner`
+      select solicitada_por, estado, dias from public.solicitudes_vacaciones
+      where empleado_id = ${empleado.id} and fecha_desde = '2027-01-18'
+    `;
+    expect(propia).toMatchObject({
+      solicitada_por: "00000000-0000-4000-8000-000000000105", estado: "SOLICITADA", dias: 2,
+    });
   } finally {
     await owner`
       delete from public.solicitudes_vacaciones s

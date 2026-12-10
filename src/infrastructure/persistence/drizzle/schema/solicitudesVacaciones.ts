@@ -14,6 +14,8 @@ export const solicitudesVacaciones = pgTable("solicitudes_vacaciones", {
   dias: smallint("dias").notNull(),
   estado: estadoSolicitud("estado").notNull().default("SOLICITADA"),
   comentarioSolicitud: text("comentario_solicitud"),
+  solicitadaPor: uuid("solicitada_por").references(() => usuarios.id),
+  solicitadaEn: timestamp("solicitada_en", { withTimezone: true }),
   revisadaPor: uuid("revisada_por").references(() => usuarios.id),
   revisadaEn: timestamp("revisada_en", { withTimezone: true }),
   motivoRechazo: text("motivo_rechazo"),
