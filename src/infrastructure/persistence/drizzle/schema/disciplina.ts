@@ -33,6 +33,8 @@ export const faltas = pgTable("faltas", {
   id: bigint("id", { mode: "number" }).generatedAlwaysAsIdentity().primaryKey(),
   empleadoId: bigint("empleado_id", { mode: "number" }).notNull().references(() => empleados.id, { onDelete: "restrict" }),
   tipoFaltaId: bigint("tipo_falta_id", { mode: "number" }).notNull().references(() => tiposFalta.id, { onDelete: "restrict" }),
+  descuentaSueldo: boolean("descuenta_sueldo").notNull().default(false),
+  exigeCertificado: boolean("exige_certificado").notNull().default(false),
   fechaDesde: date("fecha_desde").notNull(),
   fechaHasta: date("fecha_hasta").notNull(),
   estadoJustificacion: estadoJustificacion("estado_justificacion").notNull().default("SIN_JUSTIFICAR"),
