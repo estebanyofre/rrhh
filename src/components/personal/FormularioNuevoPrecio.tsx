@@ -11,6 +11,7 @@ export interface EstadoNuevoPrecio {
   readonly datos?: { importe: string; mes: string; motivo: string };
   readonly error?: string;
   readonly guardado?: boolean;
+  readonly retroactivo?: boolean;
 }
 
 export function FormularioNuevoPrecio({ accion, cancelarHref = "/personal/categorias" }: {
@@ -47,7 +48,8 @@ export function FormularioNuevoPrecio({ accion, cancelarHref = "/personal/catego
           </div>
         </fieldset>
         {estado.error && <Alerta>{estado.error}</Alerta>}
-        <p role="status" className="text-sm text-green">{estado.guardado ? "Nuevo precio guardado." : ""}</p>
+        <p role="status" className="text-sm text-green">{estado.guardado ? "Nuevo precio guardado." : ""}
+          {estado.retroactivo && " La vigencia es retroactiva; las planillas pagadas no cambian."}</p>
       </form>
     </section>
   );

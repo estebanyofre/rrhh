@@ -62,10 +62,11 @@ export async function guardarEmpleado(_: EstadoAltaEmpleado, form: FormData): Pr
     if (error instanceof DomainError && error.codigo === "EMP-DOCUMENTO-INVALIDO") {
       const campo = error.parametros.campo;
       const longitud = campo === "cbu" ? 22 : campo === "dni" ? 8 : 11;
-      return { datos, error: `${String(campo).toUpperCase()} debe tener ${longitud} dígitos.` };
+      const nombreCampo = campo === "cuitCuil" ? "CUIT/CUIL" : String(campo).toUpperCase();
+      return { datos, error: `${nombreCampo} debe tener ${longitud} dígitos.` };
     }
-    if (error instanceof DomainError && error.codigo === "EMP-CUIT-DUPLICADO") {
-      return { datos, error: "Ya existe un legajo con ese CUIL o CUIT." };
+    if (error instanceof DomainError && error.codigo === "EMP-CUIT-CUIL-DUPLICADO") {
+      return { datos, error: "Ya existe un legajo con ese CUIT/CUIL." };
     }
     if (error instanceof DomainError && error.codigo === "EMP-DNI-DUPLICADO") {
       return { datos, error: "Ya existe un legajo con ese DNI." };

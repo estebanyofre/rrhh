@@ -25,6 +25,11 @@ function formulario(tasa: string) {
   return form;
 }
 
+it("RN-LIQ-05: la acción informa la vigencia retroactiva después de guardar", async () => {
+  mocks.cargarTasaConcepto.mockResolvedValueOnce(true);
+  await expect(cargarTasa({}, formulario("11"))).resolves.toEqual({ guardada: true, retroactiva: true });
+});
+
 it.each([["11,125", 11125], ["0.001", 1], ["100", 100000]])(
   "UC-28: convierte el porcentaje %s a %i milésimas en el límite de presentación",
   async (texto, milésimas) => {

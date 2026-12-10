@@ -3,7 +3,7 @@ import { evaluarAlertasLiquidacion, type DatosAlertasLiquidacion } from "./Alert
 
 const valido: DatosAlertasLiquidacion = {
   tieneCategoria: true, tienePrecio: true, modalidad: "MENSUAL", horas: null,
-  porcentajeRd: 5000, tieneCuil: true, tieneCuit: true, tieneCbu: true,
+  porcentajeRd: 5000, tieneCuitCuil: true, tieneCbu: true,
   tieneAlias: false, faltasPendientes: false, netoPagar: 100,
   bajaEnPeriodo: false, precioCambioEnPeriodo: false,
 };
@@ -12,8 +12,7 @@ it.each([
   ["categoria", { tieneCategoria: false }, "SIN_CATEGORIA"],
   ["precio", { tienePrecio: false }, "SIN_PRECIO"],
   ["horas", { modalidad: "HORARIA" as const, horas: null }, "SIN_HORAS"],
-  ["CUIL", { tieneCuil: false }, "SIN_CUIL"],
-  ["CUIT", { tieneCuit: false }, "SIN_CUIT"],
+  ["CUIT/CUIL", { tieneCuitCuil: false }, "SIN_CUIT_CUIL"],
   ["CBU o alias", { tieneCbu: false, tieneAlias: false }, "SIN_DATOS_PAGO"],
   ["faltas pendientes", { faltasPendientes: true }, "FALTAS_PENDIENTES"],
 ])("RN-LIQ-19: bloquea por falta de %s", (_, cambio, codigo) => {
@@ -38,9 +37,11 @@ it("RN-LIQ-19: cero horas es una carga válida y el alias reemplaza al CBU", () 
   }).estado).toBe("OK");
 });
 
-it("RN-LIQ-19: CUIL y CUIT solo son obligatorios cuando corresponde cada parte", () => {
-  expect(evaluarAlertasLiquidacion({ ...valido, porcentajeRd: 0, tieneCuil: false }).estado).toBe("OK");
-  expect(evaluarAlertasLiquidacion({ ...valido, porcentajeRd: 10000, tieneCuit: false }).estado).toBe("OK");
+it("RN-LIQ-19: el CUIT/CUIL es obligatorio en cualquier forma de pago, porque CUIL y CUIT son el mismo número", () => {
+  for (const porcentajeRd of [0, 5000, 10000]) {
+    expect(evaluarAlertasLiquidacion({ ...valido, porcentajeRd, tieneCuitCuil: false }).bloqueos)
+      .toEqual(["SIN_CUIT_CUIL"]);
+  }
 });
 
 it("RN-LIQ-19 y RN-LIQ-20: un bloqueo prevalece sobre las advertencias sin ocultarlas", () => {

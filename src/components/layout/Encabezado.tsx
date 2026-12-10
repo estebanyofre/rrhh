@@ -28,8 +28,7 @@ export function Encabezado({ usuario, grupos }: Props) {
 
       <details className="group relative shrink-0">
         <summary
-          aria-label={`Menú de ${usuario.nombre}`}
-          className="flex h-10 cursor-pointer list-none items-center gap-2 rounded-[10px] px-1.5 transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:px-2 [&::-webkit-details-marker]:hidden"
+          className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-[10px] px-1.5 transition-colors hover:bg-surface-2 sm:px-2 [&::-webkit-details-marker]:hidden"
         >
           <span
             className={cn(
@@ -40,7 +39,7 @@ export function Encabezado({ usuario, grupos }: Props) {
           >
             {iniciales(usuario.nombre)}
           </span>
-          <span className="hidden max-w-[12rem] truncate text-sm font-medium text-text sm:block">
+          <span className="sr-only max-w-[12rem] truncate text-sm font-medium text-text sm:not-sr-only">
             {usuario.nombre}
           </span>
           <ChevronDown
@@ -66,7 +65,7 @@ export function Encabezado({ usuario, grupos }: Props) {
           <form action={cerrarSesion} className="p-1">
             <button
               type="submit"
-              className="flex h-10 w-full items-center gap-2 rounded-[8px] px-3 text-left text-sm text-text-2 transition-colors hover:bg-surface-2 hover:text-text focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+              className="flex min-h-11 w-full items-center gap-2 rounded-[8px] px-3 text-left text-sm text-text-2 transition-colors hover:bg-surface-2 hover:text-text"
             >
               <LogOut size={16} aria-hidden="true" />
               Cerrar sesión

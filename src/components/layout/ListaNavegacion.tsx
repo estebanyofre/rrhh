@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import type { KeyboardEvent } from "react";
 import { usePathname } from "next/navigation";
 import { cn } from "cn";
 import { IconoDeNavegacion } from "./IconoNavegacion";
@@ -19,9 +20,21 @@ function estaActiva(pathname: string, href: string) {
 
 export function ListaNavegacion({ grupos, compacta = false, alNavegar }: Props) {
   const pathname = usePathname();
+  function moverFoco(evento: KeyboardEvent<HTMLElement>) {
+    if (evento.altKey || evento.ctrlKey || evento.metaKey || evento.shiftKey) return;
+    const enlaces = [...evento.currentTarget.querySelectorAll<HTMLAnchorElement>("a[href]")];
+    const actual = enlaces.indexOf(evento.target as HTMLAnchorElement);
+    if (actual < 0) return;
+    const ultimo = enlaces.length - 1;
+    const destino = { ArrowDown: actual === ultimo ? 0 : actual + 1, ArrowUp: actual === 0 ? ultimo : actual - 1,
+      Home: 0, End: ultimo }[evento.key];
+    if (destino === undefined) return;
+    evento.preventDefault();
+    enlaces[destino]?.focus();
+  }
 
   return (
-    <nav aria-label="Navegación principal" className="space-y-6">
+    <nav aria-label="Navegación principal" className="space-y-6" onKeyDown={moverFoco}>
       {grupos.map((grupo, indice) => (
         <div key={grupo.titulo ?? `grupo-${indice}`}>
           {grupo.titulo && (
@@ -45,8 +58,7 @@ export function ListaNavegacion({ grupos, compacta = false, alNavegar }: Props) 
                     aria-current={activa ? "page" : undefined}
                     title={compacta ? entrada.etiqueta : undefined}
                     className={cn(
-                      "flex h-10 items-center gap-3 rounded-[10px] px-3 text-sm font-medium transition-colors duration-150",
-                      "focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                       "flex min-h-11 items-center gap-3 rounded-[10px] px-3 text-sm font-medium transition-colors duration-150",
                       activa
                         ? "bg-lavender text-purple"
                         : "text-text-2 hover:bg-surface-2 hover:text-text",

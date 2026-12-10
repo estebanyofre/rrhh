@@ -15,6 +15,7 @@ El sistema es un **monolito modular** construido con **DDD táctico** y **TDD**.
 | Interfaz | Tailwind CSS, primitivas accesibles de shadcn/ui, iconos Lucide y gráficos con Recharts. El diseño está en [`05-diseno-de-interfaz.md`](05-diseno-de-interfaz.md) | — |
 | Listados y formularios | Filtros en la URL, acciones por fila con confirmación y alta o edición en pantalla propia | [0007](adr/0007-patron-de-listados-y-formularios.md) |
 | Fechas calendario | `DD/MM/YYYY` al mostrar e ingresar en la interfaz; ISO `YYYY-MM-DD` en dominio, aplicación y base | [0008](adr/0008-fecha-dd-mm-yyyy-en-la-interfaz-iso-en-el-backend.md) |
+| CUIT/CUIL del empleado | Un solo campo: para una persona empleada son el mismo número | [0010](adr/0010-cuit-cuil-unico-en-el-legajo.md) |
 
 ## 2. Cobertura de requisitos
 
@@ -440,6 +441,7 @@ Reglas:
 | `DATABASE_URL` | Solo servidor | Conexión del pooler en modo transacción, con el rol `rrhh_app` |
 | `DATABASE_URL_OWNER` | Solo migraciones | Conexión directa como dueño; nunca en el runtime |
 | `APP_TIMEZONE` | Servidor | `America/Argentina/Buenos_Aires` |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, `SMTP_SECURE` | Solo servidor | Correo saliente de avisos (p. ej. resolución de vacaciones). Sin `SMTP_HOST` no se envía correo. En local: Mailpit con `smtp_port` en `supabase/config.jsonc` |
 
 Ninguna variable con `NEXT_PUBLIC_` lleva una clave secreta.
 

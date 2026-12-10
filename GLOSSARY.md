@@ -50,6 +50,10 @@ _Avoid_: Expediente, ficha, perfil (es del usuario).
 Código único que identifica a un empleado.
 _Avoid_: Id, matrícula.
 
+**CUIT/CUIL**:
+Número único de once dígitos de la persona empleada. Es el mismo número se la pague en relación de dependencia o como monotributista, por eso el legajo lo guarda en un solo campo.
+_Avoid_: CUIL y CUIT como campos separados del empleado (el CUIT de la empresa es otro dato).
+
 **Baja**:
 Fin de la relación de un empleado con la empresa en una fecha. Un empleado con baja conserva su legajo y su historia.
 _Avoid_: Eliminación, baja lógica, despido (es una causa posible, no el registro).

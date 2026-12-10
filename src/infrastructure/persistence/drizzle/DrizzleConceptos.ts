@@ -30,14 +30,18 @@ export class DrizzleConceptos {
     });
   }
 
-  async cargar(actor: ContextoUsuario, concepto: IdDe<"Concepto">, tasa: number, vigenteDesde: string): Promise<void> {
-    await this.db.transaction(async (tx) => {
+  async cargar(actor: ContextoUsuario, concepto: IdDe<"Concepto">, tasa: number, vigenteDesde: string): Promise<string | null> {
+    return this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
       const [fila] = await tx.execute<{ error: string | null }>(sql`
         select private.cargar_tasa_concepto(${concepto}::bigint, (${tasa}::numeric / 1000), ${vigenteDesde}::date) as error
       `);
       if (!fila) throw new Error("No se obtuvo el resultado de la carga de la tasa.");
       if (fila.error) throw new DomainError(fila.error);
+      const [periodo] = await tx.execute<{ ultimo: string | null }>(sql`
+        select private.ultimo_dia_periodo_pagado('CONCEPTO', ${concepto}::bigint)::text as ultimo
+      `);
+      return periodo?.ultimo ?? null;
     });
   }
 }

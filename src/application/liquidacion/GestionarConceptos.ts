@@ -1,6 +1,7 @@
 import { exigirPermiso } from "@/application/shared/Autorizacion";
 import type { ContextoUsuario } from "@/application/shared/ContextoUsuario";
 import { validarTasaConcepto } from "@/domain/liquidacion/TasaConcepto";
+import { esTasaRetroactiva } from "@/domain/liquidacion/TasaRetroactiva";
 import type { IdDe } from "@/domain/shared/Ids";
 
 export interface ValorConceptoVista {
@@ -21,15 +22,16 @@ export interface ConceptoVista {
   readonly valores: readonly ValorConceptoVista[];
 }
 
-/** UC-28 · RN-LIQ-04. La vigencia retroactiva avisa recién en T5.7 (RN-LIQ-05). */
+/** UC-28 · RN-LIQ-04 y RN-LIQ-05. */
 export function crearCargarTasaConcepto(registro: {
-  cargar(actor: ContextoUsuario, concepto: IdDe<"Concepto">, tasa: number, vigenteDesde: string): Promise<void>;
+  cargar(actor: ContextoUsuario, concepto: IdDe<"Concepto">, tasa: number, vigenteDesde: string): Promise<string | null | void>;
 }) {
   return async (
     actor: ContextoUsuario, concepto: IdDe<"Concepto">, tasa: number, vigenteDesde: string,
-  ): Promise<void> => {
+  ) => {
     exigirPermiso(actor, "conceptos:administrar");
     const validada = validarTasaConcepto(tasa, vigenteDesde);
-    await registro.cargar(actor, concepto, validada, vigenteDesde);
+    const ultimoDiaPagado = await registro.cargar(actor, concepto, validada, vigenteDesde);
+    return esTasaRetroactiva(vigenteDesde, ultimoDiaPagado ?? null);
   };
 }

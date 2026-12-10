@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { bigint, check, index, jsonb, numeric, pgTable, smallint, text, uniqueIndex } from "drizzle-orm/pg-core";
+import { bigint, boolean, check, index, jsonb, numeric, pgTable, smallint, text, uniqueIndex } from "drizzle-orm/pg-core";
 import { categorias, categoriaPrecios } from "./categorias";
 import { conceptos, conceptosValores } from "./conceptos";
 import { empleados } from "./empleados";
@@ -14,8 +14,9 @@ export const lineasPlanilla = pgTable("lineas_planilla", {
   empleadoId: bigint("empleado_id", { mode: "number" }).notNull().references(() => empleados.id, { onDelete: "restrict" }),
   legajo: text("legajo").notNull(),
   nombreCompleto: text("nombre_completo").notNull(),
-  cuil: text("cuil"),
-  cuit: text("cuit"),
+  cuitCuil: text("cuit_cuil"),
+  cbu: text("cbu"),
+  aliasBancario: text("alias_bancario"),
   unidadNegocioId: bigint("unidad_negocio_id", { mode: "number" }).notNull()
     .references(() => unidadesNegocio.id, { onDelete: "restrict" }),
   unidadNegocioNombre: text("unidad_negocio_nombre").notNull(),
@@ -25,6 +26,7 @@ export const lineasPlanilla = pgTable("lineas_planilla", {
   categoriaPrecioId: bigint("categoria_precio_id", { mode: "number" }).references(() => categoriaPrecios.id, { onDelete: "restrict" }),
   importeUnitario: numeric("importe_unitario", { precision: 12, scale: 2 }),
   formaPagoId: bigint("forma_pago_id", { mode: "number" }).notNull().references(() => formasPago.id, { onDelete: "restrict" }),
+  formaPagoElegida: boolean("forma_pago_elegida").notNull().default(false),
   porcentajeRd: numeric("porcentaje_rd", { precision: 5, scale: 2 }).notNull(),
   porcentajeMt: numeric("porcentaje_mt", { precision: 5, scale: 2 }).notNull(),
   diasPeriodo: smallint("dias_periodo").notNull(),

@@ -8,8 +8,8 @@ import { categoriaPrecios } from "./schema/categorias";
 export class DrizzleCambiosPrecio implements RegistroCambiosPrecio {
   constructor(private readonly db: Pick<PostgresJsDatabase, "transaction">) {}
 
-  async cambiar(actor: ContextoUsuario, datos: CambioPrecioCategoria): Promise<void> {
-    await this.db.transaction(async (tx) => {
+  async cambiar(actor: ContextoUsuario, datos: CambioPrecioCategoria): Promise<string | null> {
+    return this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
       const [bloqueo] = await tx.execute<{ bloqueada: boolean }>(sql`
         select private.bloquear_categoria_para_precio(${datos.categoriaId}::bigint) as bloqueada
@@ -35,6 +35,10 @@ export class DrizzleCambiosPrecio implements RegistroCambiosPrecio {
         values (${datos.categoriaId}, ${datos.importeCentavos}::numeric / 100,
           ${datos.vigenteDesde}::date, ${datos.motivo ?? null})
       `);
+      const [periodo] = await tx.execute<{ ultimo: string | null }>(sql`
+        select private.ultimo_dia_periodo_pagado('CATEGORIA', ${datos.categoriaId}::bigint)::text as ultimo
+      `);
+      return periodo?.ultimo ?? null;
     });
   }
 }

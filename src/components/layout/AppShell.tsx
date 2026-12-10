@@ -16,7 +16,7 @@ export async function AppShell({
   readonly usuario: ContextoUsuario;
   readonly children: ReactNode;
 }) {
-  const grupos = navegacionVisible(usuario.permisos, usuario.perfil);
+  const grupos = navegacionVisible(usuario.permisos, usuario.perfil, usuario.empleadoId !== null);
   const datos: UsuarioDeNavegacion = {
     id: usuario.id,
     nombre: usuario.nombre,

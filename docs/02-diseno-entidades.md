@@ -244,7 +244,7 @@ Dos agregados:
 | RN-EMP-07 | Una nueva asignación empieza como mínimo el día siguiente al inicio de la que cierra. | Dominio |
 | RN-EMP-08 | Registrar la baja cierra las asignaciones vigentes en la fecha de egreso. | Dominio |
 | RN-EMP-09 | Un empleado nunca se borra. Se le registra la baja y su historia queda. | Base (sin `DELETE`) |
-| RN-EMP-10 | DNI tiene 8 dígitos; CUIL y CUIT, si se completan, 11; CBU, si se completa, 22. | Dominio, Base |
+| RN-EMP-10 | DNI tiene 8 dígitos; el CUIT/CUIL, si se completa, 11; CBU, si se completa, 22. | Dominio, Base |
 | RN-EMP-11 | Cambiar la forma de pago por defecto no altera planillas ya generadas. | Caso de uso |
 | RN-EMP-12 | Con baja registrada, el empleado no recibe nuevas faltas ni sanciones con fecha posterior al egreso. | Caso de uso |
 
@@ -679,7 +679,7 @@ stateDiagram-v2
 
 | Código | Regla | Se hace cumplir en |
 |---|---|---|
-| RN-LIQ-19 | Queda **bloqueada** la línea sin categoría o precio, sin horas en la modalidad horaria, sin CUIL si hay parte RD, sin CUIT si hay parte monotributista, sin CBU ni alias, o con faltas pendientes de revisión en el período. | Dominio |
+| RN-LIQ-19 | Queda **bloqueada** la línea sin categoría o precio, sin horas en la modalidad horaria, sin CUIT/CUIL, sin CBU ni alias, o con faltas pendientes de revisión en el período. | Dominio |
 | RN-LIQ-20 | Queda **con advertencia** la línea con neto negativo, la del empleado dado de baja en el período y la de un precio cambiado dentro del período. | Dominio |
 | RN-LIQ-21 | Los datos de la línea se congelan al generar. No cambian si después cambian el precio, la categoría o la forma de pago. | Dominio |
 | RN-LIQ-22 | En borrador se puede regenerar. Regenerar reemplaza las líneas calculadas y conserva los ajustes manuales de los empleados que siguen en la planilla. | Dominio |

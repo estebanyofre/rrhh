@@ -15,6 +15,9 @@ export async function eliminarFalta(id: string, _: { error?: string }, form: For
   try {
     await disciplina.borrarFalta(actor, idDe<"Falta">(Number(id)));
   } catch (error) {
+    if (error instanceof DomainError && error.codigo === "FAL-PERIODO-PAGADO") {
+      return { error: "La falta pertenece a un período con planilla pagada y no se puede borrar." };
+    }
     if (error instanceof DomainError && ["AUT-SIN-PERMISO", "AUT-FUERA-DE-ALCANCE"].includes(error.codigo)) {
       return { error: "La falta no está disponible para borrar." };
     }
@@ -22,5 +25,7 @@ export async function eliminarFalta(id: string, _: { error?: string }, form: For
   }
   revalidatePath("/disciplina/faltas");
   revalidatePath(`/disciplina/faltas/${id}`);
+  revalidatePath("/liquidacion/planillas");
+  revalidatePath("/liquidacion/planillas/[periodo]", "page");
   redirect("/disciplina/faltas?borrada=1");
 }

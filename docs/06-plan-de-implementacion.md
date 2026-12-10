@@ -14,12 +14,12 @@ Plan para construir el sistema, ticket por ticket. Sale de [`01-arquitectura.md`
 
 Marcá lo que ya está. Lo que falte lo resolvemos antes del primer ticket.
 
-- [ ] **Las seis decisiones de arquitectura** (`adr/0001` a `0006`). Están en estado `proposed`; al aprobarlas pasan a `accepted`.
-- [ ] **La paleta ajustada y el Inicio** de `05-diseno-de-interfaz.md`.
+- [ ] **Las seis decisiones de arquitectura** (`adr/0001` a `0006`). Están en estado `proposed`; al aprobarlas pasan a `accepted`. La implementación ya sigue estas decisiones; falta tu aprobación explícita.
+- [x] **La paleta ajustada y el Inicio** de `05-diseno-de-interfaz.md`. Implementados: tokens en `src/app/globals.css` e Inicio de T6.2.
 - [ ] **El hosting.** El plan asume Vercel. Si es otro, se cambia antes del Hito 1.
-- [ ] **`docs/systemdesign.md`.** Está dado de baja del repositorio desde el commit `5bc5c14`. Tres documentos lo citan. Hay que restituirlo o quitar las citas.
+- [x] **`docs/systemdesign.md`.** Restituido en el repositorio; las citas desde `05-diseno-de-interfaz.md` y `AGENTS.md` resuelven.
 - [ ] **Los seis valores por defecto** asumidos en el diseño: Drizzle, planilla con aportes y contribuciones, cinco perfiles, categorías compartidas, horas cargadas por RRHH, y vacaciones de 14, 21, 28 y 35 días.
-- [ ] **El inicio de sesión:** correo y contraseña.
+- [x] **El inicio de sesión:** correo y contraseña (Supabase Auth, T1.1).
 
 No bloquean el inicio, pero sí el uso real:
 
@@ -57,12 +57,12 @@ Cada hito agrega sus datos de demostración al seed, para que las pantallas se d
 **Hace posible:** tener la aplicación de Next.js dentro del repositorio, con su configuración y sus comandos.
 **Depende de:** nada. **Tamaño:** medio. **Cubre:** secciones 6, 7, 19 y 20 de la arquitectura.
 
-- [ ] Next.js con App Router y TypeScript estricto, creado dentro del repositorio sin pisar `docs/`.
-- [ ] Tailwind, primitivas de shadcn/ui, tipografía Inter y los tokens de color del diseño (sección 4.1), como variables CSS.
-- [ ] Vitest y Testing Library configurados.
-- [ ] Scripts de lint, tipos, tests, build y ejecución local, registrados en «Comandos» de `AGENTS.md`.
-- [ ] Un test de arquitectura que falla si `domain` o `application` importan de frameworks.
-- [ ] Si `next dev` genera reglas para agentes, se conservan las de `AGENTS.md` y se agregan las nuevas al final.
+- [x] Next.js con App Router y TypeScript estricto, creado dentro del repositorio sin pisar `docs/`.
+- [x] Tailwind, primitivas de shadcn/ui, tipografía Inter y los tokens de color del diseño (sección 4.1), como variables CSS.
+- [x] Vitest y Testing Library configurados.
+- [x] Scripts de lint, tipos, tests, build y ejecución local, registrados en «Comandos» de `AGENTS.md`.
+- [x] Un test de arquitectura que falla si `domain` o `application` importan de frameworks (`tests/arquitectura/dependencias.test.ts`).
+- [x] Si `next dev` genera reglas para agentes, se conservan las de `AGENTS.md` y se agregan las nuevas al final (bloque `nextjs-agent-rules` en `AGENTS.md`).
 
 #### T0.2 · Base de datos y migraciones
 
@@ -172,9 +172,9 @@ Se aplica sobre las pantallas ya construidas en T1.2, T1.3, T2.1, T2.2, T2.4, T2
 Avance: UC-10 valida permiso e importe y guarda la categoría y su primer precio en una transacción. Una prueba con `rrhh_app` confirma que PostgreSQL rechaza cero y negativos y no deja categorías sin precio cuando falla el alta. El recorrido local con RRHH verifica el alta desde `/personal/categorias` y que el listado muestra código, nombre, modalidad, importe y vigencia.
 
 - [x] Migraciones de `categorias`, `categoria_precios` y `formas_pago`, con las tres formas de pago disponibles para empresas existentes y nuevas.
-- [ ] Índice único del precio vigente y restricción contra solapamientos.
+- [x] Índice único del precio vigente y restricción contra solapamientos. Ambos están en `20261208173654_categorias_y_primer_precio.sql` y se verificaron en el catálogo de PostgreSQL local.
 - [x] Trigger que impide modificar, reabrir o borrar un precio cerrado, incluso al borrar su categoría. El cierre solo fija la fecha final.
-- [ ] `RN-CAT-01` y `RN-CAT-06`: código duplicado e importe no positivo, rechazados.
+- [x] `RN-CAT-01` y `RN-CAT-06`: código duplicado e importe no positivo, rechazados (unicidad empresa+código y check de importe en PostgreSQL, verificados en vivo).
 - [x] `RN-CAT-09`: PostgreSQL y el detalle de la categoría rechazan la desactivación si hay asignaciones vigentes.
 
 #### T2.2 · Cambiar el precio de una categoría
@@ -184,8 +184,8 @@ Avance: UC-10 valida permiso e importe y guarda la categoría y su primer precio
 
 - [x] `RN-CAT-03`: el caso de uso y PostgreSQL exigen el primer día de un mes.
 - [x] `RN-CAT-04`: el nuevo precio empieza después del vigente, y el vigente termina el día anterior, en la misma transacción. La prueba local verifica el cierre en año bisiesto y la reversión si falla el precio nuevo. El recorrido con RRHH verifica el formulario y ambas vigencias en la línea de tiempo de `/personal/categorias/[id]`.
-- [ ] `RN-CAT-07`: corregir o borrar un precio usado por una planilla devuelve `CAT-PRECIO-EN-USO`. Su test completo se agrega en T5.4.
-- [ ] `RN-CAT-08`: aviso de cambio retroactivo. Se habilita en T5.7, cuando existe el último período pagado.
+- [x] `RN-CAT-07`: corregir o borrar un precio abierto usado por una planilla devuelve `CAT-PRECIO-EN-USO`. `lineas_planilla_test.sql` verifica ambos intentos con un precio referenciado.
+- [x] `RN-CAT-08`: al guardar un precio con vigencia anterior al último día pagado, se muestra un aviso.
 
 #### T2.3 · Crear empleado
 
@@ -196,7 +196,7 @@ Avance: UC-10 valida permiso e importe y guarda la categoría y su primer precio
 - [x] Empleado y sus dos asignaciones iniciales en una sola transacción. La prueba local confirma que, si se rechaza la categoría al final del alta, el legajo no queda guardado.
 - [x] `RN-EMP-02`: DNI duplicado devuelve `EMP-DNI-DUPLICADO`.
 - [x] `RN-EMP-05`: una sola asignación abierta por empleado para unidad y categoría, con restricciones de solapamiento en PostgreSQL.
-- [x] `RN-EMP-10`: el alta valida DNI, CUIL, CUIT y CBU. Los datos opcionales se guardan junto con el legajo y las asignaciones; la integración local verifica los campos persistidos y el rechazo de longitudes inválidas.
+- [x] `RN-EMP-10`: el alta valida DNI, CUIT/CUIL y CBU. Los datos opcionales se guardan junto con el legajo y las asignaciones; la integración local verifica los campos persistidos y el rechazo de longitudes inválidas.
 - [x] `/personal/empleados/nuevo` tiene el formulario protegido de alta, dividido en secciones y en una columna. El recorrido local con RRHH verifica que guarda el legajo y ambas asignaciones desde la fecha de ingreso.
 
 #### T2.4 · Listado y legajo
@@ -206,10 +206,10 @@ Avance: UC-10 valida permiso e importe y guarda la categoría y su primer precio
 
 Avance: `/personal/empleados` muestra tabla o tarjetas, busca por nombre, DNI o legajo y filtra por unidad, categoría y estado. `/personal/empleados/[id]` ofrece Resumen, Datos básicos e Historia reciente de asignaciones. Cada vista requiere `personal:leer` y acceso al legajo. Una prueba con `rrhh_app` confirma que los filtros, el detalle y la historia respetan el alcance del jefe y que un empleado solo abre su propio legajo.
 
-- [ ] Búsqueda por nombre, legajo y DNI, con filtros por unidad, categoría y estado.
-- [ ] Vista de tabla y vista de tarjetas.
-- [ ] Ficha con sus pestañas y su historia reciente.
-- [ ] Un jefe de unidad ve solo los empleados de sus unidades; un empleado, solo su legajo. Verificado en el caso de uso y en RLS.
+- [x] Búsqueda por nombre, legajo y DNI, con filtros por unidad, categoría y estado.
+- [x] Vista de tabla y vista de tarjetas.
+- [x] Ficha con sus pestañas y su historia reciente.
+- [x] Un jefe de unidad ve solo los empleados de sus unidades; un empleado, solo su legajo. Verificado en el caso de uso y en RLS.
 - [x] Test de `RN-ORG-03` con empleados asignados.
 - [x] Test de `RN-CAT-09`: una asignación vigente impide desactivar la categoría; una asignación finalizada no la bloquea.
 
@@ -224,10 +224,10 @@ UC-12 implementa y verifica el cambio transaccional de categoría, incluidos sol
 **Hace posible:** editar datos, cambiar de unidad o de categoría, y registrar la baja.
 **Depende de:** T2.4. **Tamaño:** medio. **Cubre:** UC-07, UC-08, UC-09, UC-12 · RN-EMP-06 a 09, 11, 12.
 
-- [ ] `RN-EMP-06` y `RN-EMP-07`: cambiar de unidad o de categoría cierra la asignación anterior y abre una nueva.
+- [x] `RN-EMP-06` y `RN-EMP-07`: cambiar de unidad o de categoría cierra la asignación anterior y abre una nueva.
 - [x] `RN-EMP-08`: desde Resumen, RRHH registra fecha y motivo de baja. La transacción cierra las asignaciones y el formulario vuelve a Historia. Queda pendiente el cálculo del saldo de vacaciones de UC-08.
-- [ ] `RN-EMP-12`: con baja, no se le registran faltas ni sanciones posteriores. Su test se completa en el Hito 3.
-- [ ] La pestaña "Historia" muestra la línea de tiempo completa.
+- [x] `RN-EMP-12`: con baja, no se le registran faltas ni sanciones posteriores (`FAL-EMPLEADO-INACTIVO` y `SAN-EMPLEADO-INACTIVO` en PostgreSQL).
+- [x] La pestaña "Historia" muestra la línea de tiempo completa.
 - [x] Al registrar la baja se calcula el saldo de vacaciones. Se conecta en T4.2.
 
 #### T2.6 · Documentos del legajo
@@ -245,7 +245,7 @@ UC-12 implementa y verifica el cambio transaccional de categoría, incluidos sol
 **Depende de:** T1.2 y T2.4. **Tamaño:** chico. **Cubre:** UC-15 · RN-AUT-08, 09.
 
 - [x] El formulario de invitación ofrece un selector de legajos sin vincular. El recorrido HTTP local verifica que RRHH envía la invitación vinculada y que el invitado abre su legajo y recibe `404` al intentar abrir otro. La integración también verifica que se rechaza una segunda vinculación.
-- [ ] El menú del empleado es el corto, sin grupos.
+- [x] El menú del empleado es el corto, sin grupos (verificado en `navegacion.test.tsx`).
 - [x] `RN-AUT-08` en Personal: un jefe accede a su legajo e historial aun fuera de sus unidades; la integración verifica que no puede abrir otro legajo de esa unidad. El caso de los recibos se verifica en T5.8.
 
 ### Hito 3 · Disciplina
@@ -287,7 +287,7 @@ UC-12 implementa y verifica el cambio transaccional de categoría, incluidos sol
 
 - [x] `RN-FAL-07`: el detalle permite aprobar y rechazar justificaciones pendientes. El recorrido HTTP local verificó ambas decisiones y que un rechazo sin motivo conserva el estado pendiente. PostgreSQL permite una nueva justificación tras el rechazo e impide volver a revisar una falta justificada; pgTAP verifica también el alcance del jefe.
 - [x] PostgreSQL aplica el diagrama de estados también a escrituras directas. pgTAP verifica que una falta justificada no puede reabrirse y que no se puede crear una falta ya aprobada.
-- [x] Borrado con confirmación desde el detalle, verificado por HTTP con RRHH y con un jefe fuera de alcance. La verificación del período pagado y la regeneración del borrador se completan en T5.7.
+- [x] Borrado con confirmación desde el detalle. PostgreSQL bloquea el borrado si el período está pagado; si hay un borrador, se recalculan en la misma transacción la línea afectada y los totales, conservando los ajustes. Verificado con `rrhh_app`.
 
 #### T3.5 · Sanciones
 
@@ -360,7 +360,7 @@ UC-12 implementa y verifica el cambio transaccional de categoría, incluidos sol
 
 - [x] Carga inicial de los conceptos, sin tasas: JUBILACION, INSSJP, OBRA_SOCIAL y SINDICATO como aportes, con sus contribuciones correspondientes, al crear cada empresa.
 - [x] `RN-LIQ-04`: una sola tasa vigente por concepto, sin solapamientos, y la cerrada no se modifica. Verificado en dominio, aplicación, pgTAP (15 comprobaciones) e integración; la pantalla `/liquidacion/conceptos` muestra el historial y permite cargar tasas (recorrido HTTP local).
-- [ ] `RN-LIQ-05`: aviso de tasa retroactiva. Se habilita en T5.7.
+- [x] `RN-LIQ-05`: al guardar una tasa con vigencia anterior al último día pagado, se muestra un aviso.
 
 #### T5.2 · Horas trabajadas
 
@@ -377,57 +377,58 @@ UC-12 implementa y verifica el cambio transaccional de categoría, incluidos sol
 
 Es la única pieza sin pantalla: una función pura con tests de tabla.
 
-- [ ] Un caso por cada regla, del mensual completo al horario con faltas.
-- [ ] Los totales son siempre la suma de los rubros ya redondeados.
-- [ ] Nada se calcula sobre la parte monotributista.
-- [ ] Cada condición de bloqueo y de advertencia tiene su caso.
+- [x] Las pruebas de dominio cubren RN-LIQ-06 a RN-LIQ-20, incluida la modalidad horaria con faltas.
+- [x] Los totales son siempre la suma de los rubros ya redondeados (`CalculadorLiquidacion.test.ts`, `TotalesPlanilla.test.ts`).
+- [x] No se calculan aportes ni contribuciones sobre la parte monotributista (`CalcularLineaPlanilla.test.ts`).
+- [x] Cada condición de bloqueo y de advertencia tiene su caso (`AlertasLiquidacion.test.ts`).
 
 #### T5.4 · Generar la planilla
 
 **Hace posible:** generar la planilla de un período y revisarla.
 **Depende de:** T5.3 y T3.4. **Tamaño:** grande. **Cubre:** UC-30 · RN-LIQ-01, 07, 08, 19 a 22.
 
-- [x] Una planilla por período: la tabla `planillas` tiene unicidad sobre `periodo_id`, RLS y acceso directo revocado; verificado con pgTAP. La generación transaccional y las líneas siguen pendientes.
-- [ ] Entra todo empleado con al menos un día activo, con la categoría y el precio del primer día trabajado.
-- [ ] Cada línea congela sus datos y apunta a la versión del precio usada.
-- [ ] La base impide escribir líneas de una planilla que no está en borrador.
-- [ ] La pantalla muestra los pasos de estado, los totales, la barra de alertas y la tabla con su desglose.
-- [ ] Tests que quedaron pendientes: `RN-CAT-07` con un precio usado, y las faltas pendientes de revisión como bloqueo.
+- [x] Una planilla por período: unicidad en la base, RLS y acceso directo revocado. `DrizzleGeneracionPlanilla` bloquea el borrador y guarda líneas, desglose y totales en la misma transacción.
+- [x] La generación consulta el tramo activo que cruza el período y selecciona la categoría y el precio del primer día trabajado. El motor verifica ingresos y egresos inclusivos; la integración comprueba la referencia al precio.
+- [x] Cada línea congela sus datos y apunta a la versión del precio usada. La prueba de integración consulta el precio referenciado después de regenerar.
+- [x] La base impide escribir líneas de una planilla que no está en borrador. `lineas_planilla_test.sql` verifica el rechazo al modificar líneas y al borrar o agregar detalles de una planilla enviada.
+- [x] `/liquidacion/planillas` lista los períodos y permite generarlos. El detalle muestra los pasos, totales, alertas y desglose. En Playwright, RRHH generó y recalculó el borrador local de diciembre de 2026 y abrió el desglose.
+- [x] `RN-CAT-07`: pgTAP verifica que una línea referenciada impide corregir o borrar el precio que usó.
+- [x] La integración con `rrhh_app` genera y regenera el mismo borrador, conserva el ajuste y verifica el estado `BLOQUEADA` con `FALTAS_PENDIENTES`.
 
 #### T5.5 · Ajustes y forma de pago por línea
 
 **Hace posible:** corregir una línea a mano antes de enviar.
 **Depende de:** T5.4. **Tamaño:** medio. **Cubre:** UC-31 · RN-LIQ-08, 15.
 
-- [ ] Un ajuste suma o resta un importe fijo, solo a la parte en relación de dependencia.
-- [ ] Recalcular conserva los ajustes.
-- [ ] Cambiar la forma de pago de una línea recalcula sus partes.
+- [x] RRHH agrega importes positivos o negativos desde el desglose de una línea en borrador. Afectan el neto en relación de dependencia sin cambiar la base de aportes.
+- [x] Recalcular conserva los ajustes. La integración con `rrhh_app` verifica que persisten un ajuste de +50 y otro de −20.
+- [x] Cambiar la forma de pago recalcula la línea y sus totales. La integración verifica que al regenerar se conserva la selección explícita de 50/50 y el desglose.
 
 #### T5.6 · Enviar, devolver y exportar
 
 **Hace posible:** mandar la planilla a Finanzas, devolverla y llevarla a Excel.
 **Depende de:** T5.5. **Tamaño:** medio. **Cubre:** UC-32, UC-33, UC-35 · RN-LIQ-23, 24.
 
-- [ ] `RN-LIQ-23`: no se envía con líneas bloqueadas, y el botón dice cuántas hay.
-- [ ] `RN-LIQ-24`: enviada es de solo lectura; devolver exige motivo.
-- [ ] Excel con una hoja por unidad, los totales y la lista de pago.
+- [x] `RN-LIQ-23`: PostgreSQL impide enviar si hay líneas bloqueadas; el botón deshabilitado muestra cuántas hay.
+- [x] `RN-LIQ-24`: la integración con `rrhh_app` verifica que una planilla enviada no se regenera y que Finanzas solo puede devolverla con un motivo.
+- [x] Excel para planillas enviadas o pagadas, con una hoja por unidad y totales. Finanzas recibe además la lista de pago con los datos congelados en la línea. Se verificaron el acceso con `rrhh_app` y el archivo de dos unidades con openpyxl.
 
 #### T5.7 · Confirmar pago
 
 **Hace posible:** cerrar una planilla como pagada.
 **Depende de:** T5.6. **Tamaño:** medio. **Cubre:** UC-34 · RN-LIQ-25 · cierra RN-CAT-08, RN-LIQ-05, RN-FAL-09.
 
-- [ ] `RN-LIQ-25`: la base rechaza cualquier cambio sobre una planilla pagada.
-- [ ] Aviso de cambio retroactivo de precio y de tasa sobre un período pagado.
-- [ ] Las faltas de un período pagado no se modifican ni se borran.
-- [ ] La confirmación explica que no se puede deshacer.
+- [x] `RN-LIQ-25`: Finanzas confirma desde enviada; la base rechaza cambios y un segundo cierre.
+- [x] Aviso de cambio retroactivo de precio y de tasa. pgTAP verifica el último día pagado de la empresa y las pruebas de acciones verifican el aviso.
+- [x] Las faltas que se solapan con un período pagado no se modifican ni se borran. Verificado en pgTAP, incluso al invocar el borrado como `rrhh_app`.
+- [x] El diálogo de confirmación explica que el cierre no se puede deshacer y solicita la fecha de pago.
 
 #### T5.8 · Mis recibos
 
 **Hace posible:** que un empleado vea sus líneas de planillas pagadas.
 **Depende de:** T5.7. **Tamaño:** chico. **Cubre:** UC-38.
 
-- [ ] Solo las de planillas pagadas, y solo las propias, también en RLS.
+- [x] `/miperfil/recibos` muestra el desglose de las líneas propias de planillas pagadas. Con `rrhh_app`, la consulta directa de las tablas confirmó que un empleado no ve líneas ajenas ni su borrador y que un jefe vinculado ve solo su recibo, aunque esté fuera de sus unidades.
 
 ### Hito 6 · Indicadores
 
@@ -438,33 +439,35 @@ Es la única pieza sin pantalla: una función pura con tests de tabla.
 **Hace posible:** consultar los indicadores con una sola consulta por grupo.
 **Depende de:** T5.7 y T4.5. **Tamaño:** medio. **Cubre:** sección 12 del DER · RN-KPI-01 a 03.
 
-- [ ] Las cinco vistas, con `security_invoker`.
-- [ ] Tests de integración: con los datos de demostración, cada indicador da el valor esperado.
-- [ ] Un jefe obtiene solo su unidad.
+- [x] Las cinco vistas tienen `security_invoker` y permisos por columna y RLS sobre sus fuentes.
+- [x] `supabase/tests/indicadores_test.sql` verifica los valores esperados con dos unidades de demostración.
+- [x] Con `rrhh_app`, un jefe ve solo sus unidades en disciplina y vacaciones y no recibe datos de sueldos sin el permiso correspondiente.
 
 #### T6.2 · Inicio
 
 **Hace posible:** ver de un vistazo qué pasa y qué hay que hacer.
 **Depende de:** T6.1. **Tamaño:** grande. **Cubre:** sección 6.1 del diseño.
 
-- [ ] Tarjetas según los permisos del usuario, con tendencia y mini gráfico.
-- [ ] "Pendientes de acción", cada ítem con su enlace.
-- [ ] "Próximos".
-- [ ] Versión personal para el empleado.
+- [x] Inicio consulta las vistas de sueldos y ausentismo bajo `rrhh_app` y muestra tarjetas por permiso, tendencias de doce meses y los gráficos de personal, distribución y masa salarial.
+- [x] «Pendientes de acción» enlaza a los listados y los filtros de resolución; sin pendientes muestra «Nada pendiente».
+- [x] «Próximos» muestra comienzos de vacaciones, cumpleaños y aniversarios de ingreso dentro del alcance.
+- [x] La versión personal muestra el saldo, las últimas faltas y los últimos recibos del empleado. Se verificaron permisos y alcance en integración, y la presentación de los perfiles en pruebas de interfaz.
 
 #### T6.3 · Pantalla de indicadores
 
 **Hace posible:** filtrar por período y unidad y comparar.
 **Depende de:** T6.1. **Tamaño:** grande. **Cubre:** UC-36 · RN-KPI-04, 05.
 
-- [ ] Tres bloques, cada uno solo con su permiso.
-- [ ] `RN-KPI-04`: los grupos chicos muestran "—" en los importes.
-- [ ] Cada gráfico con su tabla de datos.
+- [x] `/indicadores` filtra por mes, trimestre o año y por unidad, con filtros adicionales por bloque. La integración con `rrhh_app` verifica los bloques de RRHH, Finanzas y Jefe de unidad, y el rechazo a un empleado.
+- [x] `RN-KPI-04`: se cuentan empleados distintos y los importes de grupos chicos salen nulos de PostgreSQL. La pantalla muestra «—» y la leyenda de privacidad, incluso en tablas, gráficos y comparaciones.
+- [x] Cada gráfico tiene una tabla de datos con encabezados semánticos y definiciones de los indicadores.
 
 #### T6.4 · Exportar indicadores
 
 **Hace posible:** llevarse los indicadores a CSV.
 **Depende de:** T6.3. **Tamaño:** chico. **Cubre:** UC-37.
+
+- [x] El CSV exporta el bloque visible con los filtros aplicados. Solo pueden descargar Admin, RRHH y Finanzas con el permiso del bloque. Los importes protegidos quedan vacíos y se identifican en `importe_oculto`; el archivo contiene agregados, sin nombres del listado de riesgo.
 
 ### Hito 7 · Cierre
 
@@ -474,23 +477,24 @@ Es la única pieza sin pantalla: una función pura con tests de tabla.
 
 **Depende de:** T6.2 y T6.3. **Tamaño:** medio. **Cubre:** secciones 8, 9 y 13 del diseño.
 
-- [ ] Los siete criterios de aceptación del diseño, verificados uno por uno.
-- [ ] Cada pantalla revisada en móvil, tableta, portátil y escritorio.
+- [x] Los siete criterios de aceptación del diseño, verificados uno por uno con axe WCAG 2.2 AA, búsqueda de valores fuera de tokens e íconos no Lucide, navegación completa por teclado en las cinco pantallas indicadas y comparación de indicadores contra líneas pagadas (neto $101.363,94 y costo $119.680,00 en 2026).
+- [x] Todas las pantallas revisadas en 390, 820, 1100 y 1440 px: sin violaciones de axe ni desborde horizontal. Se corrigieron el contraste del púrpura sobre lavanda, el foco global visible, los objetivos táctiles de 44 px, las flechas del menú, los filtros desplegables en móvil, las tarjetas de planilla y de calendario en móvil, y se agregaron `loading` y `error` de página.
 
 #### T7.2 · Recibos en PDF y notificaciones
 
 **Depende de:** T6.4. **Tamaño:** medio.
 
-- [ ] Recibo descargable por línea.
-- [ ] Correo al invitar un usuario y al aprobar o rechazar vacaciones.
+- [x] Recibo descargable por línea: enlace en el desglose de Mis recibos a un PDF generado en el servidor (pdf-lib). Verificado por HTTP que el titular descarga su recibo (`200`, `application/pdf`) y que una línea ajena devuelve `404`.
+- [x] Correo al invitar un usuario (Supabase Auth con `supabase/templates/invite.html`, desde T1.2) y al aprobar o rechazar vacaciones: SMTP configurable por entorno, con destinatario del legajo resuelto en PostgreSQL. Si el envío falla, la resolución ya guardada no se revierte. Verificado en integración con `rrhh_app` y por HTTP/ui contra un servidor SMTP local.
 
 #### T7.3 · Preparación para uso real
 
 **Depende de:** T7.1. **Tamaño:** medio. **Lo que hacés vos:** cargar los datos reales y las tasas validadas.
 
-- [ ] Asesores de Supabase sin advertencias.
-- [ ] Copias de seguridad y umbral de privacidad configurados.
-- [ ] Datos de demostración fuera de producción.
+- [x] Chequeos locales equivalentes a los asesores: ninguna tabla pública sin RLS, ninguna vista sin `security_invoker`, ningún acceso de `anon`/`authenticated` a tablas públicas y ninguna función propia sin `search_path` fijo. Se corrigieron la extensión `btree_gist` (movida a `extensions`) y una política `UPDATE` sin `WITH CHECK` explícito (`20261209202000_asesores_locales.sql`). Los asesores sobre el proyecto publicado se verifican al publicar (T1.4).
+- [x] Umbral de privacidad configurado: `empresas.umbral_grupo_kpi = 3` y `umbral_sanciones_riesgo = 3` en la base local.
+- [ ] Copias de seguridad: se configuran en el proyecto publicado (T1.4).
+- [x] Datos de demostración fuera de producción: `supabase/seed.sql` solo se aplica con `supabase db reset` en local; el camino productivo es `supabase db push` (migraciones) más `npm run db:admin:crear`, sin seed de demostración.
 - [ ] Una pasada completa con un mes real, antes del primer cierre.
 
 ## 5. Lo que queda fuera de este plan

@@ -5,7 +5,9 @@ import type { ContextoUsuario } from "@/application/shared/ContextoUsuario";
 import { DomainError } from "@/domain/shared/DomainError";
 import { exigirPermiso } from "@/application/shared/Autorizacion";
 import type { FaltaDelMes } from "@/application/disciplina/FaltaDelMes";
-import type { EmpleadoId, IdDe } from "@/domain/shared/Ids";
+import { idDe, type EmpleadoId, type IdDe } from "@/domain/shared/Ids";
+import { propagarErrorPeriodoPagado } from "./errorPeriodoPagado";
+import { DrizzleGeneracionPlanilla } from "./DrizzleGeneracionPlanilla";
 
 type Opcion = { id: string; nombre: string };
 
@@ -28,13 +30,20 @@ export class DrizzleRegistroFaltas {
     exigirPermiso(actor, "faltas:revisar");
     return this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
-      const [fila] = await tx.execute<{ resultado: { rutas?: string[]; error?: string } }>(sql`
-        select private.borrar_falta(${falta}::bigint) as resultado
+      const [fila] = await tx.execute<{ resultado: { rutas?: string[]; error?: string; periodos?: number[]; empleadoId?: number } }>(sql`
+        select private.borrar_falta_y_preparar_regeneracion(${falta}::bigint) as resultado
       `);
       if (fila?.resultado.error) throw new DomainError(fila.resultado.error);
-      if (!fila?.resultado.rutas) throw new Error("No se obtuvo el resultado del borrado.");
-      return fila.resultado.rutas;
-    });
+      if (!fila?.resultado.rutas || !fila.resultado.periodos || !fila.resultado.empleadoId) {
+        throw new Error("No se obtuvo el resultado del borrado.");
+      }
+      const { rutas, periodos, empleadoId } = fila.resultado;
+      const planillas = new DrizzleGeneracionPlanilla(tx);
+      for (const periodo of periodos) {
+        await planillas.regenerarPorFalta(actor, idDe<"PeriodoLiquidacion">(periodo), idDe<"Empleado">(empleadoId));
+      }
+      return rutas;
+    }).catch(propagarErrorPeriodoPagado);
   }
 
   async detalleRevision(actor: ContextoUsuario, falta: IdDe<"Falta">) {
@@ -58,7 +67,7 @@ export class DrizzleRegistroFaltas {
       `);
       if (!fila) throw new Error("No se obtuvo el resultado de la revisión.");
       if (fila.error) throw new DomainError(fila.error);
-    });
+    }).catch(propagarErrorPeriodoPagado);
   }
 
   async listarMes(actor: ContextoUsuario, inicio: string): Promise<FaltaDelMes[]> {

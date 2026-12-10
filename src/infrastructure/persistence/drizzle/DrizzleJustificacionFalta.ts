@@ -2,6 +2,7 @@ import { sql, type SQL } from "drizzle-orm";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import { DomainError } from "@/domain/shared/DomainError";
 import type { IdDe, UsuarioId } from "@/domain/shared/Ids";
+import { propagarErrorPeriodoPagado } from "./errorPeriodoPagado";
 
 export class DrizzleJustificacionFalta {
   constructor(
@@ -62,7 +63,7 @@ export class DrizzleJustificacionFalta {
           throw new AggregateError([error, errorLimpieza], "No se pudo revertir la subida del certificado.");
         }
       }
-      throw error;
+      propagarErrorPeriodoPagado(error);
     }
   }
 }

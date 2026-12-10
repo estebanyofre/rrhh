@@ -20,8 +20,7 @@ const gruposOpcionales: readonly {
   campos: readonly { nombre: CampoOpcionalEmpleado; etiqueta: string; tipo?: "date" | "email" | "tel"; longitud?: number }[];
 }[] = [
   { titulo: "Datos personales adicionales", campos: [
-    { nombre: "cuil", etiqueta: "CUIL (11 dígitos)", longitud: 11 },
-    { nombre: "cuit", etiqueta: "CUIT (11 dígitos)", longitud: 11 },
+    { nombre: "cuitCuil", etiqueta: "CUIT/CUIL (11 dígitos)", longitud: 11 },
     { nombre: "fechaNacimiento", etiqueta: "Fecha de nacimiento", tipo: "date" },
   ] },
   { titulo: "Domicilio y contacto", campos: [

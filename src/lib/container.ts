@@ -44,6 +44,19 @@ import { DrizzleSolicitudesVacaciones } from "@/infrastructure/persistence/drizz
 import { crearCargarTasaConcepto } from "@/application/liquidacion/GestionarConceptos";
 import { crearCargarHoras, crearConsultarHorariosPeriodo } from "@/application/liquidacion/CargarHoras";
 import { DrizzleCargasHorarias } from "@/infrastructure/persistence/drizzle/DrizzleCargasHorarias";
+import { crearGenerarPlanilla } from "@/application/liquidacion/GenerarPlanilla";
+import { crearEditarLineaPlanilla } from "@/application/liquidacion/EditarLineaPlanilla";
+import { crearTransicionarPlanilla } from "@/application/liquidacion/TransicionarPlanilla";
+import { crearConfirmarPagoPlanilla } from "@/application/liquidacion/ConfirmarPagoPlanilla";
+import { crearConsultarMisRecibos, crearObtenerMiRecibo } from "@/application/liquidacion/ConsultarMisRecibos";
+import { DrizzleMisRecibos } from "@/infrastructure/persistence/drizzle/DrizzleMisRecibos";
+import { correoVacacionesDesdeEntorno } from "@/infrastructure/correo/CorreoSmtpVacaciones";
+import type { ProveedorCorreoVacaciones } from "@/application/vacaciones/ResolverSolicitudesVacaciones";
+import { DrizzleInicio } from "@/infrastructure/persistence/drizzle/DrizzleInicio";
+import { crearConsultarIndicadores } from "@/application/indicadores/ConsultarIndicadores";
+import { crearExportarIndicadores } from "@/application/indicadores/ExportarIndicadores";
+import { DrizzleIndicadores } from "@/infrastructure/persistence/drizzle/DrizzleIndicadores";
+import { DrizzleGeneracionPlanilla } from "@/infrastructure/persistence/drizzle/DrizzleGeneracionPlanilla";
 import { DrizzleConceptos } from "@/infrastructure/persistence/drizzle/DrizzleConceptos";
 import { exigirPermiso } from "@/application/shared/Autorizacion";
 import type { EmpleadoId, IdDe } from "@/domain/shared/Ids";
@@ -88,6 +101,8 @@ export function crearContenedor() {
   };
   const registroJustificacion = () => new DrizzleJustificacionFalta(obtenerDb(), archivosCertificados());
   let unidadDeTrabajo: DrizzleUnitOfWork | undefined;
+  let correo: ProveedorCorreoVacaciones | undefined;
+  const correoVacaciones = () => (correo ??= correoVacacionesDesdeEntorno());
   const uow = () =>
     (unidadDeTrabajo ??= new DrizzleUnitOfWork(obtenerDb(), crearRepositoriosDrizzle));
 
@@ -99,6 +114,16 @@ export function crearContenedor() {
   const lector = () => new DrizzleLectorContextoUsuario(obtenerDb());
 
   return {
+    indicadores: {
+      consultar: (...args: Parameters<ReturnType<typeof crearConsultarIndicadores>>) =>
+        crearConsultarIndicadores(new DrizzleIndicadores(obtenerDb()))(...args),
+      exportar: (...args: Parameters<ReturnType<typeof crearExportarIndicadores>>) =>
+        crearExportarIndicadores(crearConsultarIndicadores(new DrizzleIndicadores(obtenerDb())))(...args),
+    },
+    inicio: {
+      consultar: (...args: Parameters<DrizzleInicio["consultar"]>) => new DrizzleInicio(obtenerDb()).consultar(...args),
+      legajosPagoIncompleto: (actor: ContextoUsuario) => new DrizzleInicio(obtenerDb()).legajosPagoIncompleto(actor),
+    },
     disciplina: {
       consultarLegajo: (...args: Parameters<DrizzleRegistroFaltas["consultarDisciplinaLegajo"]>) =>
         new DrizzleRegistroFaltas(obtenerDb()).consultarDisciplinaLegajo(...args),
@@ -160,9 +185,9 @@ export function crearContenedor() {
       consultarVacacionesEmpleado: (...args: Parameters<ReturnType<typeof crearConsultarVacacionesEmpleado>>) =>
         crearConsultarVacacionesEmpleado(new DrizzleSolicitudesVacaciones(obtenerDb()))(...args),
       aprobarSolicitud: (...args: Parameters<ReturnType<typeof crearAprobarSolicitudVacaciones>>) =>
-        crearAprobarSolicitudVacaciones(new DrizzleSolicitudesVacaciones(obtenerDb()))(...args),
+        crearAprobarSolicitudVacaciones(new DrizzleSolicitudesVacaciones(obtenerDb()), correoVacaciones())(...args),
       rechazarSolicitud: (...args: Parameters<ReturnType<typeof crearRechazarSolicitudVacaciones>>) =>
-        crearRechazarSolicitudVacaciones(new DrizzleSolicitudesVacaciones(obtenerDb()))(...args),
+        crearRechazarSolicitudVacaciones(new DrizzleSolicitudesVacaciones(obtenerDb()), correoVacaciones())(...args),
       cancelarSolicitud: (...args: Parameters<ReturnType<typeof crearCancelarSolicitudVacaciones>>) =>
         crearCancelarSolicitudVacaciones(new DrizzleSolicitudesVacaciones(obtenerDb()))(...args),
       consultarSolicitudesRevision: (...args: Parameters<ReturnType<typeof crearConsultarSolicitudesRevision>>) =>
@@ -171,6 +196,26 @@ export function crearContenedor() {
         crearConsultarCalendarioVacaciones(new DrizzleSolicitudesVacaciones(obtenerDb()))(...args),
     },
     liquidacion: {
+      consultarMisRecibos: (...args: Parameters<ReturnType<typeof crearConsultarMisRecibos>>) =>
+        crearConsultarMisRecibos(new DrizzleMisRecibos(obtenerDb()))(...args),
+      obtenerMiRecibo: (...args: Parameters<ReturnType<typeof crearObtenerMiRecibo>>) =>
+        crearObtenerMiRecibo(new DrizzleMisRecibos(obtenerDb()))(...args),
+      confirmarPagoPlanilla: (...args: Parameters<ReturnType<typeof crearConfirmarPagoPlanilla>>) =>
+        crearConfirmarPagoPlanilla(new DrizzleGeneracionPlanilla(obtenerDb()))(...args),
+      transicionarPlanilla: (...args: Parameters<ReturnType<typeof crearTransicionarPlanilla>>) =>
+        crearTransicionarPlanilla(new DrizzleGeneracionPlanilla(obtenerDb()))(...args),
+      exportarPlanilla: (...args: Parameters<DrizzleGeneracionPlanilla["exportar"]>) =>
+        new DrizzleGeneracionPlanilla(obtenerDb()).exportar(...args),
+      editarLineaPlanilla: (...args: Parameters<ReturnType<typeof crearEditarLineaPlanilla>>) =>
+        crearEditarLineaPlanilla(new DrizzleGeneracionPlanilla(obtenerDb()))(...args),
+      formasPagoPlanilla: (...args: Parameters<DrizzleGeneracionPlanilla["formasPago"]>) =>
+        new DrizzleGeneracionPlanilla(obtenerDb()).formasPago(...args),
+      generarPlanilla: (...args: Parameters<ReturnType<typeof crearGenerarPlanilla>>) =>
+        crearGenerarPlanilla(new DrizzleGeneracionPlanilla(obtenerDb()))(...args),
+      consultarPlanillas: (...args: Parameters<DrizzleGeneracionPlanilla["consultar"]>) =>
+        new DrizzleGeneracionPlanilla(obtenerDb()).consultar(...args),
+      prepararPeriodo: (...args: Parameters<DrizzleGeneracionPlanilla["prepararPeriodo"]>) =>
+        new DrizzleGeneracionPlanilla(obtenerDb()).prepararPeriodo(...args),
       consultarConceptos: (actor: ContextoUsuario) => {
         exigirPermiso(actor, "conceptos:administrar");
         return new DrizzleConceptos(obtenerDb()).consultar(actor);

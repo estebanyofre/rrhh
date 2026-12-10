@@ -81,7 +81,7 @@ El prompt pide cumplir WCAG 2.2 AA y, a la vez, fija valores que no lo cumplen. 
 | Tono | Valor del prompt | Contraste sobre blanco | Valor adoptado | Contraste adoptado |
 |---|---|---|---|---|
 | Púrpura (acento) | `#8065C7` | 4,56:1, cumple | `#8065C7` | Se usa como acento, no como texto pequeño |
-| Púrpura (texto) | — | — | `#6A4FB3` | 6,21:1 |
+| Púrpura (texto) | — | — | `#51368F` | 9,23:1 sobre blanco; 6,10:1 sobre lavanda |
 | Azul | `#527DB8` | 4,21:1, no cumple | `#3D68A0` | 5,70:1 |
 | Verde | `#438F73` | 3,88:1, no cumple | `#2E7256` | 5,74:1 |
 | Coral | `#D77F6D` | 2,94:1, no cumple | `#AD4E3A` | 5,35:1 |
@@ -554,7 +554,7 @@ La pantalla más densa del sistema. Debe seguir siendo legible.
 |  Martinez Laura    Administrativo 50/50     157.250     767.750     925.000 |
 |  Gomez Pedro       Operador       100/0     272.000   1.328.000           0 |
 |! Diaz Sofia        Operario (hora)0/100            -           -          - |
-|     v Datos incompletos: falta el CUIT                                 |
+|     v Datos incompletos: falta el CUIT/CUIL                            |
 |     v Sin horas cargadas en el periodo                                 |
 +--------------------------------------------------------------------------+
 |  Totales por unidad                                                    v  |
@@ -565,7 +565,7 @@ La pantalla más densa del sistema. Debe seguir siendo legible.
 
 | Estado | Acciones |
 |---|---|
-| Borrador | Recalcular, cargar ajustes, cambiar la forma de pago de una línea, exportar, enviar a Finanzas |
+| Borrador | Recalcular, cargar ajustes, cambiar la forma de pago de una línea, enviar a Finanzas |
 | Enviada a Finanzas | Exportar, devolver (Finanzas y RRHH), confirmar pago (Finanzas) |
 | Pagada | Exportar. Todo lo demás de solo lectura |
 

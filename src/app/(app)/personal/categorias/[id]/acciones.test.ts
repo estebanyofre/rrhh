@@ -39,6 +39,15 @@ it("UC-10: RRHH edita el nombre, el importe y la fecha desde desde la pantalla d
   expect(mocks.revalidatePath).toHaveBeenCalledWith("/personal/categorias");
 });
 
+it("RN-CAT-08: la acción informa la vigencia retroactiva después de guardar", async () => {
+  mocks.actual.mockResolvedValue(unUsuario({ perfil: "RRHH" }));
+  mocks.cambiarPrecioCategoria.mockResolvedValueOnce(true);
+  const datos = new FormData();
+  datos.set("importe", "4200,35");
+  datos.set("mes", "2028-03");
+  await expect(guardarPrecio(1, {}, datos)).resolves.toEqual({ guardado: true, retroactivo: true });
+});
+
 it("RN-CAT-07: si el precio vigente ya lo usó una planilla, la corrección se rechaza sin guardar", async () => {
   const actor = unUsuario({ perfil: "RRHH" });
   mocks.actual.mockResolvedValue(actor);

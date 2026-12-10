@@ -24,6 +24,7 @@ export async function enviarJustificacion(id: string, _: EstadoJustificacion, fo
       case "AUT-FUERA-DE-ALCANCE":
       case "AUT-SIN-PERMISO": return { error: "No tenés acceso para justificar esta falta." };
       case "FAL-TRANSICION-INVALIDA": return { error: "Esta falta ya no admite una justificación." };
+      case "FAL-PERIODO-PAGADO": return { error: "La falta pertenece a un período con planilla pagada y no se puede modificar." };
       case "FAL-JUSTIFICACION-INCOMPLETA": return { error: "Ingresá un motivo y, si corresponde, un certificado válido de hasta 10 MB." };
       default: throw error;
     }

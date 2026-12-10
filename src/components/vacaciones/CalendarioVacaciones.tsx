@@ -30,9 +30,40 @@ export function CalendarioVacaciones({ dias, solicitudes, ausenciasPorDia }: {
     return solicitada ? "SOLICITADA" : null;
   };
 
+  const fecha = (iso: string) => iso.split("-").reverse().join("/");
+
   return (
+    <>
+    <ul aria-label="Vacaciones del mes" className="divide-y rounded-lg border border-border bg-surface shadow-card md:hidden">
+      {empleados.map((empleado) => {
+        const propias = solicitudes.filter((s) => s.empleadoId === empleado.empleadoId);
+        return (
+          <li key={empleado.empleadoId} className="space-y-1 p-4">
+            <p className="font-semibold text-text">{nombre(empleado)}</p>
+            {propias.map((s) => (
+              <p key={s.id} className="text-sm text-text-2">
+                <time dateTime={s.desde}>{fecha(s.desde)}</time> a <time dateTime={s.hasta}>{fecha(s.hasta)}</time>
+                {" · "}{s.estado === "APROBADA" ? "Vacaciones aprobadas" : "Vacaciones solicitadas"}
+              </p>
+            ))}
+          </li>
+        );
+      })}
+      {ausenciasPorDia.some((d) => d.cantidad > 0) && (
+        <li className="p-4 text-sm text-text-2">
+          <details>
+            <summary className="min-h-11 cursor-pointer py-2 font-medium text-text">Ausentes por día</summary>
+            <ul className="space-y-1">
+              {ausenciasPorDia.filter((d) => d.cantidad > 0).map((d) => (
+                <li key={d.fecha}><time dateTime={d.fecha}>{fecha(d.fecha)}</time>: {d.cantidad}</li>
+              ))}
+            </ul>
+          </details>
+        </li>
+      )}
+    </ul>
     <div tabIndex={0} role="region" aria-label="Calendario de vacaciones del mes"
-      className="overflow-x-auto rounded-lg border border-border bg-surface shadow-card focus-visible:foco-visible">
+      className="hidden overflow-x-auto rounded-lg border border-border bg-surface shadow-card focus-visible:foco-visible md:block">
       <table className="w-full border-collapse text-left text-sm">
         <caption className="sr-only">Vacaciones por empleado y día</caption>
         <thead className="bg-surface-2 text-xs font-medium uppercase tracking-wide text-text-2">
@@ -74,5 +105,6 @@ export function CalendarioVacaciones({ dias, solicitudes, ausenciasPorDia }: {
         </tfoot>
       </table>
     </div>
+    </>
   );
 }

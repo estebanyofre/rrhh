@@ -9,6 +9,7 @@ describe("navegación lateral", () => {
     expect(grupos.map((grupo) => grupo.titulo)).toEqual(["Resumen", "Personal", "Disciplina", "Vacaciones", "Liquidación", "Administración"]);
     expect(grupos.flatMap((grupo) => grupo.entradas).map((entrada) => entrada.etiqueta)).toEqual([
       "Inicio",
+      "Indicadores",
       "Empleados",
       "Categorías",
       "Faltas",
@@ -19,6 +20,7 @@ describe("navegación lateral", () => {
       "Configuración",
       "Conceptos y tasas",
       "Horas trabajadas",
+      "Planillas",
       "Usuarios",
       "Unidades de negocio",
     ]);
@@ -29,10 +31,10 @@ describe("navegación lateral", () => {
     const finanzas = navegacionVisible(new Set(PERMISOS_POR_PERFIL.FINANZAS), "FINANZAS");
 
     expect(rrhh.flatMap((grupo) => grupo.entradas).map((entrada) => entrada.href)).toEqual([
-      "/", "/personal/empleados", "/personal/categorias", "/disciplina/faltas", "/disciplina/sanciones",
-      "/disciplina/configuracion", "/vacaciones/solicitudes", "/vacaciones/calendario", "/vacaciones/configuracion", "/liquidacion/conceptos", "/liquidacion/horas", "/administracion/usuarios",
+      "/", "/indicadores", "/personal/empleados", "/personal/categorias", "/disciplina/faltas", "/disciplina/sanciones",
+      "/disciplina/configuracion", "/vacaciones/solicitudes", "/vacaciones/calendario", "/vacaciones/configuracion", "/liquidacion/conceptos", "/liquidacion/horas", "/liquidacion/planillas", "/administracion/usuarios",
     ]);
-    expect(finanzas.flatMap((grupo) => grupo.entradas).map((entrada) => entrada.href)).toEqual(["/", "/personal/empleados", "/vacaciones/calendario", "/liquidacion/conceptos"]);
+    expect(finanzas.flatMap((grupo) => grupo.entradas).map((entrada) => entrada.href)).toEqual(["/", "/indicadores", "/personal/empleados", "/vacaciones/calendario", "/liquidacion/conceptos", "/liquidacion/planillas"]);
   });
 
   it("UC-01: un empleado ve el menú corto, sin títulos de grupo", () => {
@@ -41,5 +43,13 @@ describe("navegación lateral", () => {
     expect(grupos).toHaveLength(1);
     expect(grupos[0]?.titulo).toBeNull();
     expect(grupos[0]?.entradas.map((entrada) => entrada.etiqueta)).toEqual(["Inicio", "Faltas", "Sanciones", "Solicitudes"]);
+  });
+
+  it("UC-38 · RN-AUT-08: un jefe vinculado ve Mis recibos sin acceso al listado de planillas", () => {
+    const permisos = new Set([...PERMISOS_POR_PERFIL.JEFE_UNIDAD, "planilla:leer" as const]);
+    const entradas = navegacionVisible(permisos, "JEFE_UNIDAD", true)
+      .flatMap((grupo) => grupo.entradas.map((entrada) => entrada.href));
+    expect(entradas).toContain("/miperfil/recibos");
+    expect(entradas).not.toContain("/liquidacion/planillas");
   });
 });

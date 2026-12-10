@@ -13,21 +13,26 @@ function idFiltro(valor: string | string[] | undefined): string | undefined {
 }
 
 export default async function EmpleadosPage({ searchParams }: Pick<PageProps<"/personal/empleados">, "searchParams">) {
-  const { sesion, personal } = crearContenedor();
+  const { sesion, personal, inicio } = crearContenedor();
   const usuario = await sesion.actual();
   if (!usuario?.permisos.has("personal:leer")) return <SinPermiso />;
-  const { buscar, unidad, categoria, estado } = await searchParams;
+  const { buscar, unidad, categoria, estado, datosPago } = await searchParams;
   const busqueda = typeof buscar === "string" ? buscar.trim() : "";
   const filtros: FiltrosEmpleados = {
     unidadId: idFiltro(unidad), categoriaId: idFiltro(categoria),
     estado: estado === "activo" || estado === "baja" ? estado : undefined,
   };
-  const [empleados, opciones] = await Promise.all([
+  const puedeEditar = usuario.permisos.has("personal:escribir");
+  const soloIncompletos = puedeEditar && datosPago === "incompletos";
+  const [listado, opciones, incompletos] = await Promise.all([
     personal.listarEmpleados(usuario, busqueda, filtros),
     personal.filtrosEmpleados(usuario),
+    soloIncompletos ? inicio.legajosPagoIncompleto(usuario) : null,
   ]);
-  const filtrado = Boolean(busqueda || filtros.unidadId || filtros.categoriaId || filtros.estado);
-  const puedeEditar = usuario.permisos.has("personal:escribir");
+  const ids = incompletos && new Set(incompletos);
+  const empleados = ids ? listado.filter((empleado) => ids.has(Number(empleado.id))) : listado;
+  const filtrado = Boolean(busqueda || filtros.unidadId || filtros.categoriaId || filtros.estado || soloIncompletos);
+  const cantidadActivos = [busqueda, filtros.unidadId, filtros.categoriaId, filtros.estado, soloIncompletos].filter(Boolean).length;
 
   return (
     <section className="mx-auto w-full max-w-5xl space-y-6">
@@ -37,7 +42,7 @@ export default async function EmpleadosPage({ searchParams }: Pick<PageProps<"/p
         accion={puedeEditar ? <BotonNuevo href="/personal/empleados/nuevo">Nuevo empleado</BotonNuevo> : undefined}
       />
 
-      <BarraFiltros accion="/personal/empleados" filtrado={filtrado} limpiarHref="/personal/empleados">
+      <BarraFiltros accion="/personal/empleados" filtrado={filtrado} limpiarHref="/personal/empleados" cantidadActivos={cantidadActivos}>
         <FiltroTexto id="buscar-empleado" etiqueta="Nombre, legajo o DNI" valor={busqueda}
           marcador="Ana Paz, 0042, 30123456" />
         <FiltroSelect id="filtrar-empleado-unidad" name="unidad" etiqueta="Unidad de negocio"
@@ -48,6 +53,8 @@ export default async function EmpleadosPage({ searchParams }: Pick<PageProps<"/p
           { valor: "activo", etiqueta: "Activo" },
           { valor: "baja", etiqueta: "Con baja" },
         ]} />
+        {puedeEditar && <FiltroSelect id="filtrar-datos-pago" name="datosPago" etiqueta="Datos de pago"
+          valor={soloIncompletos ? "incompletos" : undefined} opciones={[{ valor: "incompletos", etiqueta: "Incompletos" }]} />}
       </BarraFiltros>
 
       {empleados.length > 0 ? <ListaEmpleados empleados={empleados} puedeEditar={puedeEditar} /> : (

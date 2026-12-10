@@ -42,7 +42,7 @@
 
   /* Nivel 1 · Contraste: texto pequeño e íconos significativos */
   --accent-strong: #8065c7;
-  --purple: #6a4fb3;
+  --purple: #51368f;
   --blue: #3d68a0;
   --green: #2e7256;
   --coral-strong: #ad4e3a;
@@ -215,6 +215,13 @@
   body {
     @apply bg-canvas text-text font-sans antialiased;
   }
+  html {
+    scroll-padding-block-start: 5rem;
+  }
+  :where(a, button, summary, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
 
   /* Cifras tabulares en todo lo que sea importe o métrica. */
   .tnum {
@@ -238,5 +245,11 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+@media (pointer: coarse) {
+  :where(button, summary, input:not([type="hidden"], [type="checkbox"], [type="radio"]), select) {
+    min-block-size: 44px;
   }
 }

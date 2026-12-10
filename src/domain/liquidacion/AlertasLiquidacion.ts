@@ -6,8 +6,7 @@ export interface DatosAlertasLiquidacion {
   readonly horas: number | null;
   /** Centésimas de punto porcentual. */
   readonly porcentajeRd: number;
-  readonly tieneCuil: boolean;
-  readonly tieneCuit: boolean;
+  readonly tieneCuitCuil: boolean;
   readonly tieneCbu: boolean;
   readonly tieneAlias: boolean;
   readonly faltasPendientes: boolean;
@@ -28,13 +27,13 @@ export function evaluarAlertasLiquidacion(datos: DatosAlertasLiquidacion) {
   if (!datos.tieneCategoria) bloqueos.push("SIN_CATEGORIA");
   if (!datos.tienePrecio) bloqueos.push("SIN_PRECIO");
   if (datos.modalidad === "HORARIA" && datos.horas === null) bloqueos.push("SIN_HORAS");
-  if (datos.porcentajeRd > 0 && !datos.tieneCuil) bloqueos.push("SIN_CUIL");
-  if (datos.porcentajeRd < 10000 && !datos.tieneCuit) bloqueos.push("SIN_CUIT");
+  if (!datos.tieneCuitCuil) bloqueos.push("SIN_CUIT_CUIL");
   if (!datos.tieneCbu && !datos.tieneAlias) bloqueos.push("SIN_DATOS_PAGO");
   if (datos.faltasPendientes) bloqueos.push("FALTAS_PENDIENTES");
   if (datos.netoPagar < 0) advertencias.push("NETO_NEGATIVO");
   if (datos.bajaEnPeriodo) advertencias.push("BAJA_EN_PERIODO");
   if (datos.precioCambioEnPeriodo) advertencias.push("PRECIO_CAMBIO_EN_PERIODO");
-  const estado = bloqueos.length ? "BLOQUEADA" : advertencias.length ? "ADVERTENCIA" : "OK";
+  const estado: "BLOQUEADA" | "ADVERTENCIA" | "OK" =
+    bloqueos.length ? "BLOQUEADA" : advertencias.length ? "ADVERTENCIA" : "OK";
   return { estado, bloqueos, advertencias };
 }

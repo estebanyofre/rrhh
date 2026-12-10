@@ -16,6 +16,7 @@ interface FilaContexto {
   usuario_activo: boolean;
   permisos: string[];
   unidades: string[];
+  legajo_recibos: string | null;
 }
 
 /**
@@ -30,7 +31,7 @@ export class DrizzleLectorContextoUsuario implements LectorContextoUsuario {
     return this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${id}, true)`);
       const resultado = (await tx.execute(
-        sql`select * from private.contexto_usuario()`,
+        sql`select a.*, private.legajo_para_recibos()::text as legajo_recibos from private.contexto_usuario() a`,
       )) as unknown as FilaContexto[];
       const fila = resultado[0];
       if (!fila || fila.id !== id || !esCodigoDePerfil(fila.perfil)) return null;
@@ -40,6 +41,8 @@ export class DrizzleLectorContextoUsuario implements LectorContextoUsuario {
       for (const codigo of fila.permisos) {
         if (esCodigoPermiso(codigo)) permisos.add(codigo);
       }
+      const empleadoId = fila.legajo_recibos ? idDe<"Empleado">(Number(fila.legajo_recibos)) : null;
+      if (empleadoId !== null) permisos.add("planilla:leer");
 
       const unidades: UnidadNegocioId[] = fila.unidades.map((unidad) =>
         idDe<"UnidadNegocio">(Number(unidad)),
@@ -56,7 +59,7 @@ export class DrizzleLectorContextoUsuario implements LectorContextoUsuario {
             fila.perfil === "JEFE_UNIDAD"
               ? { tipo: "UNIDADES" as const, unidades }
               : { tipo: "TODAS" as const },
-          empleadoId: null,
+          empleadoId,
         },
         activo: fila.usuario_activo,
         perfilActivo: fila.perfil_activo,

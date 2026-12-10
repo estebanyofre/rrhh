@@ -15,7 +15,7 @@ const datos = {
     { codigo: "JUBILACION", tipo: "APORTE" as const, tasa: 11000, desde: "2025-01-01", hasta: "2025-01-19" },
     { codigo: "JUBILACION", tipo: "APORTE" as const, tasa: 20000, desde: "2025-01-20", hasta: null },
   ],
-  ajustesCentavos: [], tieneCuil: true, tieneCuit: false, tieneCbu: true, tieneAlias: false,
+  ajustesCentavos: [], tieneCuitCuil: true, tieneCbu: true, tieneAlias: false,
   faltasPendientes: false,
 };
 
@@ -66,7 +66,7 @@ it("RN-LIQ-06 y RN-LIQ-09: cuenta ambos extremos al ingresar y egresar durante f
 it("RN-LIQ-10/11/14: calcula horas y no descuenta faltas ni aplica tasas al monotributo", () => {
   const resultado = calcularLineaPlanilla({
     ...datos, categorias: [{ categoriaId: 2, desde: "2025-01-01", hasta: null, modalidad: "HORARIA" }],
-    centesimasHoras: 150, formaPagoPredeterminada: { id: 3, porcentajeRd: 0, porcentajeMt: 10000 }, tieneCuil: false, tieneCuit: true,
+    centesimasHoras: 150, formaPagoPredeterminada: { id: 3, porcentajeRd: 0, porcentajeMt: 10000 },
   });
   expect(resultado?.calculo).toMatchObject({
     remuneracionBruta: 450000, descuentoFaltas: 0, parteRd: 0,
@@ -137,7 +137,7 @@ it("RN-LIQ-14: rechaza vigencias de tasas con fechas inválidas o rangos inverti
 it("RN-LIQ-13/14/15/17: mantiene los ajustes en la parte RD aunque la base sea monotributista", () => {
   const resultado = calcularLineaPlanilla({
     ...datos, formaPagoPredeterminada: { id: 3, porcentajeRd: 0, porcentajeMt: 10000 },
-    tieneCuil: false, tieneCuit: true, ajustesCentavos: [1000],
+    ajustesCentavos: [1000],
   });
   expect(resultado?.calculo).toMatchObject({
     parteRd: 0, parteMonotributo: 150000, totalAportes: 0,

@@ -30,7 +30,10 @@ export function cookieNavegacion(usuarioId: string): string {
 const MENU: readonly GrupoNavegacion[] = [
   {
     titulo: "Resumen",
-    entradas: [{ href: "/", etiqueta: "Inicio", icono: "inicio" }],
+    entradas: [
+      { href: "/", etiqueta: "Inicio", icono: "inicio" },
+      { href: "/indicadores", etiqueta: "Indicadores", icono: "categorias", permiso: ["reportes:sueldos", "reportes:disciplina", "reportes:vacaciones"] },
+    ],
   },
   {
     titulo: "Personal",
@@ -60,6 +63,8 @@ const MENU: readonly GrupoNavegacion[] = [
     entradas: [
       { href: "/liquidacion/conceptos", etiqueta: "Conceptos y tasas", icono: "categorias", permiso: "conceptos:administrar" },
       { href: "/liquidacion/horas", etiqueta: "Horas trabajadas", icono: "categorias", permiso: "horas:cargar" },
+      { href: "/liquidacion/planillas", etiqueta: "Planillas", icono: "categorias", permiso: ["planilla:generar", "planilla:devolver"] },
+      { href: "/miperfil/recibos", etiqueta: "Mis recibos", icono: "categorias", permiso: "planilla:leer" },
     ],
   },
   {
@@ -83,8 +88,10 @@ const MENU: readonly GrupoNavegacion[] = [
 export function navegacionVisible(
   permisos: ReadonlySet<CodigoPermiso>,
   perfil: CodigoPerfil,
+  tieneLegajo = false,
 ): readonly GrupoNavegacion[] {
   const tienePermiso = (entrada: EntradaNavegacion): boolean => {
+    if (entrada.href === "/miperfil/recibos" && !tieneLegajo) return false;
     if (!entrada.permiso) return true;
     const requeridos: readonly CodigoPermiso[] = Array.isArray(entrada.permiso) ? entrada.permiso : [entrada.permiso];
     return requeridos.some((permiso) => permisos.has(permiso));

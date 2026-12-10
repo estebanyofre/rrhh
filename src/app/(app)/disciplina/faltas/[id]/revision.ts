@@ -24,6 +24,7 @@ export async function resolverJustificacion(id: string, _: EstadoRevision, form:
     switch (error.codigo) {
       case "FAL-MOTIVO-REQUERIDO": return { error: "Ingresá el motivo del rechazo." };
       case "FAL-TRANSICION-INVALIDA": return { error: "La justificación ya no está pendiente de revisión." };
+      case "FAL-PERIODO-PAGADO": return { error: "La falta pertenece a un período con planilla pagada y no se puede modificar." };
       case "AUT-SIN-PERMISO":
       case "AUT-FUERA-DE-ALCANCE": return { error: "No tenés acceso para revisar esta falta." };
       default: throw error;

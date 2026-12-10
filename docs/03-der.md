@@ -221,8 +221,7 @@ erDiagram
         text apellido
         text nombres
         text dni UK
-        text cuil UK
-        text cuit UK
+        text cuit_cuil UK
         date fecha_ingreso
         date fecha_egreso
         bigint forma_pago_default_id FK
@@ -285,8 +284,7 @@ El legajo. Nunca se borra.
 | `apellido` | `text` | No | |
 | `nombres` | `text` | No | |
 | `dni` | `text` | No | Único. 8 dígitos |
-| `cuil` | `text` | Sí | Único. 11 dígitos |
-| `cuit` | `text` | Sí | Único. 11 dígitos |
+| `cuit_cuil` | `text` | Sí | Único. 11 dígitos. CUIT y CUIL son el mismo número para una persona empleada (ADR 0010) |
 | `fecha_nacimiento` | `date` | Sí | |
 | `calle`, `numero`, `piso_departamento` | `text` | Sí | Domicilio |
 | `localidad`, `provincia`, `codigo_postal` | `text` | Sí | |
@@ -298,7 +296,7 @@ El legajo. Nunca se borra.
 | `usuario_id` | `uuid` | Sí | Único. FK a `usuarios`, `on delete set null`. Vínculo con la autogestión |
 | `observaciones` | `text` | Sí | |
 
-Restricciones `check`: `dni ~ '^\d{8}$'`, `cuil IS NULL OR cuil ~ '^\d{11}$'`, ídem `cuit`, `cbu IS NULL OR cbu ~ '^\d{22}$'`, `fecha_egreso IS NULL OR fecha_egreso > fecha_ingreso`.
+Restricciones `check`: `dni ~ '^\d{8}$'`, `cuit_cuil IS NULL OR cuit_cuil ~ '^\d{11}$'`, `cbu IS NULL OR cbu ~ '^\d{22}$'`, `fecha_egreso IS NULL OR fecha_egreso > fecha_ingreso`.
 
 En UC-06, el número de legajo se genera con `empleados_legajo_seq`. La función privada `registrar_empleado()` valida el permiso y el alcance, y registra el legajo y las dos asignaciones iniciales con la fecha de ingreso en una transacción. `rrhh_app` no recibe acceso directo a las tablas de legajos y asignaciones en este tramo.
 
@@ -846,7 +844,7 @@ Cada fila congela los datos con que se liquidó a un empleado. Se escribe solo a
 | `empleado_id` | `bigint` | No | | FK a `empleados`, `on delete restrict` |
 | `legajo` | `text` | No | | Congelado |
 | `nombre_completo` | `text` | No | | Congelado |
-| `cuil`, `cuit` | `text` | Sí | | Congelados |
+| `cuit_cuil` | `text` | Sí | | Congelado |
 | `unidad_negocio_id` | `bigint` | No | | FK a `unidades_negocio`, `on delete restrict` |
 | `unidad_negocio_nombre` | `text` | No | | Congelado |
 | `categoria_id` | `bigint` | Sí | | FK a `categorias`, `on delete restrict`; nulo si falta categoría en línea bloqueada |
@@ -855,6 +853,8 @@ Cada fila congela los datos con que se liquidó a un empleado. Se escribe solo a
 | `categoria_precio_id` | `bigint` | Sí | | FK a `categoria_precios`, `on delete restrict`; nulo si falta precio en línea bloqueada. **El vínculo con el historial de importes** |
 | `importe_unitario` | `numeric(12,2)` | Sí | | Congelado; nulo si falta precio en línea bloqueada |
 | `forma_pago_id` | `bigint` | No | | FK a `formas_pago`, `on delete restrict` |
+| `forma_pago_elegida` | `boolean` | No | `false` | Indica que RRHH eligió la forma en la línea; al regenerar se conserva la elección explícita. |
+| `cbu`, `alias_bancario` | `text` | Sí | | Datos congelados para la lista de pago de Finanzas. |
 | `porcentaje_rd` | `numeric(5,2)` | No | | Congelado |
 | `porcentaje_mt` | `numeric(5,2)` | No | | Congelado |
 | `dias_periodo` | `smallint` | No | | Días calendario del mes |
@@ -1190,6 +1190,8 @@ Dos detalles de RLS que se respetan en todas las tablas: un `UPDATE` necesita ta
 
 Todas con `security_invoker = true`. Sin eso, una vista ignora RLS y un jefe vería los datos de toda la empresa.
 
+La definición ejecutable y las políticas por permiso y unidad están en `supabase/migrations/20261209185000_vistas_indicadores.sql`. Los ejemplos muestran las agrupaciones; la migración también aplica el permiso al indicador y el alcance a la unidad de cada hecho.
+
 ```sql
 create view public.v_kpi_sueldos with (security_invoker = true) as
 select
@@ -1213,6 +1215,7 @@ select
 from public.lineas_planilla l
 join public.planillas p on p.id = l.planilla_id
 join public.periodos_liquidacion pe on pe.id = p.periodo_id
+where p.estado = 'PAGADA'
 group by pe.anio, pe.mes, l.unidad_negocio_id, l.categoria_id, l.forma_pago_id, p.estado;
 ```
 
@@ -1223,8 +1226,8 @@ select
   em.id                        as empleado_id,
   m.mes,
   au.unidad_negocio_id,
-  (least(coalesce(em.fecha_egreso, m.fin_mes), m.fin_mes)
-    - greatest(em.fecha_ingreso, m.mes) + 1) as dias
+  (least(em.fecha_egreso, m.fin_mes, au.vigente_hasta)
+    - greatest(em.fecha_ingreso, m.mes, au.vigente_desde) + 1) as dias
 from public.empleados em
 cross join lateral (
   select d::date as mes, (d + interval '1 month - 1 day')::date as fin_mes
@@ -1235,12 +1238,11 @@ cross join lateral (
   ) d
 ) m
 cross join lateral (
-  select eu.unidad_negocio_id
+  select eu.unidad_negocio_id, eu.vigente_desde, eu.vigente_hasta
   from public.empleado_unidad_negocio eu
   where eu.empleado_id = em.id
-    and m.mes >= eu.vigente_desde
-    and (eu.vigente_hasta is null or m.mes <= eu.vigente_hasta)
-  limit 1
+    and greatest(em.fecha_ingreso, m.mes, eu.vigente_desde)
+      <= least(em.fecha_egreso, m.fin_mes, eu.vigente_hasta)
 ) au;
 ```
 
@@ -1317,7 +1319,7 @@ cross join lateral (
 group by s.empleado_id, au.unidad_negocio_id, s.anio_periodo, s.dias_corresponden;
 ```
 
-El rol de la aplicación recibe `SELECT` sobre las cuatro vistas. Los indicadores que cruzan vistas (por ejemplo, la tasa de ausentismo, que divide `v_kpi_faltas` por `v_dias_esperados`) se calculan en la consulta.
+El rol de la aplicación recibe `SELECT` sobre las cinco vistas y permisos por columna sobre las tablas fuente, sujetos a RLS. Los indicadores que cruzan vistas (por ejemplo, la tasa de ausentismo, que divide `v_kpi_faltas` por `v_dias_esperados`) se calculan en la consulta.
 
 ## 13. Almacenamiento de archivos
 

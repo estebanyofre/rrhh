@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 export interface EstadoTasa {
   readonly error?: string;
   readonly guardada?: boolean;
+  readonly retroactiva?: boolean;
 }
 
 export function FormularioTasa({ conceptoId, accion }: {
@@ -31,7 +32,8 @@ export function FormularioTasa({ conceptoId, accion }: {
         {pendiente ? "Cargando…" : "Cargar tasa"}
       </Button>
       {estado.error && <span className="basis-full"><Alerta>{estado.error}</Alerta></span>}
-      {estado.guardada && <span role="status" className="basis-full text-sm text-text-2">Tasa cargada.</span>}
+      {estado.guardada && <span role="status" className="basis-full text-sm text-text-2">Tasa cargada.
+        {estado.retroactiva && " La vigencia es retroactiva; las planillas pagadas no cambian."}</span>}
     </form>
   );
 }

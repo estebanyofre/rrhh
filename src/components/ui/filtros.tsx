@@ -3,22 +3,24 @@ import type { ReactNode } from "react";
 import { buttonVariants } from "./button";
 import { Input } from "./input";
 import { Label } from "./label";
+import { FiltrosDesplegables } from "./filtros-desplegables";
 
 /**
  * Barra de filtros común (docs/05-diseno-de-interfaz.md, 5.3). Los filtros son
  * parámetros de la URL para que la búsqueda se pueda compartir y recargar.
  */
-export function BarraFiltros({ accion, children, filtrado, limpiarHref, etiqueta = "Filtrar" }: {
+export function BarraFiltros({ accion, children, filtrado, limpiarHref, etiqueta = "Filtrar", cantidadActivos }: {
   readonly accion: string;
   readonly children: ReactNode;
   readonly filtrado: boolean;
   readonly limpiarHref: string;
   readonly etiqueta?: string;
+  readonly cantidadActivos?: number;
 }) {
   return (
     <div role="search" aria-label="Filtros del listado">
-      <form action={accion} method="get"
-        className="flex flex-wrap items-end gap-3 rounded-lg border border-border bg-surface p-4">
+      <FiltrosDesplegables activos={cantidadActivos ?? filtrado}>
+        <form action={accion} method="get" className="flex flex-wrap items-end gap-3 p-4">
         {children}
         <button type="submit" className={buttonVariants({ variant: "outline", className: "min-h-11" })}>
           {etiqueta}
@@ -28,7 +30,8 @@ export function BarraFiltros({ accion, children, filtrado, limpiarHref, etiqueta
             Limpiar filtros
           </Link>
         )}
-      </form>
+        </form>
+      </FiltrosDesplegables>
     </div>
   );
 }

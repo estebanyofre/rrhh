@@ -32,7 +32,7 @@ export function MenuMovil({ usuario, grupos }: Props) {
         type="button"
         onClick={() => dialogo.current?.showModal()}
         aria-label="Abrir menú"
-        className="flex size-10 shrink-0 items-center justify-center rounded-[10px] text-text-2 transition-colors hover:bg-surface-2 hover:text-text focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 md:hidden"
+        className="flex size-11 shrink-0 items-center justify-center rounded-[10px] text-text-2 transition-colors hover:bg-surface-2 hover:text-text md:hidden"
       >
         <Menu size={20} aria-hidden="true" />
       </button>
@@ -43,7 +43,7 @@ export function MenuMovil({ usuario, grupos }: Props) {
         onClick={(event) => {
           if (event.target === event.currentTarget) event.currentTarget.close();
         }}
-        className="m-0 h-dvh max-h-none w-[86vw] max-w-xs rounded-none border-0 bg-surface p-0 text-text shadow-dialog backdrop:bg-dark/30 md:hidden"
+        className="m-0 h-dvh max-h-none w-[86vw] max-w-xs overscroll-contain rounded-none border-0 bg-surface p-0 text-text shadow-dialog backdrop:bg-dark/30 md:hidden"
       >
         <div className="flex h-16 items-center justify-between border-b border-border px-4">
           <span className="flex items-center gap-2.5">
@@ -56,7 +56,7 @@ export function MenuMovil({ usuario, grupos }: Props) {
             type="button"
             onClick={() => dialogo.current?.close()}
             aria-label="Cerrar menú"
-            className="flex size-10 items-center justify-center rounded-[10px] text-text-2 transition-colors hover:bg-surface-2 hover:text-text focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="flex size-11 items-center justify-center rounded-[10px] text-text-2 transition-colors hover:bg-surface-2 hover:text-text"
           >
             <X size={20} aria-hidden="true" />
           </button>

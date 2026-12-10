@@ -55,7 +55,7 @@ it("UC-06/07/08 · RN-EMP-01/03/04/05/08/09/10 · RN-ORG-03 · RN-CAT-09: conser
       empresaId: empresaId(Number(base.empresa_id)), unidadId: idDe<"UnidadNegocio">(Number(unidad.id)),
       categoriaId: idDe<"Categoria">(Number(categoria.id)), formaPagoId: idDe<"FormaPago">(Number(base.forma)),
       dni, nombres: "Ana", apellido: "Paz", fechaIngreso: "2020-12-01",
-      cuil: "27123456789", cuit: "20123456789", cbu: "0123456789012345678901",
+      cuitCuil: "27123456789", cbu: "0123456789012345678901",
       fechaNacimiento: "1990-04-12", calle: "San Martín", numero: "123", pisoDepartamento: "2 B",
       localidad: "Rosario", provincia: "Santa Fe", codigoPostal: "2000",
       telefono: "3415550101", email: "ana@example.invalid",
@@ -63,7 +63,7 @@ it("UC-06/07/08 · RN-EMP-01/03/04/05/08/09/10 · RN-ORG-03 · RN-CAT-09: conser
     };
     const id = await alta(actor, entrada);
     const filas = await owner`
-      select e.legajo, e.dni, e.cuil, e.cuit, e.cbu, e.fecha_nacimiento::text,
+      select e.legajo, e.dni, e.cuit_cuil, e.cbu, e.fecha_nacimiento::text,
         e.calle, e.numero, e.piso_departamento, e.localidad, e.provincia, e.codigo_postal,
         e.telefono, e.email, e.banco, e.alias_bancario, e.observaciones,
         e.fecha_ingreso::text, u.unidad_negocio_id::text as unidad,
@@ -77,7 +77,7 @@ it("UC-06/07/08 · RN-EMP-01/03/04/05/08/09/10 · RN-ORG-03 · RN-CAT-09: conser
       legajo: expect.stringMatching(/^\d+$/), dni, fecha_ingreso: entrada.fechaIngreso,
       unidad: String(unidad.id), categoria: String(categoria.id), unidad_desde: entrada.fechaIngreso,
       categoria_desde: entrada.fechaIngreso, unidad_hasta: null, categoria_hasta: null,
-      cuil: entrada.cuil, cuit: entrada.cuit, cbu: entrada.cbu, fecha_nacimiento: entrada.fechaNacimiento,
+      cuit_cuil: entrada.cuitCuil, cbu: entrada.cbu, fecha_nacimiento: entrada.fechaNacimiento,
       calle: entrada.calle, numero: entrada.numero, piso_departamento: entrada.pisoDepartamento,
       localidad: entrada.localidad, provincia: entrada.provincia, codigo_postal: entrada.codigoPostal,
       telefono: entrada.telefono, email: entrada.email, banco: entrada.banco,
@@ -95,14 +95,14 @@ it("UC-06/07/08 · RN-EMP-01/03/04/05/08/09/10 · RN-ORG-03 · RN-CAT-09: conser
     expect(await registro.datosEditables(jefe, id)).toBeNull();
     await editar(actor, id, { ...cambios, ...{ legajo: "NO-CAMBIAR", fechaIngreso: "2025-01-01", unidadId: 999 } });
     const [editado] = await owner`
-      select e.legajo, e.nombres, e.telefono, e.cuil, e.fecha_ingreso::text,
+      select e.legajo, e.nombres, e.telefono, e.cuit_cuil, e.fecha_ingreso::text,
         u.unidad_negocio_id::text as unidad, c.categoria_id::text as categoria,
         u.vigente_desde::text as unidad_desde, c.vigente_desde::text as categoria_desde
       from public.empleados e join public.empleado_unidad_negocio u on u.empleado_id = e.id
       join public.empleado_categorias c on c.empleado_id = e.id where e.id = ${id}
     `;
     expect(editado).toMatchObject({
-      legajo: filas[0]?.legajo, nombres: cambios.nombres, telefono: cambios.telefono, cuil: entrada.cuil,
+      legajo: filas[0]?.legajo, nombres: cambios.nombres, telefono: cambios.telefono, cuit_cuil: entrada.cuitCuil,
       fecha_ingreso: entrada.fechaIngreso, unidad: String(unidad.id), categoria: String(categoria.id),
       unidad_desde: entrada.fechaIngreso, categoria_desde: entrada.fechaIngreso,
     });
@@ -115,11 +115,15 @@ it("UC-06/07/08 · RN-EMP-01/03/04/05/08/09/10 · RN-ORG-03 · RN-CAT-09: conser
       insert into public.empleado_categorias (empleado_id, categoria_id, vigente_desde)
       values (${id}, ${categoria.id}, '2020-12-02')
     `).rejects.toMatchObject({ code: "23505", constraint_name: "empleado_categorias_unica_vigente" });
-    for (const [campo, valor] of [["cuil", "1234567890"], ["cuit", "123456789012"], ["cbu", "123456789012345678901"]] as const) {
-      const invalido = { ...entrada, dni: otroDni, cuil: undefined, cuit: undefined, [campo]: valor };
+    for (const [campo, valor, restriccion] of [
+      ["cuitCuil", "1234567890", "empleados_cuit_cuil_formato"],
+      ["cuitCuil", "123456789012", "empleados_cuit_cuil_formato"],
+      ["cbu", "123456789012345678901", "empleados_cbu_formato"],
+    ] as const) {
+      const invalido = { ...entrada, dni: otroDni, cuitCuil: undefined, [campo]: valor };
       await expect(alta(actor, invalido)).rejects.toMatchObject({ codigo: "EMP-DOCUMENTO-INVALIDO" });
       await expect(new DrizzleRegistroEmpleados(drizzle(app)).registrarConAsignaciones(actor, invalido))
-        .rejects.toMatchObject({ cause: { code: "23514", constraint_name: `empleados_${campo}_formato` } });
+        .rejects.toMatchObject({ cause: { code: "23514", constraint_name: restriccion } });
       expect(await owner`select id from public.empleados where dni = ${otroDni}`).toHaveLength(0);
     }
     await expect(alta(actor, { ...entrada, dni: otroDni, categoriaId: idDe<"Categoria">(Number.MAX_SAFE_INTEGER) }))

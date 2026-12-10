@@ -13,13 +13,13 @@ it("UC-06: RRHH envía un legajo con la unidad y categoría iniciales; un emplea
   const form = new FormData();
   for (const [campo, valor] of Object.entries({
     dni: "12345678", nombres: "Ana", apellido: "Paz", fechaIngreso: "2026-12-01",
-    unidad: "2", categoria: "3", formaPago: "4", cuil: "27123456789", cbu: "0123456789012345678901",
+    unidad: "2", categoria: "3", formaPago: "4", cuitCuil: "27123456789", cbu: "0123456789012345678901",
   })) form.set(campo, valor);
   await expect(guardarEmpleado({}, form)).resolves.toEqual({ creado: true });
   expect(mocks.crearEmpleado).toHaveBeenCalledWith(rrhh, {
     empresaId: 1, dni: "12345678", nombres: "Ana", apellido: "Paz", fechaIngreso: "2026-12-01",
     unidadId: 2, categoriaId: 3, formaPagoId: 4,
-    cuil: "27123456789", cbu: "0123456789012345678901",
+    cuitCuil: "27123456789", cbu: "0123456789012345678901",
   });
   mocks.crearEmpleado.mockClear();
   mocks.actual.mockResolvedValue(unUsuario({ perfil: "EMPLEADO" }));

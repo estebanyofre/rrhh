@@ -57,5 +57,7 @@ export async function borrarFaltaDesdeListado(_: { error?: string }, form: FormD
     throw error;
   }
   revalidatePath("/disciplina/faltas");
+  revalidatePath("/liquidacion/planillas");
+  revalidatePath("/liquidacion/planillas/[periodo]", "page");
   return {};
 }

@@ -48,7 +48,8 @@ export default async function FaltasPage({ searchParams }: PageProps<"/disciplin
       />
       {borrada === "1" && <p role="status" className="rounded-lg bg-mint px-4 py-3 text-sm text-green">Falta borrada.</p>}
 
-      <BarraFiltros accion="/disciplina/faltas" filtrado={filtrado} limpiarHref="/disciplina/faltas">
+      <BarraFiltros accion="/disciplina/faltas" filtrado={filtrado} limpiarHref="/disciplina/faltas"
+        cantidadActivos={[busqueda, tipo, estado].filter(Boolean).length}>
         <div className="min-w-36 space-y-1">
           <Label htmlFor="filtrar-mes-falta">Mes</Label>
           <Input id="filtrar-mes-falta" name="mes" type="month" defaultValue={mes} className="min-h-11" />

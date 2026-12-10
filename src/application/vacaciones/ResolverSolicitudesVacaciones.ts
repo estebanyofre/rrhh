@@ -6,25 +6,66 @@ import { puedeCancelarSolicitudPropia } from "@/domain/vacaciones/services/Resol
 
 export type SolicitudVacacionesId = IdDe<"SolicitudVacaciones">;
 
+export interface DestinatarioSolicitudVacaciones {
+  readonly email: string | null;
+  readonly nombres: string;
+  readonly desde: string;
+  readonly hasta: string;
+  readonly dias: number;
+}
+
+export interface AvisoSolicitudVacaciones extends Omit<DestinatarioSolicitudVacaciones, "email"> {
+  readonly email: string;
+  readonly resultado: "APROBADA" | "RECHAZADA";
+  readonly motivo?: string;
+}
+
+/** T7.2: el correo avisa la resolución; si falla, la decisión ya guardada no se revierte. */
+export interface ProveedorCorreoVacaciones {
+  enviarAvisoSolicitud(aviso: AvisoSolicitudVacaciones): Promise<void>;
+}
+
+async function avisar(
+  correo: ProveedorCorreoVacaciones | undefined,
+  destinatario: DestinatarioSolicitudVacaciones | null | void,
+  resultado: "APROBADA" | "RECHAZADA",
+  motivo?: string,
+): Promise<void> {
+  if (!correo || !destinatario?.email) return;
+  try {
+    await correo.enviarAvisoSolicitud({ ...destinatario, email: destinatario.email, resultado, motivo });
+  } catch {
+    // El aviso es posterior a la resolución persistida; no debe revertirla.
+  }
+}
+
 /** UC-25 · RN-VAC-08/09. El registro bloquea el saldo y verifica que alcance y que no se solape. */
-export function crearAprobarSolicitudVacaciones(registro: {
-  aprobar(actor: ContextoUsuario, solicitud: SolicitudVacacionesId): Promise<void>;
-}) {
+export function crearAprobarSolicitudVacaciones(
+  registro: {
+    aprobar(actor: ContextoUsuario, solicitud: SolicitudVacacionesId): Promise<DestinatarioSolicitudVacaciones | null | void>;
+  },
+  correo?: ProveedorCorreoVacaciones,
+) {
   return async (actor: ContextoUsuario, solicitud: SolicitudVacacionesId): Promise<void> => {
     exigirPermiso(actor, "vacaciones:aprobar");
-    await registro.aprobar(actor, solicitud);
+    const destinatario = await registro.aprobar(actor, solicitud);
+    await avisar(correo, destinatario, "APROBADA");
   };
 }
 
 /** UC-25 · RN-VAC-10: rechazar exige motivo. */
-export function crearRechazarSolicitudVacaciones(registro: {
-  rechazar(actor: ContextoUsuario, solicitud: SolicitudVacacionesId, motivo: string): Promise<void>;
-}) {
+export function crearRechazarSolicitudVacaciones(
+  registro: {
+    rechazar(actor: ContextoUsuario, solicitud: SolicitudVacacionesId, motivo: string): Promise<DestinatarioSolicitudVacaciones | null | void>;
+  },
+  correo?: ProveedorCorreoVacaciones,
+) {
   return async (actor: ContextoUsuario, solicitud: SolicitudVacacionesId, motivo: string): Promise<void> => {
     exigirPermiso(actor, "vacaciones:aprobar");
     const limpio = motivo.trim();
     if (!limpio) throw new DomainError("VAC-MOTIVO-REQUERIDO");
-    await registro.rechazar(actor, solicitud, limpio);
+    const destinatario = await registro.rechazar(actor, solicitud, limpio);
+    await avisar(correo, destinatario, "RECHAZADA", limpio);
   };
 }
 

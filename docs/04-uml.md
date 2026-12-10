@@ -357,7 +357,7 @@ Las fórmulas son las reglas RN-LIQ-09 a RN-LIQ-20.
 
 - **Precondición:** existe al menos una unidad de negocio y una categoría activas.
 - **Flujo:** RRHH carga los datos personales, la fecha de ingreso, la unidad, la categoría y la forma de pago por defecto. El sistema genera el número de legajo, crea el empleado y sus dos asignaciones vigentes desde la fecha de ingreso.
-- **Alternativos:** DNI duplicado (`EMP-DNI-DUPLICADO`). CUIL o CUIT duplicados (`EMP-CUIT-DUPLICADO`). Fecha de ingreso futura: se admite hasta fin del mes en curso.
+- **Alternativos:** DNI duplicado (`EMP-DNI-DUPLICADO`). CUIT/CUIL duplicado (`EMP-CUIT-CUIL-DUPLICADO`). Fecha de ingreso futura: se admite hasta fin del mes en curso.
 - **Postcondición:** el legajo existe con unidad y categoría vigentes.
 
 ### UC-08: registrar baja
@@ -415,6 +415,8 @@ Las fórmulas son las reglas RN-LIQ-09 a RN-LIQ-20.
 | `/liquidacion/horas` | UC-29 |
 | `/liquidacion/conceptos` | UC-28 |
 | `/indicadores` | UC-36, UC-37 |
-| `/miperfil` | UC-38, UC-39 |
+| `/indicadores/csv` | Descarga de UC-37, para Admin, RRHH y Finanzas según el permiso del bloque |
+| `/miperfil/recibos` | UC-38 |
+| `/miperfil` | UC-39 |
 
 Cada ruta verifica el permiso en el servidor. El menú solo muestra las entradas permitidas para el perfil.

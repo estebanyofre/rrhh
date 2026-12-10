@@ -7,7 +7,7 @@ const datos = {
   precios: [{ categoriaId: 1, precioId: 2, desde: "2020-01-01", hasta: null, importeCentavos: 300000 }],
   baseDiasMes: 30, diasFalta: 0, centesimasHoras: null,
   formaPagoPredeterminada: { id: 1, porcentajeRd: 10000, porcentajeMt: 0 }, formaPagoElegida: null,
-  conceptos: [], tieneCuil: true, tieneCuit: false, tieneCbu: true, tieneAlias: false, faltasPendientes: false,
+  conceptos: [], tieneCuitCuil: true, tieneCbu: true, tieneAlias: false, faltasPendientes: false,
 };
 
 it("UC-30 y RN-LIQ-22: recalcula las líneas conservando ajustes de empleados activos", () => {

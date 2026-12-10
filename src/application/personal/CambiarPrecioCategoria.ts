@@ -11,11 +11,11 @@ export interface CambioPrecioCategoria {
 }
 
 export interface RegistroCambiosPrecio {
-  cambiar(actor: ContextoUsuario, datos: CambioPrecioCategoria): Promise<void>;
+  cambiar(actor: ContextoUsuario, datos: CambioPrecioCategoria): Promise<string | null | void>;
 }
 
 export function crearCambioPrecioCategoria(registro: RegistroCambiosPrecio) {
-  return async (actor: ContextoUsuario, datos: CambioPrecioCategoria): Promise<void> => {
+  return async (actor: ContextoUsuario, datos: CambioPrecioCategoria) => {
     exigirPermiso(actor, "categorias:administrar");
     if (!/^(?!0000)\d{4}-(0[1-9]|1[0-2])-01$/.test(datos.vigenteDesde)) {
       throw new DomainError("CAT-FECHA-NO-PRIMER-DIA");
@@ -23,6 +23,7 @@ export function crearCambioPrecioCategoria(registro: RegistroCambiosPrecio) {
     if (!Number.isSafeInteger(datos.importeCentavos) || datos.importeCentavos <= 0) {
       throw new DomainError("CAT-IMPORTE-INVALIDO");
     }
-    await registro.cambiar(actor, datos);
+    const ultimoDiaPagado = await registro.cambiar(actor, datos);
+    return Boolean(ultimoDiaPagado && datos.vigenteDesde < ultimoDiaPagado);
   };
 }

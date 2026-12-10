@@ -38,9 +38,11 @@ export async function guardarEdicionEmpleado(id: number, _: EstadoAltaEmpleado, 
   } catch (error) {
     if (!(error instanceof DomainError)) throw error;
     if (error.codigo === "EMP-DOCUMENTO-INVALIDO") {
-      return { datos, error: `Revisá la cantidad de dígitos de ${String(error.parametros.campo).toUpperCase()}.` };
+      const campo = String(error.parametros.campo);
+      const nombreCampo = campo === "cuitCuil" ? "CUIT/CUIL" : campo.toUpperCase();
+      return { datos, error: `Revisá la cantidad de dígitos del ${nombreCampo}.` };
     }
-    if (error.codigo === "EMP-DNI-DUPLICADO" || error.codigo === "EMP-CUIT-DUPLICADO") {
+    if (error.codigo === "EMP-DNI-DUPLICADO" || error.codigo === "EMP-CUIT-CUIL-DUPLICADO") {
       return { datos, error: "Ya existe otro legajo con el mismo documento." };
     }
     if (error.codigo === "AUT-SIN-PERMISO" || error.codigo === "EMP-NO-ENCONTRADO") {

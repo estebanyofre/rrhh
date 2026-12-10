@@ -22,8 +22,9 @@ export async function cargarTasa(_: EstadoTasa, form: FormData): Promise<EstadoT
   if (!Number.isSafeInteger(tasa) || tasa < 0 || tasa > 100000) {
     return { error: "La tasa tiene que estar entre 0 y 100, con hasta tres decimales." };
   }
+  let retroactiva;
   try {
-    await liquidacion.cargarTasaConcepto(actor, idDe<"Concepto">(conceptoId), tasa, desde);
+    retroactiva = await liquidacion.cargarTasaConcepto(actor, idDe<"Concepto">(conceptoId), tasa, desde);
   } catch (error) {
     if (!(error instanceof DomainError)) throw error;
     if (error.codigo === "AUT-SIN-PERMISO") return { error: "No tenés permiso para cargar tasas." };
@@ -34,5 +35,5 @@ export async function cargarTasa(_: EstadoTasa, form: FormData): Promise<EstadoT
     throw error;
   }
   revalidatePath("/liquidacion/conceptos");
-  return { guardada: true };
+  return retroactiva ? { guardada: true, retroactiva } : { guardada: true };
 }

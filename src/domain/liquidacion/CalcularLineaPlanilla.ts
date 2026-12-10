@@ -20,8 +20,7 @@ interface DatosLinea {
     readonly hasta: string | null;
   })[];
   readonly ajustesCentavos: readonly number[];
-  readonly tieneCuil: boolean;
-  readonly tieneCuit: boolean;
+  readonly tieneCuitCuil: boolean;
   readonly tieneCbu: boolean;
   readonly tieneAlias: boolean;
   readonly faltasPendientes: boolean;
@@ -65,7 +64,7 @@ export function calcularLineaPlanilla(datos: DatosLinea) {
   const alertas = evaluarAlertasLiquidacion({
     tieneCategoria: Boolean(categoria), tienePrecio: Boolean(precio),
     modalidad: categoria?.modalidad ?? null, horas: datos.centesimasHoras, porcentajeRd: formaPago.porcentajeRd,
-    tieneCuil: datos.tieneCuil, tieneCuit: datos.tieneCuit, tieneCbu: datos.tieneCbu,
+    tieneCuitCuil: datos.tieneCuitCuil, tieneCbu: datos.tieneCbu,
     tieneAlias: datos.tieneAlias, faltasPendientes: datos.faltasPendientes,
     netoPagar: calculo?.netoPagar ?? 0,
     bajaEnPeriodo: datos.egreso !== null && datos.egreso >= datos.periodoDesde && datos.egreso <= datos.periodoHasta,

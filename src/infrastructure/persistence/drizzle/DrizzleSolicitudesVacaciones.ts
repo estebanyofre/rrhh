@@ -6,7 +6,7 @@ import { idDe, type EmpleadoId } from "@/domain/shared/Ids";
 import type { DatosSolicitudVacaciones } from "@/application/vacaciones/SolicitarVacaciones";
 import type { VacacionesEmpleadoVista } from "@/application/vacaciones/ConsultarVacacionesEmpleado";
 import type {
-  PestaniaRevision, SolicitudRevisionVista, SolicitudVacacionesId,
+  DestinatarioSolicitudVacaciones, PestaniaRevision, SolicitudRevisionVista, SolicitudVacacionesId,
 } from "@/application/vacaciones/ResolverSolicitudesVacaciones";
 import type { CalendarioVacacionesVista } from "@/application/vacaciones/ConsultarCalendarioVacaciones";
 import type { IdDe as IdDeTipo } from "@/domain/shared/Ids";
@@ -33,12 +33,29 @@ export class DrizzleSolicitudesVacaciones {
     });
   }
 
-  async aprobar(actor: ContextoUsuario, solicitud: SolicitudVacacionesId): Promise<void> {
-    await this.ejecutar(actor, sql`select private.aprobar_solicitud_vacaciones(${solicitud}::bigint) as error`);
+  async aprobar(actor: ContextoUsuario, solicitud: SolicitudVacacionesId): Promise<DestinatarioSolicitudVacaciones | null> {
+    return this.resolverConDestinatario(actor, solicitud,
+      sql`select private.aprobar_solicitud_vacaciones(${solicitud}::bigint) as error`);
   }
 
-  async rechazar(actor: ContextoUsuario, solicitud: SolicitudVacacionesId, motivo: string): Promise<void> {
-    await this.ejecutar(actor, sql`select private.rechazar_solicitud_vacaciones(${solicitud}::bigint, ${motivo}) as error`);
+  async rechazar(actor: ContextoUsuario, solicitud: SolicitudVacacionesId, motivo: string): Promise<DestinatarioSolicitudVacaciones | null> {
+    return this.resolverConDestinatario(actor, solicitud,
+      sql`select private.rechazar_solicitud_vacaciones(${solicitud}::bigint, ${motivo}) as error`);
+  }
+
+  private async resolverConDestinatario(
+    actor: ContextoUsuario, solicitud: SolicitudVacacionesId, consulta: ReturnType<typeof sql>,
+  ): Promise<DestinatarioSolicitudVacaciones | null> {
+    return this.db.transaction(async (tx) => {
+      await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      const [fila] = await tx.execute<{ error: string | null }>(consulta);
+      if (!fila) throw new Error("No se obtuvo el resultado de la resolución.");
+      if (fila.error) throw new DomainError(fila.error);
+      const [destino] = await tx.execute<{ datos: DestinatarioSolicitudVacaciones | null }>(sql`
+        select private.destinatario_solicitud_vacaciones(${solicitud}::bigint) as datos
+      `);
+      return destino?.datos ?? null;
+    });
   }
 
   async cancelar(actor: ContextoUsuario, solicitud: SolicitudVacacionesId, comentario: string | null): Promise<void> {

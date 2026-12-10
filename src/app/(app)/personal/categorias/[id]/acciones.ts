@@ -26,8 +26,9 @@ export async function guardarPrecio(id: number, _: EstadoNuevoPrecio, form: Form
     return typeof valor === "string" ? valor.trim() : "";
   };
   const datos = { importe: texto("importe"), mes: texto("mes"), motivo: texto("motivo") };
+  let retroactivo;
   try {
-    await personal.cambiarPrecioCategoria(actor, {
+    retroactivo = await personal.cambiarPrecioCategoria(actor, {
       categoriaId: idDe<"Categoria">(id),
       importeCentavos: leerCentavos(datos.importe),
       vigenteDesde: `${datos.mes}-01`,
@@ -40,7 +41,7 @@ export async function guardarPrecio(id: number, _: EstadoNuevoPrecio, form: Form
   }
   revalidatePath(`/personal/categorias/${id}`);
   revalidatePath("/personal/categorias");
-  return { guardado: true };
+  return retroactivo ? { guardado: true, retroactivo } : { guardado: true };
 }
 
 const erroresEdicion = new Map([
