@@ -57,6 +57,7 @@ Admin tiene todos los permisos. En el catálogo figura como actor quien suele ej
 | UC-37 | Exportar informe | Admin, RRHH, Finanzas | según el bloque |
 | UC-38 | Consultar mis recibos | Empleado | `planilla:leer` |
 | UC-39 | Actualizar mis datos de contacto | Empleado | `miperfil:editar` |
+| UC-40 | Configurar la empresa | Admin | `organizacion:administrar` |
 
 UC-38 y UC-39 aplican a todo usuario vinculado a un legajo, sea cual sea su perfil.
 
@@ -404,6 +405,7 @@ Las fórmulas son las reglas RN-LIQ-09 a RN-LIQ-20.
 |---|---|
 | `/login` | UC-01 |
 | `/administracion/usuarios`, `/administracion/usuarios/nuevo` y `/administracion/usuarios/[id]/editar` | UC-02, UC-03, UC-04, UC-15 |
+| `/administracion/empresa` | UC-40 |
 | `/administracion/unidades`, `/administracion/unidades/nueva` y `/administracion/unidades/[id]/editar` | UC-05 |
 | `/personal/empleados`, `/personal/empleados/[id]`, `/personal/empleados/nuevo`, `/personal/empleados/[id]/editar` y `/personal/empleados/[id]/baja` | UC-06, UC-07, UC-08, UC-09, UC-12, UC-13, UC-14 |
 | `/personal/categorias`, `/personal/categorias/[id]`, `/personal/categorias/nueva` y `/personal/categorias/[id]/editar` | UC-10, UC-11 |

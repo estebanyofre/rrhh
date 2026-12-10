@@ -129,6 +129,10 @@ classDiagram
     class Empresa {
         +EmpresaId id
         +string nombre
+        +string razonSocial
+        +string cuit
+        +string nombreFantasia
+        +string logoPath
         +number baseDiasMes
         +number umbralGrupoKpi
         +number umbralSancionesRiesgo
@@ -154,12 +158,16 @@ Hay una sola `Empresa`. Sus parámetros son datos, no constantes en código.
 | RN-ORG-03 | No se desactiva una unidad con empleados con asignación vigente. | Caso de uso |
 | RN-ORG-04 | `baseDiasMes` es un entero entre 28 y 31. Por defecto, 30. | Base |
 | RN-ORG-05 | `umbralGrupoKpi` va de 1 a 100 (por defecto 3) y `umbralSancionesRiesgo` de 1 a 100 (por defecto 3). | Base |
+| RN-ORG-06 | La empresa tiene nombre; no se da de alta ni se edita sin él. | Caso de uso |
+| RN-ORG-07 | Si se carga, el CUIT son once dígitos. | Caso de uso y base |
+| RN-ORG-08 | Hay exactamente una empresa: el alta solo entra si no hay ninguna. | Base (función `private.registrar_empresa`) |
 
 ### Operaciones del módulo
 
 | Operación | UC | Permiso | Garantías y errores |
 |---|---|---|---|
 | Gestionar unidades de negocio | UC-05 | `organizacion:administrar` | `ORG-CODIGO-DUPLICADO`, `ORG-UNIDAD-CON-EMPLEADOS` |
+| Configurar la empresa | UC-40 | `organizacion:administrar` | `ORG-EMPRESA-NOMBRE-VACIO`, `ORG-EMPRESA-CUIT-INVALIDO`, `ORG-EMPRESA-YA-CONFIGURADA`, `ORG-EMPRESA-NO-CONFIGURADA`, `ORG-EMPRESA-LOGO-INVALIDO` |
 
 ## 5. Personal y categorías
 

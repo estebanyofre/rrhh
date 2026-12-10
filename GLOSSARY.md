@@ -8,6 +8,10 @@ Sistema interno que administra el personal de una empresa: sus legajos, categor�
 Organización que emplea al personal. El sistema maneja una sola.
 _Avoid_: Compañía, cliente, tenant.
 
+**Nombre de fantasía**:
+Nombre comercial con el que se presenta la empresa, cuando difiere de su razón social.
+_Avoid_: Marca, denominación comercial, alias.
+
 **Unidad de negocio**:
 Área de la empresa a la que pertenece cada empleado en un momento dado. Es el nivel en que se agrupan los indicadores.
 _Avoid_: Área, sector, sucursal, departamento, subgrupo.
