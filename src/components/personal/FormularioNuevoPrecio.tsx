@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 export interface EstadoNuevoPrecio {
-  readonly datos?: { importe: string; mes: string; motivo: string };
+  readonly datos?: { importe: string; vigenteDesde: string; motivo: string };
   readonly error?: string;
   readonly guardado?: boolean;
   readonly retroactivo?: boolean;
@@ -20,7 +20,7 @@ export function FormularioNuevoPrecio({ accion, cancelarHref = "/personal/catego
 }) {
   const [estado, guardar, pendiente] = useActionState(accion, {});
   return (
-    <section className="max-w-xl rounded-lg border border-border bg-surface p-5 shadow-card">
+    <section id="nuevo-precio" className="max-w-xl scroll-mt-6 rounded-lg border border-border bg-surface p-5 shadow-card">
       <h2 id="titulo-nuevo-precio" className="text-xl font-semibold">Nuevo precio</h2>
       <form action={guardar} aria-labelledby="titulo-nuevo-precio" className="mt-4 space-y-3">
         <fieldset disabled={pendiente} className="space-y-3">
@@ -31,10 +31,10 @@ export function FormularioNuevoPrecio({ accion, cancelarHref = "/personal/catego
               defaultValue={estado.datos?.importe} className="min-h-12 text-base" />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="precio-mes">Mes de inicio</Label>
-            <Input id="precio-mes" name="mes" type="month" required pattern="[0-9]{4}-[0-9]{2}"
-              defaultValue={estado.datos?.mes} aria-describedby="precio-mes-ayuda" className="min-h-12 text-base" />
-            <p id="precio-mes-ayuda" className="text-sm text-text-2">Formato AAAA-MM. El precio empieza el primer día del mes.</p>
+            <Label htmlFor="precio-vigente-desde">Inicio del nuevo precio (DD/MM/AAAA, primer día del mes)</Label>
+            <Input id="precio-vigente-desde" name="vigenteDesde" type="text" inputMode="numeric" required
+              defaultValue={estado.datos?.vigenteDesde} aria-describedby="precio-vigente-desde-ayuda" className="min-h-12 text-base" />
+            <p id="precio-vigente-desde-ayuda" className="text-sm text-text-2">Formato DD/MM/AAAA. El precio empieza el primer día del mes.</p>
           </div>
           <div className="space-y-1">
             <Label htmlFor="precio-motivo">Motivo (opcional)</Label>

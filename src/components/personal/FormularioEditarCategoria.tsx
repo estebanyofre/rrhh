@@ -15,18 +15,27 @@ export interface EstadoEdicionCategoria {
 
 export interface DatosInicialesEdicionCategoria {
   readonly nombre: string;
-  /** Precio abierto para corregir; `null` si la categoría no tiene uno. */
-  readonly precio: { readonly importe: string; readonly vigenteDesde: string } | null;
+  /**
+   * Precio abierto para corregir; `null` si la categoría no tiene uno.
+   * `vigenteDesde` llega ya en formato de interfaz DD/MM/AAAA (ADR 0008).
+   * Con `enUso` el precio ya lo usó una línea de planilla (RN-CAT-07): no se
+   * lo puede corregir, pero el nombre se sigue editando por separado (M1.3).
+   */
+  readonly precio: { readonly importe: string; readonly vigenteDesde: string; readonly enUso: boolean } | null;
 }
 
 /**
  * Edita el nombre y corrige el precio vigente en el lugar (UC-10, RN-CAT-07).
- * Un nuevo precio con vigencia propia se carga desde el historial (UC-11).
+ * Si el precio ya se usó en una planilla, sus campos quedan deshabilitados y
+ * el nombre se guarda por separado (M1.3); un nuevo precio con vigencia
+ * propia se carga desde el historial (UC-11).
  */
-export function FormularioEditarCategoria({ accion, iniciales, cancelarHref = "/personal/categorias" }: {
+export function FormularioEditarCategoria({ accion, iniciales, cancelarHref = "/personal/categorias", nuevoPrecioHref }: {
   readonly accion: (estado: EstadoEdicionCategoria, datos: FormData) => Promise<EstadoEdicionCategoria>;
   readonly iniciales: DatosInicialesEdicionCategoria;
   readonly cancelarHref?: string;
+  /** Destino de «Agregar nuevo precio» cuando el precio abierto está protegido (M1.3). */
+  readonly nuevoPrecioHref?: string;
 }) {
   const [estado, guardar, pendiente] = useActionState(accion, {});
   const valor = (campo: "nombre" | "importe" | "vigenteDesde") =>
@@ -46,17 +55,33 @@ export function FormularioEditarCategoria({ accion, iniciales, cancelarHref = "/
             <div className="space-y-1">
               <Label htmlFor="editar-categoria-importe">Importe en pesos</Label>
               <Input id="editar-categoria-importe" name="importe" inputMode="decimal" required
+                disabled={iniciales.precio.enUso}
+                aria-describedby={iniciales.precio.enUso ? "editar-categoria-precio-protegido" : undefined}
                 defaultValue={valor("importe")} className="min-h-12 text-base" />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="editar-categoria-vigente-desde">Vigente desde (primer día del mes)</Label>
-              <Input id="editar-categoria-vigente-desde" name="vigenteDesde" type="date" required
+              <Label htmlFor="editar-categoria-vigente-desde">Vigente desde (DD/MM/AAAA, primer día del mes)</Label>
+              <Input id="editar-categoria-vigente-desde" name="vigenteDesde" type="text" inputMode="numeric" required
+                disabled={iniciales.precio.enUso}
+                aria-describedby={iniciales.precio.enUso ? "editar-categoria-precio-protegido" : undefined}
                 defaultValue={valor("vigenteDesde")} className="min-h-12 text-base" />
-              <p className="text-sm text-text-2">
-                Esto corrige el precio vigente. Si el importe nuevo debe regir desde otro mes sin pisar
-                este precio, cargá un nuevo precio desde el historial.
-              </p>
+              {iniciales.precio.enUso ? (
+                <p id="editar-categoria-precio-protegido" className="text-sm font-medium text-text-2">
+                  Precio protegido: este importe ya se usó en una planilla y no se puede corregir.
+                  El nombre se puede guardar igual, sin tocar el precio.
+                </p>
+              ) : (
+                <p className="text-sm text-text-2">
+                  Esto corrige el precio vigente. Si el importe nuevo debe regir desde otro mes sin pisar
+                  este precio, cargá un nuevo precio desde el historial.
+                </p>
+              )}
             </div>
+            {iniciales.precio.enUso && nuevoPrecioHref && (
+              <Link href={nuevoPrecioHref} className="inline-flex min-h-11 items-center text-sm text-purple underline">
+                Agregar nuevo precio
+              </Link>
+            )}
           </>
         ) : (
           <p className="text-sm text-text-2">

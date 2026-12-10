@@ -258,10 +258,10 @@ Dos agregados:
 | RN-CAT-04 | Un nuevo precio empieza después del inicio del precio vigente. El vigente termina el día anterior. | Dominio, Base |
 | RN-CAT-05 | Hay un solo precio vigente por categoría y los precios nunca se solapan. | Base |
 | RN-CAT-06 | El importe es mayor que cero. | Base |
-| RN-CAT-07 | Un precio cerrado no se modifica ni se borra. El vigente se corrige o se borra solo si ninguna línea de planilla lo usa. | Base, Caso de uso |
-| RN-CAT-08 | Si el nuevo precio rige desde antes del último día del último período pagado, el sistema avisa que el cambio es retroactivo. No lo impide. | Caso de uso |
+| RN-CAT-07 | Un precio cerrado no se modifica ni se borra. El vigente se corrige o se borra solo si ninguna línea de planilla lo usa, en cualquier estado de la planilla (borrador, enviada o pagada): es un precio protegido. El historial indica si cada precio está protegido. Con el precio protegido, el nombre de la categoría igual se puede guardar por separado, sin tocar el precio. | Base, Caso de uso |
+| RN-CAT-08 | Si el nuevo precio rige desde antes del último día del último período pagado, el sistema avisa que el cambio es retroactivo. No lo impide. A estos efectos el cierre es el estado `PAGADA`; una planilla `ENVIADA_A_FINANZAS` no cuenta como período pagado. | Caso de uso |
 | RN-CAT-09 | No se desactiva una categoría con empleados asignados vigentemente. | Caso de uso |
-| RN-CAT-10 | El nombre se puede corregir; el código (RN-CAT-01) y la modalidad (RN-CAT-02) no cambian. | Caso de uso |
+| RN-CAT-10 | El nombre se puede corregir, incluso si el precio vigente está protegido (se guarda sin tocar el precio); el código (RN-CAT-01) y la modalidad (RN-CAT-02) no cambian. | Caso de uso |
 
 ### Operaciones del módulo
 
@@ -273,8 +273,8 @@ Dos agregados:
 | Cambiar de unidad de negocio | UC-09 | `personal:escribir` | Cierra la asignación anterior y abre una nueva. `EMP-VIGENCIA-SOLAPADA` |
 | Cambiar categoría de un empleado | UC-12 | `categorias:administrar` | Ídem, sobre la asignación de categoría. `EMP-VIGENCIA-SOLAPADA` |
 | Gestionar categorías | UC-10 | `categorias:administrar` | `CAT-CODIGO-DUPLICADO`, `CAT-MODALIDAD-INMUTABLE`, `CAT-CON-EMPLEADOS` |
-| Editar nombre y corregir precio vigente | UC-10 | `categorias:administrar` | Corrige el nombre y el importe/la fecha desde del precio abierto en una transacción, con bloqueo de la categoría. Un precio cerrado o en uso en una línea no se corrige (RN-CAT-07). `CAT-NOMBRE-VACIO`, `CAT-VIGENCIA-SOLAPADA`, `CAT-PRECIO-EN-USO`, `CAT-SIN-PRECIO-VIGENTE`, `CAT-NO-ENCONTRADA` |
-| Cambiar precio de categoría | UC-11 | `categorias:administrar` | Cierra el precio vigente y abre el nuevo en una transacción, con bloqueo de la categoría. `CAT-FECHA-NO-PRIMER-DIA`, `CAT-VIGENCIA-SOLAPADA`, `CAT-PRECIO-EN-USO` |
+| Editar nombre y corregir precio vigente | UC-10 | `categorias:administrar` | Corrige el nombre y el importe/la fecha desde del precio abierto en una transacción, con bloqueo de la categoría. Un precio cerrado o en uso en una línea no se corrige (RN-CAT-07): se muestra protegido, el nombre se guarda por separado y se ofrece agregar un nuevo precio (UC-11) en la misma categoría. `CAT-NOMBRE-VACIO`, `CAT-VIGENCIA-SOLAPADA`, `CAT-PRECIO-EN-USO`, `CAT-SIN-PRECIO-VIGENTE`, `CAT-NO-ENCONTRADA` |
+| Cambiar precio de categoría | UC-11 | `categorias:administrar` | Cierra el precio vigente y abre el nuevo en una transacción, con bloqueo de la categoría. Si la vigencia es anterior al último período pagado, avisa el carácter retroactivo sin impedirlo (RN-CAT-08). `CAT-FECHA-NO-PRIMER-DIA`, `CAT-VIGENCIA-SOLAPADA`, `CAT-PRECIO-EN-USO` |
 | Consultar legajo e historial | UC-13 | `personal:leer` | Un jefe ve solo su unidad; un empleado, solo su legajo. |
 | Adjuntar documento al legajo | UC-14 | `personal:escribir` | Valida tipo y tamaño antes de subir. |
 

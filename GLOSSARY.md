@@ -74,6 +74,10 @@ Forma en que se remunera una categoría: mensual o por hora.
 Importe que vale una categoría durante una vigencia. Es un importe mensual en la modalidad mensual y un importe por hora en la modalidad horaria.
 _Avoid_: Sueldo (es lo que cobra un empleado), valor, tarifa, salario.
 
+**Precio protegido**:
+Precio de categoría que ya usó al menos una línea de planilla, en cualquier estado (borrador, enviada o pagada). No se puede corregir ni borrar; para otro importe se agrega un nuevo precio en la misma categoría. El nombre y los demás datos de la categoría se pueden editar igual, por separado.
+_Avoid_: Precio bloqueado (es de la planilla), precio cerrado (es el que ya no rige).
+
 **Vigencia**:
 Período entre dos fechas calendario, incluidas ambas, durante el cual rige algo. Lo que tiene vigencia nunca se pisa: termina y empieza otra.
 _Avoid_: Rango, período (reservado para liquidación y vacaciones), versión activa.

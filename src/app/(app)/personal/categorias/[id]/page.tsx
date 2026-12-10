@@ -44,6 +44,14 @@ export default async function CategoriaPage({ params }: PageProps<"/personal/cat
                     : " · Sin fecha de fin"}
                 </p>
                 {precio.motivo && <p className="text-sm text-text-2">{precio.motivo}</p>}
+                {precio.enUso && (
+                  <p className="text-sm font-medium text-text-2">
+                    <strong>Precio protegido:</strong> ya se usó en una planilla y no se puede corregir ni borrar.
+                    {!precio.vigenteHasta && (
+                      <> Para otro importe, <a href="#nuevo-precio" className="text-purple underline">Agregar nuevo precio</a>.</>
+                    )}
+                  </p>
+                )}
               </li>
             ))}
           </ol>
