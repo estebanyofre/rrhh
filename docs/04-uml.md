@@ -58,8 +58,9 @@ Admin tiene todos los permisos. En el catálogo figura como actor quien suele ej
 | UC-38 | Consultar mis recibos | Empleado | `planilla:leer` |
 | UC-39 | Actualizar mis datos de contacto | Empleado | `miperfil:editar` |
 | UC-40 | Configurar la empresa | Admin | `organizacion:administrar` |
+| UC-41 | Configurar el horario de un empleado | RRHH | `personal:escribir` |
 
-UC-38 y UC-39 aplican a todo usuario vinculado a un legajo, sea cual sea su perfil.
+UC-38 y UC-39 aplican a todo usuario vinculado a un legajo, sea cual sea su perfil. UC-41 guarda una nueva vigencia de horario (RN-HOR-01) con reglas semanales, mensuales y excepciones (RN-HOR-02 a RN-HOR-08); consultar el horario forma parte de UC-13 con `personal:leer`, y un legajo sin horario queda «Sin horario configurado» con carga manual de horas (RN-HOR-09).
 
 ## 3. Permisos
 
@@ -407,7 +408,7 @@ Las fórmulas son las reglas RN-LIQ-09 a RN-LIQ-20.
 | `/administracion/usuarios`, `/administracion/usuarios/nuevo` y `/administracion/usuarios/[id]/editar` | UC-02, UC-03, UC-04, UC-15 |
 | `/administracion/empresa` | UC-40 |
 | `/administracion/unidades`, `/administracion/unidades/nueva` y `/administracion/unidades/[id]/editar` | UC-05 |
-| `/personal/empleados`, `/personal/empleados/[id]`, `/personal/empleados/nuevo`, `/personal/empleados/[id]/editar` y `/personal/empleados/[id]/baja` | UC-06, UC-07, UC-08, UC-09, UC-12, UC-13, UC-14 |
+| `/personal/empleados`, `/personal/empleados/[id]`, `/personal/empleados/nuevo`, `/personal/empleados/[id]/editar`, `/personal/empleados/[id]/horario` y `/personal/empleados/[id]/baja` | UC-06, UC-07, UC-08, UC-09, UC-12, UC-13, UC-14, UC-41 |
 | `/personal/categorias`, `/personal/categorias/[id]`, `/personal/categorias/nueva` y `/personal/categorias/[id]/editar` | UC-10, UC-11 |
 | `/disciplina/faltas`, `/disciplina/faltas/[id]` y `/disciplina/faltas/nueva` | UC-17, UC-18, UC-19 |
 | `/disciplina/sanciones` y `/disciplina/sanciones/nueva` | UC-20, UC-21 |

@@ -408,6 +408,42 @@ En UC-11, `private.bloquear_categoria_para_precio()` comprueba el permiso vigent
 
 En la edición de UC-10, la misma función bloquea la categoría mientras la transacción corrige `nombre` y, si vienen, el `importe` y el `vigente_desde` del precio abierto. `rrhh_app` tiene `UPDATE (nombre)` sobre `categorias` (política `categorias_edicion`, con `categorias:administrar`) y `UPDATE (importe, vigente_desde)` sobre `categoria_precios` (política `categoria_precios_correccion`, que exige precio abierto). `private.precio_categoria_en_uso()` comprueba el permiso y si alguna línea de planilla referencia el precio; el trigger `proteger_historial` repite esa guarda en la base. La fecha corregida no puede solapar al precio cerrado anterior. La consulta del historial expone si cada precio está en uso con la misma función: es un dato derivado de `lineas_planilla`, sin cambios de esquema (M1.3). Cualquier línea que referencia el precio —incluso en borrador— lo protege (RN-CAT-07), y el nombre de la categoría se puede actualizar sin tocar el precio. La advertencia retroactiva de UC-11 usa `private.ultimo_dia_periodo_pagado()`, que solo cuenta planillas `PAGADA` (RN-CAT-08).
 
+### `empleado_horarios`, `empleado_horario_reglas`, `empleado_horario_excepciones` y `empleado_horario_tramos`
+
+Horarios por empleado (M2.1, UC-41). Cada vigencia agrupa reglas semanales y mensuales con sus tramos, y excepciones por fecha con los tramos propios o sin jornada.
+
+`empleado_horarios`:
+
+| Columna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `id` | `bigint identity` | No | PK |
+| `empleado_id` | `bigint` | No | FK a `empleados`, `on delete cascade` |
+| `vigente_desde` | `date` | No | Inclusive. Ancla del ciclo (RN-HOR-04) |
+| `vigente_hasta` | `date` | Sí | Inclusive. Nulo: vigente |
+| `semanas_ciclo` | `smallint` | No | 1 a 26. 1 = semanal fijo |
+| `motivo` | `text` | Sí | |
+
+Restricciones: `check` de rango válido y de ciclo; índice único parcial sobre (`empleado_id`) `where vigente_hasta is null` y exclusión de solapamiento por `daterange` (RN-HOR-01); índice (`empleado_id`, `vigente_desde`).
+
+`empleado_horario_reglas`:
+
+| Columna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `id` | `bigint identity` | No | PK |
+| `horario_id` | `bigint` | No | FK a `empleado_horarios`, `on delete cascade` |
+| `tipo` | `horario_regla_tipo` | No | `SEMANAL` o `MENSUAL` |
+| `dia_semana` | `smallint` | No | 1 = lunes … 7 = domingo |
+| `semana_ciclo` | `smallint` | Sí | Semana del ciclo (1 a `semanas_ciclo`); solo `SEMANAL` |
+| `ocurrencia` | `smallint` | Sí | N-ésima ocurrencia en el mes (1 a 5); solo `MENSUAL` |
+
+Restricciones: `check` de día válido y de coherencia del tipo (semana u ocurrencia según corresponda); unicidad `nulls not distinct` sobre (`horario_id`, `tipo`, `dia_semana`, `semana_ciclo`, `ocurrencia`) para no duplicar reglas (RN-HOR-02 y RN-HOR-05).
+
+`empleado_horario_excepciones`: `id`, `horario_id` (FK en cascada), `fecha` y `sin_jornada` (booleano). Unicidad (`horario_id`, `fecha`): una excepción por fecha (RN-HOR-08).
+
+`empleado_horario_tramos`: `id`, `regla_id` o `excepcion_id` (exactamente uno de los dos, ambos FK en cascada), `minuto_desde` (0 a 1439) y `minuto_hasta` (1 a 1440; 1440 = 24:00). `hasta <= desde` significa que el tramo cruza la medianoche (RN-HOR-03). Checks: rango de minutos, tramo no vacío y un solo padre.
+
+Escritura por funciones `private` (segunda barrera de permisos y alcance): `private.guardar_horario_empleado(bigint, jsonb)` cierra la vigencia abierta y guarda la nueva con reglas, tramos y excepciones en una sola transacción; `private.excepcion_horario(bigint, date, boolean, jsonb)` agrega o reemplaza la excepción de una fecha sobre la vigencia abierta; `private.quitar_excepcion_horario(bigint, date)` la quita. Lectura directa con RLS a través de `private.horario_empleado_visible(bigint)`, que encapsula `private.puede_leer_empleado`. Triggers `private.fn_auditar()` en las cuatro tablas (RN-HOR-10, RN-AUD-02).
+
 ### `empleado_documentos`
 
 | Columna | Tipo | Nulo | Notas |
@@ -1104,6 +1140,7 @@ Referencias: **A** = `ADMIN`, **R** = `RRHH`, **F** = `FINANZAS`, **J** = `JEFE_
 | `usuario_unidad_negocio` | A, R, y J las suyas | A | A | A |
 | `empleados` | A, R, F, J, P | R | R, y P solo sus datos de contacto | — |
 | `empleado_unidad_negocio`, `empleado_categorias` | A, R, F, J, P | R | R | — |
+| `empleado_horarios`, `empleado_horario_reglas`, `empleado_horario_excepciones`, `empleado_horario_tramos` | A, R, F, J, P | vía `private.guardar_horario_empleado()`, `private.excepcion_horario()` y `private.quitar_excepcion_horario()` | — | — |
 | `empleado_documentos` | R, P | R | — | R |
 | `categorias` | A, R, F, J | R | R | — |
 | `categoria_precios` | A, R, F | R | R | R |

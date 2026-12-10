@@ -479,10 +479,15 @@ La ficha de una persona. Reúne datos, historia y todo lo que le ocurrió.
 | Datos | Personales, contacto, domicilio y datos de pago |
 | Historia | Línea de tiempo completa: unidades, categorías y precios de su categoría |
 | Documentos | Lista con vista previa y descarga |
+| Horario | Vigencias del horario con su ciclo, jornada por día, reglas mensuales y excepciones (UC-41, M2.1). Sin horario configurado lo dice y recuerda que las horas se cargan a mano (RN-HOR-09). `personal:escribir` ve el enlace **Configurar horario** |
 | Faltas | Sus faltas, con estado y acciones |
 | Sanciones | Sus sanciones, nivel y vencimiento |
 | Vacaciones | Saldos y solicitudes |
 | Recibos | Líneas de planillas pagadas. Requiere `planilla:leer` |
+
+**Editor de horario** (`/personal/empleados/[id]/horario`, UC-41). Secciones apiladas: **Vigencia y ciclo** (fecha desde en DD/MM/AAAA, semanas del ciclo de 1 a 26 en selector, motivo opcional); **Jornada por día del ciclo** (una grilla por semana del ciclo con los siete días; cada día suma tramos desde/hasta con controles de hora HH:MM y queda «Sin jornada» si no tiene tramos; el texto recuerda que el intervalo entre tramos es pausa y que un tramo que termina antes de empezar cruza medianoche); **Reglas mensuales** (día de la semana + ocurrencia 1º a 5º + tramo, con aviso de reemplazo de la regla semanal de esa fecha); **Excepciones por fecha** (fecha DD/MM/AAAA, «Sin jornada (feriado)» o tramo propio); **Vista previa por fecha** (rango desde/hasta y tabla de fecha, jornada y minutos con total, calculada antes de guardar). Guardar muestra «Guardando…», confirma el éxito o el error concreto sin perder la definición, y crea una nueva vigencia cerrando la abierta el día previo (RN-HOR-01).
+
+**Acceso desde alta y edición.** El alta de empleado ofrece **Crear legajo** (flujo previo) y **Crear legajo y configurar horario**, que lleva al editor del legajo recién creado; tras guardar en el flujo previo, el mensaje de éxito enlaza **Configurar horario**. La pantalla de edición del legajo enlaza **configurar el horario** junto al título. El detalle del legajo mantiene la pestaña Horario con su enlace (UC-13).
 
 "Recibos" y la historia de precios solo se muestran a quien puede ver sueldos. Un jefe ve la ficha sin importes.
 

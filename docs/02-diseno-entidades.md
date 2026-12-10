@@ -271,6 +271,21 @@ Dos agregados:
 | RN-CAT-09 | No se desactiva una categoría con empleados asignados vigentemente. | Caso de uso |
 | RN-CAT-10 | El nombre se puede corregir, incluso si el precio vigente está protegido (se guarda sin tocar el precio); el código (RN-CAT-01) y la modalidad (RN-CAT-02) no cambian. | Caso de uso |
 
+### Reglas de horarios (M2.1)
+
+| Código | Regla | Se hace cumplir en |
+|---|---|---|
+| RN-HOR-01 | Un empleado tiene una sola vigencia de horario abierta; las vigencias no se solapan y guardar una nueva cierra la abierta el día previo. | Dominio, Base, Caso de uso |
+| RN-HOR-02 | Cada jornada se define con uno o más tramos, en minutos enteros. Los minutos programados son la suma de la duración de los tramos; el intervalo entre tramos es una pausa y no cuenta. | Dominio, Base |
+| RN-HOR-03 | Un tramo que cruza la medianoche reparte sus minutos entre las dos fechas calendario: hasta las 24:00 en la fecha del tramo y el resto en la fecha siguiente. | Dominio |
+| RN-HOR-04 | La semana del ciclo se cuenta en bloques de siete días desde la fecha de inicio de la vigencia; un ciclo de N semanas se repite cada N semanas, incluso al cruzar mes y año. | Dominio |
+| RN-HOR-05 | Las reglas mensuales fijan la jornada del n-ésimo día de la semana del mes (1 a 5); si el mes no tiene esa ocurrencia, la regla no aplica ese mes. | Dominio, Base |
+| RN-HOR-06 | Cada fecha toma su jornada de una sola regla, por precedencia: primero la excepción de esa fecha, después la regla mensual que aplique y por último la regla semanal del día según la semana del ciclo. Así las reglas combinadas no duplican tramos. | Dominio |
+| RN-HOR-07 | Los minutos programados se calculan solo dentro de las fechas activas del legajo (desde el ingreso y hasta el egreso si hay); los minutos cruzados que caen en una fecha inactiva no cuentan. | Dominio |
+| RN-HOR-08 | La excepción por fecha agrega, cambia o quita la jornada de un día y debe caer dentro de la vigencia; agregar sobre una fecha con excepción la reemplaza. | Dominio, Base |
+| RN-HOR-09 | Un legajo sin horario configurado no tiene jornada programada: se muestra «Sin horario configurado» y se conserva la carga manual de horas. Los legajos existentes no reciben un horario supuesto. | Caso de uso, Pantalla |
+| RN-HOR-10 | Los cambios de horario quedan auditados: quién creó o modificó cada vigencia, regla, tramo o excepción y cuándo. | Base (triggers) |
+
 ### Operaciones del módulo
 
 | Operación | UC | Permiso | Garantías y errores |
@@ -285,6 +300,7 @@ Dos agregados:
 | Cambiar precio de categoría | UC-11 | `categorias:administrar` | Cierra el precio vigente y abre el nuevo en una transacción, con bloqueo de la categoría. Si la vigencia es anterior al último período pagado, avisa el carácter retroactivo sin impedirlo (RN-CAT-08). `CAT-FECHA-NO-PRIMER-DIA`, `CAT-VIGENCIA-SOLAPADA`, `CAT-PRECIO-EN-USO` |
 | Consultar legajo e historial | UC-13 | `personal:leer` | Un jefe ve solo su unidad; un empleado, solo su legajo. |
 | Adjuntar documento al legajo | UC-14 | `personal:escribir` | Valida tipo y tamaño antes de subir. |
+| Configurar el horario de un empleado | UC-41 | `personal:escribir` | Guarda una nueva vigencia de horario con reglas semanales, mensuales y excepciones; cierra la abierta el día previo en una transacción con bloqueo de la fila (RN-HOR-01). Valida tramos, ciclo y reglas antes de persistir y muestra vista previa por fecha. La consulta del horario usa `personal:leer` y la visibilidad del legajo (UC-13). `HOR-FECHA-INVALIDA`, `HOR-VIGENCIA-SOLAPADA`, `HOR-CICLO-INVALIDO`, `HOR-TRAMO-INVALIDO`, `HOR-REGLA-INVALIDA`, `HOR-REGLA-DUPLICADA`, `HOR-EXCEPCION-INVALIDA`, `HOR-EXCEPCION-DUPLICADA`, `HOR-EXCEPCION-INEXISTENTE`, `HOR-SIN-HORARIO` |
 
 ### Puertos
 
@@ -303,6 +319,20 @@ interface CategoriaRepository {
   precioEnUso(precioId: PrecioCategoriaId): Promise<boolean>;
   tieneAsignacionesVigentes(categoriaId: CategoriaId): Promise<boolean>;
 }
+
+interface RegistroHorarios {
+  guardar(actor: ContextoUsuario, empleadoId: EmpleadoId, datos: DatosHorarioNuevo): Promise<void>;
+  agregarExcepcion(actor: ContextoUsuario, empleadoId: EmpleadoId, excepcion: ExcepcionHorario): Promise<void>;
+  quitarExcepcion(actor: ContextoUsuario, empleadoId: EmpleadoId, fecha: string): Promise<void>;
+}
+
+interface LectorHorarios {
+  consultar(actor: ContextoUsuario, empleadoId: EmpleadoId): Promise<HorarioLegajoVista | null>;
+  datosParaCalcular(actor: ContextoUsuario, empleadoId: EmpleadoId): Promise<DatosHorarioLegajo | null>;
+}
+
+// Cálculo puro, sin base: jornadas por fecha en minutos enteros (RN-HOR-03 a RN-HOR-09).
+calcularJornadasProgramadas(datos: DatosJornadas): JornadaFecha[]
 ```
 
 ## 6. Disciplina
@@ -769,7 +799,7 @@ No tiene agregados. Son definiciones de lectura que la base calcula. Las vistas 
 | Código | Regla | Se hace cumplir en |
 |---|---|---|
 | RN-AUD-01 | La auditoría solo se agrega. Nadie la modifica ni la borra. | Base |
-| RN-AUD-02 | Se auditan los cambios de precios, tasas, categorías, asignaciones y legajos, el alta y la anulación de sanciones, los cambios de estado de faltas y vacaciones, el envío, la devolución y el pago de planillas y los cambios de usuarios y permisos. | Base (triggers) |
+| RN-AUD-02 | Se auditan los cambios de precios, tasas, categorías, asignaciones, legajos y horarios, el alta y la anulación de sanciones, los cambios de estado de faltas y vacaciones, el envío, la devolución y el pago de planillas y los cambios de usuarios y permisos. | Base (triggers) |
 
 ## 11. Mapa de trazabilidad
 
@@ -777,6 +807,7 @@ No tiene agregados. Son definiciones de lectura que la base calcula. Las vistas 
 |---|---|---|
 | Perfiles de usuario | RN-AUT-01 a 09 | UC-02 a UC-05, UC-15 |
 | Personal con toda su información | RN-EMP-01 a 12 | UC-06 a UC-09, UC-13, UC-14 |
+| Horarios por empleado | RN-HOR-01 a 10 | UC-41, UC-13 |
 | Categorías con sueldo mensual o por hora e historial de importes | RN-CAT-01 a 10 | UC-10 a UC-12 |
 | Empresa y unidades de negocio | RN-ORG-01 a 05, RN-EMP-05, RN-EMP-06 | UC-05, UC-09 |
 | Vínculo del historial de precios con los pagos | RN-LIQ-07, RN-LIQ-21, RN-CAT-07 | UC-11, UC-30, UC-34 |

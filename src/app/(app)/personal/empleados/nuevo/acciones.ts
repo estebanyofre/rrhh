@@ -1,5 +1,6 @@
 "use server";
 
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import { DomainError } from "@/domain/shared/DomainError";
 import { empresaId, idDe } from "@/domain/shared/Ids";
@@ -51,8 +52,9 @@ export async function guardarEmpleado(_: EstadoAltaEmpleado, form: FormData): Pr
   const opciones = await personal.opcionesAltaEmpleado(actor);
   if (!opciones) return { datos, error: "No hay una empresa disponible para el alta." };
   const { dni, nombres, apellido, fechaIngreso, unidad, categoria, formaPago } = entrada.data;
+  let legajoId: number;
   try {
-    await personal.crearEmpleado(actor, {
+    legajoId = await personal.crearEmpleado(actor, {
       ...opcionales,
       empresaId: empresaId(Number(opciones.empresaId)), dni, nombres, apellido, fechaIngreso,
       unidadId: idDe<"UnidadNegocio">(unidad), categoriaId: idDe<"Categoria">(categoria),
@@ -80,5 +82,10 @@ export async function guardarEmpleado(_: EstadoAltaEmpleado, form: FormData): Pr
     }
     throw error;
   }
-  return { creado: true };
+  // UC-41 · M2.1: desde el alta se puede continuar directo a configurar el
+  // horario del legajo recién creado; sin la marca se conserva el flujo previo.
+  if (form.get("continuarHorario") === "1") {
+    redirect(`/personal/empleados/${legajoId}/horario`);
+  }
+  return { creado: true, creadoId: legajoId };
 }

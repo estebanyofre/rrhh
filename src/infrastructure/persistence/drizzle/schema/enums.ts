@@ -22,3 +22,4 @@ export const estadoPlanilla = pgEnum("estado_planilla", ["BORRADOR", "ENVIADA_A_
 export const estadoLinea = pgEnum("estado_linea", ["OK", "ADVERTENCIA", "BLOQUEADA"]);
 export const tipoConcepto = pgEnum("tipo_concepto", ["APORTE", "CONTRIBUCION"]);
 export const tipoDetalle = pgEnum("tipo_detalle", ["APORTE", "CONTRIBUCION", "BONIFICACION", "DESCUENTO"]);
+export const tipoReglaHorario = pgEnum("horario_regla_tipo", ["SEMANAL", "MENSUAL"]);

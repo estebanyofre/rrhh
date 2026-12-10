@@ -24,6 +24,11 @@ export default async function EditarEmpleadoPage({ params }: PageProps<"/persona
     <section className="mx-auto max-w-5xl space-y-6">
       <Link href={`/personal/empleados/${id}?vista=datos`} className="text-sm text-purple underline">Volver al legajo</Link>
       <h1 id="titulo-alta-empleado" className="text-[28px] font-semibold">Editar datos del legajo</h1>
+      <p className="text-sm text-text-2">
+        Para la jornada programada,{" "}
+        <Link href={`/personal/empleados/${id}/horario`} className="text-purple underline">configurar el horario</Link>{" "}
+        de este legajo (UC-41): vigencias, ciclo, reglas mensuales, excepciones y vista previa por fecha.
+      </p>
       <FormularioEmpleado accion={guardarEdicionEmpleado.bind(null, id)} inicial={{
         nombres, apellido, dni,
         ...Object.fromEntries(CAMPOS_OPCIONALES_EMPLEADO.map((campo) => [campo, datos[campo] ?? ""])),

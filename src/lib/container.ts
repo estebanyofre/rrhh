@@ -73,6 +73,12 @@ import { crearConsultarLegajo } from "@/application/personal/ConsultarLegajo";
 import { DrizzleLectorEmpleados } from "@/infrastructure/persistence/drizzle/DrizzleLectorEmpleados";
 import { crearConsultarOpcionesAlta } from "@/application/personal/ConsultarOpcionesAlta";
 import { DrizzleRegistroEmpleados } from "@/infrastructure/persistence/drizzle/DrizzleRegistroEmpleados";
+import { crearConfigurarHorario } from "@/application/personal/ConfigurarHorario";
+import { crearAgregarExcepcionHorario, crearQuitarExcepcionHorario } from "@/application/personal/GestionarExcepcionHorario";
+import { crearConsultarHorario } from "@/application/personal/ConsultarHorario";
+import { crearPrevisualizarJornadas, crearPrevisualizarDefinicion } from "@/application/personal/PrevisualizarJornadas";
+import { DrizzleRegistroHorarios } from "@/infrastructure/persistence/drizzle/DrizzleRegistroHorarios";
+import { DrizzleLectorHorarios } from "@/infrastructure/persistence/drizzle/DrizzleLectorHorarios";
 import { crearCambioPrecioCategoria } from "@/application/personal/CambiarPrecioCategoria";
 import { crearConsultarHistorialCategoria } from "@/application/personal/ConsultarHistorialCategoria";
 import { DrizzleCambiosPrecio } from "@/infrastructure/persistence/drizzle/DrizzleCambiosPrecio";
@@ -303,6 +309,18 @@ export function crearContenedor() {
         crearAltaCategoria(new DrizzleRegistroCategorias(obtenerDb()))(...args),
       editarCategoria: (...args: Parameters<ReturnType<typeof crearEditarCategoria>>) =>
         crearEditarCategoria(new DrizzleRegistroCategorias(obtenerDb()))(...args),
+      consultarHorario: (...args: Parameters<ReturnType<typeof crearConsultarHorario>>) =>
+        crearConsultarHorario(new DrizzleLectorHorarios(obtenerDb()))(...args),
+      configurarHorario: (...args: Parameters<ReturnType<typeof crearConfigurarHorario>>) =>
+        crearConfigurarHorario(new DrizzleRegistroHorarios(obtenerDb()))(...args),
+      agregarExcepcionHorario: (...args: Parameters<ReturnType<typeof crearAgregarExcepcionHorario>>) =>
+        crearAgregarExcepcionHorario(new DrizzleRegistroHorarios(obtenerDb()))(...args),
+      quitarExcepcionHorario: (...args: Parameters<ReturnType<typeof crearQuitarExcepcionHorario>>) =>
+        crearQuitarExcepcionHorario(new DrizzleRegistroHorarios(obtenerDb()))(...args),
+      previsualizarJornadas: (...args: Parameters<ReturnType<typeof crearPrevisualizarJornadas>>) =>
+        crearPrevisualizarJornadas(new DrizzleLectorHorarios(obtenerDb()))(...args),
+      previsualizarDefinicion: (...args: Parameters<ReturnType<typeof crearPrevisualizarDefinicion>>) =>
+        crearPrevisualizarDefinicion(new DrizzleLectorHorarios(obtenerDb()))(...args),
     },
     sesion: {
       actual: obtenerContextoUsuario,

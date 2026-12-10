@@ -6,6 +6,7 @@ import { crearContenedor } from "@/lib/container";
 import { adjuntarDocumento } from "./acciones";
 import { FormularioDocumentoLegajo } from "@/components/personal/FormularioDocumentoLegajo";
 import type { EventoLegajo } from "@/application/personal/ConsultarLegajo";
+import type { HorarioLegajoVista } from "@/application/personal/ConsultarHorario";
 
 export const metadata = { title: "Legajo" };
 
@@ -14,6 +15,7 @@ const vistas = [
   { clave: "datos", titulo: "Datos" },
   { clave: "historia", titulo: "Historia" },
   { clave: "documentos", titulo: "Documentos" },
+  { clave: "horario", titulo: "Horario" },
   { clave: "faltas", titulo: "Faltas" },
   { clave: "sanciones", titulo: "Sanciones" },
 ] as const;
@@ -36,6 +38,8 @@ export default async function LegajoPage({ params, searchParams }: PageProps<"/p
   if (esVistaDisciplina && registros === null) notFound();
   const documentos = vista === "documentos" ? await personal.listarDocumentosLegajo(actor, idDe<"Empleado">(id)) : null;
   if (vista === "documentos" && documentos === null) return <SinPermiso />;
+  const horario = vista === "horario" ? await personal.consultarHorario(actor, idDe<"Empleado">(id)) : null;
+  if (vista === "horario" && horario === null) notFound();
   const ruta = `/personal/empleados/${id}`;
 
   const campos = [
@@ -131,6 +135,7 @@ export default async function LegajoPage({ params, searchParams }: PageProps<"/p
           )}
         </section>
       )}
+      {horario !== null && <SeccionHorario horario={horario} puedeConfigurar={actor.permisos.has("personal:escribir")} ruta={ruta} />}
       {(vista === "resumen" || vista === "historia") && (
         <HistoriaAsignaciones
           titulo={vista === "resumen" ? "Historia reciente" : "Historial de asignaciones"}
@@ -151,6 +156,62 @@ export default async function LegajoPage({ params, searchParams }: PageProps<"/p
           ) : <p>No hay documentos adjuntos.</p>}
           {actor.permisos.has("personal:escribir") && <FormularioDocumentoLegajo accion={adjuntarDocumento.bind(null, id)} />}
         </section>
+      )}
+    </section>
+  );
+}
+
+function SeccionHorario({ horario, puedeConfigurar, ruta }: {
+  readonly horario: HorarioLegajoVista;
+  readonly puedeConfigurar: boolean;
+  readonly ruta: string;
+}) {
+  const dia = (numero: number): string =>
+    ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"][numero - 1] ?? "";
+  const hhmm = (minuto: number): string => `${String(Math.floor(minuto / 60)).padStart(2, "0")}:${String(minuto % 60).padStart(2, "0")}`;
+  return (
+    <section aria-labelledby="horario-legajo" className="space-y-4 rounded-lg border bg-surface p-5">
+      <h2 id="horario-legajo" className="text-xl font-semibold">Horario</h2>
+      {horario.vigencias.length === 0 && (
+        <p className="text-sm text-text-2">Sin horario configurado. Las horas de este legajo se cargan manualmente.</p>
+      )}
+      {horario.vigencias.map((vigencia) => (
+        <article key={vigencia.id} className="space-y-2 rounded-md border p-3">
+          <h3 className="font-semibold">
+            Vigencia desde <time dateTime={vigencia.vigenteDesde}>{vigencia.vigenteDesde.split("-").reverse().join("/")}</time>
+            {vigencia.vigenteHasta
+              ? <> hasta <time dateTime={vigencia.vigenteHasta}>{vigencia.vigenteHasta.split("-").reverse().join("/")}</time></>
+              : " · vigente"}
+          </h3>
+          <p className="text-sm text-text-2">
+            Ciclo de {vigencia.semanasCiclo} {vigencia.semanasCiclo === 1 ? "semana" : "semanas"}
+            {vigencia.motivo ? ` · ${vigencia.motivo}` : ""}
+          </p>
+          <ul className="space-y-1 text-sm">
+            {vigencia.reglasSemanales.map((regla) => (
+              <li key={`s-${regla.diaSemana}-${regla.semanaCiclo}`}>
+                {vigencia.semanasCiclo > 1 && <span className="text-text-2">Semana {regla.semanaCiclo} · </span>}
+                {dia(regla.diaSemana)}: {regla.tramos.map((tramo) => `${hhmm(tramo.desde)}–${hhmm(tramo.hasta)}`).join(", ")}
+              </li>
+            ))}
+            {vigencia.reglasMensuales.map((regla) => (
+              <li key={`m-${regla.diaSemana}-${regla.ocurrencia}`}>
+                {`${regla.ocurrencia}º ${dia(regla.diaSemana)} del mes`}: {regla.tramos.map((tramo) => `${hhmm(tramo.desde)}–${hhmm(tramo.hasta)}`).join(", ")}
+              </li>
+            ))}
+            {vigencia.excepciones.map((excepcion) => (
+              <li key={excepcion.fecha}>
+                <time dateTime={excepcion.fecha}>{excepcion.fecha.split("-").reverse().join("/")}</time>:{" "}
+                {excepcion.sinJornada ? "sin jornada (feriado)" : excepcion.tramos.map((tramo) => `${hhmm(tramo.desde)}–${hhmm(tramo.hasta)}`).join(", ")}
+              </li>
+            ))}
+          </ul>
+        </article>
+      ))}
+      {puedeConfigurar && (
+        <Link href={`${ruta}/horario`} className="inline-flex min-h-11 items-center text-sm text-purple underline">
+          Configurar horario
+        </Link>
       )}
     </section>
   );

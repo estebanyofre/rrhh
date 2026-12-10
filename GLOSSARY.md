@@ -94,6 +94,34 @@ _Avoid_: Cambio de categoría (es la acción), puesto actual.
 Vigencia durante la cual un empleado pertenece a una unidad de negocio.
 _Avoid_: Área actual, traslado (es la acción).
 
+**Horario**:
+Configuración de un legajo que define la jornada programada de cada fecha: vigencias con tramos por día, reglas de ciclo y excepciones puntuales. Un legajo puede no tenerlo; en ese caso sus horas se cargan a mano.
+_Avoid_: Turno (es el conjunto de tramos de un día), agenda, cuadrante.
+
+**Tramo**:
+Intervalo de trabajo de una jornada, con hora desde y hora hasta, en minutos enteros. Un tramo que termina antes de lo que empieza cruza la medianoche y reparte sus minutos entre las dos fechas calendario.
+_Avoid_: Rango horario, bloque.
+
+**Pausa**:
+Intervalo entre dos tramos de un mismo día. No cuenta como minutos programados.
+_Avoid_: Descanso (es el motivo posible), almuerzo.
+
+**Ciclo del horario**:
+Cantidad de semanas que se repite la rotación, contadas en bloques de siete días desde la fecha de inicio de la vigencia. Un ciclo de una semana es el horario fijo semanal; dos semanas alternan, por ejemplo, los sábados.
+_Avoid_: Rotación sin ancla, semana tipo.
+
+**Regla mensual**:
+Regla que fija la jornada del n-ésimo día de la semana de un mes, por ejemplo el segundo sábado. Si el mes no tiene esa ocurrencia, la regla no aplica. No se simula con ciclos de varias semanas.
+_Avoid_: Sábado al mes por ciclo largo.
+
+**Excepción de horario**:
+Jornada puntual de una fecha dentro de la vigencia: la quita (feriado) o le fija otros tramos. Reemplaza lo que resultaría de las reglas de ese día.
+_Avoid_: Feriado (es un motivo posible), modificación de calendario.
+
+**Jornada programada**:
+Minutos de trabajo que el horario asigna a una fecha, con la vigencia y solo dentro de las fechas activas del legajo. Es la base del cálculo de horas de los hitos siguientes; sin fichadas, no acredita asistencia real.
+_Avoid_: Horas trabajadas (es la carga declarada), asistencia.
+
 **Remuneración bruta**:
 Lo que gana un empleado en un período por su categoría, antes de restar las faltas.
 _Avoid_: Bruto (sin "remuneración"), sueldo bruto, básico.
