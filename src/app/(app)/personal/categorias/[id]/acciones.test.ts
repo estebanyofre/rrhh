@@ -30,7 +30,7 @@ it("UC-10: RRHH edita el nombre, el importe y la fecha desde desde la pantalla d
   const datos = new FormData();
   datos.set("nombre", "Técnico senior");
   datos.set("importe", "4200,35");
-  datos.set("vigenteDesde", "2028-03-01");
+  datos.set("vigenteDesde", "01/03/2028");
   await expect(guardarEdicion(1, {}, datos)).resolves.toEqual({ guardada: true });
   expect(mocks.editarCategoria).toHaveBeenCalledWith(actor, {
     categoriaId: 1, nombre: "Técnico senior", importeCentavos: 420035, vigenteDesde: "2028-03-01",
@@ -55,8 +55,21 @@ it("RN-CAT-07: si el precio vigente ya lo usó una planilla, la corrección se r
   const datos = new FormData();
   datos.set("nombre", "Técnico senior");
   datos.set("importe", "4200,35");
-  datos.set("vigenteDesde", "2028-03-01");
+  datos.set("vigenteDesde", "01/03/2028");
   await expect(guardarEdicion(1, {}, datos)).resolves.toMatchObject({
     error: expect.stringContaining("planilla"),
   });
+});
+
+it("UC-10 · ADR 0008: la vigencia se ingresa como DD/MM/YYYY y un formato ISO se rechaza sin guardar", async () => {
+  mocks.actual.mockResolvedValue(unUsuario({ perfil: "RRHH" }));
+  mocks.editarCategoria.mockClear();
+  const datos = new FormData();
+  datos.set("nombre", "Técnico senior");
+  datos.set("importe", "4200,35");
+  datos.set("vigenteDesde", "2028-03-01");
+  await expect(guardarEdicion(1, {}, datos)).resolves.toMatchObject({
+    error: expect.stringContaining("DD/MM/AAAA"),
+  });
+  expect(mocks.editarCategoria).not.toHaveBeenCalled();
 });

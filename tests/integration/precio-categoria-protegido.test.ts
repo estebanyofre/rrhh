@@ -5,16 +5,19 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import { crearCambioPrecioCategoria } from "@/application/personal/CambiarPrecioCategoria";
 import { crearEditarCategoria } from "@/application/personal/EditarCategoria";
-import { empresaId } from "@/domain/shared/Ids";
+import { empresaId, idDe } from "@/domain/shared/Ids";
 import { DrizzleCambiosPrecio } from "@/infrastructure/persistence/drizzle/DrizzleCambiosPrecio";
+import { DrizzleGeneracionPlanilla } from "@/infrastructure/persistence/drizzle/DrizzleGeneracionPlanilla";
+import { DrizzleMisRecibos } from "@/infrastructure/persistence/drizzle/DrizzleMisRecibos";
 import { DrizzleRegistroCategorias } from "@/infrastructure/persistence/drizzle/DrizzleRegistroCategorias";
 import { unUsuario } from "@/testing/usuario";
 
 /**
  * M1.3: un precio referenciado por una línea —incluso en borrador— está
- * protegido (RN-CAT-07); el nombre se guarda por separado y el nuevo precio
- * (UC-11) cierra el anterior sin tocar la línea ya generada. Todo ocurre en
- * una transacción que se revierte: no quedan datos en la base de pruebas.
+ * protegido (RN-CAT-07): no se lo corrige ni se borra, el nombre se guarda
+ * por separado, un alta fallida no cierra la vigencia previa y el nuevo
+ * precio (UC-11) no toca el detalle ni el recibo de una planilla pagada.
+ * Todo ocurre en una transacción que se revierte: no quedan datos.
  */
 it("M1.3 · RN-CAT-07: el historial marca el precio en uso, el nombre se edita aparte y el nuevo precio no toca la línea", async () => {
   const url = process.env.DATABASE_URL_TEST;
@@ -98,6 +101,50 @@ it("M1.3 · RN-CAT-07: el historial marca el precio en uso, el nombre se edita a
       })).rejects.toMatchObject({ codigo: "CAT-PRECIO-EN-USO" });
       expect((await historial()).nombre).toBe("Técnico senior");
 
+      // Borrar el precio referenciado también se rechaza (RN-CAT-07).
+      const borrado = await tx.transaction(async (sp) => {
+        await sp.execute(sql`
+          delete from public.categoria_precios where id = ${precioVigente.id}::bigint
+        `);
+      }).then(() => null, (error: unknown) => error);
+      const textoBorrado = [
+        borrado instanceof Error ? borrado.message : "",
+        (borrado as { cause?: { message?: string } } | null)?.cause?.message ?? "",
+      ].join(" ");
+      expect(textoBorrado).toContain("CAT-PRECIO-EN-USO");
+      expect((await historial()).precios[0]).toMatchObject({ importe: "3500.00", vigenteHasta: null });
+
+      // Un alta de precio que falla a mitad de camino no cierra la vigencia previa.
+      const cambios = new DrizzleCambiosPrecio(tx);
+      await expect(cambios.cambiar(actor, {
+        categoriaId, importeCentavos: 0, vigenteDesde: "2499-02-01",
+      })).rejects.toMatchObject({ cause: { code: "23514" } });
+      await expect(crearCambioPrecioCategoria(cambios)(actor, {
+        categoriaId, importeCentavos: 400_000, vigenteDesde: "2499-01-01",
+      })).rejects.toMatchObject({ codigo: "CAT-VIGENCIA-SOLAPADA" });
+      const trasFallos = await historial();
+      expect(trasFallos.precios).toHaveLength(1);
+      expect(trasFallos.precios[0]).toMatchObject({ importe: "3500.00", vigenteHasta: null });
+
+      // La misma línea pasa a una planilla pagada con sus importes completos (detalle y recibo).
+      await tx.execute(sql`
+        update public.lineas_planilla set
+          estado = 'OK', remuneracion_bruta = 3500.00, descuento_faltas = 0, base_calculo = 3500.00,
+          base_relacion_dependencia = 3500.00, base_monotributo = 0, total_aportes = 0,
+          total_contribuciones = 0, total_ajustes = 0, neto_relacion_dependencia = 3500.00,
+          monto_monotributo = 0, neto_pagar = 3500.00, costo_laboral = 3500.00
+        where legajo = 'M13-1'
+      `);
+      await tx.execute(sql`
+        update public.empleados
+        set usuario_id = '00000000-0000-4000-8000-000000000105'::uuid
+        where id = ${empleado!.id}::bigint
+      `);
+      await tx.execute(sql`
+        update public.planillas set estado = 'PAGADA', pagada_en = '2499-02-15'
+        where id = ${planilla!.id}::bigint
+      `);
+
       // UC-11: el nuevo precio cierra el anterior el día previo y la línea conserva su importe.
       await crearCambioPrecioCategoria(new DrizzleCambiosPrecio(tx))(actor, {
         categoriaId, importeCentavos: 400_000, vigenteDesde: "2499-03-01",
@@ -116,6 +163,18 @@ it("M1.3 · RN-CAT-07: el historial marca el precio en uso, el nombre se edita a
         from public.lineas_planilla where legajo = 'M13-1'
       `);
       expect(linea).toEqual({ importeUnitario: "3500.00", precioId: precioVigente.id });
+
+      // El detalle de la planilla pagada y el recibo del empleado conservan el importe original.
+      const detalle = await new DrizzleGeneracionPlanilla(tx)
+        .consultar(actor, idDe<"PeriodoLiquidacion">(Number(periodo!.id)));
+      expect(detalle[0]).toMatchObject({ estado: "PAGADA" });
+      expect(detalle[0]?.lineas[0]).toMatchObject({
+        legajo: "M13-1", estado: "OK", bruta: 3500, neto: 3500,
+      });
+      const actorEmpleado = unUsuario({ perfil: "EMPLEADO", id: "00000000-0000-4000-8000-000000000105" });
+      const recibos = await new DrizzleMisRecibos(tx).consultar(actorEmpleado);
+      expect(recibos).toHaveLength(1);
+      expect(recibos[0]).toMatchObject({ legajo: "M13-1", anio: 2499, mes: 1, bruta: 3500, neto: 3500 });
 
       throw revertir;
     })).rejects.toBe(revertir);
