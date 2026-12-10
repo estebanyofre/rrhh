@@ -44,7 +44,7 @@ it("UC-02 / UC-15 · RN-AUT-08/09: RRHH vincula al invitado y este solo lee su l
     if (!propio || !ajeno) throw new Error("Faltan legajos de prueba");
     expect(await registro.listarLegajosDisponibles(rrhh.contexto.id)).toContainEqual(expect.objectContaining({ id: String(propio) }));
     const datos = { email, nombres: "Ana", apellido: "Paz", perfil: "EMPLEADO" as const, unidades: [], empleadoId: propio };
-    id = await invitar(rrhh.contexto, datos);
+    ({ id } = await invitar(rrhh.contexto, datos));
     const auth = await cliente.auth.admin.getUserById(id);
     expect(auth.error).toBeNull();
     expect(auth.data.user).toMatchObject({ id, email });

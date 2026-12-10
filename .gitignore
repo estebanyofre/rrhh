@@ -14,6 +14,9 @@ out/
 build/
 next-env.d.ts
 
+# Turbopack / Turbo
+.turbo/
+
 # Variables de entorno: nunca se suben. El ejemplo sí.
 .env
 .env.*
@@ -59,3 +62,5 @@ desktop.ini
 !.vscode/extensions.json
 *.swp
 *~
+.vercel
+.env*

@@ -140,11 +140,11 @@ Es la bala trazadora: pasa por esquema, migración, repositorio, caso de uso, pa
 **Hace posible:** entrar al sistema desde internet.
 **Depende de:** T1.3. **Tamaño:** medio. **Lo que hacés vos:** iniciar sesión en Supabase y en Vercel, crear el proyecto en Supabase e importar el repositorio en el hosting.
 
-- [ ] Proyecto en Supabase, y migraciones aplicadas con `supabase db push`.
-- [ ] Repositorio importado en el hosting, con las variables de entorno de la sección 21 de la arquitectura.
+- [x] Proyecto en Supabase, y migraciones aplicadas con `supabase db push` (88 migraciones en el proyecto alojado).
+- [x] Repositorio importado en el hosting, con las variables de entorno de la sección 21 de la arquitectura (`DATABASE_URL` como `rrhh_app` vía pooler, `APP_URL`, `NEXT_PUBLIC_SUPABASE_*` y `SUPABASE_SECRET_KEY` por la integración; en Preview se agregaron las públicas y `DATABASE_URL`/`APP_URL`).
 - [x] `npm run db:admin:crear` crea el primer usuario `ADMIN`. Verificado en un Supabase local sin seed: coinciden los UUID de Auth y PostgreSQL, el usuario puede iniciar sesión, y repetir el comando no crea ni cambia otro usuario.
-- [ ] Cada push a `main` se publica solo, y cada pull request tiene su propia dirección de prueba.
-- [ ] Se entra con ese usuario desde la URL publicada.
+- [x] Cada push a `main` se publica solo, y cada pull request tiene su propia dirección de prueba (proyecto conectado a GitHub; el PR de Vercel CI generó su preview).
+- [x] Se entra con ese usuario desde la URL publicada. Verificado por navegador en producción: el ADMIN creado ingresa y el Inicio carga con su contexto (perfil y permisos desde la base alojada, vía `rrhh_app`).
 
 #### T1.5 · Patrón común de listados y formularios
 

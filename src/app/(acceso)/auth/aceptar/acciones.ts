@@ -6,6 +6,7 @@ import { crearContenedor } from "@/lib/container";
 
 export async function aceptarInvitacion(
   token: string,
+  tipo: "invite" | "recovery",
   _estado: EstadoAcceso,
   datos: FormData,
 ): Promise<EstadoAcceso> {
@@ -15,7 +16,7 @@ export async function aceptarInvitacion(
   }
 
   const { autenticacion, sesion } = crearContenedor();
-  if (!token || !(await autenticacion.verificarInvitacion(token, "invite"))) {
+  if (!token || !(await autenticacion.verificarInvitacion(token, tipo))) {
     return { error: "El enlace de invitación no es válido o venció. Pedí uno nuevo." };
   }
 

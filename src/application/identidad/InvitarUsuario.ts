@@ -11,10 +11,11 @@ export interface DatosInvitacion {
   readonly perfil: CodigoPerfil;
   readonly unidades: readonly UnidadNegocioId[];
   readonly empleadoId?: EmpleadoId;
+  readonly enviarCorreo?: boolean;
 }
 
 export interface ProveedorInvitaciones {
-  invitar(email: string): Promise<UsuarioId>;
+  invitar(email: string, enviarCorreo: boolean): Promise<{ id: UsuarioId; enlace: string | undefined }>;
   eliminarInvitacion(id: UsuarioId): Promise<void>;
 }
 
@@ -29,7 +30,7 @@ export function perfilesParaInvitar(actor: ContextoUsuario): readonly CodigoPerf
 }
 
 export function crearInvitarUsuario(auth: ProveedorInvitaciones, registro: RegistroInvitacion) {
-  return async (actor: ContextoUsuario, datos: DatosInvitacion): Promise<UsuarioId> => {
+  return async (actor: ContextoUsuario, datos: DatosInvitacion): Promise<{ id: UsuarioId; enlace: string | undefined }> => {
     exigirPermiso(actor, "usuarios:administrar");
     if (!perfilesParaInvitar(actor).includes(datos.perfil)) {
       throw new DomainError("AUT-PERMISO-INSUFICIENTE");
@@ -40,7 +41,7 @@ export function crearInvitarUsuario(auth: ProveedorInvitaciones, registro: Regis
       throw new DomainError("USR-JEFE-SIN-UNIDAD");
     }
     const email = datos.email.trim().toLowerCase();
-    const id = await auth.invitar(email);
+    const { id, enlace } = await auth.invitar(email, datos.enviarCorreo ?? false);
     try {
       await registro.registrar(actor.id, id, { ...datos, email, unidades });
     } catch (error) {
@@ -55,6 +56,6 @@ export function crearInvitarUsuario(auth: ProveedorInvitaciones, registro: Regis
       }
       throw error;
     }
-    return id;
+    return { id, enlace };
   };
 }

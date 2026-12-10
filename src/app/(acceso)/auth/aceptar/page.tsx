@@ -8,13 +8,14 @@ export const metadata = {
 };
 
 export default async function AceptarInvitacionPage({ searchParams }: PageProps<"/auth/aceptar">) {
-  const { token_hash: token } = await searchParams;
+  const { token_hash: token, type } = await searchParams;
+  const tipo = type === "recovery" ? "recovery" : "invite";
   return (
     <main className="grid min-h-svh place-items-center px-6 py-12">
       <section className="w-full max-w-sm space-y-5 rounded-lg border bg-surface p-6 shadow-card">
         <h1 className="text-2xl font-semibold">Aceptar invitación</h1>
         {typeof token === "string" && token ? (
-          <FormularioInvitacion accion={aceptarInvitacion.bind(null, token)} />
+          <FormularioInvitacion accion={aceptarInvitacion.bind(null, token, tipo)} />
         ) : (
           <p className="text-sm text-text-2">El enlace está incompleto. Pedí una nueva invitación.</p>
         )}

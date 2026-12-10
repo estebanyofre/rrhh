@@ -13,6 +13,7 @@ import { Label } from "@/components/ui/label";
 export interface EstadoInvitacion {
   readonly error?: string;
   readonly enviada?: boolean;
+  readonly enlace?: string;
 }
 
 export function FormularioInvitarUsuario({ accion, perfiles, unidades, legajos }: {
@@ -40,6 +41,10 @@ export function FormularioInvitarUsuario({ accion, perfiles, unidades, legajos }
           <Input id="email" name="email" type="email" autoCapitalize="none" spellCheck={false}
             autoComplete="off" required className="min-h-12 text-base" />
         </div>
+        <label className="flex min-h-12 items-center gap-3 text-sm">
+          <input type="checkbox" name="enviarCorreo" value="si" className="size-5" />
+          Enviar la invitación por correo (sujeto al límite de envíos del plan gratuito)
+        </label>
         <fieldset className="space-y-1">
           <legend className="text-sm font-medium">Perfil</legend>
           {perfiles.map((codigo) => (
@@ -80,7 +85,16 @@ export function FormularioInvitarUsuario({ accion, perfiles, unidades, legajos }
         </div>
       </fieldset>
       {estado.error && <Alerta>{estado.error}</Alerta>}
-      <p role="status" className="text-sm text-green">{estado.enviada ? "Invitación enviada." : ""}</p>
+      {estado.enlace && (
+        <div className="space-y-1">
+          <Label htmlFor="enlace-invitacion">Enlace de invitación (copialo y compartilo)</Label>
+          <Input id="enlace-invitacion" readOnly value={estado.enlace} onFocus={(evento) => evento.currentTarget.select()} />
+          <p role="status" className="text-sm text-green">
+            Usuario creado. El enlace vence pronto: envialo a la persona para que cree su contraseña.
+          </p>
+        </div>
+      )}
+      {!estado.enlace && <p role="status" className="text-sm text-green">{estado.enviada ? "Invitación enviada." : ""}</p>}
     </form>
   );
 }

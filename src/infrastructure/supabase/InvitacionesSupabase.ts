@@ -5,17 +5,51 @@ import { uuidDe, type UsuarioId } from "@/domain/shared/Ids";
 
 export class InvitacionesSupabase implements ProveedorInvitaciones {
   constructor(
-    private readonly admin: Pick<SupabaseClient["auth"]["admin"], "inviteUserByEmail" | "deleteUser">,
+    private readonly admin: Pick<
+      SupabaseClient["auth"]["admin"], "createUser" | "generateLink" | "inviteUserByEmail" | "deleteUser"
+    >,
     private readonly destino: string,
   ) {}
 
-  async invitar(email: string): Promise<UsuarioId> {
-    const { data, error } = await this.admin.inviteUserByEmail(email, { redirectTo: this.destino });
+  /**
+   * Dos flujos: con correo se envía la invitación por SMTP (sujeta al límite
+   * del plan gratuito); sin correo se crea el usuario confirmado y se genera
+   * un enlace de un solo uso para compartir a mano.
+   */
+  async invitar(email: string, enviarCorreo = false): Promise<{ id: UsuarioId; enlace: string | undefined }> {
+    if (enviarCorreo) {
+      const { data, error } = await this.admin.inviteUserByEmail(email, { redirectTo: this.destino });
+      if (error?.code === "email_exists" || error?.code === "user_already_exists") {
+        throw new DomainError("USR-EMAIL-DUPLICADO");
+      }
+      if (error?.code === "over_email_send_rate_limit") throw new DomainError("USR-CORREO-LIMITADO");
+      if (error?.code === "email_address_invalid") throw new DomainError("USR-EMAIL-INVALIDO");
+      if (error || !data.user) throw new Error("Supabase Auth no pudo emitir la invitación", { cause: error });
+      return { id: uuidDe<"Usuario">(data.user.id), enlace: undefined };
+    }
+    const { data, error } = await this.admin.createUser({
+      email, password: crypto.randomUUID(), email_confirm: true,
+    });
     if (error?.code === "email_exists" || error?.code === "user_already_exists") {
       throw new DomainError("USR-EMAIL-DUPLICADO");
     }
-    if (error || !data.user) throw new Error("Supabase Auth no pudo emitir la invitación", { cause: error });
-    return uuidDe<"Usuario">(data.user.id);
+    if (error || !data.user) throw new Error("Supabase Auth no pudo crear el usuario", { cause: error });
+
+    // El enlace de tipo invite solo aplica a usuarios inexistentes: para el
+    // usuario recién creado se genera uno de recuperación, que abre sesión
+    // para crear la contraseña sin enviar correo.
+    const enlace = await this.admin.generateLink({
+      type: "recovery", email, options: { redirectTo: this.destino },
+    });
+    const token = enlace.data?.properties?.hashed_token;
+    if (enlace.error || !token) {
+      await this.admin.deleteUser(data.user.id).catch(() => undefined);
+      throw new Error("Supabase Auth no pudo generar el enlace de invitación", { cause: enlace.error });
+    }
+    return {
+      id: uuidDe<"Usuario">(data.user.id),
+      enlace: `${this.destino}?token_hash=${token}&type=recovery`,
+    };
   }
 
   async eliminarInvitacion(id: UsuarioId): Promise<void> {

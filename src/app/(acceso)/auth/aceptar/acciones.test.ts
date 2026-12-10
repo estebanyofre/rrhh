@@ -20,7 +20,7 @@ describe("aceptar invitación", () => {
   it("UC-01: valida la contraseña antes de consumir el enlace", async () => {
     const datos = new FormData();
     datos.set("password", "corta");
-    expect((await aceptarInvitacion("token", { error: null }, datos))?.error).toBeTruthy();
+    expect((await aceptarInvitacion("token", "invite", { error: null }, datos))?.error).toBeTruthy();
     expect(mocks.verificarInvitacion).not.toHaveBeenCalled();
   });
 
@@ -28,7 +28,8 @@ describe("aceptar invitación", () => {
     mocks.verificarInvitacion.mockResolvedValue(false);
     const datos = new FormData();
     datos.set("password", "Nueva.2026!");
-    expect((await aceptarInvitacion("token", { error: null }, datos))?.error).toBeTruthy();
+    expect((await aceptarInvitacion("token", "invite", { error: null }, datos))?.error).toBeTruthy();
+    expect(mocks.verificarInvitacion).toHaveBeenCalledWith("token", "invite");
     expect(mocks.actualizarPassword).not.toHaveBeenCalled();
   });
 
@@ -37,7 +38,7 @@ describe("aceptar invitación", () => {
     mocks.actual.mockResolvedValue(null);
     const datos = new FormData();
     datos.set("password", "Nueva.2026!");
-    expect((await aceptarInvitacion("token", { error: null }, datos))?.error).toBeTruthy();
+    expect((await aceptarInvitacion("token", "invite", { error: null }, datos))?.error).toBeTruthy();
     expect(mocks.actualizarPassword).not.toHaveBeenCalled();
     expect(mocks.cerrarSesion).toHaveBeenCalledOnce();
   });

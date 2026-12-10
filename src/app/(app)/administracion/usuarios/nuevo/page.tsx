@@ -25,7 +25,7 @@ export default async function NuevoUsuarioPage() {
       <Link href="/administracion/usuarios" className="text-sm text-purple underline">Volver a usuarios</Link>
       <EncabezadoListado
         titulo="Invitar usuario"
-        descripcion="La persona recibirá un correo para crear su contraseña. El perfil y el alcance se pueden cambiar después."
+        descripcion="Podés enviar la invitación por correo o generar un enlace de un solo uso para compartirlo a mano. El perfil y el alcance se pueden cambiar después."
       />
       <FormularioInvitarUsuario accion={enviarInvitacion} perfiles={perfiles} unidades={unidades} legajos={legajos} />
     </section>

@@ -88,14 +88,20 @@ export async function enviarInvitacion(_: EstadoInvitacion, form: FormData): Pro
     return { error: "El legajo seleccionado no es válido." };
   }
 
+  let enlace: string | undefined;
   try {
-    await identidad.invitarUsuario(operador, {
+    ({ enlace } = await identidad.invitarUsuario(operador, {
       ...datos.data, perfil, unidades: datos.data.unidades.map((unidad) => idDe<"UnidadNegocio">(unidad)),
+      enviarCorreo: form.get("enviarCorreo") === "si",
       ...(empleadoId === undefined ? {} : { empleadoId: idDe<"Empleado">(empleadoId) }),
-    });
+    }));
   } catch (error) {
     if (error instanceof DomainError) {
       if (error.codigo === "USR-EMAIL-DUPLICADO") return { error: "Ya hay un usuario con ese correo." };
+      if (error.codigo === "USR-CORREO-LIMITADO") {
+        return { error: "El correo superó el límite de envíos del plan gratuito. Esperá una hora o desmarcá «Enviar por correo» para generar el enlace." };
+      }
+      if (error.codigo === "USR-EMAIL-INVALIDO") return { error: "El correo no parece válido. Revisá el dominio antes de reintentar." };
       if (error.codigo === "USR-LEGAJO-YA-VINCULADO") return { error: "El legajo ya está vinculado a un usuario." };
       if (error.codigo === "AUT-FUERA-DE-ALCANCE" && empleadoId !== undefined) return { error: "El legajo ya no está disponible." };
       if (error.codigo === "USR-JEFE-SIN-UNIDAD") return { error: "Seleccioná al menos una unidad de negocio." };
@@ -105,5 +111,5 @@ export async function enviarInvitacion(_: EstadoInvitacion, form: FormData): Pro
     }
     return { error: "No se pudo completar la invitación. Verificá el estado del usuario antes de reintentar." };
   }
-  return { enviada: true };
+  return { enviada: true, ...(enlace ? { enlace } : {}) };
 }
