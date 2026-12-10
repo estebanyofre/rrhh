@@ -5,6 +5,7 @@ import { useActionState, useState } from "react";
 import type { CodigoPerfil } from "@/application/shared/ContextoUsuario";
 import type { UnidadNegocioResumen } from "@/application/organizacion/ListarUnidades";
 import { ETIQUETA_PERFIL } from "@/components/layout/perfil";
+import { BuscadorEmpleado } from "@/components/personal/BuscadorEmpleado";
 import { Alerta } from "@/components/ui/alerta";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,11 +17,10 @@ export interface EstadoInvitacion {
   readonly enlace?: string;
 }
 
-export function FormularioInvitarUsuario({ accion, perfiles, unidades, legajos }: {
+export function FormularioInvitarUsuario({ accion, perfiles, unidades }: {
   readonly accion: (estado: EstadoInvitacion, form: FormData) => Promise<EstadoInvitacion>;
   readonly perfiles: readonly CodigoPerfil[];
   readonly unidades: readonly UnidadNegocioResumen[];
-  readonly legajos: readonly { id: string; legajo: string; nombre: string }[];
 }) {
   const [estado, enviar, pendiente] = useActionState(accion, {});
   const [perfil, setPerfil] = useState("");
@@ -55,14 +55,9 @@ export function FormularioInvitarUsuario({ accion, perfiles, unidades, legajos }
             </label>
           ))}
         </fieldset>
-        <div className="space-y-1">
-          <Label htmlFor="legajo-invitacion">Legajo (opcional)</Label>
-          <select id="legajo-invitacion" name="empleadoId" defaultValue=""
-            className="min-h-12 w-full rounded-md border border-border-control bg-surface px-3">
-            <option value="">Sin vincular a un legajo</option>
-            {legajos.map(({ id, legajo, nombre }) => <option key={id} value={id}>{legajo} · {nombre}</option>)}
-          </select>
-        </div>
+        <BuscadorEmpleado id="legajo-invitacion" nombre="empleadoId" etiqueta="Legajo (opcional)"
+          proposito="invitacion" requerido={false}
+          ayuda="Dejalo vacío para no vincular un legajo. Solo aparecen legajos sin usuario." />
         {perfil === "JEFE_UNIDAD" && (
           <fieldset>
             <legend className="text-sm font-medium">Unidades de negocio (al menos una)</legend>

@@ -24,6 +24,7 @@
     "check:turbo": "turbo run lint typecheck test",
     "db:start": "supabase start -x realtime,imgproxy,logflare,vector",
     "db:reset": "supabase db reset",
+    "db:local:habilitar-login": "docker exec supabase_db_rrhh psql -U postgres -d postgres -v ON_ERROR_STOP=1 -c \"ALTER ROLE rrhh_app LOGIN;\"",
     "db:test": "supabase test db",
     "db:seed:generar": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/generar-seed.mjs",
     "db:admin:crear": "node --env-file-if-exists=.env.local scripts/crear-primer-admin.mjs"

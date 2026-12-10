@@ -238,6 +238,7 @@ Curva `cubic-bezier(0.2, 0, 0, 1)`. Con `prefers-reduced-motion` se desactivan d
 | `FormField` | Etiqueta visible, ayuda, error. Agrupa a `Input`, `Select`, `Textarea`, `DatePicker`, `Checkbox` |
 | `Input`, `Textarea` | Con prefijo de ícono. Error en texto, no solo en color |
 | `SearchInput` | Con atajo, botón de limpiar y estado sin resultados |
+| `BuscadorEmpleado` | Combobox accesible para elegir un empleado: busca en el servidor por nombre, apellido o legajo (parcial, sin distinguir tildes), pagina, muestra carga, sin coincidencias y error con reintento, conserva la selección actual y se recorre con flechas, `Enter` y `Escape`. Deja el id elegido en un campo oculto; el servidor revalida permiso, alcance y elegibilidad al buscar y al guardar |
 | `Select`, `DatePicker` | Fecha con el control nativo estilizado: muestra e ingresa `DD/MM/YYYY` y entrega el valor ISO `YYYY-MM-DD`. Teclado y lector de pantalla sin trabajo extra |
 | `Switch` | Activar y desactivar catálogos |
 | `Dialog`, `ConfirmDialog` | El de confirmación explica la consecuencia de la acción |
@@ -523,7 +524,7 @@ Rechazar pide motivo en el mismo panel. Si la falta cae en un período ya pagado
 
 ### 6.8 Vacaciones
 
-**Solicitudes.** Pestañas: Pendientes, Aprobadas, Historial. El empleado suma "Nueva solicitud": un formulario con las fechas, el saldo que descuenta y un contador en vivo ("10 días pedidos · quedan 4"). Si el saldo no alcanza, el botón se deshabilita y el formulario explica por qué antes de enviar.
+**Solicitudes.** Pestañas: Pendientes, Aprobadas, Historial. El empleado suma "Nueva solicitud": un formulario con las fechas, el saldo que descuenta y un contador en vivo ("10 días pedidos · quedan 4"). Si el saldo no alcanza, el botón se deshabilita y el formulario explica por qué antes de enviar. Admin y RRHH eligen primero el empleado con el buscador (M1.1) y cargan con el mismo formulario; la carga queda pendiente en la pestaña Pendientes de quien revisa, sin aprobación directa (M1.4).
 
 **Calendario.** Un mes, con una fila por empleado o con fichas por día. Aprobadas en `soft-green`, solicitadas en `butter`. Filtros por unidad. Al pie, una franja con la cantidad de personas ausentes por día, para ver de un vistazo los días con poca cobertura.
 

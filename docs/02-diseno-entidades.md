@@ -472,6 +472,7 @@ classDiagram
         +Fecha fechaHasta
         +number dias
         +EstadoSolicitud estado
+        +UsuarioId solicitadaPor
         +aprobar(revisor) void
         +rechazar(revisor, motivo) void
         +cancelar(usuario, motivo) void
@@ -529,7 +530,7 @@ Las reglas RN-VAC-04 y RN-VAC-05 siguen el régimen general argentino. **A valid
 |---|---|---|---|
 | Gestionar escala de antigüedad | UC-22 | `vacaciones:administrar` | `VAC-ESCALA-SOLAPADA`, `VAC-ESCALA-INVALIDA` (huecos, falta de cobertura o valores inválidos) |
 | Calcular saldos del período | UC-23 | `vacaciones:administrar` | Un saldo por empleado y período. |
-| Solicitar vacaciones | UC-24 | `vacaciones:solicitar` | Un empleado, solo para sí. `VAC-SALDO-INSUFICIENTE`, `VAC-PERIODO-NO-DISPONIBLE`, `VAC-SALDO-NO-CALCULADO`, `VAC-FECHAS-INVALIDAS` |
+| Solicitar vacaciones | UC-24 | `vacaciones:solicitar` | Un empleado, solo para sí (también sin legajo vinculado: no puede pedir para otro). Admin y RRHH pueden cargar para otro empleado (M1.4) y la solicitud audita actor (`solicitada_por`) y destinatario (`empleado_id`). La carga queda siempre pendiente (`SOLICITADA`) y sigue el flujo de revisión de UC-25, que al aprobar revalida saldo y solapamiento. `VAC-SALDO-INSUFICIENTE`, `VAC-PERIODO-NO-DISPONIBLE`, `VAC-SALDO-NO-CALCULADO`, `VAC-FECHAS-INVALIDAS` |
 | Aprobar o rechazar solicitud | UC-25 | `vacaciones:aprobar` | Bloquea el saldo antes de verificar. `VAC-SALDO-INSUFICIENTE`, `VAC-SOLAPADA`, `VAC-MOTIVO-REQUERIDO`, `VAC-SOLICITUD-NO-ENCONTRADA`, `VAC-SALDO-NO-CALCULADO`, `VAC-TRANSICION-INVALIDA` |
 | Cancelar solicitud | UC-26 | `vacaciones:solicitar` | `VAC-TRANSICION-INVALIDA`, `VAC-SOLICITUD-NO-ENCONTRADA` |
 | Ver calendario | UC-27 | `vacaciones:leer` | Un jefe ve solo su unidad. |

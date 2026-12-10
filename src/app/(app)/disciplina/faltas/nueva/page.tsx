@@ -22,7 +22,7 @@ export default async function NuevaFaltaPage() {
         descripcion="La falta queda sin justificar hasta que el empleado presente el certificado o RRHH la revise."
       />
       {opciones.empleados.length && opciones.tipos.length ? (
-        <FormularioRegistroFalta empleados={opciones.empleados} tipos={opciones.tipos} accion={guardarFalta} />
+        <FormularioRegistroFalta tipos={opciones.tipos} accion={guardarFalta} />
       ) : (
         <p className="max-w-xl rounded-lg border border-border bg-surface p-5 text-sm text-text-2">
           No hay legajos o tipos de falta disponibles para registrar.

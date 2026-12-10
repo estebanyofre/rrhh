@@ -1,5 +1,5 @@
 BEGIN;
-SELECT plan(12);
+SELECT plan(16);
 
 INSERT INTO public.empleados (dni, nombres, apellido, fecha_ingreso, forma_pago_default_id)
 SELECT v.dni, v.nombres, v.apellido, v.ingreso::date, f.id
@@ -77,6 +77,36 @@ SELECT set_config('app.usuario_id', '00000000-0000-4000-8000-000000000105', true
 SELECT is(
   private.solicitar_vacaciones(current_setting('test.empleado_t43')::bigint, 2025, '2026-10-05', '2026-10-06', NULL),
   NULL, 'UC-24: el empleado solicita vacaciones para sí'
+);
+SELECT ok(
+  (SELECT solicitada_por FROM public.solicitudes_vacaciones
+   WHERE empleado_id = current_setting('test.empleado_t43')::bigint AND fecha_desde = '2026-10-05')
+    = '00000000-0000-4000-8000-000000000105'::uuid,
+  'M1.4 · RN-AUD-02: la autogestión audita al propio empleado como actor de la carga'
+);
+
+SELECT set_config('app.usuario_id', '00000000-0000-4000-8000-000000000101', true);
+SELECT is(
+  private.solicitar_vacaciones(current_setting('test.empleado_t43')::bigint, 2025, '2026-11-02', '2026-11-06', 'Cargada por Admin'),
+  NULL, 'M1.4 · UC-24: Admin carga vacaciones pendientes para otro empleado'
+);
+SELECT ok(
+  (SELECT solicitada_por FROM public.solicitudes_vacaciones
+   WHERE empleado_id = current_setting('test.empleado_t43')::bigint AND fecha_desde = '2026-11-02')
+    = '00000000-0000-4000-8000-000000000101'::uuid
+  AND (SELECT solicitada_en IS NOT NULL AND estado = 'SOLICITADA' AND dias = 5
+       FROM public.solicitudes_vacaciones
+       WHERE empleado_id = current_setting('test.empleado_t43')::bigint AND fecha_desde = '2026-11-02'),
+  'M1.4 · RN-AUD-02/RN-VAC-07: la carga de Admin audita actor y empleado, queda pendiente con días corridos'
+);
+SELECT ok(
+  EXISTS (
+    SELECT 1 FROM jsonb_array_elements(private.solicitudes_en_revision('pendientes')) AS el
+    WHERE (el ->> 'id')::bigint = (
+      SELECT id FROM public.solicitudes_vacaciones
+      WHERE empleado_id = current_setting('test.empleado_t43')::bigint AND fecha_desde = '2026-11-02')
+  ),
+  'M1.4 · UC-25: la solicitud cargada por Admin aparece en la cola de revisión'
 );
 
 SELECT * FROM finish();

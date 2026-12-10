@@ -218,7 +218,7 @@ Días de un período vacacional que un empleado todavía puede tomar.
 _Avoid_: Días disponibles, días a favor, banco de horas.
 
 **Solicitud de vacaciones**:
-Pedido de un empleado para tomar días de un saldo entre dos fechas.
+Pedido para que un empleado tome días de un saldo entre dos fechas. Lo puede cargar el propio empleado o, con el permiso, Admin o RRHH para otro empleado; en ese caso queda registrada la persona que la cargó y la solicitud queda pendiente del flujo de revisión vigente.
 _Avoid_: Pedido de vacaciones, permiso (es otra cosa), licencia.
 
 **Vacaciones gozadas**:
