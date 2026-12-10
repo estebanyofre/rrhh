@@ -22,7 +22,7 @@ export default async function NuevaSancionPage() {
         descripcion="El vencimiento se calcula según el nivel. La sanción queda vigente hasta que RRHH la anule con un motivo."
       />
       {empleados.length && niveles.length ? (
-        <FormularioRegistroSancion empleados={empleados} niveles={niveles} accion={guardarSancion} />
+        <FormularioRegistroSancion niveles={niveles} accion={guardarSancion} />
       ) : (
         <p className="max-w-xl rounded-lg border border-border bg-surface p-5 text-sm text-text-2">
           No hay legajos o niveles disponibles para registrar.

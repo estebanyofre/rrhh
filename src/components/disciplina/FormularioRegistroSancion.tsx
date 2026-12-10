@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
+import { BuscadorEmpleado } from "@/components/personal/BuscadorEmpleado";
 import { Alerta } from "@/components/ui/alerta";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,14 +11,12 @@ import { Label } from "@/components/ui/label";
 export type EstadoRegistroSancion = { error?: string; guardada?: boolean };
 type Opcion = { id: string; nombre: string };
 
-export function FormularioRegistroSancion({ empleados, niveles, accion }: {
-  readonly empleados: readonly Opcion[];
+export function FormularioRegistroSancion({ niveles, accion }: {
   readonly niveles: readonly Opcion[];
   readonly accion: (estado: EstadoRegistroSancion, form: FormData) => Promise<EstadoRegistroSancion>;
 }) {
   const [estado, guardar, pendiente] = useActionState(accion, {});
   const selectores = [
-    { campo: "empleado", etiqueta: "Legajo", opciones: empleados },
     { campo: "nivel", etiqueta: "Nivel de sanción", opciones: niveles },
   ];
   return (
@@ -25,6 +24,7 @@ export function FormularioRegistroSancion({ empleados, niveles, accion }: {
       className="max-w-xl space-y-4 rounded-lg border border-border bg-surface p-5 shadow-card">
       <fieldset disabled={pendiente} className="space-y-4">
         <legend className="sr-only">Datos de la sanción</legend>
+        <BuscadorEmpleado id="sancion-empleado" nombre="empleado" etiqueta="Empleado" proposito="sanciones" />
         {selectores.map(({ campo, etiqueta, opciones }) => (
           <div key={campo} className="space-y-1">
             <Label htmlFor={`sancion-${campo}`}>{etiqueta}</Label>

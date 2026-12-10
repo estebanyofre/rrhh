@@ -15,10 +15,7 @@ export default async function NuevoUsuarioPage() {
   if (!operador) return <SinPermiso />;
   const perfiles = perfilesParaInvitar(operador);
   if (!perfiles.length) return <SinPermiso />;
-  const [unidades, legajos] = await Promise.all([
-    identidad.listarUnidadesParaInvitar(operador),
-    identidad.listarLegajosParaInvitar(operador),
-  ]);
+  const unidades = await identidad.listarUnidadesParaInvitar(operador);
 
   return (
     <section className="mx-auto max-w-5xl space-y-6">
@@ -27,7 +24,7 @@ export default async function NuevoUsuarioPage() {
         titulo="Invitar usuario"
         descripcion="Podés enviar la invitación por correo o generar un enlace de un solo uso para compartirlo a mano. El perfil y el alcance se pueden cambiar después."
       />
-      <FormularioInvitarUsuario accion={enviarInvitacion} perfiles={perfiles} unidades={unidades} legajos={legajos} />
+      <FormularioInvitarUsuario accion={enviarInvitacion} perfiles={perfiles} unidades={unidades} />
     </section>
   );
 }

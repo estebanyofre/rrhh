@@ -1,6 +1,9 @@
 import { sql } from "drizzle-orm";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import type { EmpleadoEnListado, FiltrosEmpleados, OpcionesListadoEmpleados } from "@/application/personal/ListarEmpleados";
+import type {
+  PropositoBusquedaEmpleado, ResultadoBusquedaEmpleados,
+} from "@/application/personal/BuscarEmpleados";
 import type { EventoLegajo, LegajoDetalle } from "@/application/personal/ConsultarLegajo";
 import type { ContextoUsuario } from "@/application/shared/ContextoUsuario";
 import type { EmpleadoId } from "@/domain/shared/Ids";
@@ -34,6 +37,40 @@ export class DrizzleLectorEmpleados {
         from private.filtrar_empleados(${busqueda}, ${filtros.unidadId ?? null}::bigint,
           ${filtros.categoriaId ?? null}::bigint, ${filtros.estado ?? null})
       `);
+    });
+  }
+
+  /**
+   * M1.1: búsqueda para elegir un empleado en un formulario. El permiso del
+   * propósito ya lo verificó la aplicación; la función SQL vuelve a verificar
+   * permiso, alcance y elegibilidad antes de leer (segunda barrera).
+   */
+  async buscar(
+    actor: ContextoUsuario,
+    proposito: PropositoBusquedaEmpleado,
+    busqueda: string,
+    pagina: number,
+    porPagina: number,
+  ): Promise<ResultadoBusquedaEmpleados> {
+    return this.db.transaction(async (tx) => {
+      await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      const paginaBuscada = (pagina: number) => tx.execute<{ id: string; legajo: string; apellido: string; nombres: string; total: string | number }>(sql`
+        select id::text, legajo, apellido, nombres, total
+        from private.buscar_empleados_para_seleccion(${busqueda}, ${proposito}, ${pagina}, ${porPagina})
+      `);
+      const filas = [...await paginaBuscada(pagina)];
+      let total = filas[0] ? Number(filas[0].total) : 0;
+      if (filas.length === 0 && pagina > 1) {
+        // Página más allá de los resultados: el total sigue siendo el de la búsqueda.
+        const primera = [...await paginaBuscada(1)];
+        total = primera[0] ? Number(primera[0].total) : 0;
+      }
+      return {
+        resultados: filas.map(({ id, legajo, apellido, nombres }) => ({ id, legajo, apellido, nombres })),
+        total,
+        pagina,
+        paginas: Math.max(1, Math.ceil(total / porPagina)),
+      };
     });
   }
 
