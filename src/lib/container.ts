@@ -61,6 +61,7 @@ import { DrizzleConceptos } from "@/infrastructure/persistence/drizzle/DrizzleCo
 import { exigirPermiso } from "@/application/shared/Autorizacion";
 import type { EmpleadoId, IdDe } from "@/domain/shared/Ids";
 import { crearConsultarFiltrosEmpleados, crearListarEmpleados } from "@/application/personal/ListarEmpleados";
+import { crearBuscarEmpleadosParaSeleccion } from "@/application/personal/BuscarEmpleados";
 import { crearConsultarLegajo } from "@/application/personal/ConsultarLegajo";
 import { DrizzleLectorEmpleados } from "@/infrastructure/persistence/drizzle/DrizzleLectorEmpleados";
 import { crearConsultarOpcionesAlta } from "@/application/personal/ConsultarOpcionesAlta";
@@ -272,6 +273,8 @@ export function crearContenedor() {
         crearConsultarLegajo(new DrizzleLectorEmpleados(obtenerDb()))(...args),
       listarEmpleados: (...args: Parameters<ReturnType<typeof crearListarEmpleados>>) =>
         crearListarEmpleados(new DrizzleLectorEmpleados(obtenerDb()))(...args),
+      buscarEmpleadosParaSeleccion: (...args: Parameters<ReturnType<typeof crearBuscarEmpleadosParaSeleccion>>) =>
+        crearBuscarEmpleadosParaSeleccion(new DrizzleLectorEmpleados(obtenerDb()))(...args),
       opcionesAltaEmpleado: (actor: ContextoUsuario) =>
         crearConsultarOpcionesAlta(new DrizzleRegistroEmpleados(obtenerDb()))(actor),
       crearEmpleado: (...args: Parameters<ReturnType<typeof crearAltaEmpleado>>) =>
@@ -325,10 +328,6 @@ export function crearContenedor() {
         crearListarUsuarios(new DrizzleLectorUsuarios(obtenerDb()))(usuario),
       listarUnidadesParaInvitar: async (usuario: ContextoUsuario) =>
         crearListarUnidades(uow(), "usuarios:administrar")(usuario),
-      listarLegajosParaInvitar: (usuario: ContextoUsuario) => {
-        exigirPermiso(usuario, "usuarios:administrar");
-        return new DrizzleRegistroInvitacion(obtenerDb()).listarLegajosDisponibles(usuario.id);
-      },
       invitarUsuario: async (usuario: ContextoUsuario, datos: DatosInvitacion) => {
         const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
         const clave = process.env.SUPABASE_SECRET_KEY;

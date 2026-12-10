@@ -48,3 +48,19 @@ it("UC-24: RRHH puede solicitar vacaciones para un empleado", async () => {
   await crearSolicitarVacaciones({ solicitar }, hoy)(rrhh, { ...datos, comentario: "Pedida por RRHH" });
   expect(solicitar).toHaveBeenCalledExactlyOnceWith(rrhh, { ...datos, comentario: "Pedida por RRHH", dias: 5 });
 });
+
+it("M1.4 · UC-24: Admin puede cargar vacaciones pendientes para otro empleado", async () => {
+  const solicitar = vi.fn();
+  const admin = unUsuario({ perfil: "ADMIN" });
+  await crearSolicitarVacaciones({ solicitar }, hoy)(admin, { ...datos, comentario: "Cargada por Admin" });
+  expect(solicitar).toHaveBeenCalledExactlyOnceWith(admin, { ...datos, comentario: "Cargada por Admin", dias: 5 });
+});
+
+it("M1.4 · UC-24 · RN-AUT-04: un empleado sin legajo vinculado no puede pedir vacaciones para otro", async () => {
+  const solicitar = vi.fn();
+  const sinLegajo = unUsuario({ perfil: "EMPLEADO" });
+  expect(sinLegajo.empleadoId).toBeNull();
+  await expect(crearSolicitarVacaciones({ solicitar }, hoy)(sinLegajo, datos))
+    .rejects.toMatchObject({ codigo: "AUT-FUERA-DE-ALCANCE" });
+  expect(solicitar).not.toHaveBeenCalled();
+});

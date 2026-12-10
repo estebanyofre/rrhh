@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
+import { BuscadorEmpleado } from "@/components/personal/BuscadorEmpleado";
 import { Alerta } from "@/components/ui/alerta";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,8 +11,7 @@ import { Label } from "@/components/ui/label";
 export type EstadoRegistroFalta = { error?: string; guardada?: boolean };
 type Opcion = { id: string; nombre: string };
 
-export function FormularioRegistroFalta({ empleados, tipos, accion }: {
-  readonly empleados: readonly Opcion[];
+export function FormularioRegistroFalta({ tipos, accion }: {
   readonly tipos: readonly Opcion[];
   readonly accion: (estado: EstadoRegistroFalta, form: FormData) => Promise<EstadoRegistroFalta>;
 }) {
@@ -21,7 +21,7 @@ export function FormularioRegistroFalta({ empleados, tipos, accion }: {
       className="max-w-xl space-y-4 rounded-lg border border-border bg-surface p-5 shadow-card">
       <fieldset disabled={pendiente} className="space-y-4">
         <legend className="sr-only">Datos de la falta</legend>
-        <Selector nombre="empleado" etiqueta="Legajo" opciones={empleados} />
+        <BuscadorEmpleado id="falta-empleado" nombre="empleado" etiqueta="Empleado" proposito="faltas" />
         <Selector nombre="tipo" etiqueta="Tipo de falta" opciones={tipos} />
         <div className="space-y-1">
           <Label htmlFor="falta-desde">Fecha desde</Label>

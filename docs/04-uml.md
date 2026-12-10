@@ -41,7 +41,7 @@ Admin tiene todos los permisos. En el catálogo figura como actor quien suele ej
 | UC-21 | Anular sanción | RRHH | `sanciones:anular` |
 | UC-22 | Gestionar escala de antigüedad | RRHH | `vacaciones:administrar` |
 | UC-23 | Calcular saldos del período | RRHH | `vacaciones:administrar` |
-| UC-24 | Solicitar vacaciones | Empleado, RRHH | `vacaciones:solicitar` |
+| UC-24 | Solicitar vacaciones | Empleado, Admin, RRHH | `vacaciones:solicitar` |
 | UC-25 | Aprobar o rechazar solicitud | Jefe, RRHH | `vacaciones:aprobar` |
 | UC-26 | Cancelar solicitud | Empleado, RRHH | `vacaciones:solicitar` |
 | UC-27 | Ver calendario de vacaciones | RRHH, Jefe, Finanzas | `vacaciones:leer` |
@@ -219,6 +219,8 @@ sequenceDiagram
     end
     S-->>A: Resultado
 ```
+
+M1.4: el mismo recorrido sirve cuando Admin (o RRHH) carga las vacaciones de otro empleado: elige el legajo con el buscador, ve el saldo de ese período y guarda; la solicitud queda `SOLICITADA` auditando quién la cargó y para qué empleado, y un aprobador la resuelve con UC-25. Un empleado solo puede cargar para sí, también sin legajo vinculado.
 
 ### 5.4 UC-30: generar o recalcular la planilla
 

@@ -314,6 +314,8 @@ En UC-13, la consulta de listado y la política de lectura directa aplican `priv
 
 `private.filtrar_empleados()` aplica el mismo alcance antes de devolver los resultados de búsqueda o los filtros por unidad, categoría y estado. Las opciones de unidad y categoría se obtienen únicamente de los legajos visibles para ese usuario.
 
+En M1.1, `private.buscar_empleados_para_seleccion(busqueda, proposito, pagina, por_pagina)` devuelve una página y el total de coincidencias para elegir un empleado en un formulario. Exige el permiso del propósito (`faltas`, `sanciones`, `vacaciones` o `invitacion`) y replica la elegibilidad que ya tenía cada selector: en faltas y sanciones, ingreso no posterior a hoy y, para el jefe, unidad vigente entre las suyas; en vacaciones, el criterio de `vacaciones_para_solicitar` (el empleado solo se encuentra a sí mismo); en invitación, solo legajos sin usuario vinculado y legibles. La búsqueda es parcial por nombre y apellido con `private.normalizar_texto()` —`lower()` más `unaccent`, declarada `IMMUTABLE`, por lo que si cambian las reglas del diccionario hay que reconstruir los índices que la usen— y parcial por número de legajo como texto, conservando ceros a la izquierda y prefijos. No usa `LIKE` con la entrada del usuario: compara con `strpos` sobre el texto normalizado, parametrizado. No lleva índice trigram: con el volumen actual de legajos el recorrido alcanza y se medirá antes de optimizar. Solo `rrhh_app` puede ejecutarla; la aplicación la invoca dentro de una transacción con `app.usuario_id`.
+
 `private.historia_reciente_legajo()` exige acceso al legajo y devuelve hasta diez asignaciones iniciadas de unidad y categoría. Para un jefe de unidad, limita las asignaciones de unidad a sus unidades y las de categoría a las iniciadas durante una asignación en una de ellas. La consulta no incluye importes ni datos bancarios.
 
 La vista Historia usa `private.historia_asignaciones_legajo()` con los mismos permisos y alcance. Incluye todas las asignaciones visibles, también las programadas; Resumen conserva solo las recientes ya iniciadas.
@@ -669,6 +671,8 @@ Restricciones: único (`empleado_id`, `anio_periodo`).
 | `dias` | `smallint` | No | | Días corridos, incluidas ambas fechas |
 | `estado` | `estado_solicitud` | No | `SOLICITADA` | |
 | `comentario_solicitud` | `text` | Sí | | |
+| `solicitada_por` | `uuid` | Sí | | FK a `usuarios`. Quién cargó la solicitud (M1.4): el propio empleado en autogestión, o Admin/RRHH cuando cargan para otro. Nulo en las solicitudes anteriores a la migración de M1.4 |
+| `solicitada_en` | `timestamptz` | Sí | | Cuándo se cargó |
 | `revisada_por` | `uuid` | Sí | | FK a `usuarios` |
 | `revisada_en` | `timestamptz` | Sí | | |
 | `motivo_rechazo` | `text` | Sí | | Obligatorio si está rechazada |
@@ -681,7 +685,8 @@ Restricciones:
 - `check (fecha_hasta >= fecha_desde)` y `check (dias = fecha_hasta - fecha_desde + 1)` (RN-VAC-07).
 - `check ((estado = 'RECHAZADA') = (motivo_rechazo is not null))`.
 - Trigger de transiciones válidas de `estado`.
-- Índices: (`empleado_id`, `anio_periodo`) y (`empleado_id`, `estado`, `fecha_desde`).
+- Índices: (`empleado_id`, `anio_periodo`), (`empleado_id`, `estado`, `fecha_desde`) y (`solicitada_por`).
+- En M1.4, `private.solicitar_vacaciones()` inserta `solicitada_por`/`solicitada_en` desde el actor de `contexto_usuario()`: queda auditado quién hizo la carga y para qué empleado (`empleado_id`), también cuando Admin o RRHH cargan para otro. La carga queda siempre `SOLICITADA` (pendiente) y sigue el flujo de revisión vigente (UC-25), que al aprobar revalida saldo y solapamiento.
 
 ## 7. Liquidación
 

@@ -31,6 +31,7 @@ npm run dev
 | `npm run check` | Lint, tipos y tests unitarios |
 | `npm run test:integration` | Tests contra la base local |
 | `npm run db:start` | Levanta Supabase en local |
+| `npm run db:local:habilitar-login` | Habilita la conexión de `rrhh_app` en Supabase local si el rol quedó en `NOLOGIN` después de un reset o de las pruebas |
 | `npm run db:reset` | Reaplica migraciones y seed |
 | `npm run db:test` | Tests SQL con pgTAP |
 | `npm run build` | Build de producción |
