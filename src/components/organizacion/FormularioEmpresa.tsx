@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useEffect, useRef } from "react";
 import { Alerta } from "@/components/ui/alerta";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -36,6 +36,15 @@ export function FormularioEmpresa({ accion, empresa }: {
   readonly empresa: DatosDeEmpresa | null;
 }) {
   const [estado, guardar, pendiente] = useActionState(accion, {});
+  const campoNombre = useRef<HTMLInputElement>(null);
+  const campoCuit = useRef<HTMLInputElement>(null);
+
+  // Al validar en el servidor, el foco va al primer campo con error.
+  useEffect(() => {
+    if (estado.errorNombre) campoNombre.current?.focus();
+    else if (estado.errorCuit) campoCuit.current?.focus();
+  }, [estado.errorNombre, estado.errorCuit]);
+
   return (
     <form action={guardar} aria-label="Datos de la empresa"
       className="max-w-xl space-y-4 rounded-lg border border-border bg-surface p-5 shadow-card">
@@ -49,28 +58,31 @@ export function FormularioEmpresa({ accion, empresa }: {
         )}
         <div className="space-y-1">
           <Label htmlFor="nombre-empresa">Nombre * </Label>
-          <Input id="nombre-empresa" name="nombre" required defaultValue={estado.nombre ?? empresa?.nombre}
+          <Input id="nombre-empresa" name="nombre" required autoComplete="organization"
+            ref={campoNombre} defaultValue={estado.nombre ?? empresa?.nombre}
             className={CAMPO} aria-invalid={Boolean(estado.errorNombre)}
             aria-describedby={estado.errorNombre ? "error-nombre-empresa" : undefined} />
           {estado.errorNombre && <p id="error-nombre-empresa" role="alert" className="text-sm text-coral-strong">{estado.errorNombre}</p>}
         </div>
         <div className="space-y-1">
           <Label htmlFor="nombre-fantasia">Nombre de fantasía</Label>
-          <Input id="nombre-fantasia" name="nombreFantasia" defaultValue={estado.nombreFantasia ?? empresa?.nombreFantasia ?? ""}
+          <Input id="nombre-fantasia" name="nombreFantasia" autoComplete="organization"
+            defaultValue={estado.nombreFantasia ?? empresa?.nombreFantasia ?? ""}
             className={CAMPO} aria-describedby="ayuda-nombre-fantasia" />
           <p id="ayuda-nombre-fantasia" className="text-sm text-text-2">Con el que se conoce al negocio, si difiere de la razón social.</p>
         </div>
         <div className="space-y-1">
           <Label htmlFor="razon-social">Razón social</Label>
-          <Input id="razon-social" name="razonSocial" defaultValue={estado.razonSocial ?? empresa?.razonSocial ?? ""}
+          <Input id="razon-social" name="razonSocial" autoComplete="organization"
+            defaultValue={estado.razonSocial ?? empresa?.razonSocial ?? ""}
             className={CAMPO} aria-describedby="ayuda-razon-social" />
           <p id="ayuda-razon-social" className="text-sm text-text-2">La denominación legal completa.</p>
         </div>
         <div className="space-y-1">
           <Label htmlFor="cuit-empresa">CUIT</Label>
           <Input id="cuit-empresa" name="cuit" inputMode="numeric" pattern="\d{11}" maxLength={11}
-            autoComplete="off" autoCapitalize="none" spellCheck={false}
-            defaultValue={estado.cuit ?? empresa?.cuit ?? ""} className={CAMPO}
+            autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false}
+            ref={campoCuit} defaultValue={estado.cuit ?? empresa?.cuit ?? ""} className={CAMPO}
             aria-invalid={Boolean(estado.errorCuit)}
             aria-describedby={estado.errorCuit ? "error-cuit-empresa ayuda-cuit-empresa" : "ayuda-cuit-empresa"} />
           <p id="ayuda-cuit-empresa" className="text-sm text-text-2">11 dígitos, sin guiones.</p>
