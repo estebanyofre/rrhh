@@ -69,6 +69,23 @@ export function BuscadorEmpleado({ id, nombre, etiqueta, proposito, buscar, requ
   const [mostrarError, setMostrarError] = useState(false);
   const secuencia = useRef(0);
   const controlador = useRef<AbortController | null>(null);
+  const temporizador = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  /**
+   * Invalida todo lo que pueda mostrar opciones de una consulta anterior:
+   * aborta la petición en curso, descarta su respuesta por secuencia y cancela
+   * el debounce todavía pendiente. Sin esto, durante los 200 ms entre una
+   * tecla y la próxima búsqueda una respuesta vieja podía mostrarse y elegirse.
+   */
+  const invalidarBusqueda = () => {
+    secuencia.current += 1;
+    controlador.current?.abort();
+    controlador.current = null;
+    if (temporizador.current) {
+      clearTimeout(temporizador.current);
+      temporizador.current = null;
+    }
+  };
 
   /**
    * Consulta al servidor. Se invoca desde el temporizador de debounce y desde
@@ -115,13 +132,20 @@ export function BuscadorEmpleado({ id, nombre, etiqueta, proposito, buscar, requ
     }
   }, [buscarFn]);
 
-  // Debounce: no buscar en cada tecla.
+  // Debounce: no buscar en cada tecla. El temporizador vive en una ref para
+  // que Escape pueda cancelarlo antes de que dispare.
   useEffect(() => {
-    const temporizador = setTimeout(() => {
+    temporizador.current = setTimeout(() => {
+      temporizador.current = null;
       setPagina(1);
       void consultar(texto.trim(), 1);
     }, ESPERA_ENTRE_BUSQUEDAS_MS);
-    return () => clearTimeout(temporizador);
+    return () => {
+      if (temporizador.current) {
+        clearTimeout(temporizador.current);
+        temporizador.current = null;
+      }
+    };
   }, [consultar, texto]);
 
   // Al desmontar, cancelar la búsqueda en curso.
@@ -141,8 +165,7 @@ export function BuscadorEmpleado({ id, nombre, etiqueta, proposito, buscar, requ
   };
 
   const elegir = (opcion: OpcionEmpleadoBusqueda) => {
-    secuencia.current += 1;
-    controlador.current?.abort();
+    invalidarBusqueda();
     seleccionadoRef.current = opcion;
     setSeleccionado(opcion);
     setTexto(etiquetaDe(opcion));
@@ -155,8 +178,7 @@ export function BuscadorEmpleado({ id, nombre, etiqueta, proposito, buscar, requ
   };
 
   const limpiar = () => {
-    secuencia.current += 1;
-    controlador.current?.abort();
+    invalidarBusqueda();
     seleccionadoRef.current = null;
     terminoRef.current = "";
     setSeleccionado(null);
@@ -177,19 +199,18 @@ export function BuscadorEmpleado({ id, nombre, etiqueta, proposito, buscar, requ
     setTexto(valor);
     setPagina(1);
     setActivo(-1);
+    // Cada cambio invalida lo anterior en el acto: no quedan opciones de otra
+    // consulta para mirar ni para elegir mientras corre el debounce.
+    invalidarBusqueda();
+    setResultados([]);
+    setBuscadoPara(null);
+    setFallo(false);
+    setCargando(false);
     if (seleccionado && valor !== etiquetaDe(seleccionado)) {
       seleccionadoRef.current = null;
       setSeleccionado(null);
     }
-    if (!valor.trim()) {
-      secuencia.current += 1;
-      controlador.current?.abort();
-      setResultados([]);
-      setBuscadoPara(null);
-      setAbierto(false);
-    } else {
-      setAbierto(true);
-    }
+    setAbierto(valor.trim().length > 0);
   };
 
   const alTeclear = (evento: React.KeyboardEvent<HTMLInputElement>) => {
@@ -207,15 +228,19 @@ export function BuscadorEmpleado({ id, nombre, etiqueta, proposito, buscar, requ
         elegir(resultados[activo]);
       }
     } else if (evento.key === "Escape") {
-      if (abierto) {
-        evento.preventDefault();
-        setAbierto(false);
-        setActivo(-1);
-      }
-    } else if (evento.key === "Tab") {
+      // Cierra y ademas cancela lo pendiente: sin esto, el debounce vencía
+      // despues del Escape y el panel reaparecia solo.
+      const habiaPendiente = temporizador.current !== null;
+      invalidarBusqueda();
+      if (abierto || habiaPendiente || cargando) evento.preventDefault();
+      setCargando(false);
+      setFallo(false);
       setAbierto(false);
       setActivo(-1);
     }
+    // Tab no cierra acá: el foco entra a los botones del panel (Limpiar,
+    // Anterior, Siguiente, Reintentar) y el panel se cierra al salir del
+    // control completo (onBlur del contenedor), no al primer Tab.
   };
 
   const descripcionIds = [
@@ -224,9 +249,18 @@ export function BuscadorEmpleado({ id, nombre, etiqueta, proposito, buscar, requ
   ].filter(Boolean).join(" ") || undefined;
   const idOpcion = (indice: number) => `${id}-opcion-${resultados[indice]?.id ?? indice}`;
   const mostrarPanel = abierto && (cargando || fallo || resultados.length > 0 || buscadoPara !== null);
+  // La lista solo existe en el DOM cuando hay opciones para mostrar; fuera de
+  // ese caso, aria-controls no debe nombrar un destino inexistente.
+  const hayLista = mostrarPanel && !cargando && !fallo && resultados.length > 0;
 
   return (
-    <div className="space-y-1">
+    <div className="space-y-1"
+      onBlur={(evento) => {
+        if (!evento.currentTarget.contains(evento.relatedTarget as Node | null)) {
+          setAbierto(false);
+          setActivo(-1);
+        }
+      }}>
       <Label htmlFor={id}>{etiqueta}</Label>
       {ayuda && (
         <p id={`${id}-ayuda`} className="text-sm text-text-2">{ayuda}</p>
@@ -242,7 +276,7 @@ export function BuscadorEmpleado({ id, nombre, etiqueta, proposito, buscar, requ
               type="text"
               role="combobox"
               aria-expanded={mostrarPanel}
-              aria-controls={`${id}-resultados`}
+              aria-controls={hayLista ? `${id}-resultados` : undefined}
               aria-activedescendant={abierto && activo >= 0 ? idOpcion(activo) : undefined}
               aria-autocomplete="list"
               aria-invalid={mostrarError && requerido && !seleccionado ? true : undefined}
@@ -283,7 +317,7 @@ export function BuscadorEmpleado({ id, nombre, etiqueta, proposito, buscar, requ
             )}
             {!cargando && !fallo && resultados.length > 0 && (
               <>
-                <ul id={`${id}-resultados`} role="listbox" aria-label={etiqueta} className="max-h-64 overflow-y-auto py-1">
+                <ul id={`${id}-resultados`} role="listbox" aria-label={etiqueta} tabIndex={-1} className="max-h-64 overflow-y-auto py-1">
                   {resultados.map((opcion, indice) => (
                     <li
                       key={opcion.id}
