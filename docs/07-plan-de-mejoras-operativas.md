@@ -20,7 +20,7 @@ Los tickets sin dependencias entre sí pueden avanzar por separado. Al terminar 
 
 ## Hito 1 · Operación diaria
 
-**Estado del hito:** M1.1–M1.4 están implementados e integrados en `main`: M1.1 (ticket #8, PR #14), M1.2 (ticket #9, PR #17), M1.3 (ticket #10, PR #16) y M1.4 (ticket #11, PR #15). Demo conjunta ejecutada en un Supabase local aislado; queda pendiente la aprobación del hito.
+**Estado del hito:** aprobado por el usuario. M1.1–M1.4 están implementados e integrados en `main`: M1.1 (ticket #8, PR #14), M1.2 (ticket #9, PR #17), M1.3 (ticket #10, PR #16) y M1.4 (ticket #11, PR #15). Demo conjunta ejecutada en un Supabase local aislado.
 
 **Demo conjunta (TK-20):** Playwright confirmó la búsqueda sin tilde y la selección y paginación por teclado en Faltas, y la búsqueda por apellido en Vacaciones. Admin guardó los dos indicadores de un tipo de falta y RRHH guardó el peso de un nivel de sanción; ambos cambios persistieron al recargar. La categoría mostró el precio protegido y guardó una nueva vigencia desde el 01/03/2027, cerrando la anterior el 28/02/2027. Admin cargó cinco días de vacaciones como solicitud pendiente; RRHH la aprobó y el saldo pasó de 21 a 16 días. También se verificó la autogestión del Empleado. `npm run build` pasó; los recorridos de búsqueda, disciplina y vacaciones se verificaron con el build de producción.
 
@@ -69,6 +69,8 @@ Los tickets sin dependencias entre sí pueden avanzar por separado. Al terminar 
 ## Hito 2 · Horarios, faltas y horas
 
 ### M2.1 · Configurar horarios por empleado
+
+**Decisión aprobada ([TK-22](https://github.com/estebanyofre/rrhh/issues/22)):** las pausas son intervalos entre tramos y no cuentan como minutos programados. Un turno que cruza medianoche reparte los minutos entre las dos fechas calendario. Los feriados se cargan como excepciones explícitas al horario; su efecto en las horas pagables se define en M2.3.
 
 - Agregar «Horario» en el legajo, accesible desde alta y edición. Definir vigencias sin solapamiento, hora de entrada y salida y uno o más tramos por día. Ofrecer edición semanal para el caso fijo, y edición del ciclo cuando haya rotación. Mostrar una vista previa por fecha para revisar antes de guardar.
 - Modelar ciclos de varias semanas anclados a una fecha: una semana de mañana y otra de tarde, y sábados alternados. Permitir reglas mensuales por ocurrencia (p. ej., segundo sábado), y excepciones por fecha para agregar, cambiar o quitar una jornada puntual. No simular «un sábado al mes» con un ciclo de cuatro semanas. Validar que las reglas combinadas no dupliquen tramos; la excepción por fecha reemplaza el horario de ese día.
@@ -130,7 +132,8 @@ Los tickets sin dependencias entre sí pueden avanzar por separado. Al terminar 
 | M1.3 | Resuelto en TK-10: `PAGADA` es el cierre, se protege cualquier precio referenciado, el nombre se edita por separado y la advertencia retroactiva se mantiene sin bloquear el alta. |
 | M1.4 | Resuelto en el ticket #11: Admin registra una solicitud **pendiente** y sigue el flujo de revisión vigente (sin carga directamente aprobada ni histórica); la carga audita quién la hizo y para qué empleado. |
 | M3.1 | Quién configura cobertura; advertir, bloquear o permitir excepción; qué ausencias y qué fechas cuentan. |
-| M2.1–M2.3 | Pausas, feriados, madrugada; faltas completas o parciales; fórmula mensual y horaria, pago de faltas sin descuento, redondeo y tratamiento de horas adicionales y vacaciones. |
+| M2.1 | Resuelto en TK-22: pausas entre tramos, madrugada repartida por fecha calendario y feriados como excepciones explícitas al horario. |
+| M2.2–M2.3 | Faltas completas o parciales; fórmula mensual y horaria, pago de faltas sin descuento, redondeo y tratamiento de horas adicionales, vacaciones y feriados en horas pagables. |
 | M4.1 | Tipos de concepto, alcance, vigencia, base, etapa, orden y efecto sobre las partes de pago. |
 | M4.2 | Reglas de elegibilidad y prorrateo por categoría, base porcentual, quién decide y qué hacer con propuestas pendientes al enviar. |
 
