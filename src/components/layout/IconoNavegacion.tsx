@@ -1,4 +1,4 @@
-import { Building2, Layers, LayoutDashboard, UserCog, UserPlus, type LucideIcon } from "lucide-react";
+import { Building2, Layers, Landmark, LayoutDashboard, UserCog, UserPlus, type LucideIcon } from "lucide-react";
 import type { IconoNavegacion } from "./navegacion";
 
 const ICONOS: Record<IconoNavegacion, LucideIcon> = {
@@ -7,6 +7,7 @@ const ICONOS: Record<IconoNavegacion, LucideIcon> = {
   usuarios: UserCog,
   categorias: Layers,
   empleados: UserPlus,
+  empresa: Landmark,
 };
 
 export function IconoDeNavegacion({ icono, size = 18 }: { readonly icono: IconoNavegacion; readonly size?: number }) {

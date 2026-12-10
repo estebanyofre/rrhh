@@ -132,9 +132,13 @@ Una sola fila. Guarda los parámetros de la empresa.
 | `nombre` | `text` | No | | |
 | `razon_social` | `text` | Sí | | |
 | `cuit` | `text` | Sí | | 11 dígitos |
+| `nombre_fantasia` | `text` | Sí | | El nombre comercial, si difiere de la razón social |
+| `logo_path` | `text` | Sí | | Ruta del logo en el bucket privado `empresa-logo` |
 | `base_dias_mes` | `smallint` | No | `30` | Días que se toman como mes completo. Entre 28 y 31 |
 | `umbral_grupo_kpi` | `smallint` | No | `3` | Mínimo de empleados para mostrar importes en indicadores |
-| `umbral_sanciones_riesgo` | `smallint` | No | `3` | Sanciones vigentes para considerar a un empleado en riesgo |
+| `umbral_sanciones_riesgo` | `smallint` | No | `3` | Sanciones vigentes a partir de las cuales un empleado está en riesgo |
+
+La única fila se edita por `organizacion:administrar` (política `empresas_edicion`, grant por columna). El alta de la primera empresa va por `private.registrar_empresa(...)`, que verifica el permiso y rechaza si ya hay una (RN-ORG-08); un trigger carga las formas de pago iniciales. El logo vive en el bucket privado `empresa-logo` (png, jpeg o webp, hasta 2 MB) y la fila guarda solo su ruta.
 
 ### `unidades_negocio`
 

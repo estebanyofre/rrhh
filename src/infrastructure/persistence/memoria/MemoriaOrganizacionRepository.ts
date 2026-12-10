@@ -1,6 +1,7 @@
-import type { NuevaUnidadNegocio, OrganizacionRepository } from "@/domain/organizacion/repositories/OrganizacionRepository";
+import type { DatosEmpresa, NuevaUnidadNegocio, OrganizacionRepository } from "@/domain/organizacion/repositories/OrganizacionRepository";
+import type { Empresa } from "@/domain/organizacion/Empresa";
 import type { UnidadNegocio } from "@/domain/organizacion/UnidadNegocio";
-import { idDe, type EmpresaId, type UnidadNegocioId } from "@/domain/shared/Ids";
+import { empresaId, idDe, type EmpresaId, type UnidadNegocioId } from "@/domain/shared/Ids";
 
 /**
  * Adaptador en memoria del puerto de Organización, para los tests de casos de
@@ -11,13 +12,48 @@ export class MemoriaOrganizacionRepository implements OrganizacionRepository {
   lecturas = 0;
 
   private readonly unidades: UnidadNegocio[];
+  private empresa: Empresa | null;
 
-  constructor(unidades: readonly UnidadNegocio[] = [], private readonly empresa: EmpresaId | null = null) {
+  constructor(unidades: readonly UnidadNegocio[] = [], empresa: Empresa | null = null) {
     this.unidades = [...unidades];
+    this.empresa = empresa;
   }
 
   async obtenerEmpresaUnica() {
+    return this.empresa ? this.empresa.id : null;
+  }
+
+  async obtenerEmpresa(): Promise<Empresa | null> {
+    this.lecturas += 1;
     return this.empresa;
+  }
+
+  async registrarEmpresa(datos: DatosEmpresa): Promise<EmpresaId | null> {
+    if (this.empresa) return null;
+    this.empresa = {
+      id: empresaId(1),
+      nombre: datos.nombre,
+      razonSocial: datos.razonSocial,
+      cuit: datos.cuit,
+      nombreFantasia: datos.nombreFantasia,
+      logoPath: null,
+      baseDiasMes: 30,
+      umbralGrupoKpi: 3,
+      umbralSancionesRiesgo: 3,
+    };
+    return this.empresa.id;
+  }
+
+  async editarEmpresa(datos: DatosEmpresa): Promise<boolean> {
+    if (!this.empresa) return false;
+    this.empresa = { ...this.empresa, ...datos };
+    return true;
+  }
+
+  async fijarLogo(ruta: string | null): Promise<boolean> {
+    if (!this.empresa) return false;
+    this.empresa = { ...this.empresa, logoPath: ruta };
+    return true;
   }
 
   async renombrarUnidad(id: UnidadNegocioId, nombre: string): Promise<boolean> {

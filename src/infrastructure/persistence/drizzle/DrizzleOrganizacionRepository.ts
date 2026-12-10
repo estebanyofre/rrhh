@@ -1,14 +1,31 @@
 import { and, asc, eq, sql } from "drizzle-orm";
-import type { NuevaUnidadNegocio, OrganizacionRepository } from "@/domain/organizacion/repositories/OrganizacionRepository";
+import type { DatosEmpresa, NuevaUnidadNegocio, OrganizacionRepository } from "@/domain/organizacion/repositories/OrganizacionRepository";
+import type { Empresa } from "@/domain/organizacion/Empresa";
 import type { UnidadNegocio } from "@/domain/organizacion/UnidadNegocio";
 import { DomainError } from "@/domain/shared/DomainError";
-import { empresaId, idDe, type UnidadNegocioId } from "@/domain/shared/Ids";
+import { empresaId, idDe, type EmpresaId, type UnidadNegocioId } from "@/domain/shared/Ids";
 import { empresas, unidadesNegocio } from "./schema/organizacion";
 import type { Transaccion } from "./transaccion";
+
+type FilaEmpresa = typeof empresas.$inferSelect;
 
 /** Repositorio de Organización dentro de una transacción ya abierta. */
 export class DrizzleOrganizacionRepository implements OrganizacionRepository {
   constructor(private readonly tx: Transaccion) {}
+
+  private static aEmpresa(fila: FilaEmpresa): Empresa {
+    return {
+      id: empresaId(fila.id),
+      nombre: fila.nombre,
+      razonSocial: fila.razonSocial,
+      cuit: fila.cuit,
+      nombreFantasia: fila.nombreFantasia,
+      logoPath: fila.logoPath,
+      baseDiasMes: fila.baseDiasMes,
+      umbralGrupoKpi: fila.umbralGrupoKpi,
+      umbralSancionesRiesgo: fila.umbralSancionesRiesgo,
+    };
+  }
 
   async desactivarUnidad(id: UnidadNegocioId): Promise<boolean> {
     try {
@@ -42,6 +59,43 @@ export class DrizzleOrganizacionRepository implements OrganizacionRepository {
   async obtenerEmpresaUnica() {
     const filas = await this.tx.select({ id: empresas.id }).from(empresas).limit(2);
     return filas.length === 1 && filas[0] ? empresaId(filas[0].id) : null;
+  }
+
+  async obtenerEmpresa(): Promise<Empresa | null> {
+    const filas = await this.tx.select().from(empresas).limit(2);
+    return filas.length === 1 && filas[0] ? DrizzleOrganizacionRepository.aEmpresa(filas[0]) : null;
+  }
+
+  async registrarEmpresa(datos: DatosEmpresa): Promise<EmpresaId | null> {
+    // El INSERT va por la función privada: solo se permite una fila en empresas.
+    const [resultado] = await this.tx.execute<{ id: string | null; error: string | null }>(sql`
+      select id::text as id, error from private.registrar_empresa(
+        ${datos.nombre}::text, ${datos.razonSocial ?? null}::text,
+        ${datos.cuit ?? null}::text, ${datos.nombreFantasia ?? null}::text
+      )
+    `);
+    if (resultado?.error) throw new DomainError(resultado.error);
+    return resultado?.id ? empresaId(Number(resultado.id)) : null;
+  }
+
+  async editarEmpresa(datos: DatosEmpresa): Promise<boolean> {
+    const filas = await this.tx.update(empresas)
+      .set({
+        nombre: datos.nombre,
+        razonSocial: datos.razonSocial,
+        cuit: datos.cuit,
+        nombreFantasia: datos.nombreFantasia,
+        actualizadoEn: sql`statement_timestamp()`,
+      })
+      .returning({ id: empresas.id });
+    return filas.length > 0;
+  }
+
+  async fijarLogo(ruta: string | null): Promise<boolean> {
+    const filas = await this.tx.update(empresas)
+      .set({ logoPath: ruta, actualizadoEn: sql`statement_timestamp()` })
+      .returning({ id: empresas.id });
+    return filas.length > 0;
   }
 
   async registrarUnidad(unidad: NuevaUnidadNegocio) {

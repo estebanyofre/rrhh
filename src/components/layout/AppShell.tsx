@@ -11,9 +11,11 @@ import { cookieNavegacion, navegacionVisible } from "./navegacion";
  */
 export async function AppShell({
   usuario,
+  empresa,
   children,
 }: {
   readonly usuario: ContextoUsuario;
+  readonly empresa?: string | null;
   readonly children: ReactNode;
 }) {
   const grupos = navegacionVisible(usuario.permisos, usuario.perfil, usuario.empleadoId !== null);
@@ -37,7 +39,7 @@ export async function AppShell({
       <NavLateral usuario={datos} grupos={grupos} colapsadaInicial={colapsadaInicial} />
 
       <div className="flex min-h-svh min-w-0 flex-1 flex-col">
-        <Encabezado usuario={datos} grupos={grupos} />
+        <Encabezado usuario={datos} grupos={grupos} empresa={empresa} />
         <main
           id="contenido"
           tabIndex={-1}

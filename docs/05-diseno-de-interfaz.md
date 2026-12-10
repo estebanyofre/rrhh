@@ -298,7 +298,7 @@ Todo en español de Argentina. Toda fecha se muestra y se ingresa siempre en for
 ### 5.1 Estructura
 
 - **Barra lateral.** 256 px desplegada, 72 px contraída. Fondo `surface`, borde derecho, navegación en grupos que se expanden. La sección activa lleva una pastilla lavanda con ícono púrpura. Contraída, muestra ayudas al pasar el cursor. Abajo: usuario, perfil y "Mi perfil". El estado se recuerda por usuario.
-- **Encabezado.** 64 px. Migas de pan a la izquierda. A la derecha: búsqueda, acción rápida y menú del usuario. No lleva selector de organización, porque hay una sola empresa. Las notificaciones llegan en la fase 7; hasta entonces el lugar lo ocupa el conteo de pendientes, que enlaza al Inicio.
+- **Encabezado.** 64 px. A la izquierda, el nombre de la empresa y las migas de pan. A la derecha: búsqueda, acción rápida y menú del usuario. No lleva selector de organización, porque hay una sola empresa. Las notificaciones llegan en la fase 7; hasta entonces el lugar lo ocupa el conteo de pendientes, que enlaza al Inicio.
 - **Contenido.** Fondo `bg`, ancho adaptable hasta 1440 px.
 
 ### 5.2 Menú
@@ -320,6 +320,7 @@ Cada entrada se muestra según un permiso.
 | Liquidación | Planillas | `/liquidacion/planillas` | `planilla:generar` o `planilla:devolver` |
 | Liquidación | Horas | `/liquidacion/horas` | `horas:cargar` |
 | Liquidación | Conceptos y tasas | `/liquidacion/conceptos` | `conceptos:administrar` |
+| Administración | Empresa | `/administracion/empresa` | `organizacion:administrar` |
 | Administración | Usuarios | `/administracion/usuarios` | `usuarios:administrar` |
 | Administración | Unidades de negocio | `/administracion/unidades` | `organizacion:administrar` |
 
@@ -585,6 +586,7 @@ La pantalla más densa del sistema. Debe seguir siendo legible.
 
 ### 6.11 Administración
 
+- **Empresa.** Los datos comerciales y el logo de la única empresa, en una pantalla propia del grupo Administración. Formulario de una columna con nombre (obligatorio), nombre de fantasía, razón social y CUIT, terminado en **Guardar** y **Cancelar**; debajo, el logo con vista previa, carga o reemplazo y quitado con confirmación. Si todavía no hay empresa, la misma pantalla da el alta y lo dice: con esos datos se habilitan los legajos.
 - **Usuarios.** Tabla con avatar, nombre, correo, perfil, alcance, estado y último acceso. Búsqueda por nombre o correo, filtros por perfil y estado. Acciones: invitar, modificar, activar o desactivar. Al elegir el perfil Jefe de unidad, el formulario exige al menos una unidad. "Invitar usuario" y "Editar perfil y alcance" son pantallas propias con **Guardar** y **Cancelar**; activar o desactivar pide confirmación.
 - **Unidades de negocio.** Listado con código, nombre, cantidad de empleados activos y estado. Búsqueda por código o nombre, y filtro por estado. Acciones: editar el nombre y desactivar con confirmación. La edición y el alta son pantallas propias con **Guardar** y **Cancelar**.
 

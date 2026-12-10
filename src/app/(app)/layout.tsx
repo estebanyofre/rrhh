@@ -12,12 +12,14 @@ export const dynamic = "force-dynamic";
  * manda al acceso; un usuario de Auth sin fila activa ve el aviso de inactivo.
  */
 export default async function AppLayout({ children }: { readonly children: ReactNode }) {
-  const { sesion } = crearContenedor();
+  const { sesion, organizacion } = crearContenedor();
   const usuario = await sesion.actual();
   if (!usuario) {
     const identidad = await sesion.verificar();
     redirect(identidad ? "/login?motivo=inactivo" : "/login");
   }
+  // El encabezado muestra con qué empresa se trabaja; falta si todavía no se configuró.
+  const empresa = await organizacion.nombreEmpresa(usuario);
 
-  return <AppShell usuario={usuario}>{children}</AppShell>;
+  return <AppShell usuario={usuario} empresa={empresa}>{children}</AppShell>;
 }

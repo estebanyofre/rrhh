@@ -29,6 +29,10 @@ describe("unidad de trabajo PostgreSQL", () => {
         async obtenerEmpresaUnica() { throw new Error("Operación no usada en esta prueba"); },
         async renombrarUnidad() { throw new Error("Operación no usada en esta prueba"); },
         async desactivarUnidad() { throw new Error("Operación no usada en esta prueba"); },
+        async obtenerEmpresa() { throw new Error("Operación no usada en esta prueba"); },
+        async registrarEmpresa() { throw new Error("Operación no usada en esta prueba"); },
+        async editarEmpresa() { throw new Error("Operación no usada en esta prueba"); },
+        async fijarLogo() { throw new Error("Operación no usada en esta prueba"); },
         async listarUnidades() {
           const resultado = await tx.execute(sql`select current_setting('app.usuario_id', true) as usuario`);
           contexto = resultado[0]?.usuario;
@@ -53,6 +57,10 @@ describe("unidad de trabajo PostgreSQL", () => {
         async obtenerEmpresaUnica() { throw new Error("Operación no usada en esta prueba"); },
         async renombrarUnidad() { throw new Error("Operación no usada en esta prueba"); },
         async desactivarUnidad() { throw new Error("Operación no usada en esta prueba"); },
+        async obtenerEmpresa() { throw new Error("Operación no usada en esta prueba"); },
+        async registrarEmpresa() { throw new Error("Operación no usada en esta prueba"); },
+        async editarEmpresa() { throw new Error("Operación no usada en esta prueba"); },
+        async fijarLogo() { throw new Error("Operación no usada en esta prueba"); },
         async listarUnidades() {
           await tx.execute(sql`insert into prueba_uow (valor) values ('revertido')`);
           throw new Error("fallo de prueba");

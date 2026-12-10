@@ -10,6 +10,13 @@ import { crearListarUnidades } from "@/application/organizacion/ListarUnidades";
 import { crearRegistrarUnidad } from "@/application/organizacion/RegistrarUnidad";
 import { crearRenombrarUnidad } from "@/application/organizacion/RenombrarUnidad";
 import { crearDesactivarUnidad } from "@/application/organizacion/DesactivarUnidad";
+import { crearConsultarEmpresa } from "@/application/organizacion/ConsultarEmpresa";
+import { crearRegistrarEmpresa } from "@/application/organizacion/RegistrarEmpresa";
+import { crearEditarEmpresa } from "@/application/organizacion/EditarEmpresa";
+import { crearCambiarLogoEmpresa } from "@/application/organizacion/CambiarLogoEmpresa";
+import { crearQuitarLogoEmpresa } from "@/application/organizacion/QuitarLogoEmpresa";
+import { LogoEmpresaSupabase } from "@/infrastructure/storage/LogoEmpresaSupabase";
+import { DrizzleLectorEmpresa } from "@/infrastructure/persistence/drizzle/DrizzleLectorEmpresa";
 import { crearAltaCategoria } from "@/application/personal/CrearCategoria";
 import { crearEditarCategoria } from "@/application/personal/EditarCategoria";
 import { crearDesactivarCategoria } from "@/application/personal/DesactivarCategoria";
@@ -101,6 +108,13 @@ export function crearContenedor() {
     return new CertificadosFaltasSupabase(cliente.storage);
   };
   const registroJustificacion = () => new DrizzleJustificacionFalta(obtenerDb(), archivosCertificados());
+  const archivosLogo = () => {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const clave = process.env.SUPABASE_SECRET_KEY;
+    if (!url || !clave) throw new Error("El almacenamiento del logo no está configurado.");
+    const cliente = createClient(url, clave, { auth: { persistSession: false, autoRefreshToken: false } });
+    return new LogoEmpresaSupabase(cliente.storage);
+  };
   let unidadDeTrabajo: DrizzleUnitOfWork | undefined;
   let correo: ProveedorCorreoVacaciones | undefined;
   const correoVacaciones = () => (correo ??= correoVacacionesDesdeEntorno());
@@ -314,6 +328,18 @@ export function crearContenedor() {
       registrarUnidad: (...args: Parameters<ReturnType<typeof crearRegistrarUnidad>>) =>
         crearRegistrarUnidad(uow())(...args),
       listarUnidades: async (usuario: ContextoUsuario) => crearListarUnidades(uow())(usuario),
+      consultarEmpresa: (...args: Parameters<ReturnType<typeof crearConsultarEmpresa>>) =>
+        crearConsultarEmpresa(uow())(...args),
+      registrarEmpresa: (...args: Parameters<ReturnType<typeof crearRegistrarEmpresa>>) =>
+        crearRegistrarEmpresa(uow())(...args),
+      editarEmpresa: (...args: Parameters<ReturnType<typeof crearEditarEmpresa>>) =>
+        crearEditarEmpresa(uow())(...args),
+      cambiarLogoEmpresa: (...args: Parameters<ReturnType<typeof crearCambiarLogoEmpresa>>) =>
+        crearCambiarLogoEmpresa(uow(), archivosLogo())(...args),
+      quitarLogoEmpresa: (...args: Parameters<ReturnType<typeof crearQuitarLogoEmpresa>>) =>
+        crearQuitarLogoEmpresa(uow(), archivosLogo())(...args),
+      firmarLogo: (ruta: string) => archivosLogo().firmar(ruta),
+      nombreEmpresa: (actor: ContextoUsuario) => new DrizzleLectorEmpresa(obtenerDb()).nombre(actor),
     },
     identidad: {
       cambiarEstado: (...args: Parameters<ReturnType<typeof crearCambiarEstadoUsuario>>) =>
