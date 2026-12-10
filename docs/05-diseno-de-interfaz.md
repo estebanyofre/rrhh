@@ -522,7 +522,7 @@ Rechazar pide motivo en el mismo panel. Si la falta cae en un período ya pagado
 
 ### 6.8 Vacaciones
 
-**Solicitudes.** Pestañas: Pendientes, Aprobadas, Historial. El empleado suma "Nueva solicitud": un formulario con las fechas, el saldo que descuenta y un contador en vivo ("10 días pedidos · quedan 4"). Si el saldo no alcanza, el botón se deshabilita y el formulario explica por qué antes de enviar.
+**Solicitudes.** Pestañas: Pendientes, Aprobadas, Historial. El empleado suma "Nueva solicitud": un formulario con las fechas, el saldo que descuenta y un contador en vivo ("10 días pedidos · quedan 4"). Si el saldo no alcanza, el botón se deshabilita y el formulario explica por qué antes de enviar. Admin y RRHH eligen primero el empleado con el buscador (M1.1) y cargan con el mismo formulario; la carga queda pendiente en la pestaña Pendientes de quien revisa, sin aprobación directa (M1.4).
 
 **Calendario.** Un mes, con una fila por empleado o con fichas por día. Aprobadas en `soft-green`, solicitadas en `butter`. Filtros por unidad. Al pie, una franja con la cantidad de personas ausentes por día, para ver de un vistazo los días con poca cobertura.
 

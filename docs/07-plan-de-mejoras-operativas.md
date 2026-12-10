@@ -46,9 +46,11 @@ Los tickets sin dependencias entre sí pueden avanzar por separado. Al terminar 
 
 ### M1.4 · Admin carga vacaciones de un empleado
 
+**Estado:** implementado en la rama `feat/TK-11-vacaciones-por-admin` (ticket #11), pendiente de demostración y aprobación. **Decisión confirmada por el usuario:** Admin guarda la solicitud pendiente y sigue el flujo de revisión vigente; no hay carga directamente aprobada ni histórica.
+
 - La matriz ya incluye `vacaciones:solicitar` para Admin y RRHH; el flujo existente documenta el recorrido de RRHH. Verificar navegación, búsqueda, consulta de saldo, registro y visibilidad en revisión como Admin; corregir diferencias entre permisos de pantalla, caso de uso y base.
 - Desde `/vacaciones/solicitudes`, seleccionar empleado, período vacacional y fechas, ver días corridos y saldo, y guardar dejando auditado quién hizo la carga y para qué empleado. Conservar la autogestión: un empleado solo carga para sí.
-- Propuesta a validar: guardar pendiente y aplicar el flujo de revisión actual. Si se requiere carga directamente aprobada o histórica, definir permiso expreso, restricciones y notificación. Toda aprobación debe aplicar las mismas validaciones de saldo, fechas y cobertura.
+- Guardar pendiente y aplicar el flujo de revisión actual (decisión confirmada). Toda aprobación aplica las mismas validaciones de saldo (RN-VAC-08) y solapamiento (RN-VAC-09); la de cobertura llega con M3.1. La auditoría de la carga se guarda en la solicitud (`solicitada_por`/`solicitada_en`, además del `empleado_id` destinatario); las solicitudes anteriores a M1.4 quedan sin actor registrado.
 
 ## Hito 2 · Horarios, faltas y horas
 
@@ -111,7 +113,8 @@ Los tickets sin dependencias entre sí pueden avanzar por separado. Al terminar 
 | Antes de implementar | Confirmar |
 |---|---|
 | M1.2 y M1.3 | Si la configuración de disciplina afecta faltas previas; qué significa «finalizada» y qué campos de la categoría quedan protegidos; si se bloquea un precio nuevo retroactivo o se mantiene el aviso. |
-| M1.4 y M3.1 | Si Admin registra una solicitud pendiente o puede aprobar directamente; quién configura cobertura; advertir, bloquear o permitir excepción; qué ausencias y qué fechas cuentan. |
+| M1.4 | Resuelto en el ticket #11: Admin registra una solicitud **pendiente** y sigue el flujo de revisión vigente (sin carga directamente aprobada ni histórica); la carga audita quién la hizo y para qué empleado. |
+| M3.1 | Quién configura cobertura; advertir, bloquear o permitir excepción; qué ausencias y qué fechas cuentan. |
 | M2.1–M2.3 | Pausas, feriados, madrugada; faltas completas o parciales; fórmula mensual y horaria, pago de faltas sin descuento, redondeo y tratamiento de horas adicionales y vacaciones. |
 | M4.1 | Tipos de concepto, alcance, vigencia, base, etapa, orden y efecto sobre las partes de pago. |
 | M4.2 | Reglas de elegibilidad y prorrateo por categoría, base porcentual, quién decide y qué hacer con propuestas pendientes al enviar. |
