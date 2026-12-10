@@ -1,0 +1,21 @@
+{
+  "$schema": "https://turborepo.dev/schema.json",
+  "tasks": {
+    "lint": {
+      "tags": ["ci"]
+    },
+    "typecheck": {
+      "tags": ["ci"],
+      "outputs": [".next/types/**"]
+    },
+    "test": {
+      "tags": ["ci"]
+    },
+    "build": {
+      "dependsOn": ["typecheck"],
+      "tags": ["ci"],
+      "outputs": [".next/**", "!.next/cache/**", "!.next/dev/**"],
+      "env": ["NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"]
+    }
+  }
+}
