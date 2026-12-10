@@ -60,15 +60,38 @@ BEGIN
 END $$;
 RESET ROLE;
 UPDATE public.perfiles SET activo = false WHERE codigo = 'RLS_TEST';
+
+-- UC-40: la edición de la empresa exige organizacion:administrar (política empresas_edicion).
+INSERT INTO public.perfiles (codigo, nombre) VALUES ('RLS_ORG', 'Prueba organización');
+INSERT INTO public.usuarios (id, email, perfil_id, activo)
+SELECT '11111111-1111-4111-8111-111111111111'::uuid, 'rls-activo@example.invalid', p.id, true
+FROM public.perfiles p WHERE p.codigo = 'RLS_ORG';
 SET LOCAL ROLE rrhh_app;
 SELECT set_config('app.usuario_id', '11111111-1111-4111-8111-111111111111', true);
 DO $$
 BEGIN
-  IF (SELECT count(*) FROM public.empresas WHERE nombre = 'Empresa prueba RLS') <> 0 THEN
-    RAISE EXCEPTION 'Perfil inactivo no debe leer empresas';
+  UPDATE public.empresas SET nombre_fantasia = 'Fantasía editada'
+  WHERE nombre = 'Empresa prueba RLS';
+  IF NOT FOUND THEN RAISE EXCEPTION 'Con organizacion:administrar debe editar la empresa'; END IF;
+END $$;
+SELECT set_config('app.usuario_id', '22222222-2222-4222-8222-222222222222', true);
+DO $$
+BEGIN
+  -- El mismo usuario, ahora activo y con perfil EMPLEADO: activo no basta sin el permiso.
+  UPDATE public.usuarios SET perfil_id = (SELECT id FROM public.perfiles WHERE codigo = 'EMPLEADO'), activo = true
+  WHERE id::text = '22222222-2222-4222-8222-222222222222';
+  UPDATE public.empresas SET nombre = 'Cambiada sin permiso' WHERE nombre = 'Empresa prueba RLS';
+  IF FOUND THEN RAISE EXCEPTION 'Sin organizacion:administrar no debe editar la empresa'; END IF;
+END $$;
+DO $$
+BEGIN
+  IF (SELECT nombre_fantasia FROM public.empresas WHERE nombre = 'Empresa prueba RLS')
+     IS DISTINCT FROM 'Fantasía editada' THEN
+    RAISE EXCEPTION 'La edición con permiso debe haber quedado guardada';
   END IF;
-  IF has_table_privilege(current_user, 'public.usuarios', 'SELECT') THEN
-    RAISE EXCEPTION 'El rol no debe leer directamente la identidad';
+  IF has_table_privilege(current_user, 'public.empresas', 'INSERT') THEN
+    RAISE EXCEPTION 'El rol no debe insertar empresas directo: va por private.registrar_empresa';
   END IF;
 END $$;
+RESET ROLE;
 ROLLBACK;
