@@ -16,6 +16,7 @@ Stack: Next.js con TypeScript, Supabase (PostgreSQL, Auth y Storage). Estilo: mo
 | [`04-uml.md`](04-uml.md) | Casos de uso por perfil, matriz de permisos, secuencias de los flujos críticos y diagramas de estado y de actividades. |
 | [`05-diseno-de-interfaz.md`](05-diseno-de-interfaz.md) | Diseño de UX/UI: tokens, componentes, navegación, pantallas, estados, responsive y accesibilidad. Aplica la dirección visual de `systemdesign.md`. |
 | [`06-plan-de-implementacion.md`](06-plan-de-implementacion.md) | Plan de implementación: ocho hitos y sus tickets, con dependencias, reglas que cubren y criterios de aceptación. |
+| [`07-plan-de-mejoras-operativas.md`](07-plan-de-mejoras-operativas.md) | Plan propuesto para horarios, disciplina, vacaciones, categorías, horas, conceptos y presentismo. |
 | [`adr/`](adr/) | Decisiones difíciles de revertir y el motivo de cada una. |
 | [`diagramas/casos-de-uso.puml`](diagramas/casos-de-uso.puml) | Diagrama de casos de uso en PlantUML. |
 | [`systemdesign.md`](systemdesign.md) | Referencia de diseño UX/UI: dirección visual, paleta, tipografía, iconografía y componentes. Es un prompt de diseño, no una especificación cerrada. Ver «Diseño visual». |
@@ -26,7 +27,7 @@ Stack: Next.js con TypeScript, Supabase (PostgreSQL, Auth y Storage). Estilo: mo
 2. `01-arquitectura.md`, para la forma general.
 3. `02-diseno-entidades.md`, para las reglas de negocio.
 4. `03-der.md`, `04-uml.md` y `05-diseno-de-interfaz.md`, como referencia de datos, flujos y pantallas.
-5. `06-plan-de-implementacion.md`, para saber en qué orden se construye.
+5. `06-plan-de-implementacion.md` para el plan original y `07-plan-de-mejoras-operativas.md` para los próximos cambios.
 6. `adr/`, cuando surja la pregunta "¿por qué lo hicieron así?".
 
 ## Cómo ver los diagramas
@@ -51,4 +52,4 @@ Stack: Next.js con TypeScript, Supabase (PostgreSQL, Auth y Storage). Estilo: mo
 
 ## Estado
 
-Documentos de diseño previos a la implementación, y el plan para ejecutarla. Todavía no hay código. Las decisiones que dependen de una confirmación del negocio están marcadas como `proposed` en los ADR y como "a validar" en el texto.
+La implementación está construida siguiendo estos documentos y el plan de `06-plan-de-implementacion.md`. Los ADR 0001 a 0006 están `accepted`; los posteriores se aceptan a medida que el usuario los aprueba. Lo que falta es la publicación (T1.4) y la preparación para el uso real con datos reales (T7.3).

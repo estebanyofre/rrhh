@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 ---
 
 # Autorización en los casos de uso, con RLS como segunda barrera

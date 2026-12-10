@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 ---
 
 # Monolito modular con capas de DDD

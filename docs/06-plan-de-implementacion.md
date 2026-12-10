@@ -14,11 +14,11 @@ Plan para construir el sistema, ticket por ticket. Sale de [`01-arquitectura.md`
 
 Marcá lo que ya está. Lo que falte lo resolvemos antes del primer ticket.
 
-- [ ] **Las seis decisiones de arquitectura** (`adr/0001` a `0006`). Están en estado `proposed`; al aprobarlas pasan a `accepted`. La implementación ya sigue estas decisiones; falta tu aprobación explícita.
+- [x] **Las seis decisiones de arquitectura** (`adr/0001` a `0006`). Aprobadas por el usuario; su estado es ahora `accepted`.
 - [x] **La paleta ajustada y el Inicio** de `05-diseno-de-interfaz.md`. Implementados: tokens en `src/app/globals.css` e Inicio de T6.2.
-- [ ] **El hosting.** El plan asume Vercel. Si es otro, se cambia antes del Hito 1.
+- [x] **El hosting.** Confirmado Vercel por el usuario; la publicación es T1.4.
 - [x] **`docs/systemdesign.md`.** Restituido en el repositorio; las citas desde `05-diseno-de-interfaz.md` y `AGENTS.md` resuelven.
-- [ ] **Los seis valores por defecto** asumidos en el diseño: Drizzle, planilla con aportes y contribuciones, cinco perfiles, categorías compartidas, horas cargadas por RRHH, y vacaciones de 14, 21, 28 y 35 días.
+- [x] **Los seis valores por defecto** asumidos en el diseño: Drizzle, planilla con aportes y contribuciones, cinco perfiles, categorías compartidas, horas cargadas por RRHH, y vacaciones de 14, 21, 28 y 35 días. Aprobados por el usuario; la escala inicial se siembra con `20261209203000_escala_vacaciones_por_defecto.sql`.
 - [x] **El inicio de sesión:** correo y contraseña (Supabase Auth, T1.1).
 
 No bloquean el inicio, pero sí el uso real:

@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 ---
 
 # Planilla inmutable desde el cierre

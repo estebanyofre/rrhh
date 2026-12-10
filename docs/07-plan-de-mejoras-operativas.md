@@ -1,0 +1,119 @@
+# RRHH · Plan de mejoras operativas y de liquidación
+
+**Estado:** propuesto para revisión. Este plan amplía el [plan de implementación original](06-plan-de-implementacion.md) y parte de los recorridos existentes de Personal, Disciplina, Vacaciones y Liquidación.
+
+## Objetivo
+
+Configurar cómo trabaja cada empleado, usar ese horario para preparar las horas del período, simplificar las pantallas operativas y hacer trazable el impacto de faltas, conceptos y presentismo en la planilla. Permitir además que Admin cargue vacaciones de otros empleados y que se controle la cobertura en fechas coincidentes.
+
+## Hitos y dependencias
+
+| Hito | Tickets, en orden de dependencias | Demostración para aprobar el hito |
+|---|---|---|
+| 1 · Operación diaria | M1.1 Buscador de empleados; M1.2 Disciplina; M1.3 Precio de categoría; M1.4 Vacaciones por Admin (depende de M1.1) | Buscar un legajo desde varios formularios, guardar ambos indicadores de un tipo de falta, cargar vacaciones como Admin y agregar un precio para el siguiente período. |
+| 2 · Horarios, faltas y horas | M2.1 Horarios; M2.2 Faltas y horas adicionales (depende de M2.1 y M1.2); M2.3 Horas trabajadas (depende de M1.1, M2.1 y M2.2) | Dos semanas con turnos distintos, un sábado de por medio, un sábado al mes, una falta, horas adicionales y una corrección manual trazable. |
+| 3 · Cobertura de vacaciones | M3.1 Incompatibilidades (depende de M1.4; de M2.1 solo si la cobertura depende de jornadas programadas) | Dos gomeros solicitan fechas coincidentes: se aplica la política acordada y se verifica con dos resoluciones simultáneas. |
+| 4 · Conceptos y presentismo | M4.1 Conceptos y tasas; M4.2 Presentismo (depende de M4.1 y M2.3) | Comparar el efecto de un concepto en la remuneración bruta y otro en el neto a pagar; aplicar un presentismo y descartar otro; verificar el desglose al pagar. |
+| 5 · Validación de punta a punta | M5.1 depende de los anteriores | Comparar un período completo con un cálculo acordado por RRHH y Finanzas, preservando planillas pagadas y cargas históricas. |
+
+Los tickets sin dependencias entre sí pueden avanzar por separado. Al terminar cada hito se muestra la demostración y se espera la aprobación antes de darlo por cerrado. Los códigos `M` identifican tickets de este plan; los `RN-*` y `UC-*` definitivos se documentan al resolver las reglas pendientes.
+
+## Hito 1 · Operación diaria
+
+### M1.1 · Buscador de empleados reutilizable
+
+- Reemplazar los selectores de empleados en registro de faltas, sanciones, solicitudes de vacaciones e invitación vinculada a legajo. Inventariar otros formularios o filtros que seleccionen un empleado, e incorporar el buscador en los nuevos recorridos de horas y cobertura.
+- Buscar por nombres, apellido o número de legajo, con coincidencias parciales, insensible a mayúsculas y tildes en nombres. Mostrar nombre completo y legajo para distinguir homónimos. Paginar si hay más coincidencias; preservar legajos con ceros a la izquierda o prefijos.
+- Mostrar carga, sin coincidencias, error y selección actual; permitir limpiar, recorrer y seleccionar con teclado, lector de pantalla o tacto. Una respuesta tardía no reemplaza resultados de una búsqueda más reciente.
+- Reutilizar la búsqueda de Personal cuando preserve los permisos requeridos. Consultar con el permiso, alcance y elegibilidad del formulario; una invitación, por ejemplo, solo muestra legajos vinculables. Enviar el identificador de la opción elegida y volver a validarlo al guardar. Probar que el jefe no puede encontrar ni seleccionar un legajo ajeno, incluso enviando el identificador directamente.
+
+### M1.2 · Configuración de disciplina: guardado y reglas
+
+- Reproducir desde `/disciplina/configuracion` el fallo reportado de **Guardar** con Admin y RRHH. Con un recorrido de navegador, seguir el envío de ambos catálogos hasta la acción de servidor y PostgreSQL. Agregar la prueba de regresión antes de corregir la causa; el diagnóstico aún no está confirmado.
+- Separar «Tipos de falta» y «Niveles de sanción». Usar listados compactos con un editor por registro y acciones visibles **Guardar** y **Cancelar**. Mostrar guardado en curso, confirmación, errores concretos y valores ingresados si hay error.
+- Mostrar dos opciones independientes: «Descuenta sueldo si la falta no está justificada» y «Exige certificado al justificar». Guardar y recargar las cuatro combinaciones. Verificar que una falta no justificada descuente solo cuando corresponde (`RN-FAL-04`) y que la justificación sin certificado se rechace solo si se exige (`RN-FAL-05`). Mantener las transiciones y permisos vigentes para revisar justificaciones.
+- Definir desde qué fecha surte efecto cambiar estas opciones. Propuesta a validar: aplicar a faltas nuevas según la vigencia del tipo y conservar las condiciones que ya aplicaban a faltas anteriores. Verificar el caso de una justificación en trámite y la invariabilidad de planillas pagadas.
+- En niveles de sanción, verificar guardado de nombre, estado, peso de riesgo y vigencia; conservar protección de niveles en uso y mostrar el motivo cuando una operación se rechaza.
+
+### M1.3 · Precio de categoría protegido al usarlo en una planilla
+
+- La regla existente `RN-CAT-07` protege cualquier precio referenciado por una línea, incluso en borrador. Tomar como `PAGADA` el estado de cierre que ya existe, a confirmar si «finalizada» incluye `ENVIADA`. Conservar la protección vigente salvo decisión explícita de cambiar qué se permite antes del cierre.
+- En detalle y edición, indicar que el importe utilizado está protegido y ofrecer **Agregar nuevo precio** en la misma categoría. El precio nuevo empieza el primer día del período elegido; el anterior termina el día previo, de forma atómica y sin solapamientos. Mostrar el historial y conservar la advertencia retroactiva; confirmar si debe prohibirse iniciar vigencias dentro de períodos ya pagados.
+- Aclarar si proteger el precio alcanza también al nombre u otros datos de la categoría. La propuesta mantiene separada la edición de esos datos y trata «agregar una nueva» como una nueva vigencia de precio.
+- Probar en aplicación y PostgreSQL: corregir o borrar un precio protegido se rechaza; el alta del siguiente precio funciona; un fallo al guardarlo no cierra el anterior; el detalle y recibo de la planilla pagada conservan el importe original.
+
+### M1.4 · Admin carga vacaciones de un empleado
+
+- La matriz ya incluye `vacaciones:solicitar` para Admin y RRHH; el flujo existente documenta el recorrido de RRHH. Verificar navegación, búsqueda, consulta de saldo, registro y visibilidad en revisión como Admin; corregir diferencias entre permisos de pantalla, caso de uso y base.
+- Desde `/vacaciones/solicitudes`, seleccionar empleado, período vacacional y fechas, ver días corridos y saldo, y guardar dejando auditado quién hizo la carga y para qué empleado. Conservar la autogestión: un empleado solo carga para sí.
+- Propuesta a validar: guardar pendiente y aplicar el flujo de revisión actual. Si se requiere carga directamente aprobada o histórica, definir permiso expreso, restricciones y notificación. Toda aprobación debe aplicar las mismas validaciones de saldo, fechas y cobertura.
+
+## Hito 2 · Horarios, faltas y horas
+
+### M2.1 · Configurar horarios por empleado
+
+- Agregar «Horario» en el legajo, accesible desde alta y edición. Definir vigencias sin solapamiento, hora de entrada y salida y uno o más tramos por día. Ofrecer edición semanal para el caso fijo, y edición del ciclo cuando haya rotación. Mostrar una vista previa por fecha para revisar antes de guardar.
+- Modelar ciclos de varias semanas anclados a una fecha: una semana de mañana y otra de tarde, y sábados alternados. Permitir reglas mensuales por ocurrencia (p. ej., segundo sábado), y excepciones por fecha para agregar, cambiar o quitar una jornada puntual. No simular «un sábado al mes» con un ciclo de cuatro semanas. Validar que las reglas combinadas no dupliquen tramos; la excepción por fecha reemplaza el horario de ese día.
+- Calcular minutos programados por fecha con la vigencia correspondiente y solo dentro de las fechas activas del legajo. Probar cambios a mitad de período, ciclos que cruzan mes y año, sábados alternados y mensuales, descansos o tramos partidos y excepciones. Acordar antes cómo contar pausas, feriados, turnos de madrugada y a qué fecha se atribuyen.
+- No asignar un horario supuesto a los legajos existentes. Mostrar «Sin horario configurado» y preservar la carga manual de horas. Auditar cambios de horario y conservar el origen de las horas usadas en planillas pagadas.
+
+### M2.2 · Faltas y registro de horas adicionales
+
+- Cruzar las faltas del período con la jornada programada de cada fecha. Mostrar días de trabajo afectados y minutos de falta, separados de los minutos o días que tienen efecto en el sueldo. Una fecha sin jornada no produce horas faltadas. Mostrar el tramo correspondiente si la falta cruza el límite mensual. El modelo vigente define faltas de días completos: confirmar si se agregan faltas parciales, tardanzas y salidas anticipadas o se registran inicialmente como correcciones de horas.
+- Integrar la decisión de descuento de Disciplina y distinguir la falta horaria del descuento por día en categoría mensual. Hoy la categoría mensual descuenta sobre una base de días (`RN-LIQ-11`) y la categoría horaria calcula sobre horas declaradas (`RN-LIQ-10`). Validar qué base se emplea en cada caso y cuáles son las horas pagables cuando una falta no descuenta, es justificada o sigue pendiente.
+- Crear carga de horas adicionales por empleado y fecha, con cantidad o tramo, motivo y auditoría. Definir quién las carga o aprueba y cuándo entran en la planilla, si la categoría mensual también tiene efecto monetario y si se pagan a valor normal o con recargo. La carga y la visualización se pueden entregar antes de aprobar una fórmula de pago.
+- Probar que no se resta dos veces una falta ni se suman dos veces las horas adicionales por reintento, solapamiento o recálculo. Verificar permisos y qué cambia al justificar o borrar una falta y al devolver una planilla a borrador.
+
+### M2.3 · Horas trabajadas: cálculo propuesto y corrección
+
+- Rediseñar `/liquidacion/horas` con período y buscador, resumen por empleado y detalle diario. Mostrar por separado horas programadas, afectadas por faltas, adicionales, propuestas y finalmente confirmadas, con el estado de cada carga. Identificar el cálculo como estimación basada en horario y datos registrados; sin fichadas, no acredita asistencia real.
+- Generar la propuesta con horario, fechas activas, faltas y horas adicionales, usando las reglas aprobadas. Definir cómo se muestran las vacaciones aprobadas y los feriados y qué efecto tienen en horas pagables. Mantener la carga manual existente para empleados sin horario y marcar su origen.
+- Permitir correcciones autorizadas con motivo y auditoría; mostrar total propuesto y corrección por separado. El recálculo conserva una corrección explícita y avisa si cambiaron sus datos de origen. Probar que un recálculo no sobrescribe cargas anteriores sin confirmación, que cero horas confirmadas se distingue de una carga pendiente y que una planilla pagada conserva las horas y su desglose.
+- Calcular duraciones con minutos enteros y definir cómo convertir y redondear al guardar o liquidar respecto de la precisión vigente. Revisar si corresponde adaptar la tasa de ausentismo y los días trabajados usados para saldos de vacaciones parciales. Cada cambio requiere su propia regla aprobada, pruebas y una fecha de aplicación.
+
+## Hito 3 · Cobertura de vacaciones
+
+### M3.1 · Incompatibilidades configurables
+
+- Agregar «Cobertura» en la configuración de vacaciones. Propuesta: grupos de empleados que cubren una misma función, con mínimo de personas disponibles o máximo de vacaciones simultáneas. Ejemplo: grupo «Gomeros», dos personas, al menos una disponible. No inferir la función a partir de la categoría, que en este sistema representa remuneración. Confirmar si la pertenencia será manual o si hace falta un catálogo de funciones.
+- Mostrar conflictos al elegir las fechas y volver a verificar al aprobar. Propuesta: las pendientes generan advertencia y las aprobadas cuentan para el límite; bloquear una aprobación que deja al grupo sin cobertura. Confirmar si se desea solo advertir, si se permite una excepción con permiso y motivo y si el cálculo se hace por día corrido o por jornada programada. Acordar si también cuentan otras ausencias.
+- Aplicar la validación a solicitudes propias y cargadas por Admin. Resolver cobertura y saldo dentro de la misma transacción, serializando decisiones sobre grupos compartidos para evitar aprobar dos solicitudes incompatibles a la vez. El mensaje indica fechas y grupo sin revelar datos de empleados fuera de alcance.
+- Probar fechas inclusivas, grupos compartidos, dos aprobaciones simultáneas, cancelación que devuelve cobertura y un cambio de composición con vacaciones ya aprobadas. Definir cómo reportar conflictos preexistentes al activar una regla.
+
+## Hito 4 · Conceptos, tasas y presentismo
+
+### M4.1 · Alta de conceptos y aplicación en bruto o neto
+
+- Rediseñar `/liquidacion/conceptos` con listado, búsqueda y filtros por tipo, aplicación y estado. Cada fila muestra código, nombre, tipo, aplicación y valor vigente; un detalle muestra vigencias y ofrece **Nueva tasa**. Incluir **Nuevo concepto** con validación, confirmación y errores junto a los campos.
+- Permitir alta de conceptos desde la interfaz con código único, nombre, tipo, sentido (suma o resta cuando corresponda), aplicación y vigencia. Acordar qué tipos nuevos se permiten, si admiten importe fijo o tasa y cómo se asignan a empleados o líneas. Un alta en el catálogo no aplica el concepto automáticamente a todos sin una regla aprobada.
+- Distinguir **etapa de aplicación** (modifica remuneración bruta antes de los cálculos o ajusta el neto a pagar después) de **base para calcular una tasa**. Acordar si el pedido «al neto o al bruto» también necesita elegir base porcentual y precisar la fórmula, el orden y cómo se evita un porcentaje sobre un neto que se incluye a sí mismo. Confirmar el tratamiento para la parte en relación de dependencia y monotributista, y el efecto en aportes, contribuciones y costo laboral. Preservar la semántica de los aportes y contribuciones actuales.
+- Validar en planilla, exportación y recibo conceptos que suman y restan, bruto y neto, relaciones mixtas, redondeo y vigencias. Congelar valor y regla usada en la línea pagada, sin modificar tasas históricas.
+
+### M4.2 · Presentismo configurable por categoría, con decisión manual
+
+- Agregar configuración por categoría y vigencia: importe fijo o porcentaje, base si es porcentual y tratamiento cuando hay faltas (pérdida total o prorrateo). Mostrar un ejemplo de cálculo antes de guardar.
+- Acordar cuáles faltas afectan el presentismo: justificada, sin justificar, pendiente, parcial y la que no descuenta sueldo; qué ocurre con vacaciones, feriados, ingresos, bajas y cambios de categoría dentro del mes. Si hay prorrateo, definir si usa días programados o minutos, y el tratamiento cuando no se programaron jornadas. Distinguir monto completo, reducción y monto sugerido.
+- En el borrador mensual de la planilla, mostrar la propuesta por empleado con regla, faltas computadas, importe resultante y estado. El usuario autorizado elige **Aplicar** o **Descartar**. Ninguna propuesta pendiente se suma por sí sola. Permitir revertir la decisión mientras esté en borrador y auditar quién decidió, cuándo y, si corresponde, el motivo.
+- Acordar quién decide, si una propuesta pendiente bloquea el envío y qué cambios de importe o elegibilidad obligan a decidir de nuevo. Propuesta: mantener una decisión al recalcular si sus datos relevantes no cambiaron y volver a pendiente con un aviso si cambia la propuesta. Probar reintentos sin duplicar importes, devolución a borrador y que la decisión aprobada figure en los totales, exportación y recibo de acuerdo con la regla bruto/neto.
+
+## Hito 5 · Validación integral y puesta en uso
+
+### M5.1 · Datos existentes y período piloto
+
+- Incorporar cambios mediante migraciones incrementales y preservando los legajos, precios, tasas, faltas, solicitudes, cargas manuales y planillas previos. Probar sobre una copia de prueba que incluya un borrador, una planilla enviada y una pagada. Definir desde qué período se usan las reglas nuevas, cómo se tratan borradores previos y cómo se registran correcciones a un mes pagado mediante el flujo vigente de ajustes.
+- Ejecutar un período piloto con RRHH y Finanzas: horario fijo, horarios rotativos, sábados alternos y mensuales, vacaciones incompatibles, faltas justificadas y no justificadas, adicional, corrección manual, concepto bruto, concepto neto y dos decisiones distintas de presentismo. Conciliar horas, neto a pagar, contribuciones y costo laboral con el cálculo aprobado, y verificar la coincidencia entre la planilla, el Excel y el recibo.
+- Revisar permisos de Admin, RRHH, Finanzas, Jefe de unidad y Empleado. Verificar teclado, lector de pantalla y móvil en los formularios renovados. Publicar las migraciones y las reglas de liquidación aprobadas solo después de validar el piloto.
+
+## Decisiones pendientes y documentación a actualizar
+
+| Antes de implementar | Confirmar |
+|---|---|
+| M1.2 y M1.3 | Si la configuración de disciplina afecta faltas previas; qué significa «finalizada» y qué campos de la categoría quedan protegidos; si se bloquea un precio nuevo retroactivo o se mantiene el aviso. |
+| M1.4 y M3.1 | Si Admin registra una solicitud pendiente o puede aprobar directamente; quién configura cobertura; advertir, bloquear o permitir excepción; qué ausencias y qué fechas cuentan. |
+| M2.1–M2.3 | Pausas, feriados, madrugada; faltas completas o parciales; fórmula mensual y horaria, pago de faltas sin descuento, redondeo y tratamiento de horas adicionales y vacaciones. |
+| M4.1 | Tipos de concepto, alcance, vigencia, base, etapa, orden y efecto sobre las partes de pago. |
+| M4.2 | Reglas de elegibilidad y prorrateo por categoría, base porcentual, quién decide y qué hacer con propuestas pendientes al enviar. |
+
+Al aprobar estas decisiones, actualizar el [glosario](../GLOSSARY.md) (horario, horas, falta, concepto, presentismo y solicitud de vacaciones), la [arquitectura](01-arquitectura.md) (alcance y cálculo), el [diseño de entidades](02-diseno-entidades.md) (reglas), el [DER](03-der.md) (datos y restricciones), los [casos de uso](04-uml.md) (permisos y estados) y el [diseño de interfaz](05-diseno-de-interfaz.md) (pantallas). Revisar los ADR 0003, 0004, 0005, 0007 y 0008; registrar en un ADR las decisiones que cambien la arquitectura o las protecciones del historial.
+
+Cada ticket sigue TDD: test `RN-*` o `UC-*` primero y visto fallar; luego dominio puro, aplicación, persistencia y recorrido de pantalla según corresponda. Verificar permisos antes de acceder a datos, alcance y RLS con `rrhh_app`, auditoría, transacciones ante fallos y concurrencia. Usar `npm run check`, integración local, `npm run db:test`, build y Playwright para los recorridos críticos. Mantener fechas `DD/MM/YYYY` en pantalla e ISO en dominio, importes en centavos y tasas en milésimas de punto.

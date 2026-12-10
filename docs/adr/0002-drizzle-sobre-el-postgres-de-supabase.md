@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 ---
 
 # Drizzle sobre el PostgreSQL de Supabase

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { SinPermiso } from "@/components/acceso/SinPermiso";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -8,6 +9,12 @@ import { crearContenedor } from "@/lib/container";
 import { calcularSaldos, guardarEscala } from "./acciones";
 
 export const metadata = { title: "Saldos y escala" };
+
+const RUTA = "/vacaciones/configuracion";
+const PESTANIAS = [
+  { id: "saldos", etiqueta: "Saldos del período" },
+  { id: "escala", etiqueta: "Escala de antigüedad" },
+] as const;
 
 function anioActual(): number {
   return Number(new Intl.DateTimeFormat("sv-SE", {
@@ -22,6 +29,7 @@ export default async function ConfiguracionVacacionesPage({ searchParams }: Pick
   if (!actor?.permisos.has("vacaciones:administrar")) return <SinPermiso />;
 
   const parametros = await searchParams;
+  const vista = parametros.vista === "escala" ? "escala" : "saldos";
   const anio = anioActual();
   const solicitado = Number(parametros.periodo);
   const periodo = Number.isInteger(solicitado) && solicitado >= 1900 && solicitado <= 32767 ? solicitado : anio;
@@ -30,7 +38,7 @@ export default async function ConfiguracionVacacionesPage({ searchParams }: Pick
 
   const [configuracion, saldos] = await Promise.all([
     vacaciones.consultarEscala(actor),
-    vacaciones.consultarSaldos(actor, periodo),
+    vista === "saldos" ? vacaciones.consultarSaldos(actor, periodo) : [],
   ]);
 
   return (
@@ -38,35 +46,47 @@ export default async function ConfiguracionVacacionesPage({ searchParams }: Pick
       <h1 className="text-[28px] font-semibold">Saldos y escala</h1>
       {configuracion ? (
         <>
-          <section aria-labelledby="titulo-saldos" className="space-y-4">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-              <div className="space-y-1">
-                <h2 id="titulo-saldos" className="text-xl font-semibold">Saldos del período</h2>
-                <p className="text-sm text-text-2">Días que corresponden, usados y pendientes de cada empleado.</p>
-              </div>
-              <form method="get" className="flex items-end gap-2">
+          <nav aria-label="Configuración de vacaciones" className="flex flex-wrap gap-2">
+            {PESTANIAS.map(({ id, etiqueta }) => (
+              <Link key={id} href={`${RUTA}?periodo=${periodo}${id === "escala" ? "&vista=escala" : ""}`}
+                aria-current={vista === id ? "page" : undefined}
+                className={`inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium ${
+                  vista === id ? "bg-primary text-primary-foreground" : "border border-border bg-surface text-text hover:bg-surface-2"
+                }`}>
+                {etiqueta}
+              </Link>
+            ))}
+          </nav>
+          {vista === "saldos" ? (
+            <section aria-labelledby="titulo-saldos" className="space-y-4">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                 <div className="space-y-1">
-                  <Label htmlFor="periodo">Período</Label>
-                  <select id="periodo" name="periodo" defaultValue={String(periodo)}
-                    className="min-h-11 rounded-sm border border-border-control bg-surface px-3 text-sm">
-                    {anios.map((anio) => <option key={anio} value={anio}>{anio}</option>)}
-                  </select>
+                  <h2 id="titulo-saldos" className="text-xl font-semibold">Saldos del período</h2>
+                  <p className="text-sm text-text-2">Días que corresponden, usados y pendientes de cada empleado.</p>
                 </div>
-                <Button type="submit" variant="outline" className="min-h-11">Ver período</Button>
-              </form>
-            </div>
-            <FormularioSaldos periodo={periodo} accion={calcularSaldos} />
-            <ListaSaldos saldos={saldos} periodo={periodo} />
-          </section>
-
-          <section aria-labelledby="titulo-escala" className="space-y-4">
-            <div className="space-y-1">
-              <h2 id="titulo-escala" className="text-xl font-semibold">Escala de antigüedad</h2>
-              <p className="text-sm text-text-2">Tramos de días de vacaciones según los años cumplidos al 31 de diciembre.</p>
-            </div>
-            <FormularioEscala accion={guardarEscala} inicial={configuracion.escala
-              .map(({ aniosDesde, aniosHasta, dias }) => `${aniosDesde},${aniosHasta ?? ""},${dias}`).join("\n")} />
-          </section>
+                <form method="get" className="flex items-end gap-2">
+                  <div className="space-y-1">
+                    <Label htmlFor="periodo">Período</Label>
+                    <select id="periodo" name="periodo" defaultValue={String(periodo)}
+                      className="min-h-11 rounded-sm border border-border-control bg-surface px-3 text-sm">
+                      {anios.map((anio) => <option key={anio} value={anio}>{anio}</option>)}
+                    </select>
+                  </div>
+                  <Button type="submit" variant="outline" className="min-h-11">Ver período</Button>
+                </form>
+              </div>
+              <FormularioSaldos periodo={periodo} accion={calcularSaldos} />
+              <ListaSaldos saldos={saldos} periodo={periodo} />
+            </section>
+          ) : (
+            <section aria-labelledby="titulo-escala" className="space-y-4">
+              <div className="space-y-1">
+                <h2 id="titulo-escala" className="text-xl font-semibold">Escala de antigüedad</h2>
+                <p className="text-sm text-text-2">Días corridos de vacaciones por un período completo, según los años cumplidos al 31 de diciembre.</p>
+              </div>
+              <FormularioEscala accion={guardarEscala} inicial={configuracion.escala} />
+            </section>
+          )}
         </>
       ) : <p>No hay una empresa única configurada.</p>}
     </section>

@@ -527,7 +527,7 @@ Rechazar pide motivo en el mismo panel. Si la falta cae en un período ya pagado
 
 **Saldos.** Tabla por empleado y período: días que corresponden, usados y pendientes, con una barra de progreso. Acción "Calcular saldos del período".
 
-**Escala de antigüedad.** Tabla editable de años y días.
+**Escala de antigüedad.** Pestaña propia en «Saldos y escala». Una fila por tramo muestra el rango de antigüedad, el tope inclusive y los días corridos. El primer tramo empieza en cero y cada inicio se calcula a partir del tope anterior; el último se muestra sin tope. Agregar divide el último tramo y quitar uno con tope amplía el siguiente. Los cambios se pueden descartar o guardar en conjunto.
 
 ### 6.9 Planillas
 

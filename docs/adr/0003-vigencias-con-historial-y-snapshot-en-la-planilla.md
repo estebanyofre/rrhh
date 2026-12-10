@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 ---
 
 # Vigencias con historial y copia congelada en la planilla
