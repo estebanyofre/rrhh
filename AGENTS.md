@@ -29,6 +29,16 @@ Solo hay documentación y todavía no hay código. El plan de implementación es
 4. **Preguntar antes de inventar.** Si los documentos no cubren un caso de negocio, consultar al usuario. Lo que decida va al glosario, a `02-diseno-entidades.md` o a un ADR, en el mismo cambio.
 5. **Una sola fuente de verdad.** Un cambio de decisión se registra en un ADR (nuevo, o con su estado cambiado) y el documento que lo describe se actualiza en el mismo commit. Si el código y un documento se contradicen, se corrigen juntos.
 
+## Flujo de trabajo con tickets de GitHub
+
+Todo cambio se registra y se sigue en un ticket de GitHub, en este orden:
+
+1. **Ticket antes del cambio.** Antes de tocar el repositorio se crea un ticket que describe el problema y el cambio. Si el cambio corresponde a un ticket del plan (`T0.1`…), el título lleva ese código y el cuerpo, su plan completo.
+2. **Plan completo en el ticket.** El ticket contiene el plan: los pasos en orden y cómo se verifica el resultado, como lista de tareas. Si falta o está incompleto, se genera y se publica en el ticket antes de implementar.
+3. **Una rama por ticket.** La implementación va en una rama `{type}/TK-{numero}-{titulo}`, por ejemplo `docs/TK-2-flujo-de-trabajo`: `{numero}` es el número del ticket, `{type}` es `feat`, `fix`, `docs`, `refactor`, `test` o `chore`, y `{titulo}` va en minúsculas, sin tildes y con guiones. `main` queda solo para integrar.
+4. **Avance en el ticket.** Cada tarea terminada se marca en el ticket. Al pausar, se comenta qué falta, qué bloquea y cuál es el próximo paso; al retomar, se lee el ticket y se continúa en la misma rama.
+5. **PR opcional.** Si se abre una pull request, se vincula al ticket.
+
 ## Decisiones que van contra la costumbre
 
 - Claves primarias `bigint identity`; `uuid` solo en `usuarios.id` (ADR 0006).
