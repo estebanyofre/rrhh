@@ -29,94 +29,52 @@ const ids = {
   inactivo: randomUUID(),
   jefe: randomUUID(),
 };
-const empresaNombre = `Contexto ${randomUUID()}`;
-const perfilesCreados: string[] = [];
-const permisosCreados: string[] = [];
-const mappingsInsertados: { perfilId: string; permisoId: string }[] = [];
-let empresaId: string | undefined;
+const sufijoFixture = randomUUID();
+const permisoInventado = `prueba:${sufijoFixture}`;
 let unidades: { id: string; codigo: string }[] = [];
 
-async function asegurarPerfil(codigo: string) {
-  const creados = await owner`INSERT INTO public.perfiles (codigo, nombre)
-    VALUES (${codigo}, ${codigo}) ON CONFLICT (codigo) DO NOTHING RETURNING id`;
-  const [fila] = creados.length
-    ? creados
-    : await owner`SELECT id FROM public.perfiles WHERE codigo = ${codigo}`;
-  if (!fila) throw new Error(`No se pudo preparar el perfil ${codigo}`);
-  if (creados.length) perfilesCreados.push(fila.id);
-  return fila.id as string;
-}
-
-async function asegurarPermiso(codigo: string) {
-  const modulo = codigo.split(":")[0] ?? codigo;
-  const creados = await owner`INSERT INTO public.permisos (codigo, modulo, nombre)
-    VALUES (${codigo}, ${modulo}, ${codigo}) ON CONFLICT (codigo) DO NOTHING RETURNING id`;
-  const [fila] = creados.length
-    ? creados
-    : await owner`SELECT id FROM public.permisos WHERE codigo = ${codigo}`;
-  if (!fila) throw new Error(`No se pudo preparar el permiso ${codigo}`);
-  if (creados.length) permisosCreados.push(fila.id);
-  return fila.id as string;
-}
-
-async function asignarPermiso(perfilId: string, permisoId: string) {
-  const insertados = await owner`INSERT INTO public.perfil_permisos (perfil_id, permiso_id)
-    VALUES (${perfilId}, ${permisoId}) ON CONFLICT DO NOTHING RETURNING permiso_id`;
-  if (insertados.length) mappingsInsertados.push({ perfilId, permisoId });
-}
-
 beforeAll(async () => {
-  const admin = await asegurarPerfil("ADMIN");
-  const jefe = await asegurarPerfil("JEFE_UNIDAD");
-  const permisoOrganizacion = await asegurarPermiso("organizacion:administrar");
-  const permisoFaltas = await asegurarPermiso("faltas:registrar");
-  const permisoInventado = await asegurarPermiso("prueba:inventado");
-  await asignarPermiso(admin, permisoOrganizacion);
-  await asignarPermiso(admin, permisoInventado);
-  await asignarPermiso(jefe, permisoFaltas);
+  unidades = await owner.begin(async (tx) => {
+    const [admin] = await tx`SELECT id FROM public.perfiles WHERE codigo = 'ADMIN'`;
+    const [jefe] = await tx`SELECT id FROM public.perfiles WHERE codigo = 'JEFE_UNIDAD'`;
+    const [empresa] = await tx`SELECT id FROM public.empresas WHERE nombre = 'RRHH Demo S.A.'`;
+    if (!admin || !jefe || !empresa) throw new Error("Faltan los perfiles o la empresa del seed");
 
-  for (const id of Object.values(ids)) {
-    await owner`INSERT INTO auth.users (id, email) VALUES (${id}, ${`${id}@example.invalid`})`;
-  }
-  await owner`INSERT INTO public.usuarios (id, email, nombres, apellido, perfil_id, activo) VALUES
-    (${ids.activo}, ${`${ids.activo}@example.invalid`}, 'Ana', 'Pérez', ${admin}, true),
-    (${ids.inactivo}, ${`${ids.inactivo}@example.invalid`}, 'Beto', 'Gómez', ${admin}, false),
-    (${ids.jefe}, ${`${ids.jefe}@example.invalid`}, 'Carla', 'Díaz', ${jefe}, true)`;
+    await tx`WITH permiso AS (
+      INSERT INTO public.permisos (codigo, modulo, nombre)
+      VALUES (${permisoInventado}, 'prueba', 'Permiso de prueba') RETURNING id
+    )
+    INSERT INTO public.perfil_permisos (perfil_id, permiso_id)
+    SELECT ${admin.id}, id FROM permiso`;
 
-  const empresas = await owner`INSERT INTO public.empresas (nombre)
-    VALUES (${empresaNombre}) RETURNING id`;
-  empresaId = empresas[0]?.id;
-  if (!empresaId) throw new Error("No se creó la empresa de prueba");
-  const filas = await owner`INSERT INTO public.unidades_negocio (empresa_id, codigo, nombre) VALUES
-    (${empresaId}, ${`A-${empresaNombre}`}, 'Unidad A'),
-    (${empresaId}, ${`B-${empresaNombre}`}, 'Unidad B'),
-    (${empresaId}, ${`C-${empresaNombre}`}, 'Unidad C') RETURNING id, codigo`;
-  unidades = filas.map((fila) => ({ id: fila.id as string, codigo: fila.codigo as string }));
-  const asignadas = unidades.filter((unidad) => !unidad.codigo.startsWith("C-"));
-  for (const unidad of asignadas) {
-    await owner`INSERT INTO public.usuario_unidad_negocio (usuario_id, unidad_negocio_id)
-      VALUES (${ids.jefe}, ${unidad.id})`;
-  }
+    for (const id of Object.values(ids)) {
+      await tx`INSERT INTO auth.users (id, email) VALUES (${id}, ${`${id}@example.invalid`})`;
+    }
+    await tx`INSERT INTO public.usuarios (id, email, nombres, apellido, perfil_id, activo) VALUES
+      (${ids.activo}, ${`${ids.activo}@example.invalid`}, 'Ana', 'Pérez', ${admin.id}, true),
+      (${ids.inactivo}, ${`${ids.inactivo}@example.invalid`}, 'Beto', 'Gómez', ${admin.id}, false),
+      (${ids.jefe}, ${`${ids.jefe}@example.invalid`}, 'Carla', 'Díaz', ${jefe.id}, true)`;
+
+    const filas = await tx<{ id: string; codigo: string }[]>`
+      INSERT INTO public.unidades_negocio (empresa_id, codigo, nombre) VALUES
+        (${empresa.id}, ${`A-${sufijoFixture}`}, 'Unidad A'),
+        (${empresa.id}, ${`B-${sufijoFixture}`}, 'Unidad B'),
+        (${empresa.id}, ${`C-${sufijoFixture}`}, 'Unidad C') RETURNING id, codigo`;
+    for (const unidad of filas.filter(({ codigo }) => !codigo.startsWith("C-"))) {
+      await tx`INSERT INTO public.usuario_unidad_negocio (usuario_id, unidad_negocio_id)
+        VALUES (${ids.jefe}, ${unidad.id})`;
+    }
+    return filas;
+  });
 });
 
 afterAll(async () => {
   try {
-    await owner`DELETE FROM auth.users WHERE id = ANY(${Object.values(ids)}::uuid[])`;
-    if (empresaId) {
-      await owner`DELETE FROM public.unidades_negocio WHERE empresa_id = ${empresaId}`;
-      await owner`DELETE FROM public.formas_pago WHERE empresa_id = ${empresaId}`;
-      await owner`DELETE FROM public.empresas WHERE id = ${empresaId}`;
-    }
-    for (const mapping of mappingsInsertados) {
-      await owner`DELETE FROM public.perfil_permisos
-        WHERE perfil_id = ${mapping.perfilId} AND permiso_id = ${mapping.permisoId}`;
-    }
-    for (const id of permisosCreados) {
-      await owner`DELETE FROM public.permisos WHERE id = ${id}`;
-    }
-    for (const id of perfilesCreados) {
-      await owner`DELETE FROM public.perfiles WHERE id = ${id}`;
-    }
+    await owner.begin(async (tx) => {
+      await tx`DELETE FROM auth.users WHERE id = ANY(${Object.values(ids)}::uuid[])`;
+      await tx`DELETE FROM public.unidades_negocio WHERE id = ANY(${unidades.map(({ id }) => id)}::bigint[])`;
+      await tx`DELETE FROM public.permisos WHERE codigo = ${permisoInventado}`;
+    });
   } finally {
     await Promise.all([app.end(), owner.end()]);
   }
@@ -139,7 +97,7 @@ describe("contexto de usuario desde PostgreSQL", () => {
     });
     expect(resuelto?.permisos.has("organizacion:administrar")).toBe(true);
     // Un permiso que no existe en el código no se incorpora al contexto.
-    expect([...(resuelto?.permisos ?? [])]).not.toContain("prueba:inventado");
+    expect([...(resuelto?.permisos ?? [])]).not.toContain(permisoInventado);
   });
 
   it("RN-AUT-04: un jefe de unidad recibe solo las unidades asignadas", async () => {

@@ -30,10 +30,14 @@ const app = postgres(appUrl, { max: 2, prepare: false });
 const uow = new DrizzleUnitOfWork(drizzle(app), crearRepositoriosDrizzle);
 const activo = randomUUID();
 const inactivo = randomUUID();
-const empresaNombre = `Repositorio ${randomUUID()}`;
+const sufijoFixture = randomUUID();
 let empresaId: string | undefined;
 
 beforeAll(async () => {
+  const [empresa] = await owner<{ id: string }[]>`
+    SELECT id FROM public.empresas WHERE nombre = 'RRHH Demo S.A.'`;
+  if (!empresa) throw new Error("Falta la empresa del seed");
+  empresaId = empresa.id;
   const [perfil] = await owner`SELECT id FROM public.perfiles WHERE codigo = 'ADMIN'`;
   if (!perfil) throw new Error("Falta el perfil ADMIN del seed");
   for (const [id, activoUsuario] of [[activo, true], [inactivo, false]] as const) {
@@ -41,23 +45,18 @@ beforeAll(async () => {
     await owner`INSERT INTO public.usuarios (id, email, perfil_id, activo)
       VALUES (${id}, ${`${id}@example.invalid`}, ${perfil.id}, ${activoUsuario})`;
   }
-  const [empresa] = await owner`INSERT INTO public.empresas (nombre)
-    VALUES (${empresaNombre}) RETURNING id`;
-  empresaId = empresa?.id;
-  if (!empresaId) throw new Error("No se creó la empresa de prueba");
   await owner`INSERT INTO public.unidades_negocio (empresa_id, codigo, nombre, activa) VALUES
-    (${empresaId}, ${`B-${empresaNombre}`}, 'Comercial', true),
-    (${empresaId}, ${`A-${empresaNombre}`}, 'Administración', true),
-    (${empresaId}, ${`C-${empresaNombre}`}, 'Depósito', false)`;
+    (${empresaId}, ${`B-${sufijoFixture}`}, 'Comercial', true),
+    (${empresaId}, ${`A-${sufijoFixture}`}, 'Administración', true),
+    (${empresaId}, ${`C-${sufijoFixture}`}, 'Depósito', false)`;
 });
 
 afterAll(async () => {
   try {
     await owner`DELETE FROM auth.users WHERE id = ANY(${[activo, inactivo]}::uuid[])`;
     if (empresaId) {
-      await owner`DELETE FROM public.unidades_negocio WHERE empresa_id = ${empresaId}`;
-      await owner`DELETE FROM public.formas_pago WHERE empresa_id = ${empresaId}`;
-      await owner`DELETE FROM public.empresas WHERE id = ${empresaId}`;
+      await owner`DELETE FROM public.unidades_negocio
+        WHERE empresa_id = ${empresaId} AND codigo LIKE ${`%${sufijoFixture}`}`;
     }
   } finally {
     await Promise.all([app.end(), owner.end()]);
@@ -67,7 +66,7 @@ afterAll(async () => {
 describe("repositorio Drizzle de organización", () => {
   it("UC-05 · RN-ORG-02: desactiva la unidad y conserva su registro", async () => {
     const usuario = unUsuario({ id: activo, perfil: "ADMIN" });
-    const codigo = `Desactivación ${empresaNombre}`;
+    const codigo = `Desactivación ${sufijoFixture}`;
     const id = await crearRegistrarUnidad(uow)(usuario, {
       empresaId: idDeEmpresa(Number(empresaId)), codigo, nombre: "Unidad por desactivar",
     });
@@ -85,7 +84,7 @@ describe("repositorio Drizzle de organización", () => {
 
   it("UC-05 · RN-ORG-01: cambia el nombre de una unidad y protege su código en PostgreSQL", async () => {
     const usuario = unUsuario({ id: activo, perfil: "ADMIN" });
-    const codigo = `Edición ${empresaNombre}`;
+    const codigo = `Edición ${sufijoFixture}`;
     const id = await crearRegistrarUnidad(uow)(usuario, {
       empresaId: idDeEmpresa(Number(empresaId)), codigo, nombre: "Nombre anterior",
     });
@@ -103,9 +102,9 @@ describe("repositorio Drizzle de organización", () => {
     const registrar = crearRegistrarUnidad(uow);
     const usuario = unUsuario({ id: activo, perfil: "ADMIN" });
     const empresa = idDeEmpresa(Number(empresaId));
-    await expect(registrar(usuario, { empresaId: empresa, codigo: `A-${empresaNombre}`, nombre: "Otra" }))
+    await expect(registrar(usuario, { empresaId: empresa, codigo: `A-${sufijoFixture}`, nombre: "Otra" }))
       .rejects.toMatchObject({ codigo: "ORG-CODIGO-DUPLICADO" });
-    const codigo = `Nueva ${empresaNombre}`;
+    const codigo = `Nueva ${sufijoFixture}`;
     const resultados = await Promise.allSettled([
       registrar(usuario, { empresaId: empresa, codigo, nombre: "Nueva" }),
       registrar(usuario, { empresaId: empresa, codigo, nombre: "Otra nueva" }),
@@ -118,7 +117,7 @@ describe("repositorio Drizzle de organización", () => {
     const usuario = unUsuario({ id: inactivo, perfil: "ADMIN" });
     await expect(crearRegistrarUnidad(uow)(usuario, {
       empresaId: idDeEmpresa(Number(empresaId)),
-      codigo: `Bloqueada ${empresaNombre}`,
+      codigo: `Bloqueada ${sufijoFixture}`,
       nombre: "Bloqueada",
     })).rejects.toMatchObject({ cause: { code: "42501" } });
   });
@@ -126,10 +125,10 @@ describe("repositorio Drizzle de organización", () => {
   it("lista todas las unidades, activas e inactivas, en orden de código", async () => {
     const listar = crearListarUnidades(uow);
     const unidades = await listar(unUsuario({ id: activo, perfil: "ADMIN" }));
-    expect(unidades.filter((unidad) => unidad.codigo.endsWith(`-${empresaNombre}`))).toEqual([
-      { id: expect.any(Number), codigo: `A-${empresaNombre}`, nombre: "Administración", activa: true },
-      { id: expect.any(Number), codigo: `B-${empresaNombre}`, nombre: "Comercial", activa: true },
-      { id: expect.any(Number), codigo: `C-${empresaNombre}`, nombre: "Depósito", activa: false },
+    expect(unidades.filter((unidad) => unidad.codigo.endsWith(`-${sufijoFixture}`))).toEqual([
+      { id: expect.any(Number), codigo: `A-${sufijoFixture}`, nombre: "Administración", activa: true },
+      { id: expect.any(Number), codigo: `B-${sufijoFixture}`, nombre: "Comercial", activa: true },
+      { id: expect.any(Number), codigo: `C-${sufijoFixture}`, nombre: "Depósito", activa: false },
     ]);
   });
 

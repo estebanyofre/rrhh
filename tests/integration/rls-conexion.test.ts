@@ -33,6 +33,9 @@ let empresaId: string | undefined;
 beforeAll(async () => {
   // Los fixtures se registran en una transacción y se limpian por sus IDs.
   await admin.begin(async (tx) => {
+    const [empresa] = await tx`SELECT id FROM public.empresas WHERE nombre = 'RRHH Demo S.A.'`;
+    if (!empresa) throw new Error("Falta la empresa del seed");
+    empresaId = empresa.id;
     await tx`INSERT INTO auth.users (id, email) VALUES (${usuarioId}, ${email})`;
     const perfiles = await tx`INSERT INTO public.perfiles (codigo, nombre)
       VALUES (${perfilCodigo}, 'Prueba de RLS') RETURNING id`;
@@ -40,10 +43,6 @@ beforeAll(async () => {
     if (!perfilId) throw new Error("No se pudo crear el perfil de prueba");
     await tx`INSERT INTO public.usuarios (id, email, perfil_id)
       VALUES (${usuarioId}, ${email}, ${perfilId})`;
-    const empresas = await tx`INSERT INTO public.empresas (nombre)
-      VALUES (${perfilCodigo}) RETURNING id`;
-    empresaId = empresas[0]?.id;
-    if (!empresaId) throw new Error("No se pudo crear la empresa de prueba");
   });
 });
 
@@ -51,13 +50,9 @@ afterAll(async () => {
   try {
     if (perfilId) {
       const perfilAEliminar = perfilId;
-      const empresaAEliminar = empresaId ?? null;
       await admin.begin(async (tx) => {
         await tx`DELETE FROM auth.users WHERE id = ${usuarioId}`;
         await tx`DELETE FROM public.perfiles WHERE id = ${perfilAEliminar} AND codigo = ${perfilCodigo}`;
-        await tx`DELETE FROM public.formas_pago WHERE empresa_id IN
-          (SELECT id FROM public.empresas WHERE id = ${empresaAEliminar} AND nombre = ${perfilCodigo})`;
-        await tx`DELETE FROM public.empresas WHERE id = ${empresaAEliminar} AND nombre = ${perfilCodigo}`;
       });
     }
   } finally {
@@ -74,7 +69,7 @@ describe("RLS con conexión real de rrhh_app", () => {
   });
 
   it("evalúa el usuario activo y deniega su acceso inmediatamente al desactivarlo", async () => {
-    if (!empresaId) throw new Error("Falta la empresa de prueba");
+    if (!empresaId) throw new Error("Falta la empresa del seed");
     const empresaDePrueba = empresaId;
     const comprobar = () => app.begin(async (tx) => {
       await tx`SELECT set_config('app.usuario_id', ${usuarioId}, true)`;
