@@ -1,6 +1,7 @@
 import { exigirPermiso } from "@/application/shared/Autorizacion";
 import type { ContextoUsuario } from "@/application/shared/ContextoUsuario";
 import type { UnitOfWork } from "@/application/shared/UnitOfWork";
+import type { EmpresaId } from "@/domain/shared/Ids";
 import { DomainError } from "@/domain/shared/DomainError";
 
 const tiposPermitidos = new Set(["image/png", "image/jpeg", "image/webp"]);
@@ -14,7 +15,7 @@ const maximoBytes = 2 * 1024 * 1024;
  */
 export function crearCambiarLogoEmpresa(
   uow: UnitOfWork,
-  archivos: { subir(): Promise<string>; borrar(ruta: string): Promise<void> },
+  archivos: { subir(empresa: EmpresaId, archivo: File): Promise<string>; borrar(ruta: string): Promise<void> },
 ) {
   return async (actor: ContextoUsuario, archivo: File): Promise<void> => {
     exigirPermiso(actor, "organizacion:administrar");
@@ -22,8 +23,9 @@ export function crearCambiarLogoEmpresa(
       throw new DomainError("ORG-EMPRESA-LOGO-INVALIDO");
     }
 
-    const anterior = (await uow.ejecutar(actor, ({ organizacion }) => organizacion.obtenerEmpresa()))?.logoPath ?? null;
-    const ruta = await archivos.subir();
+    const empresa = await uow.ejecutar(actor, ({ organizacion }) => organizacion.obtenerEmpresa());
+    if (!empresa) throw new DomainError("ORG-EMPRESA-NO-CONFIGURADA");
+    const ruta = await archivos.subir(empresa.id, archivo);
     try {
       const fijada = await uow.ejecutar(actor, ({ organizacion }) => organizacion.fijarLogo(ruta));
       if (!fijada) throw new DomainError("ORG-EMPRESA-NO-CONFIGURADA");
@@ -35,6 +37,7 @@ export function crearCambiarLogoEmpresa(
       }
       throw error;
     }
+    const anterior = empresa.logoPath;
     if (anterior) await archivos.borrar(anterior);
   };
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DomainError } from "@/domain/shared/DomainError";
+import type { Repositorios } from "@/application/shared/UnitOfWork";
 import { MemoriaOrganizacionRepository } from "@/infrastructure/persistence/memoria/MemoriaOrganizacionRepository";
 import { UnidadDeTrabajoMemoria } from "@/infrastructure/persistence/memoria/UnidadDeTrabajoMemoria";
 import { unaEmpresa } from "@/testing/empresa";
@@ -16,8 +16,8 @@ function preparar(logoInicial: string | null = null) {
   const subidas: string[] = [];
   const borrados: string[] = [];
   const archivos = {
-    subir: async () => {
-      const ruta = `1/logo-${subidas.length + 1}`;
+    subir: async (empresa: number) => {
+      const ruta = `${empresa}/logo-${subidas.length + 1}`;
       subidas.push(ruta);
       return ruta;
     },
@@ -43,11 +43,15 @@ describe("cambiar el logo de la empresa", () => {
   });
 
   it("UC-40: borra el archivo subido si falla el guardado de la ruta", async () => {
-    const memoria = new MemoriaOrganizacionRepository([], null);
-    const uow = new UnidadDeTrabajoMemoria({ organizacion: memoria });
+    const uow = new UnidadDeTrabajoMemoria({
+      organizacion: {
+        async obtenerEmpresa() { return unaEmpresa(); },
+        async fijarLogo() { return false; },
+      },
+    } as unknown as Repositorios);
     const borrados: string[] = [];
     const cambiar = crearCambiarLogoEmpresa(uow, {
-      subir: async () => "1/huerfano",
+      subir: async (empresa: number) => `${empresa}/huerfano`,
       borrar: async (ruta: string) => {
         borrados.push(ruta);
       },

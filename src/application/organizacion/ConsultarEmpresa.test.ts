@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { DomainError } from "@/domain/shared/DomainError";
+import type { Empresa } from "@/domain/organizacion/Empresa";
 import { MemoriaOrganizacionRepository } from "@/infrastructure/persistence/memoria/MemoriaOrganizacionRepository";
 import { UnidadDeTrabajoMemoria } from "@/infrastructure/persistence/memoria/UnidadDeTrabajoMemoria";
 import { unaEmpresa } from "@/testing/empresa";
 import { unUsuario } from "@/testing/usuario";
 import { crearConsultarEmpresa } from "./ConsultarEmpresa";
 
-function preparar(empresa = unaEmpresa()) {
+function preparar(empresa: Empresa | null = unaEmpresa()) {
   const memoria = new MemoriaOrganizacionRepository([], empresa);
   const uow = new UnidadDeTrabajoMemoria({ organizacion: memoria });
   return { consultar: crearConsultarEmpresa(uow), memoria, uow };

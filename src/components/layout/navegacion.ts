@@ -1,7 +1,7 @@
 import type { CodigoPerfil, CodigoPermiso } from "@/application/shared/ContextoUsuario";
 
 /** Íconos disponibles para el menú. La interfaz los resuelve a `lucide-react`. */
-export type IconoNavegacion = "inicio" | "unidades" | "usuarios" | "categorias" | "empleados";
+export type IconoNavegacion = "inicio" | "unidades" | "usuarios" | "categorias" | "empleados" | "empresa";
 
 export interface EntradaNavegacion {
   readonly href: string;
@@ -70,6 +70,7 @@ const MENU: readonly GrupoNavegacion[] = [
   {
     titulo: "Administración",
     entradas: [
+      { href: "/administracion/empresa", etiqueta: "Empresa", icono: "empresa", permiso: "organizacion:administrar" },
       { href: "/administracion/usuarios", etiqueta: "Usuarios", icono: "usuarios", permiso: "usuarios:administrar" },
       {
         href: "/administracion/unidades",

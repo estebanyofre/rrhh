@@ -21,6 +21,7 @@ describe("navegación lateral", () => {
       "Conceptos y tasas",
       "Horas trabajadas",
       "Planillas",
+      "Empresa",
       "Usuarios",
       "Unidades de negocio",
     ]);

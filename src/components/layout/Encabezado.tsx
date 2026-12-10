@@ -1,4 +1,4 @@
-import { ChevronDown, LogOut } from "lucide-react";
+import { ChevronDown, ChevronRight, LogOut } from "lucide-react";
 import { cerrarSesion } from "@/app/(app)/acciones";
 import { cn } from "cn";
 import { MenuMovil } from "./MenuMovil";
@@ -10,19 +10,29 @@ import { ESTILO_PERFIL, ETIQUETA_PERFIL, iniciales } from "./perfil";
 interface Props {
   readonly usuario: UsuarioDeNavegacion;
   readonly grupos: readonly GrupoNavegacion[];
+  /** Nombre de la única empresa; falta cuando todavía no se configuró (UC-40). */
+  readonly empresa?: string | null;
 }
 
 /**
- * Encabezado de 64 px con migas a la izquierda y el menú del usuario a la
- * derecha (docs/05-diseno-de-interfaz.md, 5.1). La búsqueda y la acción rápida
- * se agregan cuando existan sus pantallas.
+ * Encabezado de 64 px con la empresa y las migas a la izquierda y el menú del
+ * usuario a la derecha (docs/05-diseno-de-interfaz.md, 5.1). La búsqueda y la
+ * acción rápida se agregan cuando existan sus pantallas.
  */
-export function Encabezado({ usuario, grupos }: Props) {
+export function Encabezado({ usuario, grupos, empresa }: Props) {
   return (
     <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 border-b border-border bg-surface/95 px-3 backdrop-blur sm:px-6">
       <MenuMovil usuario={usuario} grupos={grupos} />
 
-      <div className="min-w-0 flex-1">
+      <div className="flex min-w-0 flex-1 items-center gap-1.5">
+        {empresa && (
+          <>
+            <span title={empresa} className="hidden min-w-0 max-w-[16rem] truncate text-sm text-text-3 lg:block">
+              {empresa}
+            </span>
+            <ChevronRight size={14} aria-hidden="true" className="hidden shrink-0 text-text-disabled lg:block" />
+          </>
+        )}
         <Migas grupos={grupos} />
       </div>
 
