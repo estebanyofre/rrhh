@@ -492,7 +492,7 @@ La ficha de una persona. Reúne datos, historia y todo lo que le ocurrió.
 
 **Detalle.** Tres indicadores (precio actual, empleados, último cambio), un gráfico escalonado del historial de importes y la tabla del historial: desde, hasta, importe, motivo y quién lo cargó. Cada precio usado por una línea de planilla —en cualquier estado, incluido borrador— se muestra como «Precio protegido» (no se corrige ni se borra); si es el precio vigente, se ofrece **Agregar nuevo precio** con enlace al formulario. Debajo, la lista de empleados con la categoría.
 
-**"Nuevo precio".** Diálogo con importe, mes de inicio y motivo. Si el mes es anterior al último período pagado, aparece un aviso dentro del diálogo: "Este cambio es anterior al último sueldo pagado. Las planillas ya pagadas no cambian; carga un ajuste en la próxima." La advertencia se mantiene y no bloquea el alta: «pagado» es el estado `PAGADA` (el cierre); una planilla enviada no cuenta como período pagado.
+**"Nuevo precio".** Diálogo con importe, fecha de inicio como DD/MM/AAAA (primer día del mes, igual que en la edición) y motivo. Si el mes es anterior al último período pagado, aparece un aviso dentro del diálogo: "Este cambio es anterior al último sueldo pagado. Las planillas ya pagadas no cambian; carga un ajuste en la próxima." La advertencia se mantiene y no bloquea el alta: «pagado» es el estado `PAGADA` (el cierre); una planilla enviada no cuenta como período pagado.
 
 ### 6.6 Faltas
 
