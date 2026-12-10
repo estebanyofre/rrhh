@@ -512,6 +512,8 @@ La ficha de una persona. Reúne datos, historia y todo lo que le ocurrió.
 
 Rechazar pide motivo en el mismo panel. Si la falta cae en un período ya pagado, las acciones aparecen deshabilitadas con el motivo.
 
+**Configuración de disciplina** (`/disciplina/configuracion`, `disciplina:administrar`). Dos listados compactos separados, «Tipos de falta» y «Niveles de sanción»: cada fila muestra código, nombre, estado y sus valores (descuento/certificado o peso/vigencia) con **Editar**. Editar abre el editor del registro en la misma pantalla —una excepción documentada al patrón de pantalla propia de la sección 5.3, porque son catálogos cortos sin historial navegable (ADR 0011)— con **Guardar** y **Cancelar** visibles. Mientras guarda, el envío queda deshabilitado; si guarda, el editor se cierra y la fila confirma «Cambios guardados.»; si falla, el error concreto se muestra en el editor y los valores ingresados se conservan. Cancelar descarta sin guardar. En tipos de falta, las dos opciones independientes se rotulan «Descuenta sueldo si la falta no está justificada» y «Exige certificado al justificar». Cambiar esas opciones aplica a faltas nuevas: las ya registradas conservan las condiciones con las que se registraron (ADR 0011).
+
 ### 6.7 Sanciones
 
 **Listado.** Empleado, nivel, fecha del hecho, vencimiento y estado. Búsqueda por empleado, motivo o nivel, y filtros por nivel y por estado (vigentes o anuladas). Arriba, la escala de riesgo con el peso de cada nivel. "Registrar sanción" abre una pantalla propia con **Guardar** y **Cancelar**.

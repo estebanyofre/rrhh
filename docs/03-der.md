@@ -434,6 +434,8 @@ erDiagram
         bigint id PK
         bigint empleado_id FK
         bigint tipo_falta_id FK
+        boolean descuenta_sueldo
+        boolean exige_certificado
         date fecha_desde
         date fecha_hasta
         estado_justificacion estado_justificacion
@@ -486,8 +488,8 @@ Catálogo. Valores iniciales a definir por RRHH. El sistema propone `INJUSTIFICA
 | `empresa_id` | `bigint` | No | FK a `empresas` |
 | `codigo` | `text` | No | |
 | `nombre` | `text` | No | |
-| `descuenta_sueldo` | `boolean` | No | Si descuenta cuando no está justificada (RN-FAL-04) |
-| `exige_certificado` | `boolean` | No | Por defecto `false` (RN-FAL-05) |
+| `descuenta_sueldo` | `boolean` | No | Si descuenta cuando no está justificada (RN-FAL-04). Se copia a la falta al registrarse (ADR 0011) |
+| `exige_certificado` | `boolean` | No | Por defecto `false` (RN-FAL-05). Se copia a la falta al registrarse (ADR 0011) |
 | `activo` | `boolean` | No | Por defecto `true` |
 
 Restricciones: único (`empresa_id`, `codigo`).
@@ -499,6 +501,8 @@ Restricciones: único (`empresa_id`, `codigo`).
 | `id` | `bigint identity` | No | | PK |
 | `empleado_id` | `bigint` | No | | FK a `empleados`, `on delete restrict` |
 | `tipo_falta_id` | `bigint` | No | | FK a `tipos_falta`, `on delete restrict` |
+| `descuenta_sueldo` | `boolean` | No | `false` | Condición copiada del tipo al registrar la falta (RN-FAL-04); no cambia si después cambia el tipo (ADR 0011) |
+| `exige_certificado` | `boolean` | No | `false` | Condición copiada del tipo al registrar la falta (RN-FAL-05); no cambia si después cambia el tipo (ADR 0011) |
 | `fecha_desde` | `date` | No | | |
 | `fecha_hasta` | `date` | No | | |
 | `estado_justificacion` | `estado_justificacion` | No | `SIN_JUSTIFICAR` | |
@@ -1262,9 +1266,8 @@ select
   sum(f.fecha_hasta - f.fecha_desde + 1)     as dias,
   count(*) filter (where f.estado_justificacion = 'JUSTIFICADA') as justificadas,
   sum(f.fecha_hasta - f.fecha_desde + 1)
-    filter (where tf.descuenta_sueldo and f.estado_justificacion <> 'JUSTIFICADA') as dias_que_descuentan
+    filter (where f.descuenta_sueldo and f.estado_justificacion <> 'JUSTIFICADA') as dias_que_descuentan
 from public.faltas f
-join public.tipos_falta tf on tf.id = f.tipo_falta_id
 cross join lateral (
   select eu.unidad_negocio_id
   from public.empleado_unidad_negocio eu

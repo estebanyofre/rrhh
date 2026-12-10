@@ -307,6 +307,8 @@ classDiagram
         +FaltaId id
         +EmpleadoId empleado
         +TipoFaltaId tipo
+        +boolean descuentaSueldo
+        +boolean exigeCertificado
         +Fecha fechaDesde
         +Fecha fechaHasta
         +EstadoJustificacion estado
@@ -390,8 +392,8 @@ La sanción guarda solo `VIGENTE` o `ANULADA`. "Vencida" se deriva comparando la
 | RN-FAL-01 | La fecha hasta es mayor o igual que la desde, y la desde no es posterior a hoy. | Dominio |
 | RN-FAL-02 | Solo se registran faltas de empleados activos en la fecha de inicio. | Caso de uso |
 | RN-FAL-03 | Las faltas de un empleado no se superponen. | Base |
-| RN-FAL-04 | Una falta descuenta si su tipo descuenta y no está justificada. Las pendientes de revisión cuentan como que descuentan hasta resolverse. | Dominio |
-| RN-FAL-05 | Presentar una justificación exige el texto y, si el tipo lo exige, al menos un certificado. | Dominio |
+| RN-FAL-04 | Una falta descuenta si la condición guardada en ella al registrarse indica que descuenta y no está justificada. Las pendientes de revisión cuentan como que descuentan hasta resolverse. Cambiar el tipo no altera faltas ya registradas (ADR 0011). | Dominio, Base |
+| RN-FAL-05 | Presentar una justificación exige el texto y, si la condición guardada en la falta al registrarse lo exige, al menos un certificado. | Dominio, Base |
 | RN-FAL-06 | Solo RRHH o el jefe de la unidad del empleado revisan una justificación. | Caso de uso, Base |
 | RN-FAL-07 | Rechazar exige motivo. Una falta rechazada acepta una nueva justificación. Una justificada no cambia. | Dominio |
 | RN-FAL-08 | Un empleado solo justifica sus propias faltas y no cambia tipo ni fechas. | Caso de uso, Base |
@@ -415,7 +417,7 @@ La sanción guarda solo `VIGENTE` o `ANULADA`. "Vencida" se deriva comparando la
 
 | Operación | UC | Permiso | Garantías y errores |
 |---|---|---|---|
-| Gestionar tipos de falta y niveles | UC-16 | `disciplina:administrar` | `SAN-NIVEL-EN-USO` |
+| Gestionar tipos de falta y niveles | UC-16 | `disciplina:administrar` | `SAN-NIVEL-EN-USO`. Los cambios de indicadores del tipo aplican a faltas nuevas; las ya registradas conservan las suyas (ADR 0011). |
 | Registrar falta | UC-17 | `faltas:registrar` | Un jefe registra solo en su unidad. `FAL-FECHAS-INVALIDAS`, `FAL-EMPLEADO-INACTIVO`, `FAL-SOLAPADA` |
 | Presentar justificación | UC-18 | `faltas:justificar` | Un empleado, solo sus faltas. `FAL-JUSTIFICACION-INCOMPLETA`, `FAL-TRANSICION-INVALIDA` |
 | Revisar justificación | UC-19 | `faltas:revisar` | `FAL-TRANSICION-INVALIDA`, `FAL-MOTIVO-REQUERIDO` |

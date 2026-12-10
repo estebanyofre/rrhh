@@ -9,8 +9,8 @@ INSERT INTO public.empleados (dni, nombres, apellido, fecha_ingreso, forma_pago_
 SELECT '00000004', 'Ajeno', apellido, fecha_ingreso, forma_pago_default_id FROM public.empleados WHERE dni = '00000003';
 UPDATE public.tipos_falta SET exige_certificado = true
 WHERE codigo = 'ENFERMEDAD' AND empresa_id = (SELECT id FROM public.empresas WHERE nombre = 'UC-18 prueba');
-INSERT INTO public.faltas (empleado_id, tipo_falta_id, fecha_desde, fecha_hasta)
-SELECT e.id, t.id, '2020-01-01', '2020-01-02' FROM public.empleados e
+INSERT INTO public.faltas (empleado_id, tipo_falta_id, fecha_desde, fecha_hasta, descuenta_sueldo, exige_certificado)
+SELECT e.id, t.id, '2020-01-01', '2020-01-02', t.descuenta_sueldo, t.exige_certificado FROM public.empleados e
 JOIN public.formas_pago f ON f.id = e.forma_pago_default_id
 JOIN public.tipos_falta t ON t.empresa_id = f.empresa_id AND t.codigo = 'ENFERMEDAD'
 WHERE e.apellido = 'UC-18 prueba';
@@ -19,12 +19,19 @@ SELECT set_config('test.falta_propia', (SELECT f.id::text FROM public.faltas f J
 SELECT is(private.justificar_falta((SELECT f.id FROM public.faltas f JOIN public.empleados e ON e.id = f.empleado_id
   WHERE e.dni = '00000004'), 'Motivo'), 'AUT-FUERA-DE-ALCANCE', 'UC-18 · RN-FAL-08: rechaza una falta ajena');
 SELECT is(private.justificar_falta(current_setting('test.falta_propia')::bigint, 'Motivo'),
-  'FAL-JUSTIFICACION-INCOMPLETA', 'UC-18 · RN-FAL-05: exige certificado según el tipo');
+  'FAL-JUSTIFICACION-INCOMPLETA', 'UC-18 · RN-FAL-05: exige certificado según la condición guardada en la falta');
 SELECT is(private.justificar_falta(current_setting('test.falta_propia')::bigint, 'Motivo',
   current_setting('test.falta_propia') || '/00000000-0000-4000-8000-000000000001', 'certificado.pdf', 'application/pdf', 8),
   'FAL-JUSTIFICACION-INCOMPLETA', 'UC-18: una ruta sin archivo en el bucket no cuenta como certificado');
 UPDATE public.tipos_falta SET exige_certificado = false
 WHERE codigo = 'ENFERMEDAD' AND empresa_id = (SELECT id FROM public.empresas WHERE nombre = 'UC-18 prueba');
+INSERT INTO public.faltas (empleado_id, tipo_falta_id, fecha_desde, fecha_hasta, descuenta_sueldo, exige_certificado)
+SELECT e.id, t.id, '2020-01-03', '2020-01-04', t.descuenta_sueldo, t.exige_certificado FROM public.empleados e
+JOIN public.formas_pago f ON f.id = e.forma_pago_default_id
+JOIN public.tipos_falta t ON t.empresa_id = f.empresa_id AND t.codigo = 'ENFERMEDAD'
+WHERE e.dni = '00000003';
+SELECT set_config('test.falta_propia',
+  (SELECT id::text FROM public.faltas WHERE empleado_id = (SELECT id FROM public.empleados WHERE dni = '00000003') ORDER BY id DESC LIMIT 1), true);
 SELECT is(private.justificar_falta(current_setting('test.falta_propia')::bigint, ' Motivo '),
   NULL, 'UC-18: guarda la justificación propia cuando el certificado es opcional');
 SELECT is(private.justificar_falta(current_setting('test.falta_propia')::bigint, 'Otro motivo'),
@@ -33,7 +40,7 @@ SELECT results_eq(
   $$ SELECT t.codigo, f.fecha_desde, f.fecha_hasta, f.estado_justificacion::text, f.justificacion
      FROM public.faltas f JOIN public.tipos_falta t ON t.id = f.tipo_falta_id
      WHERE f.id = current_setting('test.falta_propia')::bigint $$,
-  $$ VALUES ('ENFERMEDAD'::text, date '2020-01-01', date '2020-01-02', 'PENDIENTE_REVISION'::text, 'Motivo'::text) $$,
+  $$ VALUES ('ENFERMEDAD'::text, date '2020-01-03', date '2020-01-04', 'PENDIENTE_REVISION'::text, 'Motivo'::text) $$,
   'RN-FAL-08: se conserva el tipo y las fechas al cambiar de estado'
 );
 

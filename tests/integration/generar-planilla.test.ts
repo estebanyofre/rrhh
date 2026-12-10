@@ -145,10 +145,12 @@ it("UC-30/UC-31 · RN-LIQ-08/15/19/21/22 · RN-FAL-10: genera, edita y regenera 
         where id = (select tipo_falta_id from public.faltas where id = ${falta.id})
       `);
       // Una falta sin justificar que descuenta un día en otro tramo del mismo período.
+      // Se registra después del cambio del tipo y copia sus condiciones vigentes (RN-FAL-04).
       const [descontada] = await db.execute<{ id: string }>(sql`
-        insert into public.faltas (empleado_id, tipo_falta_id, fecha_desde, fecha_hasta)
-        select empleado_id, tipo_falta_id, '2050-04-11', '2050-04-11' from public.faltas
-        where id = ${falta.id} returning id
+        insert into public.faltas (empleado_id, tipo_falta_id, fecha_desde, fecha_hasta, descuenta_sueldo, exige_certificado)
+        select f.empleado_id, f.tipo_falta_id, '2050-04-11', '2050-04-11', t.descuenta_sueldo, t.exige_certificado
+        from public.faltas f join public.tipos_falta t on t.id = f.tipo_falta_id
+        where f.id = ${falta.id} returning id
       `);
       if (!descontada) throw new Error("No se creó la falta que descuenta.");
       await generar(actor, periodoId);

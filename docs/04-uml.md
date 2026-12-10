@@ -33,7 +33,7 @@ Admin tiene todos los permisos. En el catálogo figura como actor quien suele ej
 | UC-13 | Consultar legajo e historial | RRHH, Jefe, Finanzas, Empleado | `personal:leer` |
 | UC-14 | Adjuntar documento al legajo | RRHH | `personal:escribir` |
 | UC-15 | Invitar un empleado a la autogestión | Admin, RRHH | `usuarios:administrar` |
-| UC-16 | Gestionar tipos de falta y niveles | RRHH | `disciplina:administrar` |
+| UC-16 | Gestionar tipos de falta y niveles | Admin, RRHH | `disciplina:administrar` |
 | UC-17 | Registrar falta | RRHH, Jefe | `faltas:registrar` |
 | UC-18 | Presentar justificación | Empleado, RRHH | `faltas:justificar` |
 | UC-19 | Revisar justificación | RRHH, Jefe | `faltas:revisar` |

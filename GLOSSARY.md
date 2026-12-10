@@ -165,7 +165,7 @@ Inasistencia de un empleado a su jornada durante uno o más días completos.
 _Avoid_: Ausencia, inasistencia (como registro), falta injustificada (es un estado).
 
 **Tipo de falta**:
-Clasificación de una falta según su motivo. Determina si, sin justificación, descuenta sueldo.
+Clasificación de una falta según su motivo. Determina si, sin justificación, descuenta sueldo y si al justificarla se exige certificado. Esas condiciones se leen del tipo **al registrar la falta** y quedan guardadas en ella: cambiar el tipo aplica a las faltas nuevas y no altera las ya registradas.
 _Avoid_: Motivo (es el texto que escribe el empleado), categoría de falta.
 
 **Justificación**:
@@ -177,7 +177,7 @@ Documento que respalda la justificación de una falta.
 _Avoid_: Adjunto (es el archivo almacenado), comprobante, justificativo.
 
 **Falta que descuenta**:
-Falta que reduce la remuneración del período: su tipo descuenta y no está justificada.
+Falta que reduce la remuneración del período: la condición guardada en la falta al registrarse descuenta y no está justificada. Cambiar el tipo después no altera faltas ya registradas.
 _Avoid_: Falta injustificada (deja afuera las pendientes de revisión), falta descontable.
 
 **Sanción**:

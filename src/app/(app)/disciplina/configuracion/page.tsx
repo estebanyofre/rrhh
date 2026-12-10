@@ -1,6 +1,5 @@
 import { SinPermiso } from "@/components/acceso/SinPermiso";
 import { FormularioCatalogo } from "@/components/disciplina/FormularioCatalogo";
-import { Input } from "@/components/ui/input";
 import { crearContenedor } from "@/lib/container";
 import { guardarCatalogo } from "./acciones";
 
@@ -19,34 +18,17 @@ export default async function ConfiguracionDisciplina() {
           <section className="space-y-3">
             <h2 className="text-xl font-semibold">Tipos de falta</h2>
             {catalogos.faltas.map((fila) => (
-              <FormularioCatalogo key={JSON.stringify(fila)} codigo={fila.codigo} accion={guardarCatalogo.bind(null, "falta", fila.id)}>
-                <CamposComunes nombre={fila.nombre} activo={fila.activo} />
-                <label className="block"><input type="checkbox" name="descuenta" defaultChecked={fila.descuenta} /> Descuenta sueldo</label>
-                <label className="block"><input type="checkbox" name="certificado" defaultChecked={fila.certificado} /> Exige certificado</label>
-              </FormularioCatalogo>
+              <FormularioCatalogo key={`falta-${fila.id}`} tipo="falta" datos={fila} accion={guardarCatalogo.bind(null, "falta", fila.id)} />
             ))}
           </section>
           <section className="space-y-3">
             <h2 className="text-xl font-semibold">Niveles de sanción</h2>
             {catalogos.niveles.map((fila) => (
-              <FormularioCatalogo key={JSON.stringify(fila)} codigo={fila.codigo} accion={guardarCatalogo.bind(null, "nivel", fila.id)}>
-                <CamposComunes nombre={fila.nombre} activo={fila.activo} />
-                <label className="block">Peso de riesgo <Input type="number" name="peso" min={1} max={32767} required defaultValue={fila.peso} /></label>
-                <label className="block">Vigencia en meses <Input type="number" name="meses" min={1} max={32767} required defaultValue={fila.meses} /></label>
-              </FormularioCatalogo>
+              <FormularioCatalogo key={`nivel-${fila.id}`} tipo="nivel" datos={fila} accion={guardarCatalogo.bind(null, "nivel", fila.id)} />
             ))}
           </section>
         </>
       )}
     </section>
-  );
-}
-
-function CamposComunes({ nombre, activo }: { nombre: string; activo: boolean }) {
-  return (
-    <>
-      <label className="block">Nombre <Input name="nombre" defaultValue={nombre} required /></label>
-      <label className="block"><input type="checkbox" name="activo" defaultChecked={activo} /> Activo</label>
-    </>
   );
 }
