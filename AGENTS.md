@@ -4,7 +4,7 @@ Sistema interno de RRHH: legajos, categorías y sueldos, faltas, sanciones, vaca
 
 ## Estado
 
-Solo hay documentación y todavía no hay código. El plan de implementación está en `docs/06-plan-de-implementacion.md`, listo para revisar. Cuando el usuario lo apruebe y pida iniciar, ejecutarlo ticket por ticket en el orden de dependencias, detenerse al final de cada hito para mostrar la demo, y completar «Comandos» en este archivo al crear el proyecto.
+Ya hay código en `src/` (Next.js con TypeScript y Supabase). El plan de implementación está en `docs/06-plan-de-implementacion.md`: según ese plan, `T0.1` a `T7.2` están completados y `T7.3` queda pendiente. Al retomar, ejecutar los tickets en el orden de dependencias y detenerse al final de cada hito para mostrar la demo.
 
 `next dev` (16.3 o superior) genera sus propias reglas para agentes en `AGENTS.md`. Si eso pasa, conservar este archivo y agregar las de Next.js al final.
 
@@ -37,8 +37,9 @@ El proyecto usa rsc-brain como memoria compartida entre agentes y personas. El s
 - **Al empezar una tarea:** resolver el brain (`brain_resolve` con `git remote get-url origin`; si el repo todavía no está vinculado en la web, nombrar `rrhh` explícitamente), leer el contexto (`mem_context` con la tarea) y abrir una sesión (`mem_session_start`) para guardar en ella.
 - **Antes de decidir:** buscar en el brain (`mem_search`) reglas, decisiones y antecedentes (`RN-*`, `UC-*`, ADR, tickets). Si el brain contradice un documento del repo, prevalece el documento y se corrige el brain en el mismo cambio (regla 5).
 - **Mientras se trabaja:** guardar con `mem_save` cada decisión con su porqué, aprendizaje, intento fallido y corrección de la persona, con un `topic` estable para lo que evoluciona (así se revisa en vez de duplicar). Nunca guardar secretos.
-- **Al cerrar:** `mem_session_summary` con objetivo, hecho, descubierto, decidido y pendiente, y mencionar la sesión en el ticket.
-- **Compilar la wiki:** cuando haya entradas sin compilar que merezcan página, `brain_compile_pack` y `brain_propose` citando las entradas; leer las advertencias (`brain_check`) antes de proponer.
+- **Mantenerlo actualizado con las últimas decisiones:** apenas se tome, cambie o revierta una decisión — en el chat, en el ticket, en un ADR o en el código — guardarla en el brain en esa misma sesión, no dejarla solo en el chat o para «después». Si reemplaza a una anterior, guardar con el mismo `topic` estable para revisarla en vez de duplicarla, y relacionarla con la entrada vieja (`mem_relate`: `supersedes` o `contradicts`) cuando corresponda; si la decisión quedó reflejada en una página compilada de la wiki, actualizar esa página en el mismo cambio o dejarlo explícito como pendiente en el resumen de sesión y en el ticket.
+- **Al cerrar:** `mem_session_summary` con objetivo, hecho, descubierto, decidido y pendiente, y mencionar la sesión en el ticket. Antes de cerrar, verificar con `mem_search` que sobre cada tema decidido la última entrada sea la vigente: si una decisión nueva convive con una vieja sin relación, corregirla (mismo `topic` o `mem_relate`) en esa misma sesión.
+- **Compilar la wiki:** cuando haya entradas sin compilar que merezcan página, o una página compilada haya quedado desactualizada frente a una decisión nueva, `brain_compile_pack` y `brain_propose` citando las entradas; leer las advertencias (`brain_check`) antes de proponer.
 - **Si el MCP no responde:** seguir con la documentación del repo y anotarlo en el ticket; no bloquear la tarea.
 
 ## Flujo de trabajo con tickets de GitHub
@@ -48,8 +49,9 @@ Todo cambio se registra y se sigue en un ticket de GitHub, en este orden:
 1. **Ticket antes del cambio.** Antes de tocar el repositorio se crea un ticket que describe el problema y el cambio. Si el cambio corresponde a un ticket del plan (`T0.1`…), el título lleva ese código y el cuerpo, su plan completo.
 2. **Plan completo en el ticket.** El ticket contiene el plan: los pasos en orden y cómo se verifica el resultado, como lista de tareas. Si falta o está incompleto, se genera y se publica en el ticket antes de implementar.
 3. **Una rama por ticket.** La implementación va en una rama `{type}/TK-{numero}-{titulo}`, por ejemplo `docs/TK-2-flujo-de-trabajo`: `{numero}` es el número del ticket, `{type}` es `feat`, `fix`, `docs`, `refactor`, `test` o `chore`, y `{titulo}` va en minúsculas, sin tildes y con guiones. `main` queda solo para integrar.
-4. **Avance en el ticket.** Cada tarea terminada se marca en el ticket. Al pausar, se comenta qué falta, qué bloquea y cuál es el próximo paso; al retomar, se lee el ticket y se continúa en la misma rama.
-5. **PR opcional.** Si se abre una pull request, se vincula al ticket.
+4. **Avance continuo en el ticket.** A medida que se completa cada tarea del plan: marcarla en el ticket y agregar un comentario breve con qué se hizo, qué se verificó y qué sigue. Si algo cambia el plan (alcance, orden, bloqueos o decisiones), actualizar también la lista de tareas del cuerpo del ticket en ese momento, no al final. Al pausar, comentar qué falta, qué bloquea y cuál es el próximo paso; al retomar, leer el ticket (plan y comentarios) y continuar en la misma rama.
+5. **Push a la rama al finalizar.** Al terminar el ticket: commitear el cambio del ticket en su rama `{type}/TK-{numero}-{titulo}` y subir todo a esa misma rama (`git push`), verificando que quedó publicado. Dejar en el ticket un comentario de cierre con la verificación corrida, el commit o la rama subida y qué queda pendiente. Commitear solo los archivos del ticket: revisar `git status` antes para no arrastrar trabajo ajeno sin commitear.
+6. **PR opcional.** Si se abre una pull request, se vincula al ticket.
 
 ## Decisiones que van contra la costumbre
 
@@ -65,7 +67,7 @@ Todo cambio se registra y se sigue en un ticket de GitHub, en este orden:
 
 ## Comandos
 
-`npm run dev` ejecuta en local. `npm run check` corre lint, tipos y tests unitarios. `npm run db:start` levanta Supabase local; `npm run db:reset` reaplica migraciones y seed; `npm run db:test` ejecuta los tests SQL con pgTAP. `npm run db:seed:generar` regenera `supabase/seed.sql` desde la matriz de permisos; no se edita a mano. `npm run test:integration` exige `DATABASE_URL_TEST`, `DATABASE_URL_TEST_RRHH`, `SUPABASE_TEST_URL`, `SUPABASE_TEST_KEY` y `SUPABASE_TEST_ADMIN_KEY` para una instancia local de pruebas; la segunda conexión usa `rrhh_app` y requiere habilitarlo temporalmente. No imprimir las credenciales. `supabase test db` ejecuta los tests SQL locales.
+Requiere Node 24 o superior. `npm run dev` ejecuta en local; `npm run build`, el build de producción. `npm run check` corre lint, tipos y tests unitarios (para un test puntual: `npm run test -- <ruta>`). `npm run db:start` levanta Supabase local; `npm run db:reset` reaplica migraciones y seed; `npm run db:test` (`supabase test db`) ejecuta los tests SQL con pgTAP; `npm run db:local:habilitar-login` habilita el login de `rrhh_app` en local si quedó `NOLOGIN` tras un reset. `npm run db:seed:generar` regenera `supabase/seed.sql` desde la matriz de permisos; no se edita a mano. `npm run test:integration` exige `DATABASE_URL_TEST`, `DATABASE_URL_TEST_RRHH`, `SUPABASE_TEST_URL`, `SUPABASE_TEST_KEY` y `SUPABASE_TEST_ADMIN_KEY` para una instancia local de pruebas; la segunda conexión usa `rrhh_app` y requiere habilitarlo temporalmente. No imprimir las credenciales.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
