@@ -505,7 +505,7 @@ Depende de: Hito 2. Cubre UC-47 a UC-52 · RN-EQU-01 a RN-EQU-12. Fuera: compras
 - [x] Depósitos, existencias por variante, movimientos (ingreso, ajuste, traslado en una confirmación) y entrega múltiple transaccional e idempotente desde el legajo.
 - [x] Equipos identificados sin doble asignación, devoluciones parciales por estado y pendientes visibles en la baja sin bloquearla.
 - [x] Renovaciones y reemplazos anticipados con meses calendario y reinicio opcional del plazo.
-- [ ] Demos 1–3 del issue #19 verificadas en pgTAP e integración (`npm run check`, `supabase test db`, integración y build en verde); falta el recorrido autenticado con Playwright y la demo con el usuario al cierre del hito.
+- [x] Demos 1–3 del issue #19 verificadas en pgTAP, integración y recorrido autenticado con Playwright sobre el build de producción (entrada de stock → entrega mixta → devolución parcial → baja con pendientes → devolución posterior al egreso → reemplazo anticipado con previsualización → historia y renovaciones), con capturas como evidencia. Queda pendiente la demo con el usuario al cierre del hito y el acuerdo SRT 299/2011 con Higiene y Seguridad antes de producción.
 
 ## 5. Lo que queda fuera de este plan
 

@@ -429,9 +429,11 @@ Las fórmulas son las reglas RN-LIQ-09 a RN-LIQ-20.
 | `/personal/empleados`, `/personal/empleados/[id]`, `/personal/empleados/nuevo`, `/personal/empleados/[id]/editar`, `/personal/empleados/[id]/horario` y `/personal/empleados/[id]/baja` | UC-06, UC-07, UC-08, UC-09, UC-12, UC-13, UC-14, UC-41 |
 | `/personal/categorias`, `/personal/categorias/[id]`, `/personal/categorias/nueva` y `/personal/categorias/[id]/editar` | UC-10, UC-11 |
 | `/personal/empleados/[id]/entregas/nueva` y pestaña «Entregas y equipos» del legajo | UC-49, UC-50, UC-51 |
-| `/equipos/depositos` | UC-47, UC-48, UC-51 |
-| `/equipos/articulos` | UC-47, UC-51 |
+| `/equipos/depositos`, `/equipos/depositos/nueva` y `/equipos/depositos/[id]/editar` | UC-47, UC-51 |
+| `/equipos/movimientos` y `/equipos/movimientos/nuevo` | UC-48, UC-51 |
+| `/equipos/articulos`, `/equipos/articulos/nuevo`, `/equipos/articulos/[id]/editar` y `/equipos/articulos/equipos/nuevo` | UC-47, UC-51 |
 | `/equipos/renovaciones` | UC-52 |
+| `/personal/empleados/[id]/entregas/[lineaId]/devolucion` | UC-50 |
 | `/disciplina/faltas`, `/disciplina/faltas/[id]` y `/disciplina/faltas/nueva` | UC-17, UC-18, UC-19 |
 | `/disciplina/sanciones` y `/disciplina/sanciones/nueva` | UC-20, UC-21 |
 | `/disciplina/configuracion` | UC-16 |

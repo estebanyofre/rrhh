@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import { crearContenedor } from "@/lib/container";
 import { idDe } from "@/domain/shared/Ids";
@@ -53,6 +54,7 @@ export async function registrarEntrega(id: number, _: EstadoEntrega, form: FormD
   return { guardado: true };
 }
 
+/** Al guardar vuelve al legajo: la línea puede quedar sin pendiente y esta pantalla dejaría de aplicar. */
 export async function registrarDevolucion(id: number, lineaId: number, _: EstadoDevolucion, form: FormData): Promise<EstadoDevolucion> {
   const { sesion, equipos } = crearContenedor();
   const actor = await sesion.actual();
@@ -79,5 +81,5 @@ export async function registrarDevolucion(id: number, lineaId: number, _: Estado
   }
   revalidatePath(`/personal/empleados/${id}`);
   revalidatePath("/equipos/depositos");
-  return { guardado: true };
+  redirect(`/personal/empleados/${id}?vista=entregas`);
 }

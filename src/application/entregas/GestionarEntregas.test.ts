@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { unUsuario } from "@/testing/usuario";
 import { idDe } from "@/domain/shared/Ids";
 import {
+  crearEditarDeposito,
   crearGuardarArticulo,
   crearRegistrarDeposito,
   crearRegistrarEntrega,
@@ -17,6 +18,7 @@ class RegistroFalso implements RegistroEntregas {
   entregaId = 0;
 
   async crearDeposito(_actor: never, comando: unknown) { this.depositos.push(comando); }
+  async editarDeposito(_actor: never, comando: unknown) { this.depositos.push(comando); }
   async guardarArticulo(_actor: never, comando: unknown) { this.articulos.push(comando); }
   async desactivarArticulo() {}
   async desactivarDeposito() {}
@@ -75,6 +77,17 @@ describe("UC-47: administrar depósitos y artículos exige equipos:administrar",
       codigo: "REM", nombre: "Remera", unidadMedida: "UNIDADES" as const, seguimiento: "CANTIDAD" as const,
       requiereDevolucion: false, renovacionMeses: null, variantes: ["M", "L"],
     })).rejects.toMatchObject({ codigo: "AUT-SIN-PERMISO" });
+  });
+});
+
+describe("UC-47: editar un depósito exige equipos:administrar", () => {
+  it("RRHH edita; el empleado no", async () => {
+    const registro = new RegistroFalso();
+    const caso = crearEditarDeposito(registro as never);
+    await expect(caso(unUsuario({ perfil: "EMPLEADO" }), { id: 1, codigo: "CEN", nombre: "Central" }))
+      .rejects.toMatchObject({ codigo: "AUT-SIN-PERMISO" });
+    await caso(unUsuario({ perfil: "RRHH" }), { id: 1, codigo: "CEN", nombre: "Central nueva" });
+    expect(registro.depositos).toHaveLength(1);
   });
 });
 

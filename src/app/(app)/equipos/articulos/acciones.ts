@@ -35,16 +35,22 @@ export async function guardarArticulo(_: EstadoCatalogo, form: FormData): Promis
   return { guardado: true };
 }
 
-export async function desactivarArticulo(articuloId: number): Promise<void> {
+/** Borrar desde la grilla: desactiva el artículo con confirmación (RN-EQU-03). */
+export async function desactivarArticuloDesdeListado(_: { error?: string }, form: FormData): Promise<{ error?: string }> {
   const { sesion, equipos } = crearContenedor();
   const actor = await sesion.actual();
-  if (!actor?.permisos.has("equipos:administrar")) return;
+  if (!actor?.permisos.has("equipos:administrar")) return { error: MENSAJES_EQUIPOS["AUT-SIN-PERMISO"] };
+  const articuloId = numeroDe(form, "articulo");
+  if (articuloId === null) return { error: "El artículo no es válido." };
   try {
     await equipos.desactivarArticulo(actor, articuloId);
   } catch (error) {
     if (!(error instanceof DomainError)) throw error;
+    return { error: mensajeEquipo(error) };
   }
   revalidatePath("/equipos/articulos");
+  revalidatePath("/equipos/depositos");
+  return {};
 }
 
 export async function registrarEquipo(_: EstadoCatalogo, form: FormData): Promise<EstadoCatalogo> {

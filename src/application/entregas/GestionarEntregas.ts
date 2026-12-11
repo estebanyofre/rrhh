@@ -88,8 +88,13 @@ export interface ComandoDevolucion {
   readonly motivo?: string | null;
 }
 
+export interface ComandoEditarDeposito extends ComandoDeposito {
+  readonly id: number;
+}
+
 export interface RegistroEntregas {
   crearDeposito(actor: ContextoUsuario, comando: ComandoDeposito): Promise<void>;
+  editarDeposito(actor: ContextoUsuario, comando: ComandoEditarDeposito): Promise<void>;
   guardarArticulo(actor: ContextoUsuario, comando: ComandoArticulo): Promise<void>;
   desactivarArticulo(actor: ContextoUsuario, articuloId: number): Promise<void>;
   desactivarDeposito(actor: ContextoUsuario, depositoId: number): Promise<void>;
@@ -105,6 +110,15 @@ export function crearRegistrarDeposito(registro: RegistroEntregas) {
     exigirPermiso(actor, "equipos:administrar");
     if (!comando.codigo.trim() || !comando.nombre.trim()) throw new DomainError("EQU-DATOS-INCOMPLETOS");
     return registro.crearDeposito(actor, comando);
+  };
+}
+
+/** UC-47: edición de un depósito existente. */
+export function crearEditarDeposito(registro: RegistroEntregas) {
+  return async (actor: ContextoUsuario, comando: ComandoEditarDeposito) => {
+    exigirPermiso(actor, "equipos:administrar");
+    if (!comando.codigo.trim() || !comando.nombre.trim()) throw new DomainError("EQU-DATOS-INCOMPLETOS");
+    return registro.editarDeposito(actor, comando);
   };
 }
 

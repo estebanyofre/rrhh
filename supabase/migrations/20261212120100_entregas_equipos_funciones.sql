@@ -143,6 +143,31 @@ BEGIN
 END;
 $$;
 
+CREATE FUNCTION private.editar_deposito(objetivo bigint, p_codigo text, p_nombre text)
+RETURNS text
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE actor record;
+BEGIN
+  SELECT * INTO actor FROM private.contexto_usuario() LIMIT 1;
+  IF NOT FOUND OR NOT actor.usuario_activo OR NOT actor.perfil_activo
+     OR NOT ('equipos:administrar' = ANY(actor.permisos)) THEN
+    RETURN 'AUT-SIN-PERMISO';
+  END IF;
+  IF btrim(coalesce(p_codigo, '')) = '' OR btrim(coalesce(p_nombre, '')) = '' THEN
+    RETURN 'EQU-DATOS-INCOMPLETOS';
+  END IF;
+  BEGIN
+    UPDATE public.depositos SET codigo = btrim(p_codigo), nombre = btrim(p_nombre)
+      WHERE id = objetivo;
+  EXCEPTION WHEN unique_violation THEN RETURN 'EQU-CODIGO-DUPLICADO';
+  END;
+  IF NOT FOUND THEN RETURN 'EQU-DEPOSITO-INEXISTENTE'; END IF;
+  RETURN NULL;
+END;
+$$;
+
 CREATE FUNCTION private.desactivar_articulo(objetivo bigint)
 RETURNS text
 LANGUAGE plpgsql SECURITY DEFINER
@@ -468,13 +493,13 @@ $$;
 REVOKE ALL ON FUNCTION private.sumar_meses_equipos(date, integer), private.empresa_unica_id(),
   private.bloquear_saldo(bigint, bigint, bigint),
   private.aplicar_saldo(bigint, bigint, bigint, integer, public.stock_movimiento_tipo, date, text, text, bigint, uuid),
-  private.crear_deposito(text, text), private.guardar_articulo(jsonb),
+  private.crear_deposito(text, text), private.editar_deposito(bigint, text, text), private.guardar_articulo(jsonb),
   private.desactivar_articulo(bigint), private.desactivar_deposito(bigint),
   private.registrar_equipo(jsonb), private.mover_stock(jsonb),
   private.registrar_entrega(bigint, date, text, text, bigint, jsonb),
   private.registrar_devolucion(bigint, date, integer, text, bigint, text)
   FROM PUBLIC, anon, authenticated, service_role, rrhh_app;
-GRANT EXECUTE ON FUNCTION private.crear_deposito(text, text), private.guardar_articulo(jsonb),
+GRANT EXECUTE ON FUNCTION private.crear_deposito(text, text), private.editar_deposito(bigint, text, text), private.guardar_articulo(jsonb),
   private.desactivar_articulo(bigint), private.desactivar_deposito(bigint),
   private.registrar_equipo(jsonb), private.mover_stock(jsonb),
   private.registrar_entrega(bigint, date, text, text, bigint, jsonb),

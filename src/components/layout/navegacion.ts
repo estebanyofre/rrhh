@@ -43,6 +43,7 @@ const MENU: readonly GrupoNavegacion[] = [
       { href: "/equipos/depositos", etiqueta: "Depósitos", icono: "categorias", permiso: "equipos:leer" },
       { href: "/equipos/articulos", etiqueta: "Artículos y equipos", icono: "categorias", permiso: "equipos:leer" },
       { href: "/equipos/renovaciones", etiqueta: "Renovaciones", icono: "categorias", permiso: "equipos:leer" },
+      { href: "/equipos/movimientos", etiqueta: "Movimientos de stock", icono: "categorias", permiso: "equipos:operar" },
     ],
   },
   {

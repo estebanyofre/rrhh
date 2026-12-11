@@ -8,9 +8,7 @@ import { FormularioDocumentoLegajo } from "@/components/personal/FormularioDocum
 import type { EventoLegajo } from "@/application/personal/ConsultarLegajo";
 import type { HorarioLegajoVista } from "@/application/personal/ConsultarHorario";
 import type { EntregasLegajoVista } from "@/application/entregas/ConsultarEntregas";
-import { FormularioDevolucion } from "@/components/entregas/FormularioDevolucion";
-import { hoyTexto, textoDeISO } from "@/components/entregas/fechas";
-import { registrarDevolucion } from "./entregas/acciones";
+import { textoDeISO } from "@/components/entregas/fechas";
 
 export const metadata = { title: "Legajo" };
 
@@ -51,9 +49,6 @@ export default async function LegajoPage({ params, searchParams }: PageProps<"/p
     : null;
   if (vista === "entregas" && !puedeLeerEquipos) return <SinPermiso />;
   if (vista === "entregas" && entregasLegajo === null) notFound();
-  const depositosEntregas = vista === "entregas" && actor.permisos.has("equipos:operar")
-    ? await equipos.consultarDepositos(actor)
-    : [];
   const ruta = `/personal/empleados/${id}`;
 
   const campos = [
@@ -176,7 +171,6 @@ export default async function LegajoPage({ params, searchParams }: PageProps<"/p
         <SeccionEntregas
           vista={entregasLegajo}
           puedeOperar={actor.permisos.has("equipos:operar")}
-          depositos={depositosEntregas}
           ruta={ruta}
         />
       )}
@@ -184,10 +178,9 @@ export default async function LegajoPage({ params, searchParams }: PageProps<"/p
   );
 }
 
-function SeccionEntregas({ vista, puedeOperar, depositos, ruta }: {
+function SeccionEntregas({ vista, puedeOperar, ruta }: {
   readonly vista: EntregasLegajoVista;
   readonly puedeOperar: boolean;
-  readonly depositos: readonly { id: number; nombre: string }[];
   readonly ruta: string;
 }) {
   const tipoTexto = (tipo: string) =>
@@ -229,12 +222,12 @@ function SeccionEntregas({ vista, puedeOperar, depositos, ruta }: {
                 )}
               </p>
               {puedeOperar && linea.requiereDevolucion && linea.pendiente > 0 && (
-                <FormularioDevolucion
-                  accion={registrarDevolucion.bind(null, Number(ruta.split("/").pop()), linea.lineaId)}
-                  pendiente={linea.pendiente}
-                  depositos={depositos}
-                  fechaHoy={hoyTexto()}
-                />
+                <Link
+                  href={`${ruta}/entregas/${linea.lineaId}/devolucion`}
+                  className="inline-flex min-h-11 items-center text-sm text-purple underline"
+                >
+                  Registrar devolución
+                </Link>
               )}
             </li>
           ))}

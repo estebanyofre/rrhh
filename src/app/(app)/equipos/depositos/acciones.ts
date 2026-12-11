@@ -21,16 +21,35 @@ export async function crearDeposito(_: EstadoCatalogo, form: FormData): Promise<
   return { guardado: true };
 }
 
-export async function desactivarDeposito(depositoId: number): Promise<void> {
+export async function editarDeposito(id: number, _: EstadoCatalogo, form: FormData): Promise<EstadoCatalogo> {
   const { sesion, equipos } = crearContenedor();
   const actor = await sesion.actual();
-  if (!actor?.permisos.has("equipos:administrar")) return;
+  if (!actor?.permisos.has("equipos:administrar")) return { error: MENSAJES_EQUIPOS["AUT-SIN-PERMISO"] };
+  if (!Number.isSafeInteger(id) || id <= 0) return { error: "El depósito no es válido." };
+  try {
+    await equipos.editarDeposito(actor, { id, codigo: textoDe(form, "codigo"), nombre: textoDe(form, "nombre") });
+  } catch (error) {
+    return { error: mensajeEquipo(error) };
+  }
+  revalidatePath("/equipos/depositos");
+  return { guardado: true };
+}
+
+/** Borrar desde la grilla: desactiva el depósito con confirmación (RN-EQU-03). */
+export async function desactivarDepositoDesdeListado(_: { error?: string }, form: FormData): Promise<{ error?: string }> {
+  const { sesion, equipos } = crearContenedor();
+  const actor = await sesion.actual();
+  if (!actor?.permisos.has("equipos:administrar")) return { error: MENSAJES_EQUIPOS["AUT-SIN-PERMISO"] };
+  const depositoId = numeroDe(form, "deposito");
+  if (depositoId === null) return { error: "El depósito no es válido." };
   try {
     await equipos.desactivarDeposito(actor, depositoId);
   } catch (error) {
     if (!(error instanceof DomainError)) throw error;
+    return { error: mensajeEquipo(error) };
   }
   revalidatePath("/equipos/depositos");
+  return {};
 }
 
 export async function moverStock(_: EstadoStock, form: FormData): Promise<EstadoStock> {

@@ -88,6 +88,11 @@ it("UC-47/48/49/50/51: entrega descuenta solo su depósito, reintentar no duplic
   expect(saldoDe(cen.id)).toBe(0);
   expect(saldoDe(tal.id)).toBe(3);
 
+  // UC-49: las opciones de la entrega traen catálogo, saldos y equipos.
+  const opciones = await lector.opcionesEntrega(rrhh, empleado);
+  expect(opciones?.articulos.some((a) => String(a.id) === articulo.id)).toBe(true);
+  expect(opciones?.depositos.length).toBeGreaterThan(0);
+
   // RLS + equipos:leer: Finanzas no ve el legajo entregas aunque tenga personal:leer.
   await expect(lector.legajo(finanzas, empleado)).resolves.toBeNull();
   const propio = await lector.legajo(empleadoUsuario, empleado);
