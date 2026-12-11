@@ -211,6 +211,8 @@ El mínimo es de 12 px. El prompt admite leyendas de 11 px; se descartó por leg
 
 Los nombres son orientativos. Varios íconos de Lucide cambiaron de nombre entre versiones; se verifican contra la versión instalada al empezar la implementación.
 
+El icono de la app (el de la pestaña del navegador) vive en `src/app/icon.svg` y es la misma marca de la barra lateral: cuadrado `lavender` (`#D8CCF5`) con el glifo `users` en púrpura de contraste (`#51368F`), dibujado un poco más grande que en la barra para que se lea a 16 px. Es un único SVG escalable, sin PNG ni variantes por tamaño.
+
 ### 4.4 Espaciado, forma y profundidad
 
 | Token | Valores |
