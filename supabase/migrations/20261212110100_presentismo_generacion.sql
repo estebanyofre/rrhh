@@ -217,7 +217,7 @@ BEGIN
     faltas_injustificadas, faltas_justificadas, dias_programados, dias_trabajados,
     importe_centavos, estado, avisado
   )
-  SELECT borrador, (l->>'empleadoId')::bigint, (l->>'categoria_id')::bigint,
+  SELECT borrador, (l->>'empleado_id')::bigint, (l->>'categoria_id')::bigint,
     (l->'presentismo'->>'forma')::public.tipo_forma_concepto,
     (l->'presentismo'->>'base')::public.tipo_base_concepto,
     CASE WHEN l->'presentismo'->>'tasa' IS NULL THEN NULL

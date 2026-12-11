@@ -6,6 +6,7 @@ import { idDe } from "@/domain/shared/Ids";
 import { crearContenedor } from "@/lib/container";
 import type { EstadoTasa } from "@/components/liquidacion/FormularioTasa";
 import type { EstadoConcepto, EstadoAsignacion } from "@/components/liquidacion/FormularioConcepto";
+import type { EstadoPresentismo } from "@/components/liquidacion/FormularioPresentismo";
 
 /** UC-28: el porcentaje textual (10,5) a milésimas (10500); nulo si es inválido. */
 function parsearTasa(texto: string): number | null {
@@ -262,4 +263,60 @@ export async function asignarConcepto(_: EstadoAsignacion, form: FormData): Prom
 function texto(form: FormData, campo: string): string {
   const valor = form.get(campo);
   return typeof valor === "string" ? valor.trim() : "";
+}
+
+/** UC-45 · RN-LIQ-38: configura el presentismo por categoría y vigencia. */
+export async function guardarPresentismo(_: EstadoPresentismo, form: FormData): Promise<EstadoPresentismo> {
+  const { sesion, liquidacion } = crearContenedor();
+  const actor = await sesion.actual();
+  if (!actor?.permisos.has("conceptos:administrar")) return { error: "No tenés permiso para configurar el presentismo." };
+
+  const categoriaId = Number(form.get("categoriaId"));
+  const formaTexto = texto(form, "forma");
+  const forma = formaTexto === "FIJO" || formaTexto === "PORCENTAJE" ? formaTexto : null;
+  const baseTexto = texto(form, "base");
+  const base = baseTexto === "SALARIO_BASICO" || baseTexto === "BRUTO_SIN_FALTAS" ? baseTexto : null;
+  const valorTexto = texto(form, "valor").replace(",", ".");
+  const vigenciaTexto = texto(form, "vigencia");
+  const vigenteDesde = /^\d{4}-\d{2}$/.test(vigenciaTexto) ? `${vigenciaTexto}-01` : vigenciaTexto;
+
+  const errores: { [campo: string]: string } = {};
+  if (!Number.isSafeInteger(categoriaId) || categoriaId < 1) errores.categoria = "Elegí la categoría.";
+  if (!forma) errores.forma = "Elegí si es monto fijo o porcentaje.";
+  if (!base) errores.base = "Elegí la base: salario básico o bruto sin faltas.";
+  const valorNumerico = forma === "FIJO" ? parsearMonto(valorTexto) : parsearTasa(valorTexto);
+  if (forma === "FIJO" && (valorNumerico === null || valorNumerico <= 0)) {
+    errores.valor = "El monto fijo tiene que ser mayor a cero, con hasta dos decimales.";
+  }
+  if (forma === "PORCENTAJE" && (valorNumerico === null || valorNumerico > 100000)) {
+    errores.valor = "El porcentaje tiene que estar entre 0 y 100, con hasta tres decimales.";
+  }
+  if (!/^\d{4}-\d{2}-01$/.test(vigenteDesde)) errores.vigencia = "Elegí el mes desde el que rige.";
+  if (Object.keys(errores).length > 0) return { errores };
+
+  try {
+    await liquidacion.configurarPresentismo(actor, {
+      categoriaId,
+      forma: forma!, base: base!,
+      tasa: forma === "PORCENTAJE" ? valorNumerico : null,
+      montoCentavos: forma === "FIJO" ? valorNumerico : null,
+      vigenteDesde,
+    });
+  } catch (error) {
+    if (!(error instanceof DomainError)) throw error;
+    if (error.codigo === "AUT-SIN-PERMISO") return { error: "No tenés permiso para configurar el presentismo." };
+    const campo = error.codigo === "LIQ-PRESENTISMO-VALOR-INVALIDO" ? "valor"
+      : error.codigo === "LIQ-PRESENTISMO-VIGENCIA-INVALIDA" || error.codigo === "LIQ-PRESENTISMO-VIGENCIA-SOLAPADA"
+        ? "vigencia"
+        : error.codigo === "LIQ-CONCEPTO-NO-ENCONTRADO" ? "categoria" : null;
+    const mensaje = error.codigo === "LIQ-PRESENTISMO-VIGENCIA-SOLAPADA"
+      ? "Esa vigencia se solapa con la configuración vigente de la categoría."
+      : error.codigo === "LIQ-PRESENTISMO-VIGENCIA-INVALIDA"
+        ? "Elegí el mes desde el que rige."
+        : "Revisá el valor cargado.";
+    if (!campo) throw error;
+    return { errores: { [campo]: mensaje } };
+  }
+  revalidatePath("/liquidacion/conceptos");
+  return { guardado: true };
 }

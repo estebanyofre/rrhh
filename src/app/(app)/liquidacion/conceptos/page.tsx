@@ -4,10 +4,11 @@ import { Button } from "@/components/ui/button";
 import { EncabezadoListado } from "@/components/ui/encabezado-listado";
 import { DetalleConceptoConfigurable } from "@/components/liquidacion/DetalleConceptoConfigurable";
 import { FormularioConcepto } from "@/components/liquidacion/FormularioConcepto";
+import { FormularioPresentismo } from "@/components/liquidacion/FormularioPresentismo";
 import { FormularioTasa } from "@/components/liquidacion/FormularioTasa";
 import { ListaConceptos, type FiltrosConceptos } from "@/components/liquidacion/ListaConceptos";
 import { crearContenedor } from "@/lib/container";
-import { asignarConcepto, cargarTasa, cargarVigenciaEtapa, guardarConcepto } from "./acciones";
+import { asignarConcepto, cargarTasa, cargarVigenciaEtapa, guardarConcepto, guardarPresentismo } from "./acciones";
 
 export const metadata = { title: "Conceptos y tasas" };
 
@@ -103,6 +104,12 @@ export default async function ConceptosPage({ searchParams }: Pick<PageProps<"/l
     return true;
   });
 
+  const [opciones, presentismos] = await Promise.all([
+    personal.filtrosEmpleados(actor),
+    liquidacion.consultarPresentismos(actor),
+  ]);
+  const fechaCorta = (valor: string) => valor.split("-").reverse().join("/");
+
   return (
     <section className="mx-auto w-full max-w-6xl space-y-6">
       <EncabezadoListado
@@ -116,6 +123,38 @@ export default async function ConceptosPage({ searchParams }: Pick<PageProps<"/l
       </div>
       <ListaConceptos conceptos={filtrados} filtros={filtros}
         rutaDetalle={(id) => `${RUTA}?vista=detalle&id=${id}`} />
+
+      <section aria-labelledby="titulo-presentismo" className="space-y-4">
+        <div className="space-y-1">
+          <h2 id="titulo-presentismo" className="text-xl font-semibold">Presentismo por categoría</h2>
+          <p className="text-sm text-text-2">
+            Monto fijo o porcentaje sobre el salario básico o el bruto, por categoría y vigencia. En el borrador,
+            RRHH aplica o descarta cada propuesta; la pendiente bloquea el envío.
+          </p>
+        </div>
+        <FormularioPresentismo categorias={opciones.categorias} accion={guardarPresentismo} />
+        {presentismos.length > 0 && (
+          <ul aria-label="Configuraciones de presentismo" className="divide-y rounded-lg border border-border bg-surface shadow-card">
+            {presentismos.map((config) => (
+              <li key={config.id} className="flex flex-wrap items-center justify-between gap-2 p-4 text-sm">
+                <span className="font-medium text-text">
+                  {config.categoriaNombre} · {config.activo ? "Vigente" : "Histórica"}
+                </span>
+                <span className="text-text-2">
+                  {config.forma === "FIJO" && config.montoCentavos !== null
+                    ? `Monto fijo: ${(config.montoCentavos / 100).toLocaleString("es-AR")}`
+                    : `Porcentaje: ${(config.tasa ?? 0) / 1000} %`}
+                  {" · "}
+                  {config.base === "SALARIO_BASICO" ? "Salario básico" : "Bruto sin faltas"}
+                  {" · desde "}
+                  {fechaCorta(config.vigenteDesde)}
+                  {config.vigenteHasta === null ? "" : ` al ${fechaCorta(config.vigenteHasta)}`}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </section>
   );
 }
