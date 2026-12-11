@@ -326,6 +326,56 @@ _Avoid_: Dotación mínima (puede no tener jornada), máximo de vacaciones (es l
 Aviso visible cuando una solicitud pendiente o una aprobación propuesta dejaría a un grupo por debajo de su cobertura mínima en una jornada. Advierte siempre y no bloquea ninguna aprobación.
 _Avoid_: Bloqueo de cobertura, incompatibilidad bloqueante.
 
+## Entregas y equipos
+
+**Depósito**:
+Lugar físico donde se guardan artículos y equipos disponibles. Puede haber varios; las existencias nunca se mezclan entre depósitos.
+_Avoid_: Almacén (es la función, no el lugar), stock (es la cantidad guardada).
+
+**Artículo**:
+Ítem del catálogo que se entrega al personal: ropa, calzado, accesorios o equipos. Se identifica con un código interno estable y puede tener variantes.
+_Avoid_: Producto, ítem (es ambiguo), bien.
+
+**Variante**:
+Forma de un artículo que no se mezcla con las demás al contar existencias: un talle de ropa o un número de calzado. Un artículo puede no tener variantes.
+_Avoid_: Talle (es un ejemplo), versión, medida.
+
+**Existencia**:
+Cantidad disponible de un artículo con una variante en un depósito: unidades en ropa y accesorios, pares en calzado.
+_Avoid_: Stock (es el conjunto), saldo (es el número en un momento dado).
+
+**Movimiento de stock**:
+Entrada, salida o ajuste que cambia una existencia, con fecha, depósito, cantidad, usuario y motivo o referencia. El saldo nunca se edita directamente.
+_Avoid_: Transacción de stock, comprobante.
+
+**Entrega**:
+Acto registrado en el legajo por el que un empleado recibe artículos o un equipo desde un depósito, en una fecha. Puede tener varias líneas y se guarda en una sola transacción.
+_Avoid_: Asignación (es de categoría o unidad), préstamo (solo si hay devolución prevista).
+
+**Línea de entrega**:
+Cada artículo y cantidad dentro de una entrega. Guarda copia del nombre, la unidad, el seguimiento, la devolución y el plazo de renovación aplicados.
+_Avoid_: Ítem de entrega, detalle (es ambiguo).
+
+**Equipo**:
+Unidad identificada de un artículo con seguimiento unitario —notebook, celular, vehículo— con código interno único y datos según su tipo (marca, modelo, serie, IMEI, patente o chasis). No puede estar bajo la responsabilidad de dos empleados a la vez.
+_Avoid_: Activo (es contable), bien, unidad suelta (sin seguimiento).
+
+**Devolución**:
+Recepción registrada de algo entregado, con estado apto, dañado o pérdida/robo. Solo lo apto vuelve a estar disponible, en el depósito de recepción.
+_Avoid_: Retiro, baja de equipo (es el fin de su vida útil).
+
+**Pendiente de devolución**:
+Cantidad entregada de un artículo con devolución que todavía no volvió. La baja lo muestra pero no lo bloquea, y se puede recibir después del egreso.
+_Avoid_: Deuda, saldo pendiente (ambiguo).
+
+**Renovación**:
+Nueva entrega de un artículo cuyo plazo de renovación, configurado en meses calendario, venció o está por vencer. Nunca reserva stock por sí sola.
+_Avoid_: Reposición (es el reemplazo anticipado), vencimiento del artículo.
+
+**Reemplazo anticipado**:
+Entrega antes del vencimiento, por ejemplo por rotura, con motivo obligatorio. Mantiene la fecha de renovación original salvo que RRHH decida reiniciar el plazo desde la fecha efectiva.
+_Avoid_: Reposición anticipada, renovación anticipada.
+
 ## Indicadores
 
 **Indicador**:

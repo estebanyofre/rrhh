@@ -56,6 +56,9 @@ const nombresDePermiso = {
   "reportes:sueldos": "Ver reportes de sueldos",
   "reportes:disciplina": "Ver reportes de disciplina",
   "reportes:vacaciones": "Ver reportes de vacaciones",
+  "equipos:administrar": "Administrar depósitos, artículos y equipos",
+  "equipos:operar": "Registrar entregas, devoluciones y stock",
+  "equipos:leer": "Consultar entregas, equipos y renovaciones",
   "miperfil:editar": "Editar mi perfil",
 };
 
@@ -214,5 +217,65 @@ const demostracion = [
   "ON CONFLICT DO NOTHING;",
 ];
 
+/**
+ * Escenario de demostración del TK-19 (issue #19): dos depósitos, un artículo
+ * sin talle, remeras M y L, botines 41 y 42, un accesorio retornable sin
+ * serie, una notebook, un celular y una camioneta. Central tiene 1 par del
+ * 42 y Taller tiene 3 (Demo 1).
+ */
+const entregasDemo = [
+  "",
+  "-- TK-19 · Entregas y equipos: depósitos, catálogo, existencias y equipos de demostración.",
+  "INSERT INTO public.depositos (empresa_id, codigo, nombre)",
+  "SELECT e.id, v.codigo, v.nombre FROM (VALUES ('CEN', 'Depósito Central'), ('TAL', 'Taller')) AS v(codigo, nombre)",
+  "CROSS JOIN (SELECT id FROM public.empresas ORDER BY id LIMIT 1) AS e",
+  "ON CONFLICT (empresa_id, codigo) DO NOTHING;",
+  "",
+  "INSERT INTO public.articulos (empresa_id, codigo, nombre, unidad_medida, seguimiento, requiere_devolucion, renovacion_meses)",
+  "SELECT e.id, v.codigo, v.nombre, v.unidad::public.articulo_unidad_medida, v.seguimiento::public.articulo_seguimiento, v.devuelve, v.plazo",
+  "FROM (VALUES",
+  "  ('REMERA', 'Remera de trabajo', 'UNIDADES', 'CANTIDAD', false, NULL),",
+  "  ('BOTINES', 'Botines de seguridad', 'PARES', 'CANTIDAD', true, 3),",
+  "  ('ACCESORIO', 'Accesorio retornable', 'UNIDADES', 'CANTIDAD', true, NULL),",
+  "  ('NOTEBOOK', 'Notebook', 'UNIDADES', 'UNIDAD', true, NULL),",
+  "  ('CELULAR', 'Celular', 'UNIDADES', 'UNIDAD', true, NULL),",
+  "  ('CAMIONETA', 'Camioneta', 'UNIDADES', 'UNIDAD', true, NULL)",
+  ") AS v(codigo, nombre, unidad, seguimiento, devuelve, plazo)",
+  "CROSS JOIN (SELECT id FROM public.empresas ORDER BY id LIMIT 1) AS e",
+  "ON CONFLICT (empresa_id, codigo) DO NOTHING;",
+  "",
+  "INSERT INTO public.articulo_variantes (articulo_id, codigo)",
+  "SELECT a.id, v.codigo FROM (VALUES ('REMERA', 'M'), ('REMERA', 'L'), ('BOTINES', '41'), ('BOTINES', '42')) AS v(articulo, codigo)",
+  "JOIN public.articulos a ON a.codigo = v.articulo",
+  "ON CONFLICT (articulo_id, codigo) DO NOTHING;",
+  "",
+  "INSERT INTO public.existencias (deposito_id, articulo_id, variante_id, cantidad)",
+  "SELECT d.id, a.id, v.id, x.cantidad",
+  "FROM (VALUES ('CEN', 'BOTINES', '42', 1), ('TAL', 'BOTINES', '42', 3), ('CEN', 'BOTINES', '41', 2), ('CEN', 'REMERA', 'M', 5), ('TAL', 'REMERA', 'L', 4), ('CEN', 'ACCESORIO', NULL, 2)) AS x(deposito, articulo, variante, cantidad)",
+  "JOIN public.depositos d ON d.codigo = x.deposito",
+  "JOIN public.articulos a ON a.codigo = x.articulo",
+  "LEFT JOIN public.articulo_variantes v ON v.articulo_id = a.id AND v.codigo = x.variante",
+  "ON CONFLICT DO NOTHING;",
+  "",
+  "INSERT INTO public.stock_movimientos (deposito_id, articulo_id, variante_id, tipo, cantidad_delta, fecha, motivo)",
+  "SELECT d.id, a.id, v.id, 'INGRESO', x.cantidad, '2026-03-01', 'Stock inicial de demostración'",
+  "FROM (VALUES ('CEN', 'BOTINES', '42', 1), ('TAL', 'BOTINES', '42', 3), ('CEN', 'BOTINES', '41', 2), ('CEN', 'REMERA', 'M', 5), ('TAL', 'REMERA', 'L', 4), ('CEN', 'ACCESORIO', NULL, 2)) AS x(deposito, articulo, variante, cantidad)",
+  "JOIN public.depositos d ON d.codigo = x.deposito",
+  "JOIN public.articulos a ON a.codigo = x.articulo",
+  "LEFT JOIN public.articulo_variantes v ON v.articulo_id = a.id AND v.codigo = x.variante;",
+  "",
+  "INSERT INTO public.equipos (empresa_id, articulo_id, deposito_id, codigo_interno, marca, modelo, serie, imei, patente)",
+  "SELECT e.id, a.id, d.id, v.codigo, v.marca, v.modelo, v.serie, v.imei, v.patente",
+  "FROM (VALUES",
+  "  ('NOTEBOOK', 'CEN', 'NB-001', 'Lenovo', 'ThinkPad', 'SN-NB-001', NULL, NULL),",
+  "  ('CELULAR', 'CEN', 'CEL-001', 'Samsung', 'Galaxy', NULL, '359123456789012', NULL),",
+  "  ('CAMIONETA', 'CEN', 'CAM-001', 'Toyota', 'Hilux', NULL, NULL, 'AA123BB')",
+  ") AS v(articulo, deposito, codigo, marca, modelo, serie, imei, patente)",
+  "JOIN public.articulos a ON a.codigo = v.articulo",
+  "JOIN public.depositos d ON d.codigo = v.deposito",
+  "CROSS JOIN (SELECT id FROM public.empresas ORDER BY id LIMIT 1) AS e",
+  "ON CONFLICT (empresa_id, codigo_interno) DO NOTHING;",
+];
+
 writeFileSync(new URL("../supabase/catalogo-identidad.sql", import.meta.url), catalogo.join("\n"), "utf8");
-writeFileSync(new URL("../supabase/seed.sql", import.meta.url), [...catalogo, ...demostracion].join("\n"), "utf8");
+writeFileSync(new URL("../supabase/seed.sql", import.meta.url), [...catalogo, ...demostracion, ...entregasDemo].join("\n"), "utf8");

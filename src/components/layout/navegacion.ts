@@ -40,6 +40,9 @@ const MENU: readonly GrupoNavegacion[] = [
     entradas: [
       { href: "/personal/empleados", etiqueta: "Empleados", icono: "empleados", permiso: "personal:leer" },
       { href: "/personal/categorias", etiqueta: "Categorías", icono: "categorias", permiso: "categorias:administrar" },
+      { href: "/equipos/depositos", etiqueta: "Depósitos", icono: "categorias", permiso: "equipos:leer" },
+      { href: "/equipos/articulos", etiqueta: "Artículos y equipos", icono: "categorias", permiso: "equipos:leer" },
+      { href: "/equipos/renovaciones", etiqueta: "Renovaciones", icono: "categorias", permiso: "equipos:leer" },
     ],
   },
   {
@@ -106,6 +109,9 @@ export function navegacionVisible(
   if (perfil !== "EMPLEADO") return grupos;
   return grupos.length === 0 ? [] : [{
     titulo: null,
-    entradas: grupos.flatMap((grupo) => grupo.entradas).filter((entrada) => entrada.href !== "/personal/empleados"),
+    // El empleado consulta sus entregas desde su legajo, no los catálogos globales (TK-19).
+    entradas: grupos.flatMap((grupo) => grupo.entradas).filter(
+      (entrada) => entrada.href !== "/personal/empleados" && !entrada.href.startsWith("/equipos/"),
+    ),
   }];
 }

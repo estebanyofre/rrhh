@@ -497,6 +497,16 @@ Es la única pieza sin pantalla: una función pura con tests de tabla.
 - [x] Datos de demostración fuera de producción: `supabase/seed.sql` solo se aplica con `supabase db reset` en local; el camino productivo es `supabase db push` (migraciones) más `npm run db:admin:crear`, sin seed de demostración.
 - [ ] Una pasada completa con un mes real, antes del primer cierre.
 
+### TK-19 · Entregas, equipos, depósitos y renovaciones (issue #19)
+
+Depende de: Hito 2. Cubre UC-47 a UC-52 · RN-EQU-01 a RN-EQU-12. Fuera: compras, contabilidad de activos, mantenimiento de flota e integraciones externas.
+
+- [x] Especificación: glosario, RN-EQU/UC-47..52, permisos `equipos:*` (Admin y RRHH operan; jefe por unidad y empleado su legajo solo leen; Finanzas no accede), DER y pantallas. La constancia SRT 299/2011 se enlaza a documentos del legajo; el circuito con Higiene y Seguridad se acuerda antes de producción.
+- [x] Depósitos, existencias por variante, movimientos (ingreso, ajuste, traslado en una confirmación) y entrega múltiple transaccional e idempotente desde el legajo.
+- [x] Equipos identificados sin doble asignación, devoluciones parciales por estado y pendientes visibles en la baja sin bloquearla.
+- [x] Renovaciones y reemplazos anticipados con meses calendario y reinicio opcional del plazo.
+- [ ] Demos 1–3 del issue #19 verificadas en pgTAP e integración (`npm run check`, `supabase test db`, integración y build en verde); falta el recorrido autenticado con Playwright y la demo con el usuario al cierre del hito.
+
 ## 5. Lo que queda fuera de este plan
 
 Siguen fuera del alcance de la primera versión: SAC, horas extras, licencias, feriados, exportaciones impositivas, más de una empresa, y los módulos del prompt que no existen en este sistema.

@@ -484,6 +484,7 @@ La ficha de una persona. Reúne datos, historia y todo lo que le ocurrió.
 | Faltas | Sus faltas, con estado y acciones |
 | Sanciones | Sus sanciones, nivel y vencimiento |
 | Vacaciones | Saldos y solicitudes |
+| Entregas y equipos | Entregas con su tipo (inicial, renovación programada, reemplazo anticipado), equipos asignados, pendientes de devolución y próxima renovación. Con `equipos:operar`, enlace a registrar entrega y formulario de devolución por línea (TK-19) |
 | Recibos | Líneas de planillas pagadas. Requiere `planilla:leer` |
 
 **Horas adicionales** (`/liquidacion/horas-adicionales`, UC-42, M2.2). Formulario de alta: empleado, fecha DD/MM/AAAA, modo **Minutos** (1 a 1440) o **Tramo** (desde–hasta en HH:MM; terminar antes de empezar cruza medianoche) y motivo obligatorio. Al guardar se ve el listado del legajo: fecha, modo, cantidad y motivo; la carga idéntica por reintento se rechaza con un mensaje concreto y sin duplicar la fila (RN-HOR-11). Menú Liquidación → Horas adicionales, con `horas:cargar` (un jefe ve su unidad). En la propuesta de horas se clasifica por el recargo vigente y puede estimar importe en categoría horaria; todavía no entra como importe en la planilla hasta M4 (RN-HOR-12, RN-LIQ-26).
@@ -493,6 +494,8 @@ La ficha de una persona. Reúne datos, historia y todo lo que le ocurrió.
 **Acceso desde alta y edición.** El alta de empleado ofrece **Crear legajo** (flujo previo) y **Crear legajo y configurar horario**, que lleva al editor del legajo recién creado; tras guardar en el flujo previo, el mensaje de éxito enlaza **Configurar horario**. La pantalla de edición del legajo enlaza **configurar el horario** junto al título. El detalle del legajo mantiene la pestaña Horario con su enlace (UC-13).
 
 "Recibos" y la historia de precios solo se muestran a quien puede ver sueldos. Un jefe ve la ficha sin importes.
+
+**Entregas y equipos** (TK-19, UC-47 a UC-52). Menú Personal → **Depósitos** (`/equipos/depositos`): existencias por depósito, artículo y variante con total, búsqueda y filtros; alta de depósito, ingreso/ajuste con motivo y traslado entre depósitos, y movimientos recientes. **Artículos y equipos** (`/equipos/articulos`): catálogo con unidad, seguimiento, devolución y plazo en meses; alta de equipos identificados y búsqueda por empleado, legajo, código interno, serie, IMEI o patente. **Renovaciones** (`/equipos/renovaciones`): próximas y vencidas con enlace al legajo y a la entrega. Desde el legajo, **Registrar entrega** precarga empleado y fecha de hoy (DD/MM/AAAA), permite varias líneas, muestra saldo del depósito elegido, unidad y si hay devolución; en reemplazo anticipado exige motivo, muestra la fecha original y el recuadro **Reiniciar plazo** desactivado, con la fecha resultante antes de confirmar. La baja muestra los pendientes sin bloquear (RN-EQU-07). Formularios navegables por teclado y adaptables a móvil; un error de stock no obliga a recargar todo el formulario.
 
 ### 6.5 Categorías
 

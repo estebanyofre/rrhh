@@ -11,7 +11,7 @@ import { guardarBajaEmpleado } from "../acciones";
 export const metadata: Metadata = { title: "Registrar baja" };
 
 export default async function BajaEmpleadoPage({ params }: PageProps<"/personal/empleados/[id]/baja">) {
-  const { sesion, personal } = crearContenedor();
+  const { sesion, personal, equipos } = crearContenedor();
   const actor = await sesion.actual();
   if (!actor?.permisos.has("personal:escribir")) return <SinPermiso />;
   const { id: valor } = await params;
@@ -19,6 +19,10 @@ export default async function BajaEmpleadoPage({ params }: PageProps<"/personal/
   if (!/^[1-9]\d*$/.test(valor) || !Number.isSafeInteger(id)) notFound();
   const legajo = await personal.consultarLegajo(actor, idDe<"Empleado">(id), false);
   if (!legajo || legajo.fechaEgreso) notFound();
+  // RN-EQU-07: la baja muestra los pendientes pero no los bloquea.
+  const pendientes = actor.permisos.has("equipos:leer")
+    ? await equipos.consultarPendientes(actor, idDe<"Empleado">(id))
+    : [];
 
   return (
     <section className="mx-auto max-w-5xl space-y-6">
@@ -27,6 +31,13 @@ export default async function BajaEmpleadoPage({ params }: PageProps<"/personal/
         titulo="Registrar baja"
         descripcion={`${legajo.nombres} ${legajo.apellido} · Legajo ${legajo.legajo}. La baja no borra el legajo: cierra sus asignaciones y conserva todo el historial.`}
       />
+      {pendientes.length > 0 && (
+        <p className="rounded-lg bg-lavender p-4 text-sm">
+          Pendiente de devolución al registrar la baja:{" "}
+          {pendientes.map((l) => `${l.articuloNombre} (${l.pendiente})`).join(", ")}.
+          La baja no se bloquea y lo pendiente se puede recibir después del egreso.
+        </p>
+      )}
       <FormularioBajaEmpleado accion={guardarBajaEmpleado.bind(null, id)} cancelarHref={`/personal/empleados/${id}`} />
     </section>
   );
