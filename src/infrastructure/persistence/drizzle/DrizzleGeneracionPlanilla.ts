@@ -139,6 +139,20 @@ export class DrizzleGeneracionPlanilla {
                 importe: dinero(detalle.importe), orden: tasa.orden,
               };
             });
+          // M4.1 · RN-LIQ-37: la línea congela etapa, base, forma y vigencia.
+          const detallesEtapaCalculados = (calculo?.detallesEtapa ?? []).filter((detalle) => detalle.importe > 0)
+            .map((detalle) => {
+              const tasa = tasas.get(detalle.codigo);
+              if (!tasa) throw new Error("No se encontró la vigencia del concepto calculado.");
+              return {
+                concepto_id: tasa.conceptoId, concepto_valor_id: tasa.valorId, tipo: detalle.tipo,
+                descripcion: tasa.nombre, base: dinero(detalle.baseImporte),
+                tasa: detalle.forma === "PORCENTAJE" ? (detalle.tasa / 1000).toFixed(3) : null,
+                importe: dinero(detalle.importe), orden: detalle.orden,
+                etapa: detalle.etapa, regla_base: detalle.base, forma: detalle.forma,
+                vigencia_usada: tasa.desde,
+              };
+            });
           return {
             empleado_id: empleadoId, legajo: empleado.legajo, nombre_completo: empleado.nombre,
             cuit_cuil: empleado.cuitCuil,
@@ -160,7 +174,7 @@ export class DrizzleGeneracionPlanilla {
             neto_relacion_dependencia: dinero(calculo?.netoRd), monto_monotributo: dinero(calculo?.parteMonotributo),
             neto_pagar: dinero(calculo?.netoPagar), costo_laboral: dinero(calculo?.costoLaboral),
             estado: alertas.estado, alertas: [...alertas.bloqueos, ...alertas.advertencias],
-            detalles: [...detallesCalculados, ...ajustes.map((ajuste, orden) => ({
+            detalles: [...detallesCalculados, ...detallesEtapaCalculados, ...ajustes.map((ajuste, orden) => ({
               tipo: ajuste.importeCentavos < 0 ? "DESCUENTO" : "BONIFICACION",
               descripcion: ajuste.descripcion, importe: dinero(Math.abs(ajuste.importeCentavos)), orden,
             }))],

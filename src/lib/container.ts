@@ -55,6 +55,9 @@ import {
 } from "@/application/vacaciones/GestionarGruposCobertura";
 import { crearConsultarAdvertenciaCobertura } from "@/application/vacaciones/AdvertenciaCobertura";
 import { crearCargarTasaConcepto } from "@/application/liquidacion/GestionarConceptos";
+import {
+  crearAsignarConcepto, crearCargarVigenciaConcepto, crearCrearConcepto,
+} from "@/application/liquidacion/GestionarConceptosM41";
 import { crearConsultarResumenHoras, crearConsultarDetalleHoras, crearGuardarHoras } from "@/application/liquidacion/HorasTrabajadas";
 import { crearGuardarRecargo, crearConsultarRecargos } from "@/application/liquidacion/ConfigurarRecargos";
 import { DrizzleHorasTrabajadas, DrizzleRecargosHoras } from "@/infrastructure/persistence/drizzle/DrizzleHorasTrabajadas";
@@ -272,6 +275,12 @@ export function crearContenedor() {
       },
       cargarTasaConcepto: (...args: Parameters<ReturnType<typeof crearCargarTasaConcepto>>) =>
         crearCargarTasaConcepto(new DrizzleConceptos(obtenerDb()))(...args),
+      crearConcepto: (...args: Parameters<ReturnType<typeof crearCrearConcepto>>) =>
+        crearCrearConcepto(new DrizzleConceptos(obtenerDb()))(...args),
+      cargarVigenciaConcepto: (...args: Parameters<ReturnType<typeof crearCargarVigenciaConcepto>>) =>
+        crearCargarVigenciaConcepto(new DrizzleConceptos(obtenerDb()))(...args),
+      asignarConcepto: (...args: Parameters<ReturnType<typeof crearAsignarConcepto>>) =>
+        crearAsignarConcepto(new DrizzleConceptos(obtenerDb()))(...args),
       cargarHoras: (...args: Parameters<ReturnType<typeof crearGuardarHoras>>) =>
         crearGuardarHoras(new DrizzleHorasTrabajadas(obtenerDb()))(...args),
       consultarResumenHoras: (...args: Parameters<ReturnType<typeof crearConsultarResumenHoras>>) =>

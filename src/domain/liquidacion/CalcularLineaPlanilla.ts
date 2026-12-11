@@ -15,9 +15,16 @@ interface DatosLinea {
   readonly centesimasHoras: number | null;
   readonly formaPagoPredeterminada: FormaPagoLinea;
   readonly formaPagoElegida: FormaPagoLinea | null;
-  readonly conceptos: readonly (DatosCalculoLinea["conceptos"][number] & {
+  readonly conceptos: readonly (Omit<DatosCalculoLinea["conceptos"][number], "tipo"> & {
+    readonly tipo: "APORTE" | "CONTRIBUCION" | "BONIFICACION" | "DESCUENTO";
     readonly desde: string;
     readonly hasta: string | null;
+    /** M4.1: los conceptos configurables traen su regla con ellos. */
+    readonly etapa?: "BRUTO" | "NETO" | null;
+    readonly base?: "BRUTO_SIN_FALTAS" | "BRUTO_CON_FALTAS" | "SALARIO_BASICO" | null;
+    readonly forma?: "FIJO" | "PORCENTAJE" | null;
+    readonly montoCentavos?: number | null;
+    readonly ordenAplicacion?: number | null;
   })[];
   readonly ajustesCentavos: readonly number[];
   readonly tieneCuitCuil: boolean;
@@ -52,12 +59,28 @@ export function calcularLineaPlanilla(datos: DatosLinea) {
   if (new Set(conceptosVigentes.map((c) => c.codigo)).size !== conceptosVigentes.length) {
     throw new RangeError("Hay tasas solapadas para un concepto.");
   }
+  // M4.1 (RN-LIQ-33 a 37): los conceptos configurables van por su propio
+  // camino (etapa/base/forma/orden); los aportes conservan el suyo.
+  const aportesVigentes = conceptosVigentes
+    .filter((c): c is typeof c & { tipo: "APORTE" | "CONTRIBUCION" } =>
+      c.tipo === "APORTE" || c.tipo === "CONTRIBUCION")
+    .map(({ codigo, tipo, tasa }) => ({ codigo, tipo, tasa }));
+  const etapaVigente = conceptosVigentes
+    .filter((c) => c.tipo === "BONIFICACION" || c.tipo === "DESCUENTO")
+    .map((c) => ({
+      codigo: c.codigo, tipo: c.tipo as "BONIFICACION" | "DESCUENTO",
+      etapa: (c.etapa ?? "BRUTO") as "BRUTO" | "NETO",
+      base: (c.base ?? "BRUTO_SIN_FALTAS") as "BRUTO_SIN_FALTAS" | "BRUTO_CON_FALTAS" | "SALARIO_BASICO",
+      forma: (c.forma ?? "PORCENTAJE") as "FIJO" | "PORCENTAJE",
+      montoCentavos: c.montoCentavos ?? 0, tasa: c.tasa ?? 0,
+      orden: c.ordenAplicacion ?? 0,
+    }));
   const calculo = categoria && precio && (categoria.modalidad !== "HORARIA" || datos.centesimasHoras !== null)
     ? calcularLinea({
       modalidad: categoria.modalidad, importeCentavos: precio.importeCentavos,
       diasConActividad, baseDiasMes: datos.baseDiasMes, diasFalta: datos.diasFalta,
       centesimasHoras: datos.centesimasHoras ?? 0, porcentajeRd: formaPago.porcentajeRd,
-      conceptos: conceptosVigentes,
+      conceptos: aportesVigentes, conceptosEtapa: etapaVigente,
       ajustesCentavos: datos.ajustesCentavos,
     })
     : null;
