@@ -22,6 +22,7 @@ export default async function DetalleFaltaPage({ params }: PageProps<"/disciplin
   ]);
   const estado = revision?.estado ?? detalle?.estado;
   if (!estado) notFound();
+  const cruce = revision ? await disciplina.cruceDeFalta(actor, faltaId) : null;
   const admiteJustificacion = propia && (propia.estado === "SIN_JUSTIFICAR" || propia.estado === "RECHAZADA");
   return (
     <section className="mx-auto max-w-5xl space-y-4">
@@ -34,6 +35,53 @@ export default async function DetalleFaltaPage({ params }: PageProps<"/disciplin
           <p>Período: <time dateTime={revision.desde}>{revision.desde}</time> a <time dateTime={revision.hasta}>{revision.hasta}</time></p>
           {revision.justificacion && <p className="whitespace-pre-wrap">Justificación: {revision.justificacion}</p>}
           {revision.motivo && <p className="whitespace-pre-wrap">Motivo del rechazo: {revision.motivo}</p>}
+          {cruce && (
+            <div className="space-y-2 border-t pt-3" aria-labelledby="titulo-cruce-falta">
+              <h3 id="titulo-cruce-falta" className="font-semibold">Jornada programada de la falta</h3>
+              <p className="text-sm">
+                Días de trabajo afectados: {cruce.diasDeTrabajo.length} · Minutos de falta: {cruce.minutosFaltados}
+                {" · "}Con efecto en el sueldo: {cruce.diasQueDescuentan} {cruce.diasQueDescuentan === 1 ? "día" : "días"} y{" "}
+                {cruce.minutosQueDescuentan} minutos (condición guardada, RN-FAL-04)
+              </p>
+              {cruce.diasDeTrabajo.length > 0 && (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <caption className="sr-only">Jornada programada por fecha de la falta</caption>
+                    <thead>
+                      <tr className="border-b text-left">
+                        <th scope="col" className="py-2">Fecha</th>
+                        <th scope="col" className="py-2">Tramos</th>
+                        <th scope="col" className="py-2">Minutos</th>
+                        <th scope="col" className="py-2">Descuenta</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {cruce.diasDeTrabajo.map((dia) => (
+                        <tr key={dia.fecha} className="border-b">
+                          <td className="py-2">
+                            <time dateTime={dia.fecha}>{dia.fecha.split("-").reverse().join("/")}</time>
+                          </td>
+                          <td className="py-2">
+                            {dia.tramos.length
+                              ? dia.tramos.map((tramo) => `${hhmm(tramo.desde)}–${hhmm(tramo.hasta)}`).join(", ")
+                              : "Minutos heredados de un turno que cruza medianoche"}
+                          </td>
+                          <td className="py-2">{dia.minutos}</td>
+                          <td className="py-2">{dia.descuenta ? "Sí" : "No"}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+              {cruce.diasSinJornada.length > 0 && (
+                <p className="text-sm text-text-2">
+                  Sin jornada programada (no producen horas faltadas):{" "}
+                  {cruce.diasSinJornada.map((fecha) => fecha.split("-").reverse().join("/")).join(", ")}
+                </p>
+              )}
+            </div>
+          )}
         </section>
       )}
       {revision?.estado === "PENDIENTE_REVISION" && <FormularioRevision accion={resolverJustificacion.bind(null, id)} />}
@@ -57,4 +105,8 @@ export default async function DetalleFaltaPage({ params }: PageProps<"/disciplin
       {revision && <FormularioBorrarFalta accion={eliminarFalta.bind(null, id)} />}
     </section>
   );
+}
+
+function hhmm(minuto: number): string {
+  return `${String(Math.floor(minuto / 60)).padStart(2, "0")}:${String(minuto % 60).padStart(2, "0")}`;
 }

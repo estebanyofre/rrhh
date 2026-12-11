@@ -300,7 +300,20 @@ Dos agregados:
 | Cambiar precio de categoría | UC-11 | `categorias:administrar` | Cierra el precio vigente y abre el nuevo en una transacción, con bloqueo de la categoría. Si la vigencia es anterior al último período pagado, avisa el carácter retroactivo sin impedirlo (RN-CAT-08). `CAT-FECHA-NO-PRIMER-DIA`, `CAT-VIGENCIA-SOLAPADA`, `CAT-PRECIO-EN-USO` |
 | Consultar legajo e historial | UC-13 | `personal:leer` | Un jefe ve solo su unidad; un empleado, solo su legajo. |
 | Adjuntar documento al legajo | UC-14 | `personal:escribir` | Valida tipo y tamaño antes de subir. |
-| Configurar el horario de un empleado | UC-41 | `personal:escribir` | Guarda una nueva vigencia de horario con reglas semanales, mensuales y excepciones; cierra la abierta el día previo en una transacción con bloqueo de la fila (RN-HOR-01). Valida tramos, ciclo y reglas antes de persistir y muestra vista previa por fecha. La consulta del horario usa `personal:leer` y la visibilidad del legajo (UC-13). `HOR-FECHA-INVALIDA`, `HOR-VIGENCIA-SOLAPADA`, `HOR-CICLO-INVALIDO`, `HOR-TRAMO-INVALIDO`, `HOR-REGLA-INVALIDA`, `HOR-REGLA-DUPLICADA`, `HOR-EXCEPCION-INVALIDA`, `HOR-EXCEPCION-DUPLICADA`, `HOR-EXCEPCION-INEXISTENTE`, `HOR-SIN-HORARIO` |
+| RN-FAL-13 | El cruce de una falta muestra días y minutos con efecto en el sueldo separados del total faltado, según la condición guardada al registrarla (RN-FAL-04, ADR 0011) mientras no esté justificada; justificar o borrar la falta actualiza el cruce. | Dominio |
+
+### Reglas de faltas contra la jornada y horas adicionales (M2.2)
+
+| Código | Regla | Se hace cumplir en |
+|---|---|---|
+| RN-FAL-11 | Cada falta se cruza con la jornada programada de cada fecha; una fecha sin jornada no produce horas faltadas ni días de trabajo afectados. | Dominio |
+| RN-FAL-12 | Los días y minutos de falta se calculan con la vigencia del horario y solo dentro de las fechas activas del legajo; los minutos se atribuyen a cada fecha calendario, con el reparto de medianoche al cruzar el límite mensual (RN-HOR-03). | Dominio |
+| RN-FAL-13 | Los días y minutos con efecto en el sueldo se muestran separados del total faltado y siguen la condición guardada en la falta (RN-FAL-04, ADR 0011) mientras no esté justificada; justificar o borrar la falta actualiza el cruce. | Dominio |
+| RN-HOR-11 | Cada carga de horas adicionales identifica empleado, fecha y un solo modo: minutos (1 a 1440) o tramo válido, que puede cruzar medianoche. La carga idéntica (reintento o doble envío) se rechaza y los tramos de una fecha no se solapan. | Dominio, Base |
+| RN-HOR-12 | Las horas adicionales se cargan con motivo obligatorio y quedan auditadas; no tienen efecto monetario ni estado de aprobación hasta que una regla aprobada lo defina (M2.3/M4). | Base, Caso de uso |
+
+| Cargar horas adicionales | UC-42 | `horas:cargar` | Una carga por empleado y fecha en un solo modo (minutos o tramo, que puede cruzar medianoche), con motivo y auditoría, sin efecto monetario (RN-HOR-11 y RN-HOR-12). La carga idéntica por reintento y el solape de tramos de una fecha se rechazan. Un jefe carga solo su unidad. `HOR-MINUTOS-INVALIDOS`, `HOR-TRAMO-INVALIDO`, `HOR-MODO-INVALIDO`, `HOR-MOTIVO-REQUERIDO`, `HOR-HORA-DUPLICADA`, `HOR-HORA-SOLAPADA`, `HOR-FECHA-INVALIDA` |
+| Cruzar una falta con la jornada | UC-19 | `faltas:revisar` | Muestra días de trabajo afectados, minutos de falta y, separado, el efecto en el sueldo según la condición guardada en la falta (RN-FAL-11 a RN-FAL-13). Justificar o borrar la falta actualiza el cruce al recalcular. `AUT-SIN-PERMISO` |
 
 ### Puertos
 
@@ -330,6 +343,17 @@ interface LectorHorarios {
   consultar(actor: ContextoUsuario, empleadoId: EmpleadoId): Promise<HorarioLegajoVista | null>;
   datosParaCalcular(actor: ContextoUsuario, empleadoId: EmpleadoId): Promise<DatosHorarioLegajo | null>;
 }
+
+interface RegistroHorasAdicionales {
+  guardar(actor: ContextoUsuario, datos: HorasAdicionalesNuevas): Promise<void>;
+}
+
+interface LectorHorasAdicionales {
+  consultar(actor: ContextoUsuario, empleadoId: EmpleadoId): Promise<HorasAdicionalesVista | null>;
+}
+
+// Cruce puro falta ↔ jornada (RN-FAL-11 a RN-FAL-13), sobre jornadas ya calculadas:
+cruzarFaltaConJornada(falta: DatosFaltaParaCruce, jornadas: readonly JornadaFecha[]): CruceFaltaJornada
 
 // Cálculo puro, sin base: jornadas por fecha en minutos enteros (RN-HOR-03 a RN-HOR-09).
 calcularJornadasProgramadas(datos: DatosJornadas): JornadaFecha[]
@@ -808,6 +832,7 @@ No tiene agregados. Son definiciones de lectura que la base calcula. Las vistas 
 | Perfiles de usuario | RN-AUT-01 a 09 | UC-02 a UC-05, UC-15 |
 | Personal con toda su información | RN-EMP-01 a 12 | UC-06 a UC-09, UC-13, UC-14 |
 | Horarios por empleado | RN-HOR-01 a 10 | UC-41, UC-13 |
+| Faltas contra jornada y horas adicionales | RN-FAL-11 a 13, RN-HOR-11 a 12 | UC-19, UC-42 |
 | Categorías con sueldo mensual o por hora e historial de importes | RN-CAT-01 a 10 | UC-10 a UC-12 |
 | Empresa y unidades de negocio | RN-ORG-01 a 05, RN-EMP-05, RN-EMP-06 | UC-05, UC-09 |
 | Vínculo del historial de precios con los pagos | RN-LIQ-07, RN-LIQ-21, RN-CAT-07 | UC-11, UC-30, UC-34 |

@@ -77,6 +77,12 @@ import { crearConfigurarHorario } from "@/application/personal/ConfigurarHorario
 import { crearAgregarExcepcionHorario, crearQuitarExcepcionHorario } from "@/application/personal/GestionarExcepcionHorario";
 import { crearConsultarHorario } from "@/application/personal/ConsultarHorario";
 import { crearPrevisualizarJornadas, crearPrevisualizarDefinicion } from "@/application/personal/PrevisualizarJornadas";
+import { crearCargarHorasAdicionales } from "@/application/liquidacion/CargarHorasAdicionales";
+import { crearConsultarHorasAdicionales } from "@/application/liquidacion/ConsultarHorasAdicionales";
+import { crearCruceDeFalta } from "@/application/disciplina/CruceDeFalta";
+import { DrizzleRegistroHorasAdicionales } from "@/infrastructure/persistence/drizzle/DrizzleRegistroHorasAdicionales";
+import { DrizzleLectorHorasAdicionales } from "@/infrastructure/persistence/drizzle/DrizzleLectorHorasAdicionales";
+import { DrizzleLectorCruceFalta } from "@/infrastructure/persistence/drizzle/DrizzleLectorCruceFalta";
 import { DrizzleRegistroHorarios } from "@/infrastructure/persistence/drizzle/DrizzleRegistroHorarios";
 import { DrizzleLectorHorarios } from "@/infrastructure/persistence/drizzle/DrizzleLectorHorarios";
 import { crearCambioPrecioCategoria } from "@/application/personal/CambiarPrecioCategoria";
@@ -187,6 +193,8 @@ export function crearContenedor() {
       consultarCatalogos: (actor: ContextoUsuario) => new DrizzleCatalogosDisciplina(obtenerDb()).consultar(actor),
       editarCatalogo: (...args: Parameters<DrizzleCatalogosDisciplina["editar"]>) =>
         new DrizzleCatalogosDisciplina(obtenerDb()).editar(...args),
+      cruceDeFalta: (...args: Parameters<ReturnType<typeof crearCruceDeFalta>>) =>
+        crearCruceDeFalta(new DrizzleLectorCruceFalta(obtenerDb(), new DrizzleLectorHorarios(obtenerDb())))(...args),
     },
     vacaciones: {
       consultarEscala: (actor: ContextoUsuario) => {
@@ -237,6 +245,10 @@ export function crearContenedor() {
         new DrizzleGeneracionPlanilla(obtenerDb()).consultar(...args),
       prepararPeriodo: (...args: Parameters<DrizzleGeneracionPlanilla["prepararPeriodo"]>) =>
         new DrizzleGeneracionPlanilla(obtenerDb()).prepararPeriodo(...args),
+      cargarHorasAdicionales: (...args: Parameters<ReturnType<typeof crearCargarHorasAdicionales>>) =>
+        crearCargarHorasAdicionales(new DrizzleRegistroHorasAdicionales(obtenerDb()))(...args),
+      consultarHorasAdicionales: (...args: Parameters<ReturnType<typeof crearConsultarHorasAdicionales>>) =>
+        crearConsultarHorasAdicionales(new DrizzleLectorHorasAdicionales(obtenerDb()))(...args),
       consultarConceptos: (actor: ContextoUsuario) => {
         exigirPermiso(actor, "conceptos:administrar");
         return new DrizzleConceptos(obtenerDb()).consultar(actor);

@@ -59,8 +59,9 @@ Admin tiene todos los permisos. En el catálogo figura como actor quien suele ej
 | UC-39 | Actualizar mis datos de contacto | Empleado | `miperfil:editar` |
 | UC-40 | Configurar la empresa | Admin | `organizacion:administrar` |
 | UC-41 | Configurar el horario de un empleado | RRHH | `personal:escribir` |
+| UC-42 | Cargar horas adicionales | RRHH, Jefe | `horas:cargar` |
 
-UC-38 y UC-39 aplican a todo usuario vinculado a un legajo, sea cual sea su perfil. UC-41 guarda una nueva vigencia de horario (RN-HOR-01) con reglas semanales, mensuales y excepciones (RN-HOR-02 a RN-HOR-08); consultar el horario forma parte de UC-13 con `personal:leer`, y un legajo sin horario queda «Sin horario configurado» con carga manual de horas (RN-HOR-09).
+UC-38 y UC-39 aplican a todo usuario vinculado a un legajo, sea cual sea su perfil. UC-41 guarda una nueva vigencia de horario (RN-HOR-01) con reglas semanales, mensuales y excepciones (RN-HOR-02 a RN-HOR-08); consultar el horario forma parte de UC-13 con `personal:leer`, y un legajo sin horario queda «Sin horario configurado» con carga manual de horas (RN-HOR-09). UC-42 carga horas adicionales por empleado y fecha con motivo y auditoría, sin efecto monetario (RN-HOR-11 y RN-HOR-12); el cruce de cada falta con la jornada (RN-FAL-11 a RN-FAL-13) se muestra en el detalle de falta (UC-19).
 
 ## 3. Permisos
 
@@ -418,6 +419,7 @@ Las fórmulas son las reglas RN-LIQ-09 a RN-LIQ-20.
 | `/vacaciones/configuracion` | UC-22, UC-23 |
 | `/liquidacion/planillas` y `/liquidacion/planillas/[periodo]` | UC-30, UC-31, UC-32, UC-33, UC-34, UC-35 |
 | `/liquidacion/horas` | UC-29 |
+| `/liquidacion/horas-adicionales` | UC-42 |
 | `/liquidacion/conceptos` | UC-28 |
 | `/indicadores` | UC-36, UC-37 |
 | `/indicadores/csv` | Descarga de UC-37, para Admin, RRHH y Finanzas según el permiso del bloque |

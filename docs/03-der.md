@@ -402,9 +402,7 @@ Restricciones:
 - Exclusión de solapamiento sobre (`categoria_id`, rango de vigencia) (RN-CAT-05).
 - Trigger `proteger_historial`: para cerrar un precio solo permite asignar `vigente_hasta`; para corregir el precio abierto (UC-10) permite `importe` y `vigente_desde` solo si ninguna línea de planilla usa el precio (`CAT-PRECIO-EN-USO`). Un precio ya cerrado no admite actualización ni borrado, incluso por cascada (RN-CAT-07).
 
-En UC-10, `rrhh_app` inserta la categoría y su primer precio en una sola transacción. RLS exige `categorias:administrar` y usuario y perfil activos. El importe entra como centavos enteros y se convierte a `numeric(12,2)` en PostgreSQL.
-
-En UC-11, `private.bloquear_categoria_para_precio()` comprueba el permiso vigente y bloquea la fila de la categoría. La transacción cierra el precio previo el día anterior al nuevo inicio e inserta el siguiente precio. `rrhh_app` solo puede actualizar `vigente_hasta` de un precio abierto mediante la política de cierre; si falla el nuevo precio, se revierte también el cierre.
+En UC-10, `rrhh_app` inserta la categoría y su primer precio en una sola transacción. RLS exige `categorias:administrar` y usuario y perfil activos. El importe entra como centavos enteros y se convierte a `numeric(12,2)` en PostgreSQL.En UC-11, `private.bloquear_categoria_para_precio()` comprueba el permiso vigente y bloquea la fila de la categoría. La transacción cierra el precio previo el día anterior al nuevo inicio e inserta el siguiente precio. `rrhh_app` solo puede actualizar `vigente_hasta` de un precio abierto mediante la política de cierre; si falla el nuevo precio, se revierte también el cierre.
 
 En la edición de UC-10, la misma función bloquea la categoría mientras la transacción corrige `nombre` y, si vienen, el `importe` y el `vigente_desde` del precio abierto. `rrhh_app` tiene `UPDATE (nombre)` sobre `categorias` (política `categorias_edicion`, con `categorias:administrar`) y `UPDATE (importe, vigente_desde)` sobre `categoria_precios` (política `categoria_precios_correccion`, que exige precio abierto). `private.precio_categoria_en_uso()` comprueba el permiso y si alguna línea de planilla referencia el precio; el trigger `proteger_historial` repite esa guarda en la base. La fecha corregida no puede solapar al precio cerrado anterior. La consulta del historial expone si cada precio está en uso con la misma función: es un dato derivado de `lineas_planilla`, sin cambios de esquema (M1.3). Cualquier línea que referencia el precio —incluso en borrador— lo protege (RN-CAT-07), y el nombre de la categoría se puede actualizar sin tocar el precio. La advertencia retroactiva de UC-11 usa `private.ultimo_dia_periodo_pagado()`, que solo cuenta planillas `PAGADA` (RN-CAT-08).
 
@@ -828,6 +826,23 @@ Restricciones: único (`empresa_id`, `anio`, `mes`), `check (mes between 1 and 1
 
 Restricciones: único (`empleado_id`, `periodo_id`).
 
+### `horas_adicionales`
+
+Horas adicionales por empleado y fecha (M2.2, UC-42). Sin efecto monetario ni estado de aprobación hasta que M2.3/M4 lo definan (RN-HOR-12).
+
+| Columna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `id` | `bigint identity` | No | PK |
+| `empleado_id` | `bigint` | No | FK a `empleados`, `on delete cascade` |
+| `fecha` | `date` | No | |
+| `modo` | `horas_adicionales_modo` | No | `MINUTOS` o `TRAMO` |
+| `minutos` | `smallint` | Sí | 1 a 1440; solo modo `MINUTOS` |
+| `tramo_desde` | `smallint` | Sí | 0 a 1439; solo modo `TRAMO` |
+| `tramo_hasta` | `smallint` | Sí | 1 a 1440; solo modo `TRAMO`; menor o igual a `tramo_desde` cruza medianoche |
+| `motivo` | `text` | No | |
+
+Restricciones: `check` de coherencia del modo (minutos o tramo, nunca ambos) y de motivo no vacío; unicidad `nulls not distinct` sobre (`empleado_id`, `fecha`, `modo`, `minutos`, `tramo_desde`, `tramo_hasta`) que rechaza la carga idéntica por reintento (RN-HOR-11). El solape de tramos de una fecha lo verifica `private.guardar_horas_adicionales()` con segmentos, porque un tramo cruzado no se expresa como rango simple. Escritura por esa función (permiso `horas:cargar`, un jefe solo su unidad); lectura con RLS a través de `private.horas_adicionales_visible(bigint)`; trigger `private.fn_auditar()` (RN-HOR-12, RN-AUD-02).
+
 ### `conceptos` y `conceptos_valores`
 
 Catálogo de aportes y contribuciones. **El sistema no trae tasas.** Las carga Finanzas y las valida un contador. El sistema propone los códigos `JUBILACION`, `INSSJP`, `OBRA_SOCIAL`, `SINDICATO` (aportes) y sus contribuciones correspondientes.
@@ -1156,6 +1171,7 @@ Referencias: **A** = `ADMIN`, **R** = `RRHH`, **F** = `FINANZAS`, **J** = `JEFE_
 | `conceptos`, `conceptos_valores` | A, R, F | R, F | R, F | R, F |
 | `periodos_liquidacion` | A, R, F | R | — | — |
 | `cargas_horarias` | A, R, J | R, J | R, J | — |
+| `horas_adicionales` | A, R, J | vía `private.guardar_horas_adicionales()` | — | — |
 | `formas_pago` | T | R | R | — |
 | `planillas` | A, R, F, y P las pagadas donde tiene líneas | R | R, F | — |
 | `lineas_planilla` | A, R, F, y P las suyas de planillas pagadas | R | R | R |

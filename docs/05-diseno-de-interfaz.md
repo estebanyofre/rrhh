@@ -485,6 +485,8 @@ La ficha de una persona. Reúne datos, historia y todo lo que le ocurrió.
 | Vacaciones | Saldos y solicitudes |
 | Recibos | Líneas de planillas pagadas. Requiere `planilla:leer` |
 
+**Horas adicionales** (`/liquidacion/horas-adicionales`, UC-42, M2.2). Formulario de alta: empleado, fecha DD/MM/AAAA, modo **Minutos** (1 a 1440) o **Tramo** (desde–hasta en HH:MM; terminar antes de empezar cruza medianoche) y motivo obligatorio. Al guardar se ve el listado del legajo: fecha, modo, cantidad y motivo; la carga idéntica por reintento se rechaza con un mensaje concreto y sin duplicar la fila (RN-HOR-11). Menú Liquidación → Horas adicionales, con `horas:cargar` (un jefe ve su unidad). Sin efecto en el sueldo hasta que una regla aprobada lo defina.
+
 **Editor de horario** (`/personal/empleados/[id]/horario`, UC-41). Secciones apiladas: **Vigencia y ciclo** (fecha desde en DD/MM/AAAA, semanas del ciclo de 1 a 26 en selector, motivo opcional); **Jornada por día del ciclo** (una grilla por semana del ciclo con los siete días; cada día suma tramos desde/hasta con controles de hora HH:MM y queda «Sin jornada» si no tiene tramos; el texto recuerda que el intervalo entre tramos es pausa y que un tramo que termina antes de empezar cruza medianoche); **Reglas mensuales** (día de la semana + ocurrencia 1º a 5º + tramo, con aviso de reemplazo de la regla semanal de esa fecha); **Excepciones por fecha** (fecha DD/MM/AAAA, «Sin jornada (feriado)» o tramo propio); **Vista previa por fecha** (rango desde/hasta y tabla de fecha, jornada y minutos con total, calculada antes de guardar). Guardar muestra «Guardando…», confirma el éxito o el error concreto sin perder la definición, y crea una nueva vigencia cerrando la abierta el día previo (RN-HOR-01).
 
 **Acceso desde alta y edición.** El alta de empleado ofrece **Crear legajo** (flujo previo) y **Crear legajo y configurar horario**, que lleva al editor del legajo recién creado; tras guardar en el flujo previo, el mensaje de éxito enlaza **Configurar horario**. La pantalla de edición del legajo enlaza **configurar el horario** junto al título. El detalle del legajo mantiene la pestaña Horario con su enlace (UC-13).
@@ -509,6 +511,8 @@ La ficha de una persona. Reúne datos, historia y todo lo que le ocurrió.
 - **Calendario mensual:** cada día con ausencias lleva una ficha por persona, con el color de su estado. Al pasar el cursor se ven los nombres. Respeta los mismos filtros que la lista.
 
 **Detalle, en un panel lateral.** Empleado, fechas, tipo y los pasos del estado: Sin justificar, Pendiente, Resuelta. La justificación y los certificados se ven como galería con vista previa. Los certificados se abren en un visor ampliado.
+
+**Jornada programada de la falta (M2.2).** En el detalle, quien puede revisar (`faltas:revisar`) ve el cruce con el horario: días de trabajo afectados y minutos de falta, y separado los que tienen efecto en el sueldo según la condición guardada (RN-FAL-04); la tabla por fecha muestra tramos, minutos y si descuenta, y las fechas sin jornada se listan como no productoras de horas faltadas (RN-FAL-11 a RN-FAL-13).
 
 | Quién | Qué puede hacer en el detalle |
 |---|---|

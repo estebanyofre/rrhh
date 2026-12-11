@@ -122,6 +122,18 @@ _Avoid_: Feriado (es un motivo posible), modificación de calendario.
 Minutos de trabajo que el horario asigna a una fecha, con la vigencia y solo dentro de las fechas activas del legajo. Es la base del cálculo de horas de los hitos siguientes; sin fichadas, no acredita asistencia real.
 _Avoid_: Horas trabajadas (es la carga declarada), asistencia.
 
+**Días de trabajo afectados**:
+Fechas de una falta que tenían jornada programada. Las fechas de la falta sin jornada no producen horas faltadas.
+_Avoid_: Días de falta (es el total corrido), ausencias.
+
+**Minutos de falta**:
+Suma de los minutos de la jornada programada de los días de trabajo afectados por una falta, atribuidos a cada fecha calendario (reparto de medianoche incluido). Se muestran separados de los que tienen efecto en el sueldo.
+_Avoid_: Horas perdidas, faltado en horas.
+
+**Horas adicionales**:
+Minutos o tramo trabajado que se carga por empleado y fecha, con motivo y auditoría. Sin efecto monetario ni estado de aprobación hasta que una regla aprobada lo defina.
+_Avoid_: Horas extras (la fórmula de pago se define en M2.3/M4), sobretiempo.
+
 **Remuneración bruta**:
 Lo que gana un empleado en un período por su categoría, antes de restar las faltas.
 _Avoid_: Bruto (sin "remuneración"), sueldo bruto, básico.
