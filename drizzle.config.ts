@@ -35,6 +35,7 @@ export default defineConfig({
     "./src/infrastructure/persistence/drizzle/schema/conceptos.ts",
     "./src/infrastructure/persistence/drizzle/schema/liquidacion.ts",
     "./src/infrastructure/persistence/drizzle/schema/lineasPlanilla.ts",
+    "./src/infrastructure/persistence/drizzle/schema/presentismos.ts",
   ],
   out: "./supabase/migrations",
   migrations: { prefix: "supabase" },

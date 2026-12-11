@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import { idDe } from "@/domain/shared/Ids";
 import { unUsuario } from "@/testing/usuario";
-import { crearConfigurarPresentismo, crearDecidirPresentismo, crearConsultarPresentismos } from "./GestionarPresentismo";
+import {
+  crearConfigurarPresentismo, crearDecidirPresentismo, crearConsultarPresentismos,
+  type DecisionPresentismo,
+} from "./GestionarPresentismo";
 
 const finanzas = unUsuario({ perfil: "FINANZAS" });
 const rrhh = unUsuario({ perfil: "RRHH" });
@@ -75,7 +78,7 @@ describe("decidir presentismo en borrador (UC-46)", () => {
     const decidir = vi.fn();
     const caso = crearDecidirPresentismo({ decidir });
     await expect(caso(rrhh, {
-      planillaId: idDe<"Planilla">(4), empleadoId: 7, accion: "SUMAR", motivo: null,
+      planillaId: idDe<"Planilla">(4), empleadoId: 7, accion: "SUMAR" as DecisionPresentismo, motivo: null,
     })).rejects.toMatchObject({ codigo: "LIQ-PRESENTISMO-ESTADO-INVALIDO" });
     expect(decidir).not.toHaveBeenCalled();
   });

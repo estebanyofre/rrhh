@@ -61,6 +61,9 @@ import {
 import { crearConsultarResumenHoras, crearConsultarDetalleHoras, crearGuardarHoras } from "@/application/liquidacion/HorasTrabajadas";
 import { crearGuardarRecargo, crearConsultarRecargos } from "@/application/liquidacion/ConfigurarRecargos";
 import { DrizzleHorasTrabajadas, DrizzleRecargosHoras } from "@/infrastructure/persistence/drizzle/DrizzleHorasTrabajadas";
+import {
+  crearConfigurarPresentismo, crearConsultarPresentismos, crearDecidirPresentismo,
+} from "@/application/liquidacion/GestionarPresentismo";
 import { crearGenerarPlanilla } from "@/application/liquidacion/GenerarPlanilla";
 import { crearEditarLineaPlanilla } from "@/application/liquidacion/EditarLineaPlanilla";
 import { crearTransicionarPlanilla } from "@/application/liquidacion/TransicionarPlanilla";
@@ -75,6 +78,7 @@ import { crearExportarIndicadores } from "@/application/indicadores/ExportarIndi
 import { DrizzleIndicadores } from "@/infrastructure/persistence/drizzle/DrizzleIndicadores";
 import { DrizzleGeneracionPlanilla } from "@/infrastructure/persistence/drizzle/DrizzleGeneracionPlanilla";
 import { DrizzleConceptos } from "@/infrastructure/persistence/drizzle/DrizzleConceptos";
+import { DrizzlePresentismo } from "@/infrastructure/persistence/drizzle/DrizzlePresentismo";
 import { exigirPermiso } from "@/application/shared/Autorizacion";
 import type { EmpleadoId, IdDe } from "@/domain/shared/Ids";
 import { crearConsultarFiltrosEmpleados, crearListarEmpleados } from "@/application/personal/ListarEmpleados";
@@ -282,6 +286,12 @@ export function crearContenedor() {
         crearCargarVigenciaConcepto(new DrizzleConceptos(obtenerDb()))(...args),
       asignarConcepto: (...args: Parameters<ReturnType<typeof crearAsignarConcepto>>) =>
         crearAsignarConcepto(new DrizzleConceptos(obtenerDb()))(...args),
+      configurarPresentismo: (...args: Parameters<ReturnType<typeof crearConfigurarPresentismo>>) =>
+        crearConfigurarPresentismo(new DrizzlePresentismo(obtenerDb()))(...args),
+      consultarPresentismos: (...args: Parameters<ReturnType<typeof crearConsultarPresentismos>>) =>
+        crearConsultarPresentismos(new DrizzlePresentismo(obtenerDb()))(...args),
+      decidirPresentismo: (...args: Parameters<ReturnType<typeof crearDecidirPresentismo>>) =>
+        crearDecidirPresentismo(new DrizzlePresentismo(obtenerDb()))(...args),
       cargarHoras: (...args: Parameters<ReturnType<typeof crearGuardarHoras>>) =>
         crearGuardarHoras(new DrizzleHorasTrabajadas(obtenerDb()))(...args),
       consultarResumenHoras: (...args: Parameters<ReturnType<typeof crearConsultarResumenHoras>>) =>

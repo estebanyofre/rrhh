@@ -6,16 +6,16 @@ it("UC-30: muestra los totales, el borrador, los bloqueos y el desglose por empl
   render(<>
     <PasosPlanilla estado="BORRADOR" />
     <VistaPlanilla planilla={{
-      periodoId: 1, anio: 2050, mes: 4, estado: "BORRADOR",
+      periodoId: 1, planillaId: 2, anio: 2050, mes: 4, estado: "BORRADOR",
       motivoDevolucion: null,
       pagadaEn: null,
       neto: 3050, netoRd: 3050, monotributo: 0, costo: 3050,
-      empleados: 1, bloqueadas: 1, advertencias: 0,
+      empleados: 1, bloqueadas: 1, advertencias: 0, presentismosPendientes: 0,
       lineas: [{
         id: 1, empleadoId: 1, nombre: "Prueba, Ana", legajo: "001", unidadId: 1, unidad: "Operaciones", categoria: "Mensual",
         rd: 100, mt: 0, neto: 3050, netoRd: 3050, monotributo: 0,
         bruta: 3000, faltas: 0, aportes: 0, contribuciones: 0, ajustes: 50, costo: 3050,
-        estado: "BLOQUEADA", alertas: ["FALTAS_PENDIENTES"],
+        estado: "BLOQUEADA", alertas: ["FALTAS_PENDIENTES"], presentismo: null,
         detalles: [{ id: 1, descripcion: "Ajuste manual", importe: 50, tipo: "BONIFICACION", base: null, tasa: null, etapa: null, reglaBase: null, forma: null, vigenciaUsada: null, orden: 0 }],
       }],
     }} />

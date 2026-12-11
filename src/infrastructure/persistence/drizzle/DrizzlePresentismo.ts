@@ -1,0 +1,79 @@
+import { sql } from "drizzle-orm";
+import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
+import { exigirPermiso } from "@/application/shared/Autorizacion";
+import type { ContextoUsuario } from "@/application/shared/ContextoUsuario";
+import { DomainError } from "@/domain/shared/DomainError";
+import type { ConfiguracionPresentismo } from "@/domain/liquidacion/Presentismo";
+import type { DecisionPresentismo, PresentismoVista } from "@/application/liquidacion/GestionarPresentismo";
+import type { IdDe } from "@/domain/shared/Ids";
+
+/** UC-45/UC-46 · M4.2: configuración por categoría y decisión en el borrador. */
+export class DrizzlePresentismo {
+  constructor(private readonly db: Pick<PostgresJsDatabase, "transaction">) {}
+
+  async configurar(actor: ContextoUsuario, datos: ConfiguracionPresentismo): Promise<void> {
+    await this.db.transaction(async (tx) => {
+      await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      const [fila] = await tx.execute<{ error: string | null }>(sql`
+        select private.guardar_presentismo(${datos.categoriaId}::bigint,
+          ${datos.forma}::public.tipo_forma_concepto,
+          ${datos.base}::public.tipo_base_concepto,
+          ${datos.tasa === null ? null : datos.tasa / 1000}::numeric,
+          ${datos.montoCentavos}::bigint, ${datos.vigenteDesde}::date) as error`);
+      if (!fila) throw new Error("No se obtuvo el resultado de la configuración.");
+      if (fila.error) throw new DomainError(fila.error);
+    });
+  }
+
+  async consultar(actor: ContextoUsuario): Promise<readonly PresentismoVista[]> {
+    exigirPermiso(actor, "conceptos:administrar");
+    return this.db.transaction(async (tx) => {
+      await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      const [fila] = await tx.execute<{ datos: PresentismoPlano[] | null }>(sql`
+        select private.consultar_presentismos() as datos`);
+      return (fila?.datos ?? []).map((p) => ({
+        id: Number(p.id), categoriaId: Number(p.categoriaId),
+        categoriaNombre: String(p.categoriaNombre),
+        modalidad: p.modalidad === "HORARIA" ? "HORARIA" : "MENSUAL",
+        forma: p.forma === "FIJO" ? "FIJO" : "PORCENTAJE",
+        base: p.base === "BRUTO_SIN_FALTAS" ? "BRUTO_SIN_FALTAS" : "SALARIO_BASICO",
+        tasa: p.tasa === null ? null : Math.round(Number(p.tasa) * 1000),
+        montoCentavos: p.montoCentavos === null ? null : Number(p.montoCentavos),
+        vigenteDesde: String(p.vigenteDesde),
+        vigenteHasta: p.vigenteHasta === null ? null : String(p.vigenteHasta),
+        activo: Boolean(p.activo),
+      }));
+    });
+  }
+
+  async decidir(
+    actor: ContextoUsuario,
+    datos: {
+      planillaId: IdDe<"Planilla">; empleadoId: number;
+      accion: DecisionPresentismo; motivo: string | null;
+    },
+  ): Promise<void> {
+    await this.db.transaction(async (tx) => {
+      await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      const [fila] = await tx.execute<{ error: string | null }>(sql`
+        select private.decidir_presentismo(${datos.planillaId}::bigint,
+          ${datos.empleadoId}::bigint, ${datos.accion}, ${datos.motivo}) as error`);
+      if (!fila) throw new Error("No se obtuvo el resultado de la decisión.");
+      if (fila.error) throw new DomainError(fila.error);
+    });
+  }
+}
+
+interface PresentismoPlano {
+  id: number;
+  categoriaId: number;
+  categoriaNombre: string;
+  modalidad: string;
+  forma: string;
+  base: string;
+  tasa: number | null;
+  montoCentavos: number | null;
+  vigenteDesde: string;
+  vigenteHasta: string | null;
+  activo: boolean;
+}

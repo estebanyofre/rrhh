@@ -86,7 +86,14 @@ export function calcularPresentismo(datos: {
       faltas.injustificadas + faltas.otras > diasProgramados) {
     throw new DomainError("LIQ-PRESENTISMO-VALOR-INVALIDO");
   }
-  if (diasProgramados === 0) return vacia;
+  if (diasProgramados === 0) {
+    return {
+      ...vacia, forma: configuracion.forma, base: configuracion.base,
+      tasa: configuracion.forma === "PORCENTAJE" ? configuracion.tasa : null,
+      montoCentavos: configuracion.forma === "FIJO" ? configuracion.montoCentavos : null,
+      vigenciaUsada: configuracion.vigenteDesde,
+    };
+  }
 
   const baseCentavos = configuracion.base === "SALARIO_BASICO"
     ? datos.salarioBasicoCentavos

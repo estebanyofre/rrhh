@@ -21,8 +21,23 @@ export function crearConfigurarPresentismo(registro: {
   };
 }
 
+export interface PresentismoVista {
+  readonly id: number;
+  readonly categoriaId: number;
+  readonly categoriaNombre: string;
+  readonly modalidad: "MENSUAL" | "HORARIA";
+  readonly forma: "FIJO" | "PORCENTAJE";
+  readonly base: "SALARIO_BASICO" | "BRUTO_SIN_FALTAS";
+  /** Milésimas de punto porcentual: 5 % = 5000. */
+  readonly tasa: number | null;
+  readonly montoCentavos: number | null;
+  readonly vigenteDesde: string;
+  readonly vigenteHasta: string | null;
+  readonly activo: boolean;
+}
+
 export function crearConsultarPresentismos(registro: {
-  consultar(actor: ContextoUsuario): Promise<unknown>;
+  consultar(actor: ContextoUsuario): Promise<readonly PresentismoVista[]>;
 }) {
   return (actor: ContextoUsuario) => {
     exigirPermiso(actor, "conceptos:administrar");

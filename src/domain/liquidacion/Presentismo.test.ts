@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { DomainError } from "@/domain/shared/DomainError";
 import {
-  calcularPresentismo, validarConfiguracionPresentismo, type ConfiguracionPresentismo,
+  calcularPresentismo, decisionConservada, validarConfiguracionPresentismo,
+  type ConfiguracionPresentismo, type PropuestaPresentismo,
 } from "./Presentismo";
 
 const config = (datos: Partial<ConfiguracionPresentismo> = {}): ConfiguracionPresentismo => ({
@@ -28,7 +29,7 @@ describe("configuración de presentismo (UC-45 · RN-LIQ-38)", () => {
   });
 
   it("exige una base conocida y vigencia de primer día de mes", () => {
-    expect(() => validarConfiguracionPresentismo(config({ base: "BRUTO_CON_FALTAS" })))
+    expect(() => validarConfiguracionPresentismo(config({ base: "BRUTO_CON_FALTAS" as ConfiguracionPresentismo["base"] })))
       .toThrow(expect.objectContaining({ codigo: "LIQ-PRESENTISMO-VALOR-INVALIDO" }));
     expect(() => validarConfiguracionPresentismo(config({ vigenteDesde: "2099-01-15" })))
       .toThrow(expect.objectContaining({ codigo: "LIQ-PRESENTISMO-VIGENCIA-INVALIDA" }));
@@ -85,7 +86,10 @@ describe("importe de la propuesta (UC-46 · RN-LIQ-40)", () => {
   });
 
   it("sin jornadas programadas el importe es cero (ingreso o baja cubre el mes)", () => {
-    expect(calcularPresentismo({ ...datos, diasProgramados: 0 }).importeCentavos).toBe(0);
+    expect(calcularPresentismo({ ...datos, diasProgramados: 0 })).toMatchObject({
+      importeCentavos: 0, diasTrabajados: 0, forma: "FIJO", base: "SALARIO_BASICO",
+      montoCentavos: 100_000, vigenciaUsada: "2099-01-01",
+    });
   });
 
   it("sin configuración vigente no hay propuesta", () => {
@@ -97,5 +101,38 @@ describe("importe de la propuesta (UC-46 · RN-LIQ-40)", () => {
     expect(() => calcularPresentismo({
       ...datos, faltas: { injustificadas: 0, otras: 31 },
     })).toThrow(expect.objectContaining({ codigo: "LIQ-PRESENTISMO-VALOR-INVALIDO" }));
+  });
+});
+
+/** RN-LIQ-41: conserva la decisión salvo que cambien datos relevantes. */
+describe("conservación de la decisión al recalcular (RN-LIQ-41)", () => {
+  const propuesta = (datos: Partial<PropuestaPresentismo> = {}): PropuestaPresentismo => ({
+    forma: "FIJO", base: "SALARIO_BASICO", tasa: null, montoCentavos: 100_000,
+    vigenciaUsada: "2099-01-01", faltasInjustificadas: 0, faltasJustificadas: 0,
+    diasProgramados: 30, diasTrabajados: 30, importeCentavos: 100_000, ...datos,
+  });
+  const previa = (estado: string, datos: Partial<PropuestaPresentismo> = {}) => ({
+    estado, importeCentavos: 100_000, vigenciaUsada: "2099-01-01",
+    forma: "FIJO", base: "SALARIO_BASICO", tasa: null, montoCentavos: 100_000, ...datos,
+  });
+
+  it("conserva Aplicado y Descartado si la propuesta no cambia", () => {
+    expect(decisionConservada(previa("APLICADO"), propuesta())).toEqual({ estado: "APLICADO", avisado: false });
+    expect(decisionConservada(previa("DESCARTADO"), propuesta())).toEqual({ estado: "DESCARTADO", avisado: false });
+  });
+
+  it("vuelve a pendiente con aviso si cambia el importe", () => {
+    expect(decisionConservada(previa("APLICADO"), propuesta({ importeCentavos: 90_000 })))
+      .toEqual({ estado: "PENDIENTE", avisado: true });
+  });
+
+  it("vuelve a pendiente con aviso si cambia la regla vigente", () => {
+    expect(decisionConservada(previa("APLICADO"), propuesta({ vigenciaUsada: "2099-02-01" })))
+      .toEqual({ estado: "PENDIENTE", avisado: true });
+  });
+
+  it("una propuesta ya pendiente sigue pendiente sin aviso", () => {
+    expect(decisionConservada(previa("PENDIENTE"), propuesta({ importeCentavos: 90_000 })))
+      .toEqual({ estado: "PENDIENTE", avisado: false });
   });
 });

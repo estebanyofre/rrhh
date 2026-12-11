@@ -30,3 +30,5 @@ export const tipoReglaHorario = pgEnum("horario_regla_tipo", ["SEMANAL", "MENSUA
 export const modoHorasAdicionales = pgEnum("horas_adicionales_modo", ["MINUTOS", "TRAMO"]);
 export const tipoRecargoHoras = pgEnum("recargo_horas_tipo", ["HABIL", "SABADO", "DOMINGO", "FERIADO"]);
 export const origenHoras = pgEnum("origen_horas", ["HORARIO", "MANUAL"]);
+/** M4.2 · UC-46: el estado de la propuesta de presentismo en el borrador. */
+export const presentismoEstado = pgEnum("presentismo_estado", ["PENDIENTE", "APLICADO", "DESCARTADO"]);
