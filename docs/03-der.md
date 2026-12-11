@@ -1005,6 +1005,45 @@ Restricciones:
 - `check ((tipo in ('APORTE', 'CONTRIBUCION')) = (base is not null and tasa is not null))`.
 - Trigger `proteger_lineas`, igual que en las líneas.
 
+## 7 bis. Entregas, equipos y depósitos (TK-19)
+
+Contexto separado de los datos personales, vinculado por `empleado_id`. Las existencias se derivan del libro de movimientos y se materializan en `existencias` para bloquear saldos concurrentes; nunca se editan a mano.
+
+### `depositos`
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| `id` | `bigint identity` | PK |
+| `empresa_id` | `bigint` | FK a `empresas` |
+| `codigo` | `text` | Único por empresa |
+| `nombre` | `text` | |
+| `activo` | `boolean` | default `true`; se inactiva, no se borra con historia (RN-EQU-03) |
+
+### `articulos` y `articulo_variantes`
+
+`articulos`: `id`, `empresa_id`, `codigo` (único por empresa), `nombre`, `unidad_medida` (`UNIDADES`|`PARES`), `seguimiento` (`CANTIDAD`|`UNIDAD`), `requiere_devolucion` (boolean), `renovacion_meses` (entero positivo o nulo), `activo`.
+`articulo_variantes`: `id`, `articulo_id` (FK, cascade), `codigo` (talle/número) único por artículo, `activo`. Sin variantes, el artículo se mueve con variante nula.
+
+### `existencias` y `stock_movimientos`
+
+`existencias`: PK (`deposito_id`, `articulo_id`, `variante_id`) con `NULLS NOT DISTINCT`, `cantidad` ≥ 0. Solo para artículos por cantidad; los equipos unitarios se cuentan por su estado y ubicación.
+`stock_movimientos`: `id`, `deposito_id`, `articulo_id`, `variante_id`, `tipo` (`INGRESO`, `AJUSTE`, `TRASLADO_SALIDA`, `TRASLADO_ENTRADA`, `ENTREGA`, `DEVOLUCION`), `cantidad_delta` (distinto de cero), `fecha`, `motivo`, `referencia`, `entrega_linea_id`, `grupo_traslado` (uuid que vincula salida y entrada, RN-EQU-12). FKs `restrict`.
+
+### `equipos`
+
+`id`, `articulo_id`, `deposito_id` (ubicación actual), `codigo_interno` único por empresa, `marca`, `modelo`, `serie`, `imei`, `patente`, `chasis` (todos anulables; únicos parciales donde no son nulos), `estado` (`DISPONIBLE`, `ASIGNADO`, `NO_APTO`, `BAJA`), `activo`. RN-EQU-04.
+
+### `entregas` y `entrega_lineas`
+
+`entregas`: `id`, `empleado_id` (FK, restrict), `fecha`, `observacion`, `clave_idempotencia` (única por empleado; RN-EQU-02), `constancia_documento_id` (FK a `empleado_documentos`, anulable: respaldo SRT 299/2011).
+`entrega_lineas`: `id`, `entrega_id`, `articulo_id`, `variante_id`, `deposito_id`, `equipo_id` (anulable, solo seguimiento unitario), `cantidad` > 0, `tipo` (`INICIAL`, `RENOVACION_PROGRAMADA`, `REEMPLAZO_ANTICIPADO`), `motivo` (obligatorio en reemplazo anticipado), `reinicia_plazo`, y la copia aplicada: `articulo_nombre`, `unidad_medida`, `seguimiento`, `requiere_devolucion`, `renovacion_meses`, `proxima_renovacion_anterior`, `proxima_renovacion_resultante` (RN-EQU-03, RN-EQU-08, RN-EQU-09).
+
+### `devoluciones`
+
+`id`, `entrega_linea_id` (FK, restrict), `fecha`, `cantidad` > 0, `estado` (`APTA`, `DANADA`, `PERDIDA_ROBO`), `deposito_id` (obligatorio si es apta), `motivo`. El pendiente es lo entregado menos lo devuelto en cualquier estado; solo la apta reingresa stock o libera el equipo (RN-EQU-05, RN-EQU-06).
+
+Escritura por funciones `private` (segunda barrera de permisos y alcance): `administrar_deposito`, `guardar_articulo`, `registrar_equipo`, `desactivar_*`, `mover_stock`, `registrar_entrega` (bloquea saldos `FOR UPDATE`, descuenta y audita en una transacción), `registrar_devolucion`. Los saldos se bloquean con `SELECT ... FOR UPDATE` previos pasajes en orden estable para evitar interbloqueos. Lectura con `equipos:leer` y alcance por legajo (`private.puede_leer_empleado` acotado además por `equipos:leer`): un jefe solo sus unidades, un empleado solo su legajo; Finanzas no lee. Triggers `private.fn_auditar()` en todas las tablas (RN-EQU-11).
+
 ## 8. Auditoría
 
 ### `auditoria_eventos`

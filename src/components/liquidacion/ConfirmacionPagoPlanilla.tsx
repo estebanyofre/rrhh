@@ -20,8 +20,8 @@ export function ConfirmacionPagoPlanilla({ accion, periodoId }: {
         <p id={`${id}-aviso`} className="mt-2 text-sm">El cierre es definitivo y no se puede deshacer. Las correcciones se hacen en el período siguiente.</p>
         <form action={enviar} className="mt-4 space-y-3">
           <input type="hidden" name="periodoId" value={periodoId} />
-          <Label htmlFor={id}>Fecha de pago (DD/MM/AAAA)</Label>
-          <input id={id} name="fechaPago" type="text" required className="block w-full rounded border border-border-control bg-surface p-2" />
+          <Label htmlFor={id}>Fecha de pago</Label>
+          <input id={id} name="fechaPago" type="date" required className="block w-full rounded border border-border-control bg-surface p-2" />
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           <div className="flex flex-wrap gap-2">
             <Button type="button" variant="outline" autoFocus onClick={() => modal.current?.close()}>Cancelar</Button>

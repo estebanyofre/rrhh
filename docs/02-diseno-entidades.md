@@ -359,6 +359,52 @@ cruzarFaltaConJornada(falta: DatosFaltaParaCruce, jornadas: readonly JornadaFech
 calcularJornadasProgramadas(datos: DatosJornadas): JornadaFecha[]
 ```
 
+### Reglas de entregas, equipos, depósitos y renovaciones (TK-19)
+
+Contexto independiente de los datos personales, vinculado al empleado por su identificador. El dominio es puro; la persistencia usa funciones `private` transaccionales con RLS como segunda barrera.
+
+| Código | Regla | Se hace cumplir en |
+|---|---|---|
+| RN-EQU-01 | Las existencias se controlan por depósito + artículo + variante: los saldos de variantes o depósitos distintos nunca se mezclan. Ropa en unidades, calzado en pares. | Base, Caso de uso |
+| RN-EQU-02 | Una entrega con varias líneas se confirma en una sola transacción: si una línea falla (stock insuficiente, cantidad no positiva, equipo no disponible) no persiste ninguna, y reintentar la misma confirmación con la misma clave no duplica la entrega. | Dominio, Base, Caso de uso |
+| RN-EQU-03 | Artículos y depósitos no se borran si tienen historia: se inactivan. Cada línea de entrega guarda el nombre, la unidad, el seguimiento, la devolución y el plazo aplicados, de modo que cambiar el catálogo no reescribe entregas anteriores. | Base, Caso de uso |
+| RN-EQU-04 | Un equipo con seguimiento unitario tiene código interno único y nunca queda bajo la responsabilidad de dos empleados a la vez; solo se entrega si está disponible. La reasignación procede tras resolver la asignación anterior. Si falta una serie, se lo identifica por el código interno, sin inventar datos. | Base, Caso de uso |
+| RN-EQU-05 | La devolución registra estado y cantidad, admite devoluciones parciales en artículos por cantidad y nunca excede el pendiente. Solo lo apto se reincorpora a disponible, en el depósito de recepción. | Dominio, Base |
+| RN-EQU-06 | La pérdida o el robo cierran el pendiente sin reincorporar stock ni habilitar la reasignación del equipo; no cuentan como devolución apta. | Base |
+| RN-EQU-07 | La baja muestra los pendientes de devolución pero no los bloquea ni crea devoluciones ficticias; se pueden recibir después del egreso. No se registran entregas con fecha posterior al egreso (o anterior al ingreso). | Caso de uso, Pantalla |
+| RN-EQU-08 | El plazo de renovación se configura por artículo en meses calendario; la próxima renovación se calcula desde la entrega inicial o la renovación efectivamente entregada, con el último día válido del mes destino cuando no existe el día original. | Dominio |
+| RN-EQU-09 | El reemplazo anticipado exige motivo y mantiene la fecha de renovación original por defecto; RRHH puede reiniciar el plazo desde la fecha efectiva y ve la fecha resultante antes de guardar. La decisión y ambas fechas quedan en la historia. | Dominio, Base, Caso de uso |
+| RN-EQU-10 | Los listados de próximas/vencidas excluyen artículos sin plazo y legajos con baja efectiva, sin borrar su historia. Una renovación pendiente nunca reserva ni descuenta stock. | Caso de uso, Base |
+| RN-EQU-11 | Todo movimiento de stock guarda fecha efectiva, usuario, cantidad y motivo cuando corresponda; el saldo no se edita directamente y las correcciones usan movimientos compensatorios. Los cambios quedan auditados. | Base |
+| RN-EQU-12 | El traslado entre depósitos se confirma en una sola operación (salida del origen y entrada del destino vinculadas, en una transacción); el destino recibe saldo al confirmarse. | Base, Caso de uso |
+
+| Operación | UC | Permiso | Garantías y errores |
+|---|---|---|---|
+| Administrar catálogo, depósitos y equipos | UC-47 | `equipos:administrar` | Códigos internos únicos; inactivar, no borrar, lo que tiene historia. `EQU-CODIGO-DUPLICADO`, `EQU-ARTICULO-INEXISTENTE`, `EQU-DEPOSITO-INEXISTENTE` |
+| Registrar movimientos de stock | UC-48 | `equipos:operar` | Ingresos, ajustes con motivo y traslados vinculados; saldos bloqueados contra concurrencia. `EQU-STOCK-INSUFICIENTE`, `EQU-CANTIDAD-INVALIDA`, `EQU-MOTIVO-REQUERIDO` |
+| Registrar entrega en el legajo | UC-49 | `equipos:operar` | Varias líneas en una transacción, idempotente por clave; bloquea stock insuficiente y fechas fuera de la relación laboral. `EQU-ENTREGA-POST-EGRESO`, `EQU-EQUIPO-NO-DISPONIBLE`, `EQU-REEMPLAZO-SIN-MOTIVO` |
+| Registrar devolución | UC-50 | `equipos:operar` | Parcial o total; solo lo apto reingresa. `EQU-DEVOLUCION-EXCEDIDA`, `EQU-DEPOSITO-REQUERIDO` |
+| Consultar entregas, equipos, depósitos y existencias | UC-51 | `equipos:leer` | Un jefe solo sus unidades; un empleado, solo su legajo. Finanzas no accede por `personal:leer`. |
+| Consultar renovaciones | UC-52 | `equipos:leer` | Próximas y vencidas, sin plazo excluido y sin bajas efectivas (RN-EQU-10). |
+
+### Puertos del contexto
+
+```ts
+interface RegistroEntregas {
+  administrar(actor, comando): Promise<void>;      // UC-47
+  moverStock(actor, comando): Promise<void>;       // UC-48
+  registrarEntrega(actor, comando): Promise<number>; // UC-49, idempotente
+  registrarDevolucion(actor, comando): Promise<void>; // UC-50
+}
+interface LectorEntregas {
+  depositos(actor, filtros): Promise<ExistenciaVista[]>;      // UC-51
+  legajo(actor, empleadoId): Promise<EntregasLegajoVista | null>; // UC-51
+  opcionesEntrega(actor, empleadoId): Promise<OpcionesEntrega | null>; // UC-49
+  renovaciones(actor): Promise<RenovacionVista[]>;            // UC-52
+  pendientes(actor, empleadoId): Promise<PendienteVista[]>;   // UC-08 (aviso en la baja)
+}
+```
+
 ## 6. Disciplina
 
 ### Modelo

@@ -30,7 +30,7 @@ const MENSAJES: Record<string, string> = {
   "HOR-MINUTOS-INVALIDOS": "Los minutos adicionales deben ser entre 1 y 1440.",
   "HOR-TRAMO-INVALIDO": "El tramo no es válido: desde y hasta no pueden coincidir ni salir del día.",
   "HOR-MODO-INVALIDO": "Elegí un modo: minutos o tramo, no ambos.",
-  "HOR-FECHA-INVALIDA": "Ingresá una fecha válida en formato DD/MM/AAAA.",
+  "HOR-FECHA-INVALIDA": "Ingresá una fecha válida.",
   "HOR-MOTIVO-REQUERIDO": "El motivo es obligatorio.",
   "AUT-SIN-PERMISO": "No tenés permiso para cargar horas adicionales.",
   "AUT-FUERA-DE-ALCANCE": "El legajo está fuera de tu alcance.",

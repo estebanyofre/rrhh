@@ -32,3 +32,9 @@ export const tipoRecargoHoras = pgEnum("recargo_horas_tipo", ["HABIL", "SABADO",
 export const origenHoras = pgEnum("origen_horas", ["HORARIO", "MANUAL"]);
 /** M4.2 · UC-46: el estado de la propuesta de presentismo en el borrador. */
 export const presentismoEstado = pgEnum("presentismo_estado", ["PENDIENTE", "APLICADO", "DESCARTADO"]);
+export const articuloUnidadMedida = pgEnum("articulo_unidad_medida", ["UNIDADES", "PARES"]);
+export const articuloSeguimiento = pgEnum("articulo_seguimiento", ["CANTIDAD", "UNIDAD"]);
+export const equipoEstado = pgEnum("equipo_estado", ["DISPONIBLE", "ASIGNADO", "NO_APTO", "BAJA"]);
+export const entregaTipo = pgEnum("entrega_tipo", ["INICIAL", "RENOVACION_PROGRAMADA", "REEMPLAZO_ANTICIPADO"]);
+export const stockMovimientoTipo = pgEnum("stock_movimiento_tipo", ["INGRESO", "AJUSTE", "TRASLADO_SALIDA", "TRASLADO_ENTRADA", "ENTREGA", "DEVOLUCION"]);
+export const devolucionEstado = pgEnum("devolucion_estado", ["APTA", "DANADA", "PERDIDA_ROBO"]);

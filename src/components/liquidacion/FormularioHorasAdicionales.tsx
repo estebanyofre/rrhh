@@ -73,8 +73,8 @@ export function FormularioHorasAdicionales({
             </select>
           </div>
           <div className="space-y-1">
-            <Label htmlFor="horas-adicionales-fecha">Fecha (DD/MM/AAAA)</Label>
-            <Input id="horas-adicionales-fecha" name="fecha" type="text" inputMode="numeric" required
+            <Label htmlFor="horas-adicionales-fecha">Fecha</Label>
+            <Input id="horas-adicionales-fecha" name="fecha" type="date" required
               className="min-h-12 text-base" />
           </div>
           <div className="space-y-1">

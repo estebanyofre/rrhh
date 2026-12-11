@@ -37,6 +37,9 @@ INSERT INTO public.permisos (codigo, modulo, nombre) VALUES
   ('reportes:sueldos', 'reportes', 'Ver reportes de sueldos'),
   ('reportes:disciplina', 'reportes', 'Ver reportes de disciplina'),
   ('reportes:vacaciones', 'reportes', 'Ver reportes de vacaciones'),
+  ('equipos:administrar', 'equipos', 'Administrar depósitos, artículos y equipos'),
+  ('equipos:operar', 'equipos', 'Registrar entregas, devoluciones y stock'),
+  ('equipos:leer', 'equipos', 'Consultar entregas, equipos y renovaciones'),
   ('miperfil:editar', 'miperfil', 'Editar mi perfil')
 ON CONFLICT (codigo) DO UPDATE
 SET modulo = EXCLUDED.modulo, nombre = EXCLUDED.nombre;
@@ -70,6 +73,9 @@ FROM (VALUES
   ('ADMIN', 'reportes:sueldos'),
   ('ADMIN', 'reportes:disciplina'),
   ('ADMIN', 'reportes:vacaciones'),
+  ('ADMIN', 'equipos:administrar'),
+  ('ADMIN', 'equipos:operar'),
+  ('ADMIN', 'equipos:leer'),
   ('ADMIN', 'miperfil:editar'),
   ('RRHH', 'usuarios:administrar'),
   ('RRHH', 'personal:leer'),
@@ -95,6 +101,9 @@ FROM (VALUES
   ('RRHH', 'reportes:sueldos'),
   ('RRHH', 'reportes:disciplina'),
   ('RRHH', 'reportes:vacaciones'),
+  ('RRHH', 'equipos:administrar'),
+  ('RRHH', 'equipos:operar'),
+  ('RRHH', 'equipos:leer'),
   ('RRHH', 'miperfil:editar'),
   ('FINANZAS', 'personal:leer'),
   ('FINANZAS', 'vacaciones:leer'),
@@ -115,6 +124,7 @@ FROM (VALUES
   ('JEFE_UNIDAD', 'horas:cargar'),
   ('JEFE_UNIDAD', 'reportes:disciplina'),
   ('JEFE_UNIDAD', 'reportes:vacaciones'),
+  ('JEFE_UNIDAD', 'equipos:leer'),
   ('JEFE_UNIDAD', 'miperfil:editar'),
   ('EMPLEADO', 'personal:leer'),
   ('EMPLEADO', 'disciplina:leer'),
@@ -122,6 +132,7 @@ FROM (VALUES
   ('EMPLEADO', 'vacaciones:solicitar'),
   ('EMPLEADO', 'vacaciones:leer'),
   ('EMPLEADO', 'planilla:leer'),
+  ('EMPLEADO', 'equipos:leer'),
   ('EMPLEADO', 'miperfil:editar')
 ) AS asignado(perfil, permiso)
 JOIN public.perfiles p ON p.codigo = asignado.perfil

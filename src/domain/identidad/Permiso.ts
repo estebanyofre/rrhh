@@ -32,6 +32,9 @@ export const CODIGOS_DE_PERMISO = [
   "reportes:sueldos",
   "reportes:disciplina",
   "reportes:vacaciones",
+  "equipos:administrar",
+  "equipos:operar",
+  "equipos:leer",
   "miperfil:editar",
 ] as const;
 
@@ -73,6 +76,9 @@ export const PERMISOS_POR_PERFIL: Record<CodigoPerfil, readonly CodigoPermiso[]>
     "reportes:sueldos",
     "reportes:disciplina",
     "reportes:vacaciones",
+    "equipos:administrar",
+    "equipos:operar",
+    "equipos:leer",
     "miperfil:editar",
   ],
   FINANZAS: [
@@ -97,6 +103,7 @@ export const PERMISOS_POR_PERFIL: Record<CodigoPerfil, readonly CodigoPermiso[]>
     "horas:cargar",
     "reportes:disciplina",
     "reportes:vacaciones",
+    "equipos:leer",
     "miperfil:editar",
   ],
   EMPLEADO: [
@@ -106,6 +113,7 @@ export const PERMISOS_POR_PERFIL: Record<CodigoPerfil, readonly CodigoPermiso[]>
     "vacaciones:solicitar",
     "vacaciones:leer",
     "planilla:leer",
+    "equipos:leer",
     "miperfil:editar",
   ],
 };

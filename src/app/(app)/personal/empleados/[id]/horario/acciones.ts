@@ -36,7 +36,7 @@ const esquemaDefinicion = z.object({
 
 const MESSAGES: Record<string, string> = {
   "HOR-VIGENCIA-SOLAPADA": "La fecha nueva debe ser posterior al inicio del horario vigente.",
-  "HOR-FECHA-INVALIDA": "Ingresá una fecha válida en formato DD/MM/AAAA.",
+  "HOR-FECHA-INVALIDA": "Ingresá una fecha válida.",
   "HOR-VIGENCIA-INVALIDA": "La vigencia no puede terminar antes de empezar.",
   "HOR-CICLO-INVALIDO": "El ciclo debe tener entre 1 y 26 semanas.",
   "HOR-TRAMO-INVALIDO": "Revisá las horas de los tramos: desde y hasta no pueden coincidir.",
@@ -71,7 +71,7 @@ export async function guardarHorario(id: number, _: EstadoHorario, form: FormDat
     return { error: "No se pudo leer la definición del horario." };
   }
   const entrada = esquemaDefinicion.safeParse(typeof definicion === "object" && definicion !== null ? definicion : {});
-  if (!entrada.success || !vigenteDesde) return { error: "Ingresá una fecha de inicio válida en formato DD/MM/AAAA y revisá la definición." };
+  if (!entrada.success || !vigenteDesde) return { error: "Ingresá una fecha de inicio válida y revisá la definición." };
 
   try {
     await personal.configurarHorario(actor, idDe<"Empleado">(id), { ...entrada.data, vigenteDesde });
@@ -89,7 +89,7 @@ export async function agregarExcepcionHorario(id: number, _: EstadoHorario, form
   if (!Number.isSafeInteger(id) || id <= 0) return { error: "El legajo no es válido." };
   const fecha = fechaISOdeTexto(String(form.get("fecha") ?? ""));
   const sinJornada = form.get("sinJornada") === "on";
-  if (!fecha) return { error: "Ingresá la fecha del feriado o cambio puntual en formato DD/MM/AAAA." };
+  if (!fecha) return { error: "Ingresá una fecha válida para el feriado o cambio puntual." };
   const texto = (campo: string) => String(form.get(campo) ?? "");
   const tramo = {
     desde: minutosDeHHMM(texto("desde")),
@@ -130,7 +130,7 @@ export async function previsualizarHorario(
   if (!actor?.permisos.has("personal:leer")) return { error: "No podés ver el horario de este legajo." };
   const desde = fechaISOdeTexto(desdeTexto);
   const hasta = fechaISOdeTexto(hastaTexto);
-  if (!desde || !hasta) return { error: "Ingresá el rango de la vista previa en formato DD/MM/AAAA." };
+  if (!desde || !hasta) return { error: "Ingresá un rango de vista previa válido." };
   let definicion: unknown;
   try {
     definicion = JSON.parse(definicionTexto);

@@ -86,6 +86,7 @@ El navegador nunca consulta la base de datos. Todo el acceso a datos pasa por el
 | Personal y categorías | Legajos, categorías, precios, asignaciones con vigencia y horarios por empleado | `Empleado`, `Categoria`, `HorarioEmpleado` | Organización |
 | Disciplina | Faltas, justificaciones, certificados y sanciones | `Falta`, `Sancion`, `NivelSancion`, `TipoFalta` | Personal, Organización |
 | Vacaciones | Saldos, solicitudes, escala de antigüedad y grupos de cobertura | `SaldoVacaciones`, `SolicitudVacaciones`, `EscalaAntiguedad`, `GrupoCobertura` | Personal, Organización |
+| Entregas y equipos | Depósitos, catálogo, existencias, entregas al personal, equipos identificados, devoluciones y renovaciones | `Deposito`, `Articulo`, `Equipo`, `Entrega` | Personal |
 | Liquidación | Períodos, horas trabajadas y adicionales, recargos, conceptos, presentismo y planillas | `Planilla`, `Concepto`, `FormaPago`, `PeriodoLiquidacion`, `CargaHoraria`, `RecargoHoras` | Personal, Disciplina, Organización, Vacaciones |
 | Indicadores | Lecturas agregadas de los demás contextos | Sin agregados, es de solo lectura | Todos |
 

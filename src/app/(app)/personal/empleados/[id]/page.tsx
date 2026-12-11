@@ -7,6 +7,8 @@ import { adjuntarDocumento } from "./acciones";
 import { FormularioDocumentoLegajo } from "@/components/personal/FormularioDocumentoLegajo";
 import type { EventoLegajo } from "@/application/personal/ConsultarLegajo";
 import type { HorarioLegajoVista } from "@/application/personal/ConsultarHorario";
+import type { EntregasLegajoVista } from "@/application/entregas/ConsultarEntregas";
+import { textoDeISO } from "@/components/entregas/fechas";
 
 export const metadata = { title: "Legajo" };
 
@@ -18,10 +20,11 @@ const vistas = [
   { clave: "horario", titulo: "Horario" },
   { clave: "faltas", titulo: "Faltas" },
   { clave: "sanciones", titulo: "Sanciones" },
+  { clave: "entregas", titulo: "Entregas y equipos" },
 ] as const;
 
 export default async function LegajoPage({ params, searchParams }: PageProps<"/personal/empleados/[id]">) {
-  const { sesion, personal, disciplina } = crearContenedor();
+  const { sesion, personal, disciplina, equipos } = crearContenedor();
   const actor = await sesion.actual();
   if (!actor?.permisos.has("personal:leer")) return <SinPermiso />;
   const { id: valor } = await params;
@@ -40,6 +43,12 @@ export default async function LegajoPage({ params, searchParams }: PageProps<"/p
   if (vista === "documentos" && documentos === null) return <SinPermiso />;
   const horario = vista === "horario" ? await personal.consultarHorario(actor, idDe<"Empleado">(id)) : null;
   if (vista === "horario" && horario === null) notFound();
+  const puedeLeerEquipos = actor.permisos.has("equipos:leer");
+  const entregasLegajo = vista === "entregas" && puedeLeerEquipos
+    ? await equipos.consultarLegajo(actor, idDe<"Empleado">(id))
+    : null;
+  if (vista === "entregas" && !puedeLeerEquipos) return <SinPermiso />;
+  if (vista === "entregas" && entregasLegajo === null) notFound();
   const ruta = `/personal/empleados/${id}`;
 
   const campos = [
@@ -76,6 +85,7 @@ export default async function LegajoPage({ params, searchParams }: PageProps<"/p
       <nav aria-label="Secciones del legajo" className="border-b">
         <ul className="flex flex-wrap gap-2">
           {vistas.filter(({ clave }) => {
+            if (clave === "entregas") return puedeLeerEquipos;
             if (clave === "faltas" || clave === "sanciones") return puedeLeerDisciplina;
             if (clave === "documentos") return documentos !== null ||
               actor.permisos.has("personal:escribir") || actor.perfil === "EMPLEADO";
@@ -156,6 +166,85 @@ export default async function LegajoPage({ params, searchParams }: PageProps<"/p
           ) : <p>No hay documentos adjuntos.</p>}
           {actor.permisos.has("personal:escribir") && <FormularioDocumentoLegajo accion={adjuntarDocumento.bind(null, id)} />}
         </section>
+      )}
+      {entregasLegajo !== null && (
+        <SeccionEntregas
+          vista={entregasLegajo}
+          puedeOperar={actor.permisos.has("equipos:operar")}
+          ruta={ruta}
+        />
+      )}
+    </section>
+  );
+}
+
+function SeccionEntregas({ vista, puedeOperar, ruta }: {
+  readonly vista: EntregasLegajoVista;
+  readonly puedeOperar: boolean;
+  readonly ruta: string;
+}) {
+  const tipoTexto = (tipo: string) =>
+    tipo === "INICIAL" ? "Inicial" : tipo === "RENOVACION_PROGRAMADA" ? "Renovación programada" : "Reemplazo anticipado";
+  return (
+    <section aria-labelledby="entregas-legajo" className="space-y-4 rounded-lg border bg-surface p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="entregas-legajo" className="text-xl font-semibold">Entregas y equipos</h2>
+        {puedeOperar && (
+          <Link href={`${ruta}/entregas/nueva`} className="inline-flex min-h-11 items-center text-sm text-purple underline">
+            Registrar entrega
+          </Link>
+        )}
+      </div>
+      {vista.pendientes.length > 0 && (
+        <p className="rounded-md bg-lavender p-3 text-sm">
+          Pendiente de devolución: {vista.pendientes.map((l) => `${l.articuloNombre} (${l.pendiente})`).join(", ")}.
+          La baja no se bloquea: se puede recibir después del egreso.
+        </p>
+      )}
+      {vista.lineas.length === 0 ? <p>No hay entregas registradas para este legajo.</p> : (
+        <ul className="space-y-3">
+          {vista.lineas.map((linea) => (
+            <li key={linea.lineaId} className="space-y-2 rounded-md border p-3">
+              <p className="font-semibold">
+                {linea.articuloNombre}{linea.varianteCodigo ? ` ${linea.varianteCodigo}` : ""}
+                {linea.equipoCodigoInterno ? ` · ${linea.equipoCodigoInterno}` : ""}
+              </p>
+              <p className="text-sm text-text-2">
+                <Fecha valor={linea.fecha} /> · {tipoTexto(linea.tipo)} · {linea.cantidad} {linea.unidadMedida === "PARES" ? "pares" : "unidades"} desde {linea.depositoNombre}
+                {linea.motivo ? ` · ${linea.motivo}` : ""}
+              </p>
+              <p className="text-sm">
+                {linea.requiereDevolucion
+                  ? `Devuelto: ${linea.devuelto} · Pendiente: ${linea.pendiente}`
+                  : "Entrega definitiva"}
+                {linea.proximaRenovacion && (
+                  <> · Próxima renovación: <time dateTime={linea.proximaRenovacion}>{textoDeISO(linea.proximaRenovacion)}</time></>
+                )}
+              </p>
+              {puedeOperar && linea.requiereDevolucion && linea.pendiente > 0 && (
+                <Link
+                  href={`${ruta}/entregas/${linea.lineaId}/devolucion`}
+                  className="inline-flex min-h-11 items-center text-sm text-purple underline"
+                >
+                  Registrar devolución
+                </Link>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {vista.devoluciones.length > 0 && (
+        <div className="space-y-2">
+          <h3 className="font-semibold">Devoluciones</h3>
+          <ul className="space-y-1 text-sm text-text-2">
+            {vista.devoluciones.map((d) => (
+              <li key={d.id}>
+                <Fecha valor={d.fecha} /> · {d.cantidad} · {d.estado.toLowerCase().replaceAll("_", " ")}
+                {d.depositoNombre ? ` · ${d.depositoNombre}` : ""}
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </section>
   );

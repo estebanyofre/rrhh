@@ -48,14 +48,14 @@ it("RN-CAT-08: la acción informa la vigencia retroactiva después de guardar", 
   await expect(guardarPrecio(1, {}, datos)).resolves.toEqual({ guardado: true, retroactivo: true });
 });
 
-it("UC-11 · ADR 0008: el inicio se ingresa como DD/MM/AAAA y el formato de mes se rechaza sin guardar", async () => {
+it("UC-11 · ADR 0008: el inicio se selecciona con el selector de fecha y un formato de mes se rechaza sin guardar", async () => {
   mocks.actual.mockResolvedValue(unUsuario({ perfil: "RRHH" }));
   mocks.cambiarPrecioCategoria.mockClear();
   const datos = new FormData();
   datos.set("importe", "4200,35");
   datos.set("vigenteDesde", "2028-03");
   await expect(guardarPrecio(1, {}, datos)).resolves.toMatchObject({
-    error: expect.stringContaining("DD/MM/AAAA"),
+    error: expect.stringContaining("primer día del mes"),
   });
   expect(mocks.cambiarPrecioCategoria).not.toHaveBeenCalled();
 });
@@ -73,15 +73,16 @@ it("RN-CAT-07: si el precio vigente ya lo usó una planilla, la corrección se r
   });
 });
 
-it("UC-10 · ADR 0008: la vigencia se ingresa como DD/MM/YYYY y un formato ISO se rechaza sin guardar", async () => {
-  mocks.actual.mockResolvedValue(unUsuario({ perfil: "RRHH" }));
-  mocks.editarCategoria.mockClear();
+it("UC-10 · ADR 0008: la vigencia llega en ISO desde el selector de fecha y se guarda", async () => {
+  const actor = unUsuario({ perfil: "RRHH" });
+  mocks.actual.mockResolvedValue(actor);
+  mocks.editarCategoria.mockResolvedValue(undefined);
   const datos = new FormData();
   datos.set("nombre", "Técnico senior");
   datos.set("importe", "4200,35");
   datos.set("vigenteDesde", "2028-03-01");
-  await expect(guardarEdicion(1, {}, datos)).resolves.toMatchObject({
-    error: expect.stringContaining("DD/MM/AAAA"),
+  await expect(guardarEdicion(1, {}, datos)).resolves.toEqual({ guardada: true });
+  expect(mocks.editarCategoria).toHaveBeenCalledWith(actor, {
+    categoriaId: 1, nombre: "Técnico senior", importeCentavos: 420035, vigenteDesde: "2028-03-01",
   });
-  expect(mocks.editarCategoria).not.toHaveBeenCalled();
 });

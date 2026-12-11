@@ -64,6 +64,14 @@ Admin tiene todos los permisos. En el catálogo figura como actor quien suele ej
 | UC-44 | Gestionar grupos de cobertura de vacaciones | Admin, RRHH | `vacaciones:administrar` |
 | UC-45 | Configurar presentismo por categoría | Finanzas, RRHH | `conceptos:administrar` |
 | UC-46 | Decidir presentismo en el borrador | RRHH | `planilla:generar` |
+| UC-47 | Administrar depósitos, artículos, variantes y equipos | Admin, RRHH | `equipos:administrar` |
+| UC-48 | Registrar movimientos de stock (ingreso, ajuste, traslado) | Admin, RRHH | `equipos:operar` |
+| UC-49 | Registrar entrega en el legajo | Admin, RRHH | `equipos:operar` |
+| UC-50 | Registrar devolución | Admin, RRHH | `equipos:operar` |
+| UC-51 | Consultar entregas, equipos, depósitos y existencias | Admin, RRHH, Jefe, Empleado | `equipos:leer` |
+| UC-52 | Consultar renovaciones próximas y vencidas | Admin, RRHH, Jefe | `equipos:leer` |
+
+UC-47 a UC-52 (TK-19) manejan entregas, equipos, depósitos y renovaciones separados de los datos personales (RN-EQU-01 a RN-EQU-12). Solo Admin y RRHH operan; un jefe solo consulta sus unidades y un empleado solo su legajo. Finanzas no accede por tener `personal:leer`. La constancia de entrega de ropa/EPP (Resolución SRT 299/2011) puede enlazarse a un documento del legajo; el circuito formal con Higiene y Seguridad se acuerda antes de producción.
 
 UC-38 y UC-39 aplican a todo usuario vinculado a un legajo, sea cual sea su perfil. UC-41 guarda una nueva vigencia de horario (RN-HOR-01) con reglas semanales, mensuales y excepciones (RN-HOR-02 a RN-HOR-08); consultar el horario forma parte de UC-13 con `personal:leer`, y un legajo sin horario queda «Sin horario configurado» con carga manual de horas (RN-HOR-09). UC-42 carga horas adicionales por empleado y fecha con motivo y auditoría; el cruce de cada falta con la jornada (RN-FAL-11 a RN-FAL-13) se muestra en el detalle de falta (UC-19). UC-29 propone horas desde el horario (RN-LIQ-27 y RN-LIQ-28), las confirma o corrige con motivo (RN-LIQ-30 a RN-LIQ-32) y usa los recargos de UC-43 (RN-LIQ-26). UC-44 configura grupos de cobertura; la advertencia no bloquea UC-24 ni UC-25 (RN-VAC-13 a RN-VAC-16). UC-28 se amplía en M4.1 con alcance, etapa, base, forma y orden (RN-LIQ-33 a RN-LIQ-37); UC-45 configura el presentismo por categoría y UC-46 lo decide en borrador (RN-LIQ-38 a RN-LIQ-41).
 
@@ -110,6 +118,9 @@ UC-38 y UC-39 aplican a todo usuario vinculado a un legajo, sea cual sea su perf
 | `reportes:disciplina` | Sí | Sí | | Sí | |
 | `reportes:vacaciones` | Sí | Sí | Sí | Sí | |
 | `miperfil:editar` | Sí | Sí | Sí | Sí | Sí |
+| `equipos:administrar` | Sí | Sí | | | |
+| `equipos:operar` | Sí | Sí | | | |
+| `equipos:leer` | Sí | Sí | | Sí | Sí |
 
 Un "Sí" en la columna de `JEFE_UNIDAD` o `EMPLEADO` siempre queda acotado por el alcance del perfil.
 
@@ -417,6 +428,12 @@ Las fórmulas son las reglas RN-LIQ-09 a RN-LIQ-20.
 | `/administracion/unidades`, `/administracion/unidades/nueva` y `/administracion/unidades/[id]/editar` | UC-05 |
 | `/personal/empleados`, `/personal/empleados/[id]`, `/personal/empleados/nuevo`, `/personal/empleados/[id]/editar`, `/personal/empleados/[id]/horario` y `/personal/empleados/[id]/baja` | UC-06, UC-07, UC-08, UC-09, UC-12, UC-13, UC-14, UC-41 |
 | `/personal/categorias`, `/personal/categorias/[id]`, `/personal/categorias/nueva` y `/personal/categorias/[id]/editar` | UC-10, UC-11 |
+| `/personal/empleados/[id]/entregas/nueva` y pestaña «Entregas y equipos» del legajo | UC-49, UC-50, UC-51 |
+| `/equipos/depositos`, `/equipos/depositos/nueva` y `/equipos/depositos/[id]/editar` | UC-47, UC-51 |
+| `/equipos/movimientos` y `/equipos/movimientos/nuevo` | UC-48, UC-51 |
+| `/equipos/articulos`, `/equipos/articulos/nuevo`, `/equipos/articulos/[id]/editar` y `/equipos/articulos/equipos/nuevo` | UC-47, UC-51 |
+| `/equipos/renovaciones` | UC-52 |
+| `/personal/empleados/[id]/entregas/[lineaId]/devolucion` | UC-50 |
 | `/disciplina/faltas`, `/disciplina/faltas/[id]` y `/disciplina/faltas/nueva` | UC-17, UC-18, UC-19 |
 | `/disciplina/sanciones` y `/disciplina/sanciones/nueva` | UC-20, UC-21 |
 | `/disciplina/configuracion` | UC-16 |

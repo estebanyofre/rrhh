@@ -8,8 +8,15 @@ import type { EstadoNuevoPrecio } from "@/components/personal/FormularioNuevoPre
 import type { EstadoEdicionCategoria } from "@/components/personal/FormularioEditarCategoria";
 import { leerCentavos } from "../importe";
 
+/** Acepta el ISO del selector de fecha y, por compatibilidad, el texto DD/MM/AAAA. */
+function aISO(valor: string): string {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(valor)) return valor;
+  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(valor);
+  return m ? `${m[3]}-${m[2]}-${m[1]}` : "";
+}
+
 const errores = new Map([
-  ["CAT-FECHA-NO-PRIMER-DIA", "Ingresá el inicio como DD/MM/AAAA, el primer día del mes."],
+  ["CAT-FECHA-NO-PRIMER-DIA", "Ingresá el inicio el primer día del mes."],
   ["CAT-VIGENCIA-SOLAPADA", "El nuevo precio debe comenzar después del último inicio de vigencia."],
   ["CAT-SIN-PRECIO-VIGENTE", "La categoría ya no tiene un precio abierto para cambiar."],
   ["CAT-IMPORTE-INVALIDO", "Ingresá un importe mayor que cero, con hasta dos decimales."],
@@ -26,11 +33,10 @@ export async function guardarPrecio(id: number, _: EstadoNuevoPrecio, form: Form
     return typeof valor === "string" ? valor.trim() : "";
   };
   const datos = { importe: texto("importe"), vigenteDesde: texto("vigenteDesde"), motivo: texto("motivo") };
-  // ADR 0008: la interfaz ingresa DD/MM/AAAA (mismo control que la fecha de pago); el dominio sigue en ISO.
-  const mapeaFecha = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(datos.vigenteDesde);
-  const vigenteDesde = mapeaFecha ? `${mapeaFecha[3]}-${mapeaFecha[2]}-${mapeaFecha[1]}` : "";
+  // El selector de fecha entrega ISO; se acepta también el texto DD/MM/AAAA ya cargado.
+  const vigenteDesde = aISO(datos.vigenteDesde);
   if (!/^(?!0000)\d{4}-(0[1-9]|1[0-2])-01$/.test(vigenteDesde)) {
-    return { datos, error: "Ingresá el inicio como DD/MM/AAAA, el primer día del mes." };
+    return { datos, error: "Ingresá el inicio el primer día del mes." };
   }
   let retroactivo;
   try {
@@ -53,7 +59,7 @@ export async function guardarPrecio(id: number, _: EstadoNuevoPrecio, form: Form
 const erroresEdicion = new Map([
   ["CAT-NOMBRE-VACIO", "Ingresá un nombre para la categoría."],
   ["CAT-IMPORTE-INVALIDO", "Ingresá un importe mayor que cero, con hasta dos decimales."],
-  ["CAT-FECHA-NO-PRIMER-DIA", "La vigencia debe empezar el primer día de un mes (DD/MM/AAAA)."],
+  ["CAT-FECHA-NO-PRIMER-DIA", "La vigencia debe empezar el primer día de un mes."],
   ["CAT-VIGENCIA-SOLAPADA", "La fecha desde se solapa con el precio anterior. Debe ser posterior a su cierre."],
   ["CAT-PRECIO-EN-USO", "Este precio ya se usó en una planilla y no se puede corregir. Para cambiar el importe, cargá un nuevo precio desde el historial."],
   ["CAT-SIN-PRECIO-VIGENTE", "La categoría no tiene un precio abierto para corregir."],
@@ -76,15 +82,13 @@ export async function guardarEdicion(
   const datos = { nombre: texto("nombre"), importe: texto("importe"), vigenteDesde: texto("vigenteDesde") };
   if (!datos.nombre) return { datos, error: "Ingresá un nombre para la categoría." };
   const conPrecio = form.has("importe") || form.has("vigenteDesde");
-  // ADR 0008: la interfaz ingresa DD/MM/AAAA (mismo control que la fecha de pago); el dominio sigue en ISO.
-  const mapeaFecha = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(datos.vigenteDesde);
-  const vigenteDesde = mapeaFecha ? `${mapeaFecha[3]}-${mapeaFecha[2]}-${mapeaFecha[1]}` : "";
+  const vigenteDesde = aISO(datos.vigenteDesde);
   if (conPrecio) {
     if (leerCentavos(datos.importe) <= 0) {
       return { datos, error: "Ingresá un importe mayor que cero, con hasta dos decimales." };
     }
     if (!/^(?!0000)\d{4}-(0[1-9]|1[0-2])-01$/.test(vigenteDesde)) {
-      return { datos, error: "Ingresá la vigencia como DD/MM/AAAA, el primer día del mes." };
+      return { datos, error: "Ingresá la vigencia el primer día del mes." };
     }
   }
   try {

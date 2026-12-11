@@ -109,6 +109,16 @@ import { DrizzleLectorUsuarios } from "@/infrastructure/persistence/drizzle/Driz
 import { DrizzleEstadoUsuario } from "@/infrastructure/persistence/drizzle/DrizzleEstadoUsuario";
 import { DrizzlePerfilYAlcance } from "@/infrastructure/persistence/drizzle/DrizzlePerfilYAlcance";
 import { DrizzleRegistroInvitacion } from "@/infrastructure/persistence/drizzle/DrizzleRegistroInvitacion";
+import { DrizzleEntregas } from "@/infrastructure/persistence/drizzle/DrizzleEntregas";
+import {
+  crearDarDeBajaEquipo, crearEditarDeposito, crearGuardarArticulo, crearDesactivarArticulo, crearDesactivarDeposito, crearMoverStock,
+  crearRegistrarDeposito, crearRegistrarDevolucion, crearRegistrarEntrega, crearRegistrarEquipo,
+} from "@/application/entregas/GestionarEntregas";
+import {
+  crearBuscarEquipos, crearConsultarArticulos, crearConsultarDepositos, crearConsultarEntregasLegajo,
+  crearConsultarExistencias, crearConsultarMovimientos, crearConsultarOpcionesEntrega,
+  crearConsultarPendientes, crearConsultarRenovaciones,
+} from "@/application/entregas/ConsultarEntregas";
 import { DrizzleUnitOfWork } from "@/infrastructure/persistence/drizzle/DrizzleUnitOfWork";
 import { obtenerDb } from "@/infrastructure/persistence/drizzle/cliente";
 import { crearRepositoriosDrizzle } from "@/infrastructure/persistence/drizzle/repositorios";
@@ -376,6 +386,46 @@ export function crearContenedor() {
         crearPrevisualizarJornadas(new DrizzleLectorHorarios(obtenerDb()))(...args),
       previsualizarDefinicion: (...args: Parameters<ReturnType<typeof crearPrevisualizarDefinicion>>) =>
         crearPrevisualizarDefinicion(new DrizzleLectorHorarios(obtenerDb()))(...args),
+    },
+    equipos: {
+      consultarExistencias: (...args: Parameters<ReturnType<typeof crearConsultarExistencias>>) =>
+        crearConsultarExistencias(new DrizzleEntregas(obtenerDb()))(...args),
+      consultarDepositos: (...args: Parameters<ReturnType<typeof crearConsultarDepositos>>) =>
+        crearConsultarDepositos(new DrizzleEntregas(obtenerDb()))(...args),
+      consultarArticulos: (...args: Parameters<ReturnType<typeof crearConsultarArticulos>>) =>
+        crearConsultarArticulos(new DrizzleEntregas(obtenerDb()))(...args),
+      buscarEquipos: (...args: Parameters<ReturnType<typeof crearBuscarEquipos>>) =>
+        crearBuscarEquipos(new DrizzleEntregas(obtenerDb()))(...args),
+      consultarMovimientos: (...args: Parameters<ReturnType<typeof crearConsultarMovimientos>>) =>
+        crearConsultarMovimientos(new DrizzleEntregas(obtenerDb()))(...args),
+      consultarLegajo: (...args: Parameters<ReturnType<typeof crearConsultarEntregasLegajo>>) =>
+        crearConsultarEntregasLegajo(new DrizzleEntregas(obtenerDb()))(...args),
+      consultarOpcionesEntrega: (...args: Parameters<ReturnType<typeof crearConsultarOpcionesEntrega>>) =>
+        crearConsultarOpcionesEntrega(new DrizzleEntregas(obtenerDb()))(...args),
+      consultarRenovaciones: (...args: Parameters<ReturnType<typeof crearConsultarRenovaciones>>) =>
+        crearConsultarRenovaciones(new DrizzleEntregas(obtenerDb()))(...args),
+      consultarPendientes: (...args: Parameters<ReturnType<typeof crearConsultarPendientes>>) =>
+        crearConsultarPendientes(new DrizzleEntregas(obtenerDb()))(...args),
+      registrarDeposito: (...args: Parameters<ReturnType<typeof crearRegistrarDeposito>>) =>
+        crearRegistrarDeposito(new DrizzleEntregas(obtenerDb()))(...args),
+      editarDeposito: (...args: Parameters<ReturnType<typeof crearEditarDeposito>>) =>
+        crearEditarDeposito(new DrizzleEntregas(obtenerDb()))(...args),
+      guardarArticulo: (...args: Parameters<ReturnType<typeof crearGuardarArticulo>>) =>
+        crearGuardarArticulo(new DrizzleEntregas(obtenerDb()))(...args),
+      desactivarArticulo: (...args: Parameters<ReturnType<typeof crearDesactivarArticulo>>) =>
+        crearDesactivarArticulo(new DrizzleEntregas(obtenerDb()))(...args),
+      desactivarDeposito: (...args: Parameters<ReturnType<typeof crearDesactivarDeposito>>) =>
+        crearDesactivarDeposito(new DrizzleEntregas(obtenerDb()))(...args),
+      registrarEquipo: (...args: Parameters<ReturnType<typeof crearRegistrarEquipo>>) =>
+        crearRegistrarEquipo(new DrizzleEntregas(obtenerDb()))(...args),
+      darDeBajaEquipo: (...args: Parameters<ReturnType<typeof crearDarDeBajaEquipo>>) =>
+        crearDarDeBajaEquipo(new DrizzleEntregas(obtenerDb()))(...args),
+      moverStock: (...args: Parameters<ReturnType<typeof crearMoverStock>>) =>
+        crearMoverStock(new DrizzleEntregas(obtenerDb()))(...args),
+      registrarEntrega: (...args: Parameters<ReturnType<typeof crearRegistrarEntrega>>) =>
+        crearRegistrarEntrega(new DrizzleEntregas(obtenerDb()))(...args),
+      registrarDevolucion: (...args: Parameters<ReturnType<typeof crearRegistrarDevolucion>>) =>
+        crearRegistrarDevolucion(new DrizzleEntregas(obtenerDb()))(...args),
     },
     sesion: {
       actual: obtenerContextoUsuario,

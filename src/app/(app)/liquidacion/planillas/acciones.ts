@@ -152,10 +152,15 @@ export async function confirmarPago(_: string, form: FormData): Promise<string> 
   if (!actor?.permisos.has("planilla:pagar")) return "No tenés permiso para confirmar el pago.";
   const id = Number(form.get("periodoId"));
   if (!Number.isSafeInteger(id) || id < 1) return "No se encontró el período.";
-  const fecha = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(form.get("fechaPago") ?? "").trim());
-  if (!fecha) return "Ingresá la fecha de pago en formato DD/MM/AAAA.";
+  const textoFecha = String(form.get("fechaPago") ?? "").trim();
+  const iso = /^\d{4}-\d{2}-\d{2}$/.test(textoFecha)
+    ? textoFecha
+    : /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(textoFecha)
+      ? (() => { const f = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(textoFecha)!; return `${f[3]}-${f[2]}-${f[1]}`; })()
+      : "";
+  if (!iso) return "Ingresá una fecha de pago válida.";
   try {
-    await liquidacion.confirmarPagoPlanilla(actor, idDe<"PeriodoLiquidacion">(id), `${fecha[3]}-${fecha[2]}-${fecha[1]}`);
+    await liquidacion.confirmarPagoPlanilla(actor, idDe<"PeriodoLiquidacion">(id), iso);
   } catch (error) {
     if (!(error instanceof DomainError)) throw error;
     if (error.codigo === "LIQ-FECHA-PAGO-INVALIDA") return "Ingresá una fecha de pago válida.";
