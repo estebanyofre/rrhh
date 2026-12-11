@@ -127,6 +127,103 @@ import { InvitacionesSupabase } from "@/infrastructure/supabase/InvitacionesSupa
 import { VerificadorSesionSupabase } from "@/infrastructure/supabase/VerificadorSesionSupabase";
 import { obtenerClienteSesion } from "@/infrastructure/supabase/clienteServidor";
 import { obtenerContextoUsuario } from "@/infrastructure/supabase/contextoServidor";
+import { resumenSiEsContexto, type Logger } from "@/application/shared/Logger";
+import { crearLoggerDesdeEntorno } from "@/infrastructure/logging/destino";
+import { requestIdDeEncabezados } from "@/infrastructure/logging/requestId";
+
+/**
+ * Envuelve una operación del contenedor para registrar cualquier error con
+ * la operación, el actor resumido y las variables de entrada ya validadas, y
+ * relanza la misma instancia: el comportamiento visible no cambia (TK-32).
+ * Los retornos sincrónicos se preservan cuando la operación no lanza.
+ */
+export function conRegistro<A extends unknown[], R>(
+  logger: Logger,
+  operacion: string,
+  fn: (...args: A) => R,
+): (...args: A) => R {
+  const registrar = async (error: unknown, args: A): Promise<void> => {
+    try {
+      let actor: ReturnType<typeof resumenSiEsContexto>;
+      const resto: unknown[] = [];
+      for (const arg of args) {
+        const resumen = actor ? undefined : resumenSiEsContexto(arg);
+        if (resumen) actor = resumen;
+        else resto.push(arg);
+      }
+      let requestId: string | undefined;
+      let ruta: string | undefined;
+      try {
+        const { headers } = await import("next/headers");
+        const encabezados = await headers();
+        requestId = requestIdDeEncabezados(encabezados);
+        const referer = encabezados.get("referer");
+        if (referer) {
+          try {
+            ruta = new URL(referer).pathname;
+          } catch {
+            ruta = undefined;
+          }
+        }
+      } catch {
+        // Fuera de una petición (tests, scripts) no hay encabezados que leer.
+      }
+      await logger.registrar({
+        operacion,
+        error,
+        actor,
+        entrada: resto.length === 1 ? resto[0] : resto.length > 0 ? resto : undefined,
+        requestId,
+        ruta,
+      });
+    } catch {
+      // El registro nunca se interpone entre la operación y su error original.
+    }
+  };
+
+  return ((...args: A): R => {
+    try {
+      const resultado = fn(...args);
+      const esPromesa = typeof resultado === "object" && resultado !== null
+        && typeof (resultado as { then?: unknown }).then === "function";
+      if (esPromesa) {
+        return (resultado as unknown as Promise<unknown>).catch(async (error: unknown) => {
+          await registrar(error, args);
+          throw error;
+        }) as R;
+      }
+      return resultado;
+    } catch (error) {
+      return (async (): Promise<never> => {
+        await registrar(error, args);
+        throw error;
+      })() as R;
+    }
+  }) as (...args: A) => R;
+}
+
+type Superficie<T> = {
+  [K in keyof T]: T[K] extends (...args: infer A) => infer R
+    ? (...args: A) => R
+    : T[K] extends Record<string, unknown>
+      ? Superficie<T[K]>
+      : T[K];
+};
+
+function conRegistroEnSuperficie<T>(logger: Logger, prefijo: string, superficie: T): Superficie<T> {
+  const salida: Record<string, unknown> = {};
+  for (const [clave, valor] of Object.entries(superficie as Record<string, unknown>)) {
+    const operacion = prefijo ? `${prefijo}.${clave}` : clave;
+    if (typeof valor === "function") {
+      salida[clave] = conRegistro(logger, operacion, valor as (...args: unknown[]) => unknown);
+    } else if (valor && typeof valor === "object") {
+      salida[clave] = conRegistroEnSuperficie(logger, operacion, valor);
+    } else {
+      salida[clave] = valor;
+    }
+  }
+  return salida as Superficie<T>;
+}
 
 /**
  * Contenedor de dependencias de una petición. Es el único punto por el que la
@@ -164,7 +261,7 @@ export function crearContenedor() {
   };
   const lector = () => new DrizzleLectorContextoUsuario(obtenerDb());
 
-  return {
+  const superficie = {
     indicadores: {
       consultar: (...args: Parameters<ReturnType<typeof crearConsultarIndicadores>>) =>
         crearConsultarIndicadores(new DrizzleIndicadores(obtenerDb()))(...args),
@@ -490,5 +587,8 @@ export function crearContenedor() {
         )(usuario, datos);
       },
     },
-  } as const;
+  };
+
+  const logger = crearLoggerDesdeEntorno();
+  return { ...conRegistroEnSuperficie(logger, "", superficie), logger };
 }

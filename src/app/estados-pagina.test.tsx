@@ -13,3 +13,9 @@ it("T7.1: anuncia la carga y ofrece recuperarse de un error de página", () => {
   expect(reintentar).toHaveBeenCalledOnce();
   expect(screen.getByRole("link", { name: "Ir a Inicio" })).toHaveAttribute("href", "/");
 });
+
+it("TK-32: la pantalla de error muestra el digest como código de error para correlacionar con el log", () => {
+  const error = Object.assign(new Error("falló el servidor"), { digest: "dig-pagina-1" });
+  render(<ErrorPagina error={error} reset={vi.fn()} />);
+  expect(screen.getByText(/Código de error: dig-pagina-1/)).toBeTruthy();
+});

@@ -16,6 +16,7 @@ El sistema es un **monolito modular** construido con **DDD táctico** y **TDD**.
 | Listados y formularios | Filtros en la URL, acciones por fila con confirmación y alta o edición en pantalla propia | [0007](adr/0007-patron-de-listados-y-formularios.md) |
 | Fechas calendario | `DD/MM/YYYY` al mostrar e ingresar en la interfaz; ISO `YYYY-MM-DD` en dominio, aplicación y base | [0008](adr/0008-fecha-dd-mm-yyyy-en-la-interfaz-iso-en-el-backend.md) |
 | CUIT/CUIL del empleado | Un solo campo: para una persona empleada son el mismo número | [0010](adr/0010-cuit-cuil-unico-en-el-legajo.md) |
+| Logs de error del servidor | Una línea JSON redactada por error (stack, cause, entrada y actor resumido), destino configurable con stdout por defecto | [0014](adr/0014-logs-detallados-de-error-en-servidor.md) |
 
 ## 2. Cobertura de requisitos
 
@@ -368,8 +369,13 @@ Reglas:
 
 - **`DomainError`**: lanza el dominio cuando se rompe una regla. Lleva un código estable y parámetros, por ejemplo `CAT-VIGENCIA-SOLAPADA` con las fechas en conflicto. Los códigos se listan en `02-diseno-entidades.md`.
 - **Errores de autorización**: `AUT-SIN-PERMISO` y `AUT-FUERA-DE-ALCANCE`. La UI muestra "No tiene permiso para esa acción" y registra el intento en auditoría.
-- **Errores inesperados**: se registran con el identificador de la petición. La UI muestra ese identificador y un mensaje genérico.
-- **Traducción**: cada acción de servidor convierte `DomainError` en mensaje de formulario. Los demás errores llegan al límite de error de Next.js.
+- **Errores inesperados y logs del servidor** (TK-32, ADR 0014): todo error del servidor queda en **una línea JSON** con `nivel`, `hora`, `operacion`, `requestId`, `ruta`, actor resumido (solo `id`, `perfil`, `permisos`, `alcance` y `empleadoId`), `entrada` ya validada y redactada, y `error` con `stack` y cadena de `cause` acotadas (sin `detail`/`hint`/`query` de Postgres/Drizzle; mensaje truncado a ~500 caracteres). La UI muestra un mensaje genérico y el `digest` de Next.js como código de error; el registro incluye ese mismo digest (calculado con el mismo algoritmo de Next.js, string-hash de mensaje+stack) aun cuando lo escribe el wrapper antes del boundary, así la línea única correlaciona con lo que ve el usuario.
+  - **Niveles:** `DomainError` → `warn` (con `codigoDominio` y `parametros`, también con stack); error inesperado → `error`. `LOG_NIVEL` fija el mínimo registrado. Las validaciones de formulario que no lanzan excepción no se registran.
+  - **Redacción por campo**, antes de escribir y en el adaptador: por clave (sin distinguir mayúsculas ni tildes) se reemplazan `password`, contraseña/contrasenia, `token`, `secret`, `authorization`, `cookie`, `cuit`, `cuil`, `dni`, `email`, `cbu` y `alias`, también anidados, en arrays/`Set`/`Map` y en `FormData` como mapa de claves. Los archivos quedan como `{tipo, tamano}`, sin nombre ni contenido. Topes: texto >200, arreglos >20, profundidad >5 y tamaño total ~8 KB. Nunca se registra el `FormData` crudo ni objetos completos sin sanitizar.
+  - **Cobertura sin duplicar:** el wrapper `conRegistro` de `src/lib/container.ts` envuelve toda la superficie del contenedor (operaciones `contexto.metodo`), registra y relanza la misma instancia sin cambiar ningún mensaje visible. `onRequestError` en `src/instrumentation.ts` cubre lo que llega a Next.js por fuera del contenedor, con headers en allowlist (`x-request-id`, `user-agent` truncado; nunca `cookie` ni `authorization`), `routePath`/`routeType`/`routerKind` y el `digest`. Un `WeakSet` de instancias ya registradas evita el doble registro entre ambas capas.
+  - **Correlación:** `src/proxy.ts` genera o conserva el `x-request-id` (UUID), lo propaga como header de la petición hacia el servidor y lo devuelve en la respuesta, también en redirects; no va en cookies ni en la URL.
+  - **Destino configurable** por `LOG_DESTINO` detrás del puerto `Logger` (`src/application/shared/Logger.ts`, adaptadores en `src/infrastructure/logging/`, cableado en el contenedor): `consola` (stdout JSON, default, lo que capturan Vercel y la terminal), `base` (tabla `logs_aplicacion` con INSERT solo para `rrhh_app` por una conexión separada fuera de la transacción de negocio y sin lectura desde la aplicación) o `externo` (POST a `LOG_WEBHOOK_URL` con `LOG_WEBHOOK_TOKEN` opcional y timeout ~2 s). Si el destino falla, el logger nunca lanza: descarta el fallo y deja una línea de fallback en consola. Alcance solo servidor: el navegador no envía logs, solo muestra el `digest`.
+- **Traducción**: cada acción de servidor convierte `DomainError` en mensaje de formulario. Los demás errores llegan al límite de error de Next.js, ya registrados por el wrapper o por `onRequestError`.
 
 ## 17. Indicadores
 
@@ -445,6 +451,10 @@ Reglas:
 | `DATABASE_URL_OWNER` | Solo migraciones | Conexión directa como dueño; nunca en el runtime |
 | `APP_TIMEZONE` | Servidor | `America/Argentina/Buenos_Aires` |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, `SMTP_SECURE` | Solo servidor | Correo saliente de avisos (p. ej. resolución de vacaciones). Sin `SMTP_HOST` no se envía correo. En local: Mailpit con `smtp_port` en `supabase/config.jsonc` |
+| `LOG_DESTINO` | Solo servidor | Destino de los logs de error: `consola` (stdout JSON, default), `base` (tabla `logs_aplicacion`) o `externo` (webhook). Un valor inválido vuelve a `consola` (ADR 0014) |
+| `LOG_NIVEL` | Solo servidor | Nivel mínimo registrado: `debug`, `info` (default), `warn` o `error`. Un valor inválido vuelve a `info` |
+| `LOG_WEBHOOK_URL` | Solo servidor | URL del destino `externo`; sin ella, `externo` cae a `consola` |
+| `LOG_WEBHOOK_TOKEN` | Solo servidor | Token opcional del webhook externo, como `Authorization: Bearer …`; nunca se registra en los logs |
 
 Ninguna variable con `NEXT_PUBLIC_` lleva una clave secreta.
 
