@@ -1,7 +1,29 @@
 import type { CodigoPerfil, CodigoPermiso } from "@/application/shared/ContextoUsuario";
 
 /** Íconos disponibles para el menú. La interfaz los resuelve a `lucide-react`. */
-export type IconoNavegacion = "inicio" | "unidades" | "usuarios" | "categorias" | "empleados" | "empresa";
+export type IconoNavegacion =
+  | "inicio"
+  | "indicadores"
+  | "empleados"
+  | "categorias"
+  | "depositos"
+  | "articulos"
+  | "renovaciones"
+  | "movimientos"
+  | "faltas"
+  | "sanciones"
+  | "configDisciplina"
+  | "solicitudes"
+  | "calendario"
+  | "configVacaciones"
+  | "conceptos"
+  | "horas"
+  | "horasAdicionales"
+  | "planillas"
+  | "recibos"
+  | "empresa"
+  | "unidades"
+  | "usuarios";
 
 export interface EntradaNavegacion {
   readonly href: string;
@@ -32,7 +54,7 @@ const MENU: readonly GrupoNavegacion[] = [
     titulo: "Resumen",
     entradas: [
       { href: "/", etiqueta: "Inicio", icono: "inicio" },
-      { href: "/indicadores", etiqueta: "Indicadores", icono: "categorias", permiso: ["reportes:sueldos", "reportes:disciplina", "reportes:vacaciones"] },
+      { href: "/indicadores", etiqueta: "Indicadores", icono: "indicadores", permiso: ["reportes:sueldos", "reportes:disciplina", "reportes:vacaciones"] },
     ],
   },
   {
@@ -40,49 +62,49 @@ const MENU: readonly GrupoNavegacion[] = [
     entradas: [
       { href: "/personal/empleados", etiqueta: "Empleados", icono: "empleados", permiso: "personal:leer" },
       { href: "/personal/categorias", etiqueta: "Categorías", icono: "categorias", permiso: "categorias:administrar" },
-      { href: "/equipos/depositos", etiqueta: "Depósitos", icono: "categorias", permiso: "equipos:leer" },
-      { href: "/equipos/articulos", etiqueta: "Artículos y equipos", icono: "categorias", permiso: "equipos:leer" },
-      { href: "/equipos/renovaciones", etiqueta: "Renovaciones", icono: "categorias", permiso: "equipos:leer" },
-      { href: "/equipos/movimientos", etiqueta: "Movimientos de stock", icono: "categorias", permiso: "equipos:operar" },
+      { href: "/equipos/depositos", etiqueta: "Depósitos", icono: "depositos", permiso: "equipos:leer" },
+      { href: "/equipos/articulos", etiqueta: "Artículos y equipos", icono: "articulos", permiso: "equipos:leer" },
+      { href: "/equipos/renovaciones", etiqueta: "Renovaciones", icono: "renovaciones", permiso: "equipos:leer" },
+      { href: "/equipos/movimientos", etiqueta: "Movimientos de stock", icono: "movimientos", permiso: "equipos:operar" },
     ],
   },
   {
     titulo: "Disciplina",
     entradas: [
-      { href: "/disciplina/faltas", etiqueta: "Faltas", icono: "categorias", permiso: "disciplina:leer" },
-      { href: "/disciplina/sanciones", etiqueta: "Sanciones", icono: "categorias", permiso: "disciplina:leer" },
-      { href: "/disciplina/configuracion", etiqueta: "Configuración de disciplina", icono: "categorias", permiso: "disciplina:administrar" },
+      { href: "/disciplina/faltas", etiqueta: "Faltas", icono: "faltas", permiso: "disciplina:leer" },
+      { href: "/disciplina/sanciones", etiqueta: "Sanciones", icono: "sanciones", permiso: "disciplina:leer" },
+      { href: "/disciplina/configuracion", etiqueta: "Configuración de disciplina", icono: "configDisciplina", permiso: "disciplina:administrar" },
     ],
   },
   {
     titulo: "Vacaciones",
     entradas: [
-      { href: "/vacaciones/solicitudes", etiqueta: "Solicitudes", icono: "categorias", permiso: ["vacaciones:solicitar", "vacaciones:aprobar"] },
-      { href: "/vacaciones/calendario", etiqueta: "Calendario", icono: "categorias", permiso: ["vacaciones:aprobar", "reportes:vacaciones"] },
-      { href: "/vacaciones/configuracion", etiqueta: "Configuración", icono: "categorias", permiso: "vacaciones:administrar" },
+      { href: "/vacaciones/solicitudes", etiqueta: "Solicitudes", icono: "solicitudes", permiso: ["vacaciones:solicitar", "vacaciones:aprobar"] },
+      { href: "/vacaciones/calendario", etiqueta: "Calendario", icono: "calendario", permiso: ["vacaciones:aprobar", "reportes:vacaciones"] },
+      { href: "/vacaciones/configuracion", etiqueta: "Configuración", icono: "configVacaciones", permiso: "vacaciones:administrar" },
     ],
   },
   {
     titulo: "Liquidación",
     entradas: [
-      { href: "/liquidacion/conceptos", etiqueta: "Conceptos y tasas", icono: "categorias", permiso: "conceptos:administrar" },
-      { href: "/liquidacion/horas", etiqueta: "Horas trabajadas", icono: "categorias", permiso: "horas:cargar" },
-      { href: "/liquidacion/horas-adicionales", etiqueta: "Horas adicionales", icono: "categorias", permiso: "horas:cargar" },
-      { href: "/liquidacion/planillas", etiqueta: "Planillas", icono: "categorias", permiso: ["planilla:generar", "planilla:devolver"] },
-      { href: "/miperfil/recibos", etiqueta: "Mis recibos", icono: "categorias", permiso: "planilla:leer" },
+      { href: "/liquidacion/conceptos", etiqueta: "Conceptos y tasas", icono: "conceptos", permiso: "conceptos:administrar" },
+      { href: "/liquidacion/horas", etiqueta: "Horas trabajadas", icono: "horas", permiso: "horas:cargar" },
+      { href: "/liquidacion/horas-adicionales", etiqueta: "Horas adicionales", icono: "horasAdicionales", permiso: "horas:cargar" },
+      { href: "/liquidacion/planillas", etiqueta: "Planillas", icono: "planillas", permiso: ["planilla:generar", "planilla:devolver"] },
+      { href: "/miperfil/recibos", etiqueta: "Mis recibos", icono: "recibos", permiso: "planilla:leer" },
     ],
   },
   {
     titulo: "Administración",
     entradas: [
       { href: "/administracion/empresa", etiqueta: "Empresa", icono: "empresa", permiso: "organizacion:administrar" },
-      { href: "/administracion/usuarios", etiqueta: "Usuarios", icono: "usuarios", permiso: "usuarios:administrar" },
       {
         href: "/administracion/unidades",
         etiqueta: "Unidades de negocio",
         icono: "unidades",
         permiso: "organizacion:administrar",
       },
+      { href: "/administracion/usuarios", etiqueta: "Usuarios", icono: "usuarios", permiso: "usuarios:administrar" },
     ],
   },
 ];

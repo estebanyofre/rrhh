@@ -180,13 +180,22 @@ El mínimo es de 12 px. El prompt admite leyendas de 11 px; se descartó por leg
 | Empleados | `users` |
 | Categorías | `layers` |
 | Unidades de negocio | `building-2` |
+| Depósitos | `warehouse` |
+| Artículos y equipos | `boxes` |
+| Renovaciones | `refresh-cw` |
+| Movimientos de stock | `arrow-right-left` |
 | Faltas | `calendar-x` |
 | Sanciones | `gavel` |
-| Vacaciones | `plane` |
+| Configuración de disciplina | `sliders-horizontal` |
+| Solicitudes (vacaciones) | `plane` |
 | Calendario | `calendar-days` |
+| Configuración de vacaciones | `settings` |
 | Planillas | `file-spreadsheet` |
+| Mis recibos | `receipt-text` |
 | Horas | `clock` |
+| Horas adicionales | `clock-plus` |
 | Conceptos y tasas | `percent` |
+| Empresa | `landmark` |
 | Usuarios | `user-cog` |
 | Crear | `plus` |
 | Buscar | `search` |
@@ -322,8 +331,8 @@ Cada entrada se muestra según un permiso.
 | Liquidación | Horas adicionales | `/liquidacion/horas-adicionales` | `horas:cargar` |
 | Liquidación | Conceptos y tasas | `/liquidacion/conceptos` | `conceptos:administrar` |
 | Administración | Empresa | `/administracion/empresa` | `organizacion:administrar` |
-| Administración | Usuarios | `/administracion/usuarios` | `usuarios:administrar` |
 | Administración | Unidades de negocio | `/administracion/unidades` | `organizacion:administrar` |
+| Administración | Usuarios | `/administracion/usuarios` | `usuarios:administrar` |
 
 Un empleado ve un menú corto, sin grupos: **Inicio, Mi legajo, Mis faltas, Mis vacaciones, Mis recibos y Mi perfil**. Es el mismo sistema con menos entradas, no uno distinto.
 
@@ -606,8 +615,8 @@ La pantalla más densa del sistema. Debe seguir siendo legible.
 ### 6.11 Administración
 
 - **Empresa.** Los datos comerciales y el logo de la única empresa, en una pantalla propia del grupo Administración. Formulario de una columna con nombre (obligatorio), nombre de fantasía, razón social y CUIT, terminado en **Guardar** y **Cancelar**; debajo, el logo con vista previa, carga o reemplazo y quitado con confirmación. Si todavía no hay empresa, la misma pantalla da el alta y lo dice: con esos datos se habilitan los legajos.
-- **Usuarios.** Tabla con avatar, nombre, correo, perfil, alcance, estado y último acceso. Búsqueda por nombre o correo, filtros por perfil y estado. Acciones: invitar, modificar, activar o desactivar. Al elegir el perfil Jefe de unidad, el formulario exige al menos una unidad. "Invitar usuario" y "Editar perfil y alcance" son pantallas propias con **Guardar** y **Cancelar**; activar o desactivar pide confirmación.
 - **Unidades de negocio.** Listado con código, nombre, cantidad de empleados activos y estado. Búsqueda por código o nombre, y filtro por estado. Acciones: editar el nombre y desactivar con confirmación. La edición y el alta son pantallas propias con **Guardar** y **Cancelar**.
+- **Usuarios.** Tabla con avatar, nombre, correo, perfil, alcance, estado y último acceso. Búsqueda por nombre o correo, filtros por perfil y estado. Acciones: invitar, modificar, activar o desactivar. Al elegir el perfil Jefe de unidad, el formulario exige al menos una unidad. "Invitar usuario" y "Editar perfil y alcance" son pantallas propias con **Guardar** y **Cancelar**; activar o desactivar pide confirmación.
 
 ### 6.12 Autogestión
 
