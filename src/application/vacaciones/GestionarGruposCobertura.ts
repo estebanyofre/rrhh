@@ -88,6 +88,8 @@ export function crearConsultarConflictosCobertura(lector: Pick<RegistroGruposCob
     const bloques = await lector.datosConflictos(actor, empresaId, desde, hasta);
     const conflictos: ConflictoCobertura[] = [];
     for (const bloque of bloques) {
+      // Un grupo sin integrantes (por bajas) no puede advertir cobertura.
+      if (bloque.grupo.integrantes.length === 0) continue;
       const jornadasPorIntegrante: { empleadoId: EmpleadoId; fechas: string[] }[] = [];
       for (const integrante of bloque.grupo.integrantes) {
         const empleadoId = idDe<"Empleado">(integrante.empleadoId);
@@ -113,9 +115,9 @@ export function crearConsultarConflictosCobertura(lector: Pick<RegistroGruposCob
           fechaHasta: rango.fechaHasta,
         })),
         pendientes: [],
-        solicitante: bloque.grupo.integrantes[0]
-          ? idDe<"Empleado">(bloque.grupo.integrantes[0].empleadoId)
-          : idDe<"Empleado">(0),
+        // RN-VAC-16: acá no hay solicitud en evaluación; el solicitante queda
+        // fuera del grupo para que solo cuenten las vacaciones aprobadas.
+        solicitante: idDe<"Empleado">(0),
       });
       if (evaluada.fechasBajoMinimo.length > 0) {
         conflictos.push({ grupoId: bloque.grupo.grupoId, ...evaluada });
