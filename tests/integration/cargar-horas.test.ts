@@ -131,9 +131,12 @@ it("UC-29 v2: propuesta desde el horario, confirmación con motivo y período pa
         unidad_negocio_id, unidad_negocio_nombre, categoria_id, categoria_nombre, modalidad,
         categoria_precio_id, importe_unitario, forma_pago_id, porcentaje_rd, porcentaje_mt,
         dias_periodo, dias_con_actividad, estado)
-        select ${pl.id}, ${empleado.id}, 'T24', 'M2.3', u.id, 'U', ${categoria.id}, 'H', 'HORARIA',
+        select ${pl.id}, ${empleado.id}, 'T24', 'M2.3', u.unidad_negocio_id, un.nombre,
+          ${categoria.id}, 'H', 'HORARIA',
           (select id from public.categoria_precios where categoria_id = ${categoria.id} limit 1), 1, ${forma.id}, 100, 0, 30, 30, 'BLOQUEADA'
-        from public.empleado_unidad_negocio u where u.empleado_id = ${empleado.id} limit 1`;
+        from public.empleado_unidad_negocio u
+        join public.unidades_negocio un on un.id = u.unidad_negocio_id
+        where u.empleado_id = ${empleado.id} limit 1`;
       await tx`update public.planillas set estado = 'PAGADA', pagada_en = '2099-02-10' where id = ${pl.id}`;
     });
     await expect(crearGuardarHoras(horas)(actor, empleadoId, 2099, 1, 100, "Editar tras pago"))
