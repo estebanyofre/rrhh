@@ -18,7 +18,28 @@ it("UC-29 v2: propuesta desde el horario, confirmación con motivo y período pa
   const app = postgres(appUrl, { max: 1, prepare: false });
   const dni = String(randomInt(10_000_000, 89_000_000));
   const codigo = `T24-${randomUUID().slice(0, 8)}`;
+  // Artefactos de corridas anteriores del mismo período: la planilla pagada
+  // que queda en la base congelaría la primera confirmación. Como una
+  // planilla pagada es inmutable por diseño (ADR 0004), la limpieza local del
+  // test hace los disparadores a un lado con session_replication_role.
+  const limpiarPeriodo = async () => {
+    await owner`set session_replication_role = replica`;
+    try {
+      await owner`delete from public.lineas_planilla l using public.planillas pl, public.periodos_liquidacion p
+        where l.planilla_id = pl.id and pl.periodo_id = p.id and p.anio = 2099 and p.mes = 1`;
+      await owner`delete from public.cargas_horarias c using public.periodos_liquidacion p
+        where c.periodo_id = p.id and p.anio = 2099 and p.mes = 1`;
+      await owner`delete from public.planillas where periodo_id in (
+        select id from public.periodos_liquidacion where anio = 2099 and mes = 1)`;
+      await owner`delete from public.periodos_liquidacion where anio = 2099 and mes = 1`;
+    } finally {
+      await owner`set session_replication_role = DEFAULT`;
+    }
+  };
   try {
+    await limpiarPeriodo();
+
+
     const [empresa] = await owner`select id from public.empresas order by id limit 1`;
     const [forma] = await owner`select id from public.formas_pago order by id limit 1`;
     if (!forma || !empresa) throw new Error("Faltan los datos locales");
@@ -90,22 +111,30 @@ it("UC-29 v2: propuesta desde el horario, confirmación con motivo y período pa
     expect(confirmado?.desfasado).toBe(false);
     expect(confirmado?.guardado?.horas).toBe(diasHabiles * 7);
 
-    // RN-LIQ-32: planilla pagada congela la carga.
+    // RN-LIQ-32: planilla pagada congela la carga. Las líneas solo se pueden
+    // insertar en borrador (trigger proteger_lineas_planilla), así que la
+    // planilla nace borrador y se paga después de cargar su línea.
     await owner.begin(async tx => {
       await tx`insert into public.periodos_liquidacion (empresa_id, anio, mes, fecha_desde, fecha_hasta)
         values (${empresa.id}, 2099, 1, '2099-01-01', '2099-01-31') on conflict do nothing`;
       const [p] = await tx`select id from public.periodos_liquidacion where anio = 2099 and mes = 1`;
       if (!p) throw new Error("Falta el período de prueba");
       const [pl] = await tx`insert into public.planillas (periodo_id, estado, pagada_en)
-        values (${p.id}, 'PAGADA', '2099-02-10') returning id`;
+        values (${p.id}, 'BORRADOR', null) returning id`;
       if (!pl) throw new Error("Falta la planilla de prueba");
+      // La línea exige precio vigente de la categoría; en una base recién
+      // reseteada no existe, así que se crea acá mismo.
+      await tx`insert into public.categoria_precios (categoria_id, importe, vigente_desde)
+        select ${categoria.id}, 500000.00, date_trunc('month', make_date(2099, 1, 1))::date
+        where not exists (select 1 from public.categoria_precios where categoria_id = ${categoria.id})`;
       await tx`insert into public.lineas_planilla (planilla_id, empleado_id, legajo, nombre_completo,
         unidad_negocio_id, unidad_negocio_nombre, categoria_id, categoria_nombre, modalidad,
         categoria_precio_id, importe_unitario, forma_pago_id, porcentaje_rd, porcentaje_mt,
         dias_periodo, dias_con_actividad, estado)
         select ${pl.id}, ${empleado.id}, 'T24', 'M2.3', u.id, 'U', ${categoria.id}, 'H', 'HORARIA',
-          (select id from public.categoria_precios order by id desc limit 1), 1, ${forma.id}, 100, 0, 30, 30, 'OK'
+          (select id from public.categoria_precios where categoria_id = ${categoria.id} limit 1), 1, ${forma.id}, 100, 0, 30, 30, 'BLOQUEADA'
         from public.empleado_unidad_negocio u where u.empleado_id = ${empleado.id} limit 1`;
+      await tx`update public.planillas set estado = 'PAGADA', pagada_en = '2099-02-10' where id = ${pl.id}`;
     });
     await expect(crearGuardarHoras(horas)(actor, empleadoId, 2099, 1, 100, "Editar tras pago"))
       .rejects.toMatchObject({ codigo: "LIQ-PERIODO-PAGADO" });
@@ -114,6 +143,7 @@ it("UC-29 v2: propuesta desde el horario, confirmación con motivo y período pa
     expect(congelado?.pagadaCongelada).toBe(true);
     expect(congelado?.guardado?.horas).toBe(diasHabiles * 7);
   } finally {
+    await limpiarPeriodo();
     await owner`delete from public.empleados where dni = ${dni}`;
     await owner`delete from public.categorias where codigo = ${codigo}`;
     await owner.end();

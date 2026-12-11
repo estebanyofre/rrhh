@@ -126,7 +126,9 @@ BEGIN
       SELECT objetivo, periodo, horas,
         CASE WHEN EXISTS (SELECT 1 FROM public.empleado_horarios h WHERE h.empleado_id = objetivo)
           THEN 'HORARIO' ELSE 'MANUAL' END::public.origen_horas,
-        NULLIF(btrim(motivo), ''), actor.id, actor.id, now();
+        -- La primera confirmación no es una corrección: el motivo se guarda
+        -- solo cuando reemplaza una carga previa (RN-LIQ-30/32).
+        NULL, actor.id, actor.id, now();
   END IF;
   RETURN NULL;
 END;

@@ -178,6 +178,16 @@ it("cobertura de vacaciones: serializa aprobaciones, libera al cancelar y inform
       select estado::text from public.solicitudes_vacaciones where id = ${Number(solicitudB.id)}`;
     expect(todavia?.estado).toBe("APROBADA");
   } finally {
+    // Sin rastro: la aprobada de prueba ensuciaría el calendario y otros
+    // tests de integración (mismos empleados, misma empresa demo).
+    try {
+      await owner`delete from public.solicitudes_vacaciones
+        where empleado_id in (select id from public.empleados where apellido = 'Gomero' and nombres in ('Uno', 'Dos'))`;
+      await owner`delete from public.vacaciones_saldos
+        where empleado_id in (select id from public.empleados where apellido = 'Gomero' and nombres in ('Uno', 'Dos'))`;
+      await owner`delete from public.empleados where apellido = 'Gomero' and nombres in ('Uno', 'Dos')`;
+      await owner`delete from public.grupos_vacacionales where nombre like 'T31-%'`;
+    } catch { /* la limpieza no interrumpe el resultado */ }
     await owner.end();
     await app1.end();
     await app2.end();
