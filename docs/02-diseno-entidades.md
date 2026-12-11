@@ -815,7 +815,7 @@ stateDiagram-v2
 | Cargar horas trabajadas | UC-29 | `horas:cargar` | Propuesta estimada, confirmación y corrección con motivo y auditoría; cero confirmado ≠ pendiente y período pagado congelado (RN-LIQ-26 a RN-LIQ-32). Un jefe carga solo su unidad. `LIQ-HORAS-INVALIDAS`, `LIQ-PERIODO-INVALIDO`, `LIQ-EMPRESA-INVALIDA`, `LIQ-MOTIVO-REQUERIDO`, `LIQ-PERIODO-PAGADO` |
 | Configurar recargos de horas | UC-43 | `conceptos:administrar` | Recargos por empresa, tipo de día y vigencia en milésimas (RN-LIQ-26). |
 | Configurar presentismo por categoría | UC-45 | `conceptos:administrar` | Monto fijo o porcentaje sobre salario básico/bruto, por categoría y vigencia, con ejemplo previo (RN-LIQ-38). |
-| Decidir presentismo en borrador | UC-46 | `planilla:generar` | Aplicar o descartar la propuesta, revertible en borrador y auditado; la pendiente bloquea el envío (RN-LIQ-39 a RN-LIQ-41). |
+| Decidir presentismo en borrador | UC-46 | `planilla:generar` | Aplicar o descartar la propuesta, revertible en borrador y auditado; la pendiente bloquea el envío (RN-LIQ-39 a RN-LIQ-41). `LIQ-PRESENTISMO-PENDIENTE`, `LIQ-PRESENTISMO-NO-ENCONTRADO`, `LIQ-PRESENTISMO-ESTADO-INVALIDO`, `LIQ-PRESENTISMO-VALOR-INVALIDO`, `LIQ-PRESENTISMO-VIGENCIA-INVALIDA`, `LIQ-PRESENTISMO-VIGENCIA-SOLAPADA` |
 | Generar o recalcular planilla | UC-30 | `planilla:generar` | Bloquea la planilla mientras calcula. `LIQ-PERIODO-DUPLICADO` |
 | Cargar ajustes | UC-31 | `planilla:generar` | Solo en borrador. |
 | Enviar planilla a Finanzas | UC-32 | `planilla:enviar` | `LIQ-LINEAS-BLOQUEADAS`, `LIQ-TRANSICION-INVALIDA` |
