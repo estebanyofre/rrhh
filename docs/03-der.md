@@ -1061,6 +1061,21 @@ Escritura por funciones `private` (segunda barrera de permisos y alcance): `admi
 
 Índices: (`entidad`, `entidad_id`) y (`usuario_id`, `creado_en`). La aplicación no lee ni escribe la tabla: la inserta `private.fn_auditar()`, que corre como dueño. Directo sobre la tabla, `rrhh_app` no tiene ningún privilegio.
 
+### `logs_aplicacion`
+
+| Columna | Tipo | Nulo | Por defecto | Notas |
+|---|---|---|---|---|
+| `id` | `bigint identity` | No | | PK |
+| `creado_en` | `timestamptz` | No | `now()` | |
+| `nivel` | `text` | No | | `debug`, `info`, `warn` o `error` (check) |
+| `operacion` | `text` | No | | Caso de uso / acción o ruta (`contexto.metodo`) |
+| `request_id` | `text` | Sí | | `x-request-id` de la petición |
+| `codigo` | `text` | Sí | | Código de dominio, código SQL o nombre del error |
+| `contexto` | `jsonb` | No | `'{}'` | Línea JSON sin el `error`: ruta, actor resumido, entrada redactada y contexto extra |
+| `detalle` | `jsonb` | No | `'{}'` | Error serializado (stack y cadena de `cause` acotadas) |
+
+Índices: (`creado_en`) y (`request_id`), este último parcial. Es el destino opcional `LOG_DESTINO=base` del log técnico de errores (TK-32, ADR 0014), no la auditoría de negocio: guarda el JSON ya redactado. Escritura por una conexión separada fuera de la transacción de negocio, con INSERT solo para `rrhh_app` (GRANT de tabla y USAGE de secuencia) y una única política `logs_aplicacion_insert`. Sin SELECT/UPDATE/DELETE para `rrhh_app` ni políticas de lectura: la consulta es de diagnóstico del dueño, fuera de la aplicación.
+
 ## 9. Triggers y funciones
 
 | Nombre | En qué tablas | Qué hace |
@@ -1249,6 +1264,7 @@ Referencias: **A** = `ADMIN`, **R** = `RRHH`, **F** = `FINANZAS`, **J** = `JEFE_
 | `lineas_planilla` | A, R, F, y P las suyas de planillas pagadas | R | R | R |
 | `lineas_conceptos` | A, R, F, y P las de sus líneas | R | R | R |
 | `auditoria_eventos` | A | T, por trigger | — | — |
+| `logs_aplicacion` | — (sin lectura en la app) | I, solo el logger de errores | — | — |
 
 Las celdas R, F y J de escritura llevan además una condición de estado, que RLS sí puede expresar:
 

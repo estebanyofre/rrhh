@@ -1,17 +1,19 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { actualizarSesion } from "@/infrastructure/supabase/actualizarSesion";
+import { requestIdDeEncabezados } from "@/infrastructure/logging/requestId";
 
 function esPublica(pathname: string) {
   return pathname === "/login" || pathname === "/auth/aceptar";
 }
 
-function redirigir(destino: URL, desde: NextResponse) {
+function redirigir(destino: URL, desde: NextResponse, requestId: string) {
   const redireccion = NextResponse.redirect(destino);
   for (const cookie of desde.cookies.getAll()) redireccion.cookies.set(cookie);
   for (const nombre of ["cache-control", "expires", "pragma"]) {
     const valor = desde.headers.get(nombre);
     if (valor !== null) redireccion.headers.set(nombre, valor);
   }
+  redireccion.headers.set("x-request-id", requestId);
   return redireccion;
 }
 
@@ -21,16 +23,23 @@ function redirigir(destino: URL, desde: NextResponse) {
  * layout y en cada caso de uso.
  */
 export async function proxy(request: NextRequest) {
+  const requestId = requestIdDeEncabezados(request.headers);
+  try {
+    request.headers.set("x-request-id", requestId);
+  } catch {
+    // El identificador igual sale en la respuesta; el log usa el de la respuesta si el reenvío no prospera.
+  }
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const clave = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!url || !clave) {
     return new NextResponse("Autenticación no configurada", {
       status: 503,
-      headers: { "Cache-Control": "no-store" },
+      headers: { "Cache-Control": "no-store", "x-request-id": requestId },
     });
   }
 
   const { respuesta, autenticado } = await actualizarSesion(request, url, clave);
+  respuesta.headers.set("x-request-id", requestId);
   const { pathname, search } = request.nextUrl;
   if (autenticado || esPublica(pathname)) return respuesta;
 
@@ -38,7 +47,7 @@ export async function proxy(request: NextRequest) {
   destino.pathname = "/login";
   destino.search = "";
   destino.searchParams.set("next", `${pathname}${search}`);
-  return redirigir(destino, respuesta);
+  return redirigir(destino, respuesta, requestId);
 }
 
 // Todo lo que no sea un recurso estático pasa por acá, incluidas las acciones.

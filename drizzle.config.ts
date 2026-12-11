@@ -20,6 +20,7 @@ export default defineConfig({
     "./src/infrastructure/persistence/drizzle/schema/organizacion.ts",
     "./src/infrastructure/persistence/drizzle/schema/identidad.ts",
     "./src/infrastructure/persistence/drizzle/schema/auditoria.ts",
+    "./src/infrastructure/persistence/drizzle/schema/logsAplicacion.ts",
     "./src/infrastructure/persistence/drizzle/schema/categorias.ts",
     "./src/infrastructure/persistence/drizzle/schema/formasPago.ts",
     "./src/infrastructure/persistence/drizzle/schema/empleados.ts",
