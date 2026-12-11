@@ -53,6 +53,7 @@ import {
   crearGuardarGrupoCobertura, crearConsultarGruposCobertura,
   crearDesactivarGrupoCobertura, crearConsultarConflictosCobertura,
 } from "@/application/vacaciones/GestionarGruposCobertura";
+import { crearConsultarAdvertenciaCobertura } from "@/application/vacaciones/AdvertenciaCobertura";
 import { crearCargarTasaConcepto } from "@/application/liquidacion/GestionarConceptos";
 import { crearConsultarResumenHoras, crearConsultarDetalleHoras, crearGuardarHoras } from "@/application/liquidacion/HorasTrabajadas";
 import { crearGuardarRecargo, crearConsultarRecargos } from "@/application/liquidacion/ConfigurarRecargos";
@@ -237,6 +238,8 @@ export function crearContenedor() {
         crearDesactivarGrupoCobertura(new DrizzleGruposCobertura(obtenerDb()))(...args),
       consultarConflictosCobertura: (...args: Parameters<ReturnType<typeof crearConsultarConflictosCobertura>>) =>
         crearConsultarConflictosCobertura(new DrizzleGruposCobertura(obtenerDb()))(...args),
+      consultarAdvertenciaCobertura: (...args: Parameters<ReturnType<typeof crearConsultarAdvertenciaCobertura>>) =>
+        crearConsultarAdvertenciaCobertura(new DrizzleSolicitudesVacaciones(obtenerDb()))(...args),
     },
     liquidacion: {
       consultarMisRecibos: (...args: Parameters<ReturnType<typeof crearConsultarMisRecibos>>) =>

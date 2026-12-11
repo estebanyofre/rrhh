@@ -1,3 +1,6 @@
+import { exigirPermiso } from "@/application/shared/Autorizacion";
+import type { ContextoUsuario } from "@/application/shared/ContextoUsuario";
+import { DomainError } from "@/domain/shared/DomainError";
 import { evaluarCobertura, type AdvertenciaCobertura } from "@/domain/vacaciones/CoberturaVacacional";
 import { calcularJornadasProgramadas } from "@/domain/personal/JornadasProgramadas";
 import type { VigenciaHorario } from "@/domain/personal/Horario";
@@ -70,4 +73,24 @@ export function textoAdvertenciaCobertura(advertencias: readonly AdvertenciaCobe
     );
   }
   return partes.length > 0 ? partes.join(" ") : null;
+}
+
+/**
+ * UC-24 (M3.1 · RN-VAC-15): preview de la advertencia al elegir fechas, sin
+ * guardar nada. El permiso y el alcance son los mismos de la solicitud.
+ */
+export function crearConsultarAdvertenciaCobertura(registro: {
+  consultarAdvertencia(
+    actor: ContextoUsuario, empleadoId: EmpleadoId, desde: string, hasta: string,
+  ): Promise<string | null>;
+}) {
+  return async (
+    actor: ContextoUsuario, empleadoId: EmpleadoId, desde: string, hasta: string,
+  ): Promise<string | null> => {
+    exigirPermiso(actor, "vacaciones:solicitar");
+    if (actor.perfil === "EMPLEADO" && actor.empleadoId !== empleadoId) {
+      throw new DomainError("AUT-FUERA-DE-ALCANCE", { empleadoId });
+    }
+    return registro.consultarAdvertencia(actor, empleadoId, desde, hasta);
+  };
 }

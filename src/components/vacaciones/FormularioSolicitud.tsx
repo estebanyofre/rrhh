@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { Alerta } from "@/components/ui/alerta";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,19 +24,36 @@ function diasCorridos(desde: string, hasta: string): number | null {
   return Math.floor((fin - inicio) / 86_400_000) + 1;
 }
 
-export function FormularioSolicitud({ empleadoId, saldos, accion }: {
+export function FormularioSolicitud({ empleadoId, saldos, accion, consultarCobertura }: {
   readonly empleadoId: number;
   readonly saldos: readonly SaldoParaPedir[];
   readonly accion: (estado: EstadoSolicitud, form: FormData) => Promise<EstadoSolicitud>;
+  /** M3.1 · RN-VAC-15: advertencia de cobertura al elegir fechas (no bloquea). */
+  readonly consultarCobertura?: (empleadoId: number, desde: string, hasta: string) => Promise<string | null>;
 }) {
   const [estado, guardar, pendiente] = useActionState(accion, {});
   const [periodo, setPeriodo] = useState(saldos[0]?.anioPeriodo);
   const [desde, setDesde] = useState("");
   const [hasta, setHasta] = useState("");
+  const [cobertura, setCobertura] = useState<{ desde: string; hasta: string; texto: string } | null>(null);
   const saldo = saldos.find((s) => s.anioPeriodo === periodo);
   const dias = diasCorridos(desde, hasta);
   const alcanza = saldo !== undefined && dias !== null && dias >= 1 && dias <= saldo.diasPendientes;
   const quedan = saldo && dias !== null && dias >= 1 ? saldo.diasPendientes - dias : null;
+  const advertencia = cobertura && cobertura.desde === desde && cobertura.hasta === hasta ? cobertura.texto : null;
+
+  useEffect(() => {
+    if (!consultarCobertura || !desde || !hasta || dias === null || dias < 1) return;
+    let vigente = true;
+    consultarCobertura(empleadoId, desde, hasta)
+      .then((texto) => {
+        // setState dentro del .then (asincrónico); el render solo lo muestra
+        // si sigue correspondiendo a las fechas actuales.
+        if (vigente) setCobertura(texto ? { desde, hasta, texto } : null);
+      })
+      .catch(() => { /* el preview es informativo: nunca interrumpe */ });
+    return () => { vigente = false; };
+  }, [consultarCobertura, empleadoId, desde, hasta, dias]);
 
   if (saldos.length === 0) {
     return (
@@ -79,6 +96,11 @@ export function FormularioSolicitud({ empleadoId, saldos, accion }: {
         <p role="status" className={alcanza ? "text-sm text-text-2" : "text-sm font-medium text-coral-strong"}>
           {dias} {dias === 1 ? "día pedido" : "días pedidos"} · quedan {quedan}
           {!alcanza && " · El saldo no alcanza para esa cantidad de días."}
+        </p>
+      )}
+      {advertencia && (
+        <p role="status" className="rounded-lg border border-amber-600/40 bg-amber-500/10 p-3 text-sm text-amber-800 dark:text-amber-200">
+          {advertencia} La solicitud se puede enviar igual: la advertencia no bloquea.
         </p>
       )}
       {dias !== null && dias < 1 && (

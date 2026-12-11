@@ -53,12 +53,17 @@ export function BotonConfirmacion({
   useEffect(() => {
     if (!abierto.current) return;
     if (Object.keys(estado).length > 0 && !estado.error) {
+      if (estado.advertencia) {
+        // M3.1 · RN-VAC-15: la advertencia se muestra sin bloquear; el
+        // diálogo queda abierto hasta que quien aprueba la lea y cierre.
+        router.refresh();
+        return;
+      }
       abierto.current = false;
       dialogo.current?.close();
       router.refresh();
     }
   }, [estado, router]);
-
   return (
     <>
       <Button type="button" variant={variant} size="sm" className="min-h-9 gap-1.5"
@@ -80,6 +85,11 @@ export function BotonConfirmacion({
           ))}
           {children}
           {estado.error && <Alerta>{estado.error}</Alerta>}
+          {typeof estado.advertencia === "string" && estado.advertencia !== "" && (
+            <p role="status" className="rounded-lg border border-amber-600/40 bg-amber-500/10 p-3 text-sm text-amber-800 dark:text-amber-200">
+              {estado.advertencia}
+            </p>
+          )}
           <div className="flex flex-wrap justify-end gap-2">
             <Button type="button" variant="outline" className="min-h-11" disabled={pendiente}
               onClick={() => dialogo.current?.close()}>

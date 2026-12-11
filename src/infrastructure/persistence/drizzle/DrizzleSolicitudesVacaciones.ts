@@ -8,8 +8,8 @@ import type { VacacionesEmpleadoVista } from "@/application/vacaciones/Consultar
 import type {
   DestinatarioSolicitudVacaciones, PestaniaRevision, SolicitudRevisionVista, SolicitudVacacionesId,
 } from "@/application/vacaciones/ResolverSolicitudesVacaciones";
+import { evaluarCoberturaSolicitud, textoAdvertenciaCobertura } from "@/application/vacaciones/AdvertenciaCobertura";
 import type { EvaluarCoberturaSolicitud } from "@/application/vacaciones/AdvertenciaCobertura";
-import { textoAdvertenciaCobertura } from "@/application/vacaciones/AdvertenciaCobertura";
 import type { CalendarioVacacionesVista } from "@/application/vacaciones/ConsultarCalendarioVacaciones";
 import type { IdDe as IdDeTipo } from "@/domain/shared/Ids";
 import type { VigenciaHorario } from "@/domain/personal/Horario";
@@ -42,6 +42,23 @@ export class DrizzleSolicitudesVacaciones {
       `);
       if (!fila) throw new Error("No se obtuvo el resultado de la solicitud de vacaciones.");
       if (fila.error) throw new DomainError(fila.error);
+    });
+  }
+
+  /**
+   * UC-24 (M3.1 · RN-VAC-15): preview de la advertencia al elegir fechas.
+   * Lee los datos de cobertura SIN bloquear (no guarda nada).
+   */
+  async consultarAdvertencia(
+    actor: ContextoUsuario, empleadoId: EmpleadoId, desde: string, hasta: string,
+  ): Promise<string | null> {
+    return this.db.transaction(async (tx) => {
+      await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      const [plano] = await tx.execute<{ datos: DatosCoberturaPlano | null }>(sql`
+        select private.datos_cobertura_solicitud(${empleadoId}::bigint,
+          ${desde}::date, ${hasta}::date) as datos`);
+      const advertencias = await this.evaluar(tx, plano?.datos ?? null, empleadoId, desde, hasta, evaluarCoberturaSolicitud);
+      return textoAdvertenciaCobertura(advertencias);
     });
   }
 

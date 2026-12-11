@@ -3,10 +3,12 @@ import { SinPermiso } from "@/components/acceso/SinPermiso";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { FormularioEscala } from "@/components/vacaciones/FormularioEscala";
+import { FormularioGrupoCobertura } from "@/components/vacaciones/FormularioGrupoCobertura";
 import { FormularioSaldos } from "@/components/vacaciones/FormularioSaldos";
+import { ListaGruposCobertura } from "@/components/vacaciones/ListaGruposCobertura";
 import { ListaSaldos } from "@/components/vacaciones/ListaSaldos";
 import { crearContenedor } from "@/lib/container";
-import { calcularSaldos, guardarEscala } from "./acciones";
+import { calcularSaldos, desactivarGrupoCobertura, guardarEscala, guardarGrupoCobertura } from "./acciones";
 
 export const metadata = { title: "Saldos y escala" };
 
@@ -14,6 +16,7 @@ const RUTA = "/vacaciones/configuracion";
 const PESTANIAS = [
   { id: "saldos", etiqueta: "Saldos del período" },
   { id: "escala", etiqueta: "Escala de antigüedad" },
+  { id: "cobertura", etiqueta: "Cobertura de vacaciones" },
 ] as const;
 
 function anioActual(): number {
@@ -29,17 +32,28 @@ export default async function ConfiguracionVacacionesPage({ searchParams }: Pick
   if (!actor?.permisos.has("vacaciones:administrar")) return <SinPermiso />;
 
   const parametros = await searchParams;
-  const vista = parametros.vista === "escala" ? "escala" : "saldos";
+  const vista = parametros.vista === "escala" || parametros.vista === "cobertura" ? parametros.vista : "saldos";
   const anio = anioActual();
   const solicitado = Number(parametros.periodo);
   const periodo = Number.isInteger(solicitado) && solicitado >= 1900 && solicitado <= 32767 ? solicitado : anio;
   const anios = [...new Set([periodo, ...Array.from({ length: 12 }, (_, indice) => anio + 1 - indice)])]
     .sort((a, b) => b - a);
 
-  const [configuracion, saldos] = await Promise.all([
-    vacaciones.consultarEscala(actor),
+  const configuracion = await vacaciones.consultarEscala(actor);
+  const { personal } = crearContenedor();
+  const editarId = Number(parametros.editar);
+  const [saldos, grupos, empleados] = await Promise.all([
     vista === "saldos" ? vacaciones.consultarSaldos(actor, periodo) : [],
+    configuracion && vista === "cobertura" ? vacaciones.consultarGruposCobertura(actor, configuracion.empresa) : [],
+    configuracion && vista === "cobertura"
+      ? personal.listarEmpleados(actor).then((todos) => todos.map((e) => ({
+          id: Number(e.id), legajo: e.legajo, nombre: `${e.apellido}, ${e.nombres}`,
+        })))
+      : [],
   ]);
+  const grupoEditar = Number.isInteger(editarId) && editarId >= 1
+    ? grupos.find((grupo) => grupo.grupoId === editarId && grupo.activo) ?? null
+    : null;
 
   return (
     <section className="mx-auto max-w-6xl space-y-8">
@@ -48,7 +62,7 @@ export default async function ConfiguracionVacacionesPage({ searchParams }: Pick
         <>
           <nav aria-label="Configuración de vacaciones" className="flex flex-wrap gap-2">
             {PESTANIAS.map(({ id, etiqueta }) => (
-              <Link key={id} href={`${RUTA}?periodo=${periodo}${id === "escala" ? "&vista=escala" : ""}`}
+              <Link key={id} href={`${RUTA}?periodo=${periodo}${id !== "saldos" ? `&vista=${id}` : ""}`}
                 aria-current={vista === id ? "page" : undefined}
                 className={`inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium ${
                   vista === id ? "bg-primary text-primary-foreground" : "border border-border bg-surface text-text hover:bg-surface-2"
@@ -77,6 +91,30 @@ export default async function ConfiguracionVacacionesPage({ searchParams }: Pick
               </div>
               <FormularioSaldos periodo={periodo} accion={calcularSaldos} />
               <ListaSaldos saldos={saldos} periodo={periodo} />
+            </section>
+          ) : vista === "cobertura" ? (
+            <section aria-labelledby="titulo-cobertura" className="space-y-4">
+              <div className="space-y-1">
+                <h2 id="titulo-cobertura" className="text-xl font-semibold">Cobertura de vacaciones</h2>
+                <p className="text-sm text-text-2">
+                  Grupos armados a mano con la cantidad mínima de integrantes que tienen que seguir con jornada
+                  cada día. Al pedir o aprobar vacaciones, el sistema advierte si la cobertura queda por debajo:
+                  solo advierte, nunca bloquea.
+                </p>
+              </div>
+              <FormularioGrupoCobertura
+                empleados={empleados}
+                accion={guardarGrupoCobertura}
+                inicial={grupoEditar ? {
+                  grupoId: grupoEditar.grupoId,
+                  nombre: grupoEditar.nombre,
+                  minimo: grupoEditar.minimo,
+                  integrantes: grupoEditar.integrantes.map((i) => i.empleadoId),
+                } : null}
+              />
+              <ListaGruposCobertura grupos={grupos}
+                rutaEditar={(grupoId) => `${RUTA}?periodo=${periodo}&vista=cobertura&editar=${grupoId}`}
+                desactivar={desactivarGrupoCobertura} />
             </section>
           ) : (
             <section aria-labelledby="titulo-escala" className="space-y-4">

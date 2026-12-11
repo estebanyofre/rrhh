@@ -8,7 +8,7 @@ import { ListaRevisionSolicitudes } from "@/components/vacaciones/ListaRevisionS
 import { crearContenedor } from "@/lib/container";
 import { idDe, type EmpleadoId } from "@/domain/shared/Ids";
 import { puedeCancelarEnVista, type PestaniaRevision } from "@/application/vacaciones/ResolverSolicitudesVacaciones";
-import { aprobarSolicitud, cancelarSolicitud, rechazarSolicitud, solicitarVacaciones } from "./acciones";
+import { aprobarSolicitud, cancelarSolicitud, consultarCobertura, rechazarSolicitud, solicitarVacaciones } from "./acciones";
 
 const PESTANIAS: readonly { id: PestaniaRevision; etiqueta: string }[] = [
   { id: "pendientes", etiqueta: "Pendientes" },
@@ -73,6 +73,7 @@ export default async function SolicitudesVacacionesPage({ searchParams }: Pick<P
                 empleadoId={Number(datos.empleado.id)}
                 saldos={datos.saldos.filter((saldo) => saldo.disponible)}
                 accion={solicitarVacaciones}
+                consultarCobertura={consultarCobertura}
               />
             ) : (
               <p className="rounded-lg border border-border bg-surface p-5 text-sm text-text-2">

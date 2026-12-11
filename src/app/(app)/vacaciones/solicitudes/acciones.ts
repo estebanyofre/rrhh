@@ -71,15 +71,41 @@ export async function aprobarSolicitud(objetivo: string, _: EstadoConfirmacion, 
   const solicitud = idSolicitud(_form, objetivo);
   if (!solicitud) return { error: "La solicitud no es válida." };
   try {
-    await vacaciones.aprobarSolicitud(actor, solicitud);
+    const advertencia = await vacaciones.aprobarSolicitud(actor, solicitud);
+    revalidatePath("/vacaciones/solicitudes");
+    // M3.1 · RN-VAC-15: la advertencia de cobertura no bloquea la aprobación;
+    // se muestra en el diálogo como información (sin cambiar el resultado).
+    return advertencia ? { advertencia } : {};
   } catch (error) {
     if (!(error instanceof DomainError)) throw error;
     const mensaje = mensajeError(error.codigo);
     if (!mensaje) throw error;
     return { error: mensaje };
   }
-  revalidatePath("/vacaciones/solicitudes");
-  return {};
+}
+
+/**
+ * UC-24 · RN-VAC-15 (M3.1): advertencia de cobertura al elegir fechas, sin
+ * guardar nada. Devuelve el texto no bloqueante o null; un error de permiso o
+ * de datos no interrumpe la carga del formulario.
+ */
+export async function consultarCobertura(
+  empleadoId: number, desde: string, hasta: string,
+): Promise<string | null> {
+  if (!Number.isSafeInteger(empleadoId) || empleadoId < 1
+      || !/^\d{4}-\d{2}-\d{2}$/.test(desde) || !/^\d{4}-\d{2}-\d{2}$/.test(hasta)) {
+    return null;
+  }
+  const { sesion, vacaciones } = crearContenedor();
+  const actor = await sesion.actual();
+  if (!actor?.permisos.has("vacaciones:solicitar")) return null;
+  try {
+    return await vacaciones.consultarAdvertenciaCobertura(
+      actor, idDe<"Empleado">(empleadoId), desde, hasta);
+  } catch (error) {
+    if (error instanceof DomainError) return null;
+    throw error;
+  }
 }
 
 export async function rechazarSolicitud(objetivo: string, _: EstadoConfirmacion, form: FormData): Promise<EstadoConfirmacion> {
