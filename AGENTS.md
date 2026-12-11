@@ -20,6 +20,7 @@ Solo hay documentación y todavía no hay código. El plan de implementación es
 | armar una pantalla, un componente, un color o un ícono | `docs/05-diseno-de-interfaz.md` y `docs/systemdesign.md` |
 | preguntarse por qué algo está hecho así | `docs/adr/` |
 | arrancar la implementación, o retomarla después de una pausa | `docs/06-plan-de-implementacion.md` |
+| empezar cualquier tarea, o retomar el trabajo de otra sesión | brain `rrhh` de rsc-brain: `mem_context` según la tarea y `mem_search` de antecedentes; abrir sesión al empezar (ver «Memoria compartida») |
 
 ## Reglas que cruzan todo el proyecto
 
@@ -28,6 +29,17 @@ Solo hay documentación y todavía no hay código. El plan de implementación es
 3. **Permiso antes que datos.** Todo caso de uso verifica permiso y alcance del usuario antes de leer o escribir.
 4. **Preguntar antes de inventar.** Si los documentos no cubren un caso de negocio, consultar al usuario. Lo que decida va al glosario, a `02-diseno-entidades.md` o a un ADR, en el mismo cambio.
 5. **Una sola fuente de verdad.** Un cambio de decisión se registra en un ADR (nuevo, o con su estado cambiado) y el documento que lo describe se actualiza en el mismo commit. Si el código y un documento se contradicen, se corrigen juntos.
+
+## Memoria compartida (rsc-brain)
+
+El proyecto usa rsc-brain como memoria compartida entre agentes y personas. El servidor MCP `rsc-brain` está configurado solo para este proyecto en `opencode.json` (`http://127.0.0.1:8090/mcp`) y el brain es `rrhh`. La documentación del repo (`docs/`, `GLOSSARY.md`) sigue siendo la fuente de verdad del diseño: el brain guarda contexto, decisiones y aprendizajes, y no la reemplaza. El detalle operativo está en la skill `rsc-brain`.
+
+- **Al empezar una tarea:** resolver el brain (`brain_resolve` con `git remote get-url origin`; si el repo todavía no está vinculado en la web, nombrar `rrhh` explícitamente), leer el contexto (`mem_context` con la tarea) y abrir una sesión (`mem_session_start`) para guardar en ella.
+- **Antes de decidir:** buscar en el brain (`mem_search`) reglas, decisiones y antecedentes (`RN-*`, `UC-*`, ADR, tickets). Si el brain contradice un documento del repo, prevalece el documento y se corrige el brain en el mismo cambio (regla 5).
+- **Mientras se trabaja:** guardar con `mem_save` cada decisión con su porqué, aprendizaje, intento fallido y corrección de la persona, con un `topic` estable para lo que evoluciona (así se revisa en vez de duplicar). Nunca guardar secretos.
+- **Al cerrar:** `mem_session_summary` con objetivo, hecho, descubierto, decidido y pendiente, y mencionar la sesión en el ticket.
+- **Compilar la wiki:** cuando haya entradas sin compilar que merezcan página, `brain_compile_pack` y `brain_propose` citando las entradas; leer las advertencias (`brain_check`) antes de proponer.
+- **Si el MCP no responde:** seguir con la documentación del repo y anotarlo en el ticket; no bloquear la tarea.
 
 ## Flujo de trabajo con tickets de GitHub
 
@@ -49,7 +61,7 @@ Todo cambio se registra y se sigue en un ticket de GitHub, en este orden:
 
 ## Skills
 
-`tdd`, `domain-modeling`, `codebase-design`, `supabase-postgres-best-practices`, `supabase`, `supabase-server`, `vercel-react-best-practices`, `modern-web-guidance`, `webapp-testing`, `deploy-to-vercel`, `vercel-cli-with-tokens`, `env-vars`.
+`tdd`, `domain-modeling`, `codebase-design`, `supabase-postgres-best-practices`, `supabase`, `supabase-server`, `vercel-react-best-practices`, `modern-web-guidance`, `webapp-testing`, `deploy-to-vercel`, `vercel-cli-with-tokens`, `env-vars`, `rsc-brain`.
 
 ## Comandos
 
