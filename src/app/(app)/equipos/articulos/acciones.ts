@@ -53,6 +53,24 @@ export async function desactivarArticuloDesdeListado(_: { error?: string }, form
   return {};
 }
 
+/** Baja de equipo desde la grilla, con confirmación (UC-47). */
+export async function darDeBajaEquipoDesdeListado(_: { error?: string }, form: FormData): Promise<{ error?: string }> {
+  const { sesion, equipos } = crearContenedor();
+  const actor = await sesion.actual();
+  if (!actor?.permisos.has("equipos:administrar")) return { error: MENSAJES_EQUIPOS["AUT-SIN-PERMISO"] };
+  const equipoId = numeroDe(form, "equipo");
+  if (equipoId === null) return { error: "El equipo no es válido." };
+  try {
+    await equipos.darDeBajaEquipo(actor, equipoId, textoDe(form, "motivo") || null);
+  } catch (error) {
+    if (!(error instanceof DomainError)) throw error;
+    return { error: mensajeEquipo(error) };
+  }
+  revalidatePath("/equipos/articulos");
+  revalidatePath("/equipos/depositos");
+  return {};
+}
+
 export async function registrarEquipo(_: EstadoCatalogo, form: FormData): Promise<EstadoCatalogo> {
   const { sesion, equipos } = crearContenedor();
   const actor = await sesion.actual();

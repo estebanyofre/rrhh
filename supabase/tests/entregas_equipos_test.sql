@@ -1,5 +1,5 @@
 BEGIN;
-SELECT plan(29);
+SELECT plan(34);
 
 INSERT INTO public.empresas (nombre) VALUES ('TK19 entregas');
 SELECT set_config('test.empresa_k19',
@@ -104,6 +104,20 @@ SELECT is(private.registrar_devolucion(current_setting('test.lin_eq')::bigint, '
   NULL, 'Demo 2: se recibe el equipo dañado tras la entrega');
 SELECT is((SELECT estado::text FROM public.equipos WHERE codigo_interno = 'NB-19-1'), 'NO_APTO',
   'Demo 2: lo dañado no queda disponible');
+
+-- UC-47: la baja de un equipo no asignado lo retira; uno asignado no se baja.
+SELECT is(private.baja_equipo(current_setting('test.eq')::bigint, 'obsoleto'), NULL,
+  'UC-47: RRHH da de baja el equipo no apto');
+SELECT is((SELECT estado::text || ':' || coalesce(motivo_baja, '') FROM public.equipos WHERE codigo_interno = 'NB-19-1'), 'BAJA:obsoleto',
+  'UC-47: el equipo queda de baja con su motivo');
+SELECT is(private.registrar_equipo(jsonb_build_object('articuloId',current_setting('test.nbk')::bigint,'depositoId',current_setting('test.dep_cen')::bigint,'codigoInterno','NB-19-2')),
+  NULL, 'UC-47: se registra un segundo equipo para probar la baja');
+SELECT set_config('test.eq2', (SELECT id::text FROM public.equipos WHERE codigo_interno = 'NB-19-2'), true);
+SELECT is((private.registrar_entrega(current_setting('test.emp')::bigint, '2026-05-02', 'k19-7', null, null,
+  jsonb_build_array(jsonb_build_object('articuloId',current_setting('test.nbk')::bigint,'varianteId',null,'depositoId',current_setting('test.dep_cen')::bigint,'equipoId',current_setting('test.eq2')::bigint,'cantidad',1,'tipo','INICIAL','reiniciaPlazo',false)))).error,
+  NULL, 'UC-49: el segundo equipo se entrega');
+SELECT is(private.baja_equipo(current_setting('test.eq2')::bigint, 'obsoleto'), 'EQU-EQUIPO-ASIGNADO',
+  'UC-47: un equipo asignado no se puede dar de baja');
 
 SELECT * FROM finish();
 ROLLBACK;

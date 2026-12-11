@@ -99,6 +99,7 @@ export interface RegistroEntregas {
   desactivarArticulo(actor: ContextoUsuario, articuloId: number): Promise<void>;
   desactivarDeposito(actor: ContextoUsuario, depositoId: number): Promise<void>;
   registrarEquipo(actor: ContextoUsuario, comando: ComandoEquipo): Promise<void>;
+  darDeBajaEquipo(actor: ContextoUsuario, equipoId: number, motivo: string | null): Promise<void>;
   moverStock(actor: ContextoUsuario, comando: ComandoMovimientoStock): Promise<void>;
   registrarEntrega(actor: ContextoUsuario, comando: ComandoEntrega): Promise<number>;
   registrarDevolucion(actor: ContextoUsuario, comando: ComandoDevolucion): Promise<void>;
@@ -156,6 +157,14 @@ export function crearRegistrarEquipo(registro: RegistroEntregas) {
     exigirPermiso(actor, "equipos:administrar");
     if (!comando.codigoInterno.trim()) throw new DomainError("EQU-DATOS-INCOMPLETOS");
     return registro.registrarEquipo(actor, comando);
+  };
+}
+
+/** UC-47: baja definitiva de un equipo no asignado (RN-EQU-04). */
+export function crearDarDeBajaEquipo(registro: RegistroEntregas) {
+  return async (actor: ContextoUsuario, equipoId: number, motivo: string | null) => {
+    exigirPermiso(actor, "equipos:administrar");
+    return registro.darDeBajaEquipo(actor, equipoId, motivo);
   };
 }
 

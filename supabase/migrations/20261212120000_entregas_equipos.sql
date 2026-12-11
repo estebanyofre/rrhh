@@ -87,6 +87,7 @@ CREATE TABLE "public"."equipos" (
   "patente" text,
   "chasis" text,
   "estado" "equipo_estado" NOT NULL DEFAULT 'DISPONIBLE',
+  "motivo_baja" text,
   "activo" boolean NOT NULL DEFAULT true,
   CONSTRAINT "equipos_codigo_no_vacio" CHECK (btrim("codigo_interno") <> ''),
   CONSTRAINT "equipos_empresa_codigo_unico" UNIQUE ("empresa_id", "codigo_interno")

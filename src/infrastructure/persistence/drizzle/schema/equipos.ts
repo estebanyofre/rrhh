@@ -81,6 +81,7 @@ export const equipos = pgTable("equipos", {
   patente: text("patente"),
   chasis: text("chasis"),
   estado: equipoEstado("estado").notNull().default("DISPONIBLE"),
+  motivoBaja: text("motivo_baja"),
   activo: boolean("activo").notNull().default(true),
 }, (_t) => [
   index("equipos_disponibles_idx").on(_t.depositoId, _t.articuloId),

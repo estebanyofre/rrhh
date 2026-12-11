@@ -21,6 +21,8 @@ export const MENSAJES_EQUIPOS: Record<string, string> = {
   "EQU-EQUIPO-INVALIDO": "Indicá el equipo de la línea.",
   "EQU-EQUIPO-NO-DISPONIBLE": "El equipo no está disponible para asignar.",
   "EQU-EQUIPO-EN-OTRO-DEPOSITO": "El equipo está en otro depósito.",
+  "EQU-EQUIPO-INEXISTENTE": "El equipo no existe.",
+  "EQU-EQUIPO-ASIGNADO": "El equipo está asignado: primero registrá su devolución.",
   "EQU-VARIANTE-INVALIDA": "La variante no corresponde al artículo.",
   "EQU-CONSTANCIA-INVALIDA": "La constancia no pertenece a este legajo.",
   "EQU-LINEA-INEXISTENTE": "La línea de entrega no existe.",

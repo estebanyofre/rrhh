@@ -111,7 +111,7 @@ import { DrizzlePerfilYAlcance } from "@/infrastructure/persistence/drizzle/Driz
 import { DrizzleRegistroInvitacion } from "@/infrastructure/persistence/drizzle/DrizzleRegistroInvitacion";
 import { DrizzleEntregas } from "@/infrastructure/persistence/drizzle/DrizzleEntregas";
 import {
-  crearEditarDeposito, crearGuardarArticulo, crearDesactivarArticulo, crearDesactivarDeposito, crearMoverStock,
+  crearDarDeBajaEquipo, crearEditarDeposito, crearGuardarArticulo, crearDesactivarArticulo, crearDesactivarDeposito, crearMoverStock,
   crearRegistrarDeposito, crearRegistrarDevolucion, crearRegistrarEntrega, crearRegistrarEquipo,
 } from "@/application/entregas/GestionarEntregas";
 import {
@@ -418,6 +418,8 @@ export function crearContenedor() {
         crearDesactivarDeposito(new DrizzleEntregas(obtenerDb()))(...args),
       registrarEquipo: (...args: Parameters<ReturnType<typeof crearRegistrarEquipo>>) =>
         crearRegistrarEquipo(new DrizzleEntregas(obtenerDb()))(...args),
+      darDeBajaEquipo: (...args: Parameters<ReturnType<typeof crearDarDeBajaEquipo>>) =>
+        crearDarDeBajaEquipo(new DrizzleEntregas(obtenerDb()))(...args),
       moverStock: (...args: Parameters<ReturnType<typeof crearMoverStock>>) =>
         crearMoverStock(new DrizzleEntregas(obtenerDb()))(...args),
       registrarEntrega: (...args: Parameters<ReturnType<typeof crearRegistrarEntrega>>) =>

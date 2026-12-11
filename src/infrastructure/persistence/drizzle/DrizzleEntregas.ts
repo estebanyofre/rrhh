@@ -46,6 +46,10 @@ export class DrizzleEntregas implements RegistroEntregas, LectorEntregas {
     await this.ejecutar(actor, sql`select private.registrar_equipo(${JSON.stringify(comando)}::text::jsonb) as error`);
   }
 
+  async darDeBajaEquipo(actor: ContextoUsuario, equipoId: number, motivo: string | null): Promise<void> {
+    await this.ejecutar(actor, sql`select private.baja_equipo(${equipoId}::bigint, ${motivo}) as error`);
+  }
+
   async moverStock(actor: ContextoUsuario, comando: ComandoMovimientoStock): Promise<void> {
     await this.ejecutar(actor, sql`select private.mover_stock(${JSON.stringify(comando)}::text::jsonb) as error`);
   }

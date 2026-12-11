@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { unUsuario } from "@/testing/usuario";
 import { idDe } from "@/domain/shared/Ids";
 import {
+  crearDarDeBajaEquipo,
   crearEditarDeposito,
   crearGuardarArticulo,
   crearRegistrarDeposito,
@@ -23,6 +24,7 @@ class RegistroFalso implements RegistroEntregas {
   async desactivarArticulo() {}
   async desactivarDeposito() {}
   async registrarEquipo() {}
+  async darDeBajaEquipo(_actor: never, equipoId: number) { this.depositos.push({ bajaEquipo: equipoId }); }
   async moverStock() {}
   async registrarEntrega(_actor: never, comando: ComandoEntrega) {
     this.entregas.push(comando);
@@ -87,6 +89,17 @@ describe("UC-47: editar un depósito exige equipos:administrar", () => {
     await expect(caso(unUsuario({ perfil: "EMPLEADO" }), { id: 1, codigo: "CEN", nombre: "Central" }))
       .rejects.toMatchObject({ codigo: "AUT-SIN-PERMISO" });
     await caso(unUsuario({ perfil: "RRHH" }), { id: 1, codigo: "CEN", nombre: "Central nueva" });
+    expect(registro.depositos).toHaveLength(1);
+  });
+});
+
+describe("UC-47: dar de baja un equipo exige equipos:administrar", () => {
+  it("RRHH da de baja; quien solo opera no", async () => {
+    const registro = new RegistroFalso();
+    const caso = crearDarDeBajaEquipo(registro as never);
+    await expect(caso(unUsuario({ perfil: "JEFE_UNIDAD" }), 3, "obsoleto"))
+      .rejects.toMatchObject({ codigo: "AUT-SIN-PERMISO" });
+    await caso(unUsuario({ perfil: "RRHH" }), 3, "obsoleto");
     expect(registro.depositos).toHaveLength(1);
   });
 });

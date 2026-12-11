@@ -432,6 +432,32 @@ BEGIN
 END;
 $$;
 
+-- UC-47: baja definitiva de un equipo (no asignado): deja de estar disponible
+-- y conserva su identificación y su historia de asignaciones.
+CREATE FUNCTION private.baja_equipo(objetivo bigint, p_motivo text)
+RETURNS text
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  actor record;
+  equipo record;
+BEGIN
+  SELECT * INTO actor FROM private.contexto_usuario() LIMIT 1;
+  IF NOT FOUND OR NOT actor.usuario_activo OR NOT actor.perfil_activo
+     OR NOT ('equipos:administrar' = ANY(actor.permisos)) THEN
+    RETURN 'AUT-SIN-PERMISO';
+  END IF;
+  SELECT * INTO equipo FROM public.equipos WHERE id = objetivo FOR UPDATE;
+  IF NOT FOUND THEN RETURN 'EQU-EQUIPO-INEXISTENTE'; END IF;
+  IF equipo.estado = 'BAJA' THEN RETURN NULL; END IF;
+  IF equipo.estado = 'ASIGNADO' THEN RETURN 'EQU-EQUIPO-ASIGNADO'; END IF;
+  UPDATE public.equipos SET estado = 'BAJA', activo = false,
+    motivo_baja = NULLIF(btrim(coalesce(p_motivo, '')), '') WHERE id = equipo.id;
+  RETURN NULL;
+END;
+$$;
+
 -- UC-50: devolución parcial o total (RN-EQU-05 y RN-EQU-06).
 CREATE FUNCTION private.registrar_devolucion(
   p_linea bigint, p_fecha date, p_cantidad integer, p_estado text,
@@ -495,13 +521,13 @@ REVOKE ALL ON FUNCTION private.sumar_meses_equipos(date, integer), private.empre
   private.aplicar_saldo(bigint, bigint, bigint, integer, public.stock_movimiento_tipo, date, text, text, bigint, uuid),
   private.crear_deposito(text, text), private.editar_deposito(bigint, text, text), private.guardar_articulo(jsonb),
   private.desactivar_articulo(bigint), private.desactivar_deposito(bigint),
-  private.registrar_equipo(jsonb), private.mover_stock(jsonb),
+  private.registrar_equipo(jsonb), private.baja_equipo(bigint, text), private.mover_stock(jsonb),
   private.registrar_entrega(bigint, date, text, text, bigint, jsonb),
   private.registrar_devolucion(bigint, date, integer, text, bigint, text)
   FROM PUBLIC, anon, authenticated, service_role, rrhh_app;
 GRANT EXECUTE ON FUNCTION private.crear_deposito(text, text), private.editar_deposito(bigint, text, text), private.guardar_articulo(jsonb),
   private.desactivar_articulo(bigint), private.desactivar_deposito(bigint),
-  private.registrar_equipo(jsonb), private.mover_stock(jsonb),
+  private.registrar_equipo(jsonb), private.baja_equipo(bigint, text), private.mover_stock(jsonb),
   private.registrar_entrega(bigint, date, text, text, bigint, jsonb),
   private.registrar_devolucion(bigint, date, integer, text, bigint, text)
   TO rrhh_app;

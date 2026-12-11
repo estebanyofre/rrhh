@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { SinPermiso } from "@/components/acceso/SinPermiso";
 import { ListaArticulos } from "@/components/entregas/ListaArticulos";
+import { ListaEquipos } from "@/components/entregas/ListaEquipos";
 import { BotonNuevo, EncabezadoListado } from "@/components/ui/encabezado-listado";
 import { BarraFiltros, FiltroTexto } from "@/components/ui/filtros";
 import { crearContenedor } from "@/lib/container";
-import { desactivarArticuloDesdeListado } from "./acciones";
+import { darDeBajaEquipoDesdeListado, desactivarArticuloDesdeListado } from "./acciones";
 
 export const metadata: Metadata = { title: "Artículos y equipos" };
 
@@ -45,24 +46,7 @@ export default async function ArticulosPage({ searchParams }: PageProps<"/equipo
           <FiltroTexto id="buscar-equipo" etiqueta="Buscar equipo" valor={busqueda}
             marcador="Código, serie, IMEI, patente o legajo…" />
         </BarraFiltros>
-        {encontrados.length === 0 ? (
-          <p className="text-sm text-text-2">Sin equipos que coincidan con la búsqueda.</p>
-        ) : (
-          <ul className="space-y-2 text-sm">
-            {encontrados.map((equipo) => (
-              <li key={equipo.id} className="flex flex-wrap gap-x-3 rounded-md border bg-surface p-3">
-                <span className="font-medium">{equipo.codigoInterno}</span>
-                <span>{equipo.articuloNombre}</span>
-                {equipo.detalle && <span className="text-text-2">{equipo.detalle}</span>}
-                <span className="text-text-2 capitalize">{equipo.estado.toLowerCase()}</span>
-                <span className="text-text-2">{equipo.depositoNombre}</span>
-                {equipo.estado === "ASIGNADO" && equipo.empleadoNombre && (
-                  <span>Asignado a {equipo.empleadoNombre} (legajo {equipo.empleadoLegajo})</span>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
+        <ListaEquipos equipos={encontrados} puedeAdministrar={puedeAdministrar} darDeBaja={darDeBajaEquipoDesdeListado} />
       </section>
     </section>
   );
