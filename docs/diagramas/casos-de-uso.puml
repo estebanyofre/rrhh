@@ -21,6 +21,7 @@ rectangle "Identidad y organización" {
   usecase "UC-04 Activar o desactivar usuario" as UC04
   usecase "UC-05 Gestionar unidades de negocio" as UC05
   usecase "UC-15 Invitar un empleado a la autogestión" as UC15
+  usecase "UC-40 Configurar la empresa" as UC40
 }
 
 rectangle "Personal y categorías" {
@@ -33,6 +34,7 @@ rectangle "Personal y categorías" {
   usecase "UC-12 Cambiar categoría de un empleado" as UC12
   usecase "UC-13 Consultar legajo e historial" as UC13
   usecase "UC-14 Adjuntar documento al legajo" as UC14
+  usecase "UC-41 Configurar el horario de un empleado" as UC41
 }
 
 rectangle "Disciplina" {
@@ -51,6 +53,7 @@ rectangle "Vacaciones" {
   usecase "UC-25 Aprobar o rechazar solicitud" as UC25
   usecase "UC-26 Cancelar solicitud" as UC26
   usecase "UC-27 Ver calendario de vacaciones" as UC27
+  usecase "UC-44 Gestionar grupos de cobertura" as UC44
 }
 
 rectangle "Liquidación" {
@@ -62,6 +65,10 @@ rectangle "Liquidación" {
   usecase "UC-33 Devolver planilla" as UC33
   usecase "UC-34 Confirmar pago" as UC34
   usecase "UC-35 Exportar planilla" as UC35
+  usecase "UC-42 Cargar horas adicionales" as UC42
+  usecase "UC-43 Configurar recargos de horas" as UC43
+  usecase "UC-45 Configurar presentismo por categoría" as UC45
+  usecase "UC-46 Decidir presentismo en el borrador" as UC46
 }
 
 rectangle "Indicadores y autogestión" {
@@ -84,6 +91,7 @@ UC04 <-- Admin
 UC05 <-- Admin
 UC15 <-- Admin
 UC15 <-- RRHH
+UC40 <-- Admin
 
 ' Personal y categorías
 UC06 <-- RRHH
@@ -98,6 +106,7 @@ UC13 <-- Jefe
 UC13 <-- Fin
 UC13 <-- Emp
 UC14 <-- RRHH
+UC41 <-- RRHH
 
 ' Disciplina
 UC16 <-- RRHH
@@ -123,6 +132,8 @@ UC26 <-- RRHH
 UC27 <-- RRHH
 UC27 <-- Jefe
 UC27 <-- Fin
+UC44 <-- Admin
+UC44 <-- RRHH
 
 ' Liquidación
 UC28 <-- Fin
@@ -137,6 +148,13 @@ UC33 <-- RRHH
 UC34 <-- Fin
 UC35 <-- Fin
 UC35 <-- RRHH
+UC42 <-- RRHH
+UC42 <-- Jefe
+UC43 <-- Fin
+UC43 <-- RRHH
+UC45 <-- Fin
+UC45 <-- RRHH
+UC46 <-- RRHH
 
 ' Indicadores y autogestión
 UC36 <-- Admin

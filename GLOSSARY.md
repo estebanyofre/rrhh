@@ -131,8 +131,24 @@ Suma de los minutos de la jornada programada de los días de trabajo afectados p
 _Avoid_: Horas perdidas, faltado en horas.
 
 **Horas adicionales**:
-Minutos o tramo trabajado que se carga por empleado y fecha, con motivo y auditoría. Sin efecto monetario ni estado de aprobación hasta que una regla aprobada lo defina.
-_Avoid_: Horas extras (la fórmula de pago se define en M2.3/M4), sobretiempo.
+Minutos o tramo trabajado que se carga por empleado y fecha, con motivo y auditoría. La propuesta de horas los clasifica por tipo de día y recargo vigente y puede estimar su importe para una categoría horaria con precio; ese importe todavía no entra en la planilla.
+_Avoid_: Horas extras (es la denominación laboral del régimen de recargos), sobretiempo.
+
+**Recargo de horas**:
+Porcentaje adicional que se aplica a un importe por hora según el tipo de día o la franja: día hábil, sábado, domingo o feriado. Cada recargo tiene vigencia y puede configurarse; no es un importe fijo.
+_Avoid_: Aumento, adicional (eso se carga), precio de hora.
+
+**Propuesta de horas**:
+Estimación del total de un empleado en un período, calculada desde su horario, fechas activas, faltas, vacaciones aprobadas, feriados y horas adicionales registradas. Sin fichadas, no acredita asistencia real.
+_Avoid_: Horas trabajadas confirmadas, asistencia.
+
+**Horas pagables**:
+Parte de las horas programadas que la propuesta mantiene como pagables. Solo la falta justificada o la de un tipo que no descuenta las conserva; la pendiente o la injustificada que descuenta las quita.
+_Avoid_: Horas propuestas (incluyen las adicionales), horas programadas (antes de faltas).
+
+**Horas confirmadas**:
+Cantidad de horas guardada para un empleado y un período, con origen horario o manual. Una corrección deja motivo, autor y fecha; cero horas confirmadas no es lo mismo que una carga pendiente.
+_Avoid_: Propuesta de horas, carga pendiente.
 
 **Remuneración bruta**:
 Lo que gana un empleado en un período por su categoría, antes de restar las faltas.
@@ -169,7 +185,7 @@ Porción del sueldo que se paga contra factura de monotributo. No lleva aportes 
 _Avoid_: Factura, parte informal.
 
 **Concepto**:
-Cada rubro que compone una línea de planilla: una remuneración, un aporte, una contribución o un ajuste.
+Cada rubro que compone una línea de planilla: una remuneración, un aporte, una contribución o un ajuste. Su vigencia define alcance por empleado o por categoría, etapa de aplicación, base, forma fija o porcentual y orden de aplicación; crear el concepto no lo aplica automáticamente a nadie.
 _Avoid_: Ítem, rubro, concepto de liquidación.
 
 **Aporte**:
@@ -187,6 +203,26 @@ Porcentaje con que se calcula un aporte o una contribución durante una vigencia
 Importe fijo que RRHH suma o resta a una línea de planilla, por ejemplo para corregir un pago anterior. No se calcula con una tasa.
 _Avoid_: Bonificación (es un ajuste que suma), descuento manual, adicional.
 
+**Etapa de aplicación**:
+Momento de la liquidación en que actúa un concepto: antes de los aportes y contribuciones, sobre la remuneración bruta, o después, sobre el neto a pagar. No debe confundirse con la base porcentual.
+_Avoid_: Base de cálculo, momento del concepto.
+
+**Base de cálculo**:
+Monto sobre el que se aplica un porcentaje de un concepto: remuneración bruta sin faltas, remuneración bruta con faltas o salario básico, según la vigencia elegida. Nunca incluye el propio concepto que se está calculando.
+_Avoid_: Etapa de aplicación, sueldo base (ambiguo).
+
+**Orden de aplicación**:
+Secuencia configurable en que se aplican los conceptos de una línea. Determina qué montos ya entraron antes de calcular una base porcentual.
+_Avoid_: Orden del detalle (es solo la presentación), prioridad.
+
+**Presentismo**:
+Monto adicional por categoría y vigencia —fijo o porcentual sobre el salario básico o sobre el bruto— que RRHH puede aplicar o descartar en el borrador de la planilla. Una falta injustificada lo elimina; una justificada o pendiente lo prorratea. Una propuesta pendiente no se suma sola y bloquea el envío.
+_Avoid_: Bono de asistencia (nombre informal), premio por presentismo automático.
+
+**Propuesta de presentismo**:
+Importe sugerido para un empleado en un borrador, con la regla aplicada, las faltas computadas y su estado pendiente, aplicado o descartado. La decisión queda auditada y puede revertirse mientras la planilla esté en borrador.
+_Avoid_: Presentismo aplicado (solo lo es tras la decisión), monto automático.
+
 **Neto a pagar**:
 Lo que finalmente recibe un empleado en un período: la parte en relación de dependencia menos aportes más ajustes, más la parte monotributista.
 _Avoid_: Sueldo neto, líquido (dejan afuera la parte monotributista).
@@ -200,7 +236,8 @@ Suma del costo laboral de un grupo de empleados en un período.
 _Avoid_: Costo total, presupuesto de sueldos.
 
 **Horas trabajadas**:
-Cantidad de horas declaradas de un empleado de categoría horaria en un período.
+Horas confirmadas de un empleado en un período. Cuando surgen del horario, parten de una propuesta estimada; cuando el legajo no tiene horario, se cargan a mano y conservan ese origen.
+_Avoid_: Propuesta de horas (es la estimación previa a confirmar).
 
 **Cierre de planilla**:
 Confirmación de Finanzas de que una planilla se pagó. Desde ese momento la planilla no cambia.
@@ -276,6 +313,18 @@ _Avoid_: Vacaciones tomadas, vacaciones usadas.
 **Vacaciones pendientes**:
 Días de un saldo que aún no se gozaron, estén o no solicitados.
 _Avoid_: Vacaciones adeudadas, saldo a favor.
+
+**Grupo de cobertura**:
+Conjunto de empleados asignado manualmente porque cubre una misma necesidad operativa, por ejemplo «Gomeros». No se infiere de la categoría, que en este sistema representa remuneración.
+_Avoid_: Equipo (puede ser una unidad), función, puesto.
+
+**Cobertura mínima**:
+Cantidad mínima de integrantes disponibles que un grupo debe conservar en cada jornada programada. Las vacaciones aprobadas reducen esa disponibilidad; otras ausencias no cuentan por ahora.
+_Avoid_: Dotación mínima (puede no tener jornada), máximo de vacaciones (es la lectura inversa).
+
+**Advertencia de cobertura**:
+Aviso visible cuando una solicitud pendiente o una aprobación propuesta dejaría a un grupo por debajo de su cobertura mínima en una jornada. Advierte siempre y no bloquea ninguna aprobación.
+_Avoid_: Bloqueo de cobertura, incompatibilidad bloqueante.
 
 ## Indicadores
 

@@ -60,8 +60,12 @@ Admin tiene todos los permisos. En el catálogo figura como actor quien suele ej
 | UC-40 | Configurar la empresa | Admin | `organizacion:administrar` |
 | UC-41 | Configurar el horario de un empleado | RRHH | `personal:escribir` |
 | UC-42 | Cargar horas adicionales | RRHH, Jefe | `horas:cargar` |
+| UC-43 | Configurar recargos de horas | Finanzas, RRHH | `conceptos:administrar` |
+| UC-44 | Gestionar grupos de cobertura de vacaciones | Admin, RRHH | `vacaciones:administrar` |
+| UC-45 | Configurar presentismo por categoría | Finanzas, RRHH | `conceptos:administrar` |
+| UC-46 | Decidir presentismo en el borrador | RRHH | `planilla:generar` |
 
-UC-38 y UC-39 aplican a todo usuario vinculado a un legajo, sea cual sea su perfil. UC-41 guarda una nueva vigencia de horario (RN-HOR-01) con reglas semanales, mensuales y excepciones (RN-HOR-02 a RN-HOR-08); consultar el horario forma parte de UC-13 con `personal:leer`, y un legajo sin horario queda «Sin horario configurado» con carga manual de horas (RN-HOR-09). UC-42 carga horas adicionales por empleado y fecha con motivo y auditoría, sin efecto monetario (RN-HOR-11 y RN-HOR-12); el cruce de cada falta con la jornada (RN-FAL-11 a RN-FAL-13) se muestra en el detalle de falta (UC-19).
+UC-38 y UC-39 aplican a todo usuario vinculado a un legajo, sea cual sea su perfil. UC-41 guarda una nueva vigencia de horario (RN-HOR-01) con reglas semanales, mensuales y excepciones (RN-HOR-02 a RN-HOR-08); consultar el horario forma parte de UC-13 con `personal:leer`, y un legajo sin horario queda «Sin horario configurado» con carga manual de horas (RN-HOR-09). UC-42 carga horas adicionales por empleado y fecha con motivo y auditoría; el cruce de cada falta con la jornada (RN-FAL-11 a RN-FAL-13) se muestra en el detalle de falta (UC-19). UC-29 propone horas desde el horario (RN-LIQ-27 y RN-LIQ-28), las confirma o corrige con motivo (RN-LIQ-30 a RN-LIQ-32) y usa los recargos de UC-43 (RN-LIQ-26). UC-44 configura grupos de cobertura; la advertencia no bloquea UC-24 ni UC-25 (RN-VAC-13 a RN-VAC-16). UC-28 se amplía en M4.1 con alcance, etapa, base, forma y orden (RN-LIQ-33 a RN-LIQ-37); UC-45 configura el presentismo por categoría y UC-46 lo decide en borrador (RN-LIQ-38 a RN-LIQ-41).
 
 ## 3. Permisos
 
@@ -224,6 +228,8 @@ sequenceDiagram
 ```
 
 M1.4: el mismo recorrido sirve cuando Admin (o RRHH) carga las vacaciones de otro empleado: elige el legajo con el buscador, ve el saldo de ese período y guarda; la solicitud queda `SOLICITADA` auditando quién la cargó y para qué empleado, y un aprobador la resuelve con UC-25. Un empleado solo puede cargar para sí, también sin legajo vinculado.
+
+M3.1 (UC-44): al elegir fechas y al aprobar, el sistema suma la advertencia de cobertura por jornada programada. Las vacaciones aprobadas cuentan para la cobertura mínima y las pendientes advierten; ninguna advertencia bloquea UC-24 ni UC-25. El mensaje muestra grupo y fechas afectadas sin exponer empleados fuera del alcance del actor (RN-VAC-13 a RN-VAC-16).
 
 ### 5.4 UC-30: generar o recalcular la planilla
 
@@ -414,13 +420,13 @@ Las fórmulas son las reglas RN-LIQ-09 a RN-LIQ-20.
 | `/disciplina/faltas`, `/disciplina/faltas/[id]` y `/disciplina/faltas/nueva` | UC-17, UC-18, UC-19 |
 | `/disciplina/sanciones` y `/disciplina/sanciones/nueva` | UC-20, UC-21 |
 | `/disciplina/configuracion` | UC-16 |
-| `/vacaciones/solicitudes` | UC-24, UC-25, UC-26 |
+| `/vacaciones/solicitudes` | UC-24, UC-25, UC-26, UC-44 (advertencia) |
 | `/vacaciones/calendario` | UC-27 |
-| `/vacaciones/configuracion` | UC-22, UC-23 |
-| `/liquidacion/planillas` y `/liquidacion/planillas/[periodo]` | UC-30, UC-31, UC-32, UC-33, UC-34, UC-35 |
-| `/liquidacion/horas` | UC-29 |
+| `/vacaciones/configuracion` | UC-22, UC-23, UC-44 |
+| `/liquidacion/planillas` y `/liquidacion/planillas/[periodo]` | UC-30, UC-31, UC-32, UC-33, UC-34, UC-35, UC-46 |
+| `/liquidacion/horas` | UC-29, UC-43 |
 | `/liquidacion/horas-adicionales` | UC-42 |
-| `/liquidacion/conceptos` | UC-28 |
+| `/liquidacion/conceptos` | UC-28, UC-45 |
 | `/indicadores` | UC-36, UC-37 |
 | `/indicadores/csv` | Descarga de UC-37, para Admin, RRHH y Finanzas según el permiso del bloque |
 | `/miperfil/recibos` | UC-38 |

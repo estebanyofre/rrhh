@@ -24,7 +24,7 @@ Las referencias a Angular del prompt no aplican: el framework es Next.js con Rea
 | Empleados | **Empleados** y **Legajo** | Completo, con historia y recibos |
 | Departamentos, equipos, organigrama | **Unidades de negocio** | Solo la gestión. El organigrama queda para otra versión |
 | Vacaciones, ausencias, calendario | **Vacaciones** y **Faltas** | Completo, con calendario |
-| Asistencia (fichaje, presentes, horas extras) | No existe. El sistema registra faltas de días completos y horas declaradas | Fuera de alcance |
+| Asistencia (fichaje, presentes, horas extras) | No hay fichaje. El sistema registra faltas de días completos, horarios, horas adicionales y una propuesta estimada de horas | Sin asistencia real; el cálculo es una estimación |
 | Reportes y People Analytics | **Indicadores**: sueldos, disciplina y vacaciones | Solo los indicadores que definen los datos |
 | Reclutamiento, desempeño, capacitaciones | No existen | Fuera de alcance |
 
@@ -316,9 +316,10 @@ Cada entrada se muestra según un permiso.
 | Disciplina | Configuración | `/disciplina/configuracion` | `disciplina:administrar` |
 | Vacaciones | Solicitudes | `/vacaciones/solicitudes` | `vacaciones:solicitar` o `vacaciones:aprobar` |
 | Vacaciones | Calendario | `/vacaciones/calendario` | `vacaciones:leer` |
-| Vacaciones | Saldos y escala | `/vacaciones/configuracion` | `vacaciones:administrar` |
+| Vacaciones | Saldos, escala y cobertura | `/vacaciones/configuracion` | `vacaciones:administrar` |
 | Liquidación | Planillas | `/liquidacion/planillas` | `planilla:generar` o `planilla:devolver` |
 | Liquidación | Horas | `/liquidacion/horas` | `horas:cargar` |
+| Liquidación | Horas adicionales | `/liquidacion/horas-adicionales` | `horas:cargar` |
 | Liquidación | Conceptos y tasas | `/liquidacion/conceptos` | `conceptos:administrar` |
 | Administración | Empresa | `/administracion/empresa` | `organizacion:administrar` |
 | Administración | Usuarios | `/administracion/usuarios` | `usuarios:administrar` |
@@ -485,7 +486,7 @@ La ficha de una persona. Reúne datos, historia y todo lo que le ocurrió.
 | Vacaciones | Saldos y solicitudes |
 | Recibos | Líneas de planillas pagadas. Requiere `planilla:leer` |
 
-**Horas adicionales** (`/liquidacion/horas-adicionales`, UC-42, M2.2). Formulario de alta: empleado, fecha DD/MM/AAAA, modo **Minutos** (1 a 1440) o **Tramo** (desde–hasta en HH:MM; terminar antes de empezar cruza medianoche) y motivo obligatorio. Al guardar se ve el listado del legajo: fecha, modo, cantidad y motivo; la carga idéntica por reintento se rechaza con un mensaje concreto y sin duplicar la fila (RN-HOR-11). Menú Liquidación → Horas adicionales, con `horas:cargar` (un jefe ve su unidad). Sin efecto en el sueldo hasta que una regla aprobada lo defina.
+**Horas adicionales** (`/liquidacion/horas-adicionales`, UC-42, M2.2). Formulario de alta: empleado, fecha DD/MM/AAAA, modo **Minutos** (1 a 1440) o **Tramo** (desde–hasta en HH:MM; terminar antes de empezar cruza medianoche) y motivo obligatorio. Al guardar se ve el listado del legajo: fecha, modo, cantidad y motivo; la carga idéntica por reintento se rechaza con un mensaje concreto y sin duplicar la fila (RN-HOR-11). Menú Liquidación → Horas adicionales, con `horas:cargar` (un jefe ve su unidad). En la propuesta de horas se clasifica por el recargo vigente y puede estimar importe en categoría horaria; todavía no entra como importe en la planilla hasta M4 (RN-HOR-12, RN-LIQ-26).
 
 **Editor de horario** (`/personal/empleados/[id]/horario`, UC-41). Secciones apiladas: **Vigencia y ciclo** (fecha desde en DD/MM/AAAA, semanas del ciclo de 1 a 26 en selector, motivo opcional); **Jornada por día del ciclo** (una grilla por semana del ciclo con los siete días; cada día suma tramos desde/hasta con controles de hora HH:MM y queda «Sin jornada» si no tiene tramos; el texto recuerda que el intervalo entre tramos es pausa y que un tramo que termina antes de empezar cruza medianoche); **Reglas mensuales** (día de la semana + ocurrencia 1º a 5º + tramo, con aviso de reemplazo de la regla semanal de esa fecha); **Excepciones por fecha** (fecha DD/MM/AAAA, «Sin jornada (feriado)» o tramo propio); **Vista previa por fecha** (rango desde/hasta y tabla de fecha, jornada y minutos con total, calculada antes de guardar). Guardar muestra «Guardando…», confirma el éxito o el error concreto sin perder la definición, y crea una nueva vigencia cerrando la abierta el día previo (RN-HOR-01).
 
@@ -542,6 +543,8 @@ Rechazar pide motivo en el mismo panel. Si la falta cae en un período ya pagado
 
 **Escala de antigüedad.** Pestaña propia en «Saldos y escala». Una fila por tramo muestra el rango de antigüedad, el tope inclusive y los días corridos. El primer tramo empieza en cero y cada inicio se calcula a partir del tope anterior; el último se muestra sin tope. Agregar divide el último tramo y quitar uno con tope amplía el siguiente. Los cambios se pueden descartar o guardar en conjunto.
 
+**Cobertura (M3.1).** Sección propia en la configuración de vacaciones: grupos manuales con nombre, cobertura mínima e integrantes; alta, edición y baja quedan auditadas. Al elegir fechas en una solicitud y al revisar una aprobación se muestra una advertencia no bloqueante cuando una jornada programada quedaría bajo el mínimo —grupo, fechas, disponibles y mínimo— sin nombrar empleados fuera del alcance. Las vacaciones aprobadas cuentan; las pendientes advierten. Ninguna advertencia deshabilita Guardar ni Aprobar.
+
 ### 6.9 Planillas
 
 La pantalla más densa del sistema. Debe seguir siendo legible.
@@ -586,12 +589,16 @@ La pantalla más densa del sistema. Debe seguir siendo legible.
 - **Barra de alertas.** Cantidad de líneas bloqueadas y con advertencia, con un acceso que las filtra.
 - **Tabla de líneas.** Empleado, categoría, forma de pago, bruto, aportes, neto en relación de dependencia, monotributo, neto a pagar y estado. La fila expande el desglose de conceptos, el precio usado y las alertas.
 
-**Enviar a Finanzas** se deshabilita mientras haya líneas bloqueadas, y el botón dice cuántas quedan. **Confirmar pago** abre una confirmación: "Después de confirmar, la planilla no se puede modificar." En móvil, cada línea es una tarjeta con importes y estado.
+**Enviar a Finanzas** se deshabilita mientras haya líneas bloqueadas, y el botón dice cuántas quedan. También se deshabilita mientras haya propuestas de presentismo pendientes (M4.2), indicando cuántas quedan por decidir. **Confirmar pago** abre una confirmación: "Después de confirmar, la planilla no se puede modificar." En móvil, cada línea es una tarjeta con importes y estado.
+
+**Presentismo en borrador (M4.2).** Cada línea muestra la propuesta con regla, faltas computadas, importe sugerido y estado, y las acciones **Aplicar** y **Descartar**. La decisión se audita y se puede revertir mientras la planilla esté en borrador; si un recálculo cambia importe o elegibilidad, la propuesta vuelve a pendiente con aviso.
 
 ### 6.10 Horas y conceptos
 
-- **Horas.** Selector de período. Una fila por empleado de categoría horaria, con el total de horas en un campo editable y marca de "cargado" o "pendiente".
-- **Conceptos y tasas.** Tarjeta por concepto: nombre, tipo, tasa vigente y línea de tiempo de valores anteriores. "Nueva tasa" abre un diálogo con el mismo aviso de cambio retroactivo que los precios.
+- **Horas trabajadas (M2.3, `/liquidacion/horas`).** Selector de período y buscador de empleado. Resumen por empleado con modalidad y categoría, estado (`Pendiente de confirmar`, `Confirmada`, `Corregida`, `Sin horario · manual`), propuesta estimada separada de la carga guardada y marca de desfasada cuando la propuesta cambió. El detalle muestra por fecha minutos programados, pagables, el motivo de no pagable, vacaciones/feriado, adicionales y propuesta; además, las horas adicionales por categoría de recargo y su importe propuesto cuando hay precio horario. Todo se identifica como estimación: no acredita asistencia real. La confirmación o corrección pide horas (0 = cero confirmado), motivo obligatorio y botón **Guardar horas**; si el período está pagado, la pantalla es de solo lectura. Un jefe solo ve su unidad.
+- **Recargos de horas (UC-43).** Configuración por empresa y tipo de día —hábil, sábado, domingo, feriado— con tasa en porcentaje, vigencia desde DD/MM/YYYY y motivo; las fechas se ingresan como `DD/MM/YYYY` y hoy solo se ofrece el recargo vigente. La pantalla advierte que los valores iniciales del art. 201 están sujetos a validación del contador. Requiere `conceptos:administrar`; la propuesta solo necesita `horas:cargar` para consultarlos.
+- **Conceptos y tasas (M4.1, `/liquidacion/conceptos`).** Listado con búsqueda y filtros por tipo, etapa de aplicación y estado. Cada fila muestra código, nombre, tipo, etapa, forma y valor vigente; el detalle muestra vigencias y ofrece **Nueva tasa**. **Nuevo concepto** pide código único, nombre, tipo, sentido cuando corresponda, alcance por empleado o por categoría, etapa (bruto/neto), base, forma fija o porcentual, vigencia y orden de aplicación, con errores junto a cada campo y confirmación. El alta no aplica el concepto a nadie hasta asignarlo.
+- **Presentismo (M4.2).** En el detalle de un concepto/categoría se configura por categoría y vigencia: monto fijo o porcentaje sobre salario básico/bruto, con un ejemplo de cálculo antes de guardar. La decisión por empleado vive en el borrador de la planilla (sección 6.9).
 
 ### 6.11 Administración
 

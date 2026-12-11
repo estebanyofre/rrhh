@@ -730,6 +730,12 @@ Restricciones:
 - Índices: (`empleado_id`, `anio_periodo`), (`empleado_id`, `estado`, `fecha_desde`) y (`solicitada_por`).
 - En M1.4, `private.solicitar_vacaciones()` inserta `solicitada_por`/`solicitada_en` desde el actor de `contexto_usuario()`: queda auditado quién hizo la carga y para qué empleado (`empleado_id`), también cuando Admin o RRHH cargan para otro. La carga queda siempre `SOLICITADA` (pendiente) y sigue el flujo de revisión vigente (UC-25), que al aprobar revalida saldo y solapamiento.
 
+### Grupos de cobertura (M3.1, diseño aprobado para implementar)
+
+Datos requeridos: grupo por empresa con nombre único, cobertura mínima mayor que cero y estado; integrantes sin duplicar por grupo; y auditoría de cada alta, edición o baja de grupo/integrante. Admin y RRHH configuran con `vacaciones:administrar`; la pertenencia es manual y nunca se infiere de la categoría.
+
+El cálculo de advertencia usa las jornadas programadas de M2.1: por cada fecha con jornada, compara la cobertura mínima con los integrantes disponibles según vacaciones aprobadas. Las pendientes también advierten. Otras ausencias no cuentan. La advertencia se calcula al solicitar y al aprobar dentro de la misma transacción de la decisión, bloqueando los grupos afectados para serializar aprobaciones simultáneas; nunca devuelve un error de bloqueo. Solo expone fechas, grupo y cantidades dentro del alcance del actor. Al activar o cambiar una regla se informan los conflictos preexistentes sin modificar solicitudes aprobadas.
+
 ## 7. Liquidación
 
 ```mermaid
@@ -820,15 +826,35 @@ Restricciones: único (`empresa_id`, `anio`, `mes`), `check (mes between 1 and 1
 | `id` | `bigint identity` | No | PK |
 | `empleado_id` | `bigint` | No | FK a `empleados`, `on delete cascade` |
 | `periodo_id` | `bigint` | No | FK a `periodos_liquidacion`, `on delete restrict` |
-| `horas` | `numeric(8,2)` | No | Mayor o igual que cero (RN-LIQ-03) |
+| `horas` | `numeric(8,2)` | No | Mayor o igual que cero, hasta dos decimales (RN-LIQ-03) |
+| `origen` | `origen_horas` | No | `HORARIO` o `MANUAL`; por defecto `MANUAL` en cargas históricas |
 | `observaciones` | `text` | Sí | |
+| `motivo` | `text` | Sí | Motivo obligatorio al confirmar o corregir desde M2.3 |
 | `cargado_por` | `uuid` | Sí | FK a `usuarios` |
+| `corregido_por` | `uuid` | Sí | FK a `usuarios` |
+| `corregido_en` | `timestamptz` | Sí | |
 
-Restricciones: único (`empleado_id`, `periodo_id`).
+Restricciones: único (`empleado_id`, `periodo_id`); `check` de horas no negativas y de motivo no vacío cuando existe. La escritura va por `private.guardar_carga_horas()`, que exige `horas:cargar` y alcance, bloquea la carga si el período tiene una planilla `PAGADA` y marca el origen según exista o no horario (RN-LIQ-30 a RN-LIQ-32). La lectura usa RLS a través de `private.empleado_visible_horas(bigint)`; trigger `private.fn_auditar()` (RN-AUD-02).
+
+### `recargos_horas`
+
+Recargos configurables por empresa y tipo de día (M2.3, UC-43, RN-LIQ-26): `HABIL`, `SABADO`, `DOMINGO` y `FERIADO`.
+
+| Columna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `id` | `bigint identity` | No | PK |
+| `empresa_id` | `bigint` | No | FK a `empresas`, `on delete cascade` |
+| `tipo` | `recargo_horas_tipo` | No | Tipo de día |
+| `tasa_milesimas` | `integer` | No | 0 a 100000 (0 % a 100 %); 50000 = 50 % |
+| `vigente_desde` | `date` | No | |
+| `vigente_hasta` | `date` | Sí | Nulo: vigente; al guardar el siguiente se cierra el día previo |
+| `motivo` | `text` | Sí | |
+
+Restricciones: una sola vigencia abierta por (`empresa_id`, `tipo`), rangos sin solape y checks de tasa y rango. `private.guardar_recargo_horas()` exige `conceptos:administrar`, bloquea el tipo y cierra el vigente en la misma transacción. Al crear una empresa, un trigger carga los valores iniciales del art. 201 de la LCT con advertencia de validación del contador. Lectura con RLS a través de `private.recargos_visibles()`; trigger `private.fn_auditar()` (RN-AUD-02).
 
 ### `horas_adicionales`
 
-Horas adicionales por empleado y fecha (M2.2, UC-42). Sin efecto monetario ni estado de aprobación hasta que M2.3/M4 lo definan (RN-HOR-12).
+Horas adicionales por empleado y fecha (M2.2, UC-42). M2.3 las clasifica por recargo vigente y estima su importe solo para categoría horaria con precio; todavía no entran como importe en la planilla hasta M4.1/M4.2 (RN-HOR-12, RN-LIQ-26).
 
 | Columna | Tipo | Nulo | Notas |
 |---|---|---|---|
@@ -866,6 +892,8 @@ Catálogo de aportes y contribuciones. **El sistema no trae tasas.** Las carga F
 | `vigente_hasta` | `date` | Sí | Nulo: vigente |
 
 Restricciones de `conceptos`: único (`empresa_id`, `codigo`). De `conceptos_valores`: índice único parcial vigente, exclusión de solapamiento y trigger `proteger_historial`.
+
+**Diseño aprobado M4.1/M4.2 (a implementar):** cada valor vigente debe poder expresar, además de la tasa actual, etapa (`BRUTO` o `NETO`), base (`BRUTO_SIN_FALTAS`, `BRUTO_CON_FALTAS` o `SALARIO_BASICO`), forma (fijo en centavos o porcentaje en milésimas) y orden de aplicación; el alcance debe resolverse por empleado o por categoría sin aplicar el catálogo automáticamente. La línea pagada congela concepto, valor, etapa, base, forma, orden e importe. Para presentismo se requiere además la configuración por categoría y vigencia (fijo o porcentaje sobre salario básico/bruto) y una propuesta/decisión por línea de borrador con regla e importe calculados, faltas computadas, estado `PENDIENTE`/`APLICADO`/`DESCARTADO`, y actor, fecha y motivo de la decisión; la pendiente bloquea el envío. Los nombres físicos de tablas y columnas se fijan en la migración de su ticket sin alterar estas decisiones (RN-LIQ-33 a RN-LIQ-41).
 
 ### `planillas`
 
@@ -1170,7 +1198,8 @@ Referencias: **A** = `ADMIN`, **R** = `RRHH`, **F** = `FINANZAS`, **J** = `JEFE_
 | `solicitudes_vacaciones` | A, R, F, J, P | R, P | R, J, P | — |
 | `conceptos`, `conceptos_valores` | A, R, F | R, F | R, F | R, F |
 | `periodos_liquidacion` | A, R, F | R | — | — |
-| `cargas_horarias` | A, R, J | R, J | R, J | — |
+| `cargas_horarias` | A, R, J | vía `private.guardar_carga_horas()` | vía `private.guardar_carga_horas()` | — |
+| `recargos_horas` | A, R, F | vía `private.guardar_recargo_horas()` | vía `private.guardar_recargo_horas()` | — |
 | `horas_adicionales` | A, R, J | vía `private.guardar_horas_adicionales()` | — | — |
 | `formas_pago` | T | R | R | — |
 | `planillas` | A, R, F, y P las pagadas donde tiene líneas | R | R, F | — |

@@ -83,10 +83,10 @@ El navegador nunca consulta la base de datos. Todo el acceso a datos pasa por el
 |---|---|---|---|
 | Identidad y acceso | Usuarios, perfiles, permisos y alcance | `Usuario` | Organización |
 | Organización | Empresa, unidades de negocio y parámetros | `Empresa`, `UnidadNegocio` | — |
-| Personal y categorías | Legajos, categorías, precios y asignaciones con vigencia | `Empleado`, `Categoria` | Organización |
+| Personal y categorías | Legajos, categorías, precios, asignaciones con vigencia y horarios por empleado | `Empleado`, `Categoria`, `HorarioEmpleado` | Organización |
 | Disciplina | Faltas, justificaciones, certificados y sanciones | `Falta`, `Sancion`, `NivelSancion`, `TipoFalta` | Personal, Organización |
-| Vacaciones | Saldos, solicitudes y escala de antigüedad | `SaldoVacaciones`, `SolicitudVacaciones`, `EscalaAntiguedad` | Personal, Organización |
-| Liquidación | Períodos, horas, conceptos y planillas | `Planilla`, `Concepto`, `FormaPago`, `PeriodoLiquidacion`, `CargaHoraria` | Personal, Disciplina, Organización |
+| Vacaciones | Saldos, solicitudes, escala de antigüedad y grupos de cobertura | `SaldoVacaciones`, `SolicitudVacaciones`, `EscalaAntiguedad`, `GrupoCobertura` | Personal, Organización |
+| Liquidación | Períodos, horas trabajadas y adicionales, recargos, conceptos, presentismo y planillas | `Planilla`, `Concepto`, `FormaPago`, `PeriodoLiquidacion`, `CargaHoraria`, `RecargoHoras` | Personal, Disciplina, Organización, Vacaciones |
 | Indicadores | Lecturas agregadas de los demás contextos | Sin agregados, es de solo lectura | Todos |
 
 ## 6. Capas y reglas de dependencia
@@ -357,6 +357,8 @@ Reglas:
 
 - Nunca se usa `float` ni `Number` con decimales para dinero.
 - El redondeo es half-up a dos decimales y se hace una vez por rubro. Los totales son la suma de rubros ya redondeados, así la suma siempre cierra.
+- Las duraciones de horario y adicionales se calculan en minutos enteros. La propuesta de horas se expresa en horas decimales exactas (minutos ÷ 60), sin redondear a cuartos ni a horas enteras; la carga confirmada admite hasta dos decimales. Los recargos de horas y los porcentajes de conceptos usan la misma representación entera en milésimas de punto porcentual.
+- La propuesta de horas es una estimación desde horario y datos registrados, no una acreditación de asistencia: no hay fichadas en el alcance aprobado.
 - "Hoy" es la fecha calendario en `America/Argentina/Buenos_Aires`.
 - La aritmética de fechas (días entre fechas, años cumplidos) vive en `domain/shared/Fecha.ts`, como funciones puras probadas con casos de borde (año bisiesto, fin de mes).
 - `DD/MM/YYYY` es solo un formato de presentación: la conversión desde y hacia ISO `YYYY-MM-DD` ocurre en la capa de presentación, al mostrar una fecha y al convertir el ingreso del usuario en una `Fecha`. Dominio, aplicación, persistencia y base trabajan siempre en ISO.
@@ -455,12 +457,14 @@ Para probar invitaciones en local, usar `APP_URL=http://127.0.0.1:3000`, abrir l
 
 Para que el alcance no crezca en silencio, quedan explícitamente afuera:
 
-- SAC (aguinaldo), horas extras, bonificaciones calculadas, adelantos y liquidación final.
-- Licencias (maternidad, paternidad, examen) y feriados.
+- SAC (aguinaldo), adelantos y liquidación final.
+- Licencias (maternidad, paternidad, examen) y un calendario maestro de feriados; el feriado puntual se carga como excepción del horario de cada empleado.
 - Exportaciones impositivas o previsionales (AFIP, SIJP).
 - Más de una empresa.
-- Aprobación de vacaciones en varios niveles y cobertura mínima por unidad.
+- Aprobación de vacaciones en varios niveles. La advertencia de cobertura por grupos (TK-20, M3.1) no aprueba en niveles ni bloquea: solo avisa.
 - Notificaciones por correo y recibos en PDF (fase 7).
+
+La ampliación aprobada por el TK-20 (`docs/07-plan-de-mejoras-operativas.md`) agrega horarios, cruce de faltas, horas adicionales, propuesta/corrección de horas con recargos configurables, cobertura de vacaciones solo con advertencia, conceptos por etapa/base/orden y presentismo con decisión manual. Esas reglas se implementan ticket por ticket y no alteran las protecciones de planillas pagadas (ADR 0004).
 
 ## 23. Riesgos
 
