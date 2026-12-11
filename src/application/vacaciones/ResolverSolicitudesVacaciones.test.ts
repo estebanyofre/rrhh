@@ -58,7 +58,7 @@ it("T7.2 · UC-25: si el correo falla, la aprobación ya guardada no se revierte
   const enviarAvisoSolicitud = vi.fn().mockRejectedValue(new Error("SMTP caído"));
   const rrhh = unUsuario({ perfil: "RRHH" });
   await expect(crearAprobarSolicitudVacaciones({ aprobar }, { enviarAvisoSolicitud })(rrhh, solicitud))
-    .resolves.toBeUndefined();
+    .resolves.toBeNull(); // M3.1: UC-25 devuelve la advertencia (null sin grupos de cobertura)
 });
 
 it("T7.2 · UC-25: sin correo del empleado no se intenta enviar el aviso", async () => {

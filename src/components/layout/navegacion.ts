@@ -63,6 +63,7 @@ const MENU: readonly GrupoNavegacion[] = [
     entradas: [
       { href: "/liquidacion/conceptos", etiqueta: "Conceptos y tasas", icono: "categorias", permiso: "conceptos:administrar" },
       { href: "/liquidacion/horas", etiqueta: "Horas trabajadas", icono: "categorias", permiso: "horas:cargar" },
+      { href: "/liquidacion/horas-adicionales", etiqueta: "Horas adicionales", icono: "categorias", permiso: "horas:cargar" },
       { href: "/liquidacion/planillas", etiqueta: "Planillas", icono: "categorias", permiso: ["planilla:generar", "planilla:devolver"] },
       { href: "/miperfil/recibos", etiqueta: "Mis recibos", icono: "categorias", permiso: "planilla:leer" },
     ],

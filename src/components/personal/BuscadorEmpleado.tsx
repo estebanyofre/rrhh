@@ -31,7 +31,7 @@ const ESPERA_ENTRE_BUSQUEDAS_MS = 200;
  * búsqueda va con el propósito del formulario; el servidor vuelve a verificar
  * permiso, alcance y elegibilidad antes de leer, y al guardar se revalida.
  */
-export function BuscadorEmpleado({ id, nombre, etiqueta, proposito, buscar, requerido = true, valorInicial = null, ayuda }: {
+export function BuscadorEmpleado({ id, nombre, etiqueta, proposito, buscar, requerido = true, valorInicial = null, ayuda, alElegir }: {
   readonly id: string;
   readonly nombre: string;
   readonly etiqueta: string;
@@ -41,6 +41,8 @@ export function BuscadorEmpleado({ id, nombre, etiqueta, proposito, buscar, requ
   readonly requerido?: boolean;
   readonly valorInicial?: OpcionEmpleadoBusqueda | null;
   readonly ayuda?: string;
+  /** Notifica la opción elegida (o null al limpiar) para reacciones del formulario. */
+  readonly alElegir?: (opcion: OpcionEmpleadoBusqueda | null) => void;
 }) {
   const buscarPorDefecto = useCallback<BuscarEmpleadosFn>(async (termino, pagina, senal) => {
     const parametros = new URLSearchParams({ proposito, q: termino, pagina: String(pagina) });
@@ -174,6 +176,7 @@ export function BuscadorEmpleado({ id, nombre, etiqueta, proposito, buscar, requ
     setActivo(-1);
     setFallo(false);
     setMostrarError(false);
+    alElegir?.(opcion);
     document.getElementById(id)?.focus();
   };
 

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import type { OpcionesAltaEmpleado } from "@/application/personal/ConsultarOpcionesAlta";
 import type { CampoOpcionalEmpleado, DatosOpcionalesEmpleado } from "@/application/personal/DatosOpcionalesEmpleado";
@@ -13,6 +14,8 @@ export interface EstadoAltaEmpleado {
     & DatosOpcionalesEmpleado;
   readonly error?: string;
   readonly creado?: boolean;
+  /** Legajo creado, para continuar directo a configurar su horario (UC-41). */
+  readonly creadoId?: number;
 }
 
 const gruposOpcionales: readonly {
@@ -103,10 +106,25 @@ export function FormularioEmpleado({ accion, opciones, inicial }: {
           defaultValue={estado.datos?.observaciones ?? inicial?.observaciones} className="min-h-24 w-full rounded-sm border border-border-control px-3 py-2" />
       </div>
       {estado.error && <Alerta>{estado.error}</Alerta>}
-      <Button type="submit" disabled={pendiente} className="min-h-12">
-        {pendiente ? "Guardando…" : opciones ? "Crear legajo" : "Guardar cambios"}
-      </Button>
-      <p role="status" className="text-sm text-green">{estado.creado ? "Legajo creado con sus asignaciones iniciales." : ""}</p>
+      <div className="flex flex-wrap items-center gap-3">
+        {opciones && <Button type="submit" disabled={pendiente} className="min-h-12">
+          {pendiente ? "Guardando…" : "Crear legajo"}
+        </Button>}
+        {opciones && <Button type="submit" name="continuarHorario" value="1" variant="outline" disabled={pendiente} className="min-h-12">
+          {pendiente ? "Guardando…" : "Crear legajo y configurar horario"}
+        </Button>}
+        {!opciones && <Button type="submit" disabled={pendiente} className="min-h-12">
+          {pendiente ? "Guardando…" : "Guardar cambios"}
+        </Button>}
+      </div>
+      <p role="status" className="text-sm text-green">
+        {estado.creado ? "Legajo creado con sus asignaciones iniciales. " : ""}
+        {estado.creado && estado.creadoId
+          ? <Link href={`/personal/empleados/${estado.creadoId}/horario`} className="text-purple underline">
+              Configurar horario
+            </Link>
+          : ""}
+      </p>
     </form>
   );
 }

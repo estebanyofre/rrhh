@@ -8,7 +8,7 @@ import { PasosPlanilla, periodoPlanilla, VistaPlanilla } from "@/components/liqu
 import { EncabezadoListado } from "@/components/ui/encabezado-listado";
 import { idDe } from "@/domain/shared/Ids";
 import { crearContenedor } from "@/lib/container";
-import { confirmarPago, editarLineaBorrador, generarBorrador, transicionarBorrador } from "../acciones";
+import { confirmarPago, decidirPresentismoPlanilla, editarLineaBorrador, generarBorrador, transicionarBorrador } from "../acciones";
 
 export const metadata = { title: "Detalle de planilla" };
 
@@ -37,7 +37,8 @@ export default async function DetallePlanillaPage({ params, searchParams }: Page
           <FormularioGenerarPlanilla accion={generarBorrador} periodoId={id} generado={planilla.estado === "BORRADOR"} />
         )}
         {planilla.estado === "BORRADOR" && actor.permisos.has("planilla:enviar") && (
-          <FormularioEstadoPlanilla accion={transicionarBorrador} operacion="ENVIAR" periodoId={id} bloqueadas={planilla.bloqueadas} />
+          <FormularioEstadoPlanilla accion={transicionarBorrador} operacion="ENVIAR" periodoId={id}
+            bloqueadas={planilla.bloqueadas} pendientes={planilla.presentismosPendientes} />
         )}
         {(planilla.estado === "ENVIADA_A_FINANZAS" || planilla.estado === "PAGADA") && (
           <a className="text-sm font-semibold underline" href={`/liquidacion/planillas/${id}/excel`}>Exportar a Excel</a>
@@ -52,7 +53,9 @@ export default async function DetallePlanillaPage({ params, searchParams }: Page
       {planilla.motivoDevolucion && <p className="rounded border border-border p-3">Motivo de devolución: {planilla.motivoDevolucion}</p>}
       {planilla.pagadaEn && <p>Fecha de pago: <time dateTime={planilla.pagadaEn}>{planilla.pagadaEn.split("-").reverse().join("/")}</time></p>}
       {estado === "bloqueadas" && <Link href={`/liquidacion/planillas/${id}`} className="text-sm underline">Ver todas las líneas</Link>}
-      {planilla.estado ? <VistaPlanilla planilla={planilla} edicion={edicion} soloBloqueadas={estado === "bloqueadas"} /> : <p>El período todavía no tiene una planilla generada.</p>}
+      {planilla.estado ? <VistaPlanilla planilla={planilla} edicion={edicion}
+        decisionPresentismo={edicion ? decidirPresentismoPlanilla : undefined}
+        soloBloqueadas={estado === "bloqueadas"} /> : <p>El período todavía no tiene una planilla generada.</p>}
     </section>
   );
 }

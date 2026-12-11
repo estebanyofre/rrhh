@@ -46,6 +46,7 @@ export function BotonConfirmacion({
   const [estado, confirmar, pendiente] = useActionState(accion, {});
   const dialogo = useRef<HTMLDialogElement>(null);
   const abierto = useRef(false);
+  const advertenciaVista = useRef(false);
   const router = useRouter();
   const idTitulo = useId();
   const Icono = ICONOS[icono];
@@ -53,12 +54,27 @@ export function BotonConfirmacion({
   useEffect(() => {
     if (!abierto.current) return;
     if (Object.keys(estado).length > 0 && !estado.error) {
+      if (estado.advertencia) {
+        // M3.1 · RN-VAC-15: la advertencia se muestra sin bloquear; el
+        // refresco del listado recién ocurre al cerrar el diálogo, para que
+        // la fila no se desmonte debajo de la advertencia.
+        advertenciaVista.current = true;
+        return;
+      }
       abierto.current = false;
       dialogo.current?.close();
       router.refresh();
     }
   }, [estado, router]);
 
+  const cerrarDialogo = () => {
+    abierto.current = false;
+    dialogo.current?.close();
+    if (advertenciaVista.current) {
+      advertenciaVista.current = false;
+      router.refresh();
+    }
+  };
   return (
     <>
       <Button type="button" variant={variant} size="sm" className="min-h-9 gap-1.5"
@@ -80,9 +96,14 @@ export function BotonConfirmacion({
           ))}
           {children}
           {estado.error && <Alerta>{estado.error}</Alerta>}
+          {typeof estado.advertencia === "string" && estado.advertencia !== "" && (
+            <p role="status" className="rounded-lg border border-amber-600/40 bg-amber-500/10 p-3 text-sm text-amber-800 dark:text-amber-200">
+              {estado.advertencia}
+            </p>
+          )}
           <div className="flex flex-wrap justify-end gap-2">
             <Button type="button" variant="outline" className="min-h-11" disabled={pendiente}
-              onClick={() => dialogo.current?.close()}>
+              onClick={cerrarDialogo}>
               Cancelar
             </Button>
             <Button type="submit" variant={variant} className="min-h-11" disabled={pendiente}>

@@ -20,5 +20,15 @@ export const estadoSolicitud = pgEnum("estado_solicitud", [
 ]);
 export const estadoPlanilla = pgEnum("estado_planilla", ["BORRADOR", "ENVIADA_A_FINANZAS", "PAGADA"]);
 export const estadoLinea = pgEnum("estado_linea", ["OK", "ADVERTENCIA", "BLOQUEADA"]);
-export const tipoConcepto = pgEnum("tipo_concepto", ["APORTE", "CONTRIBUCION"]);
+export const tipoConcepto = pgEnum("tipo_concepto", ["APORTE", "CONTRIBUCION", "BONIFICACION", "DESCUENTO"]);
+export const tipoAlcanceConcepto = pgEnum("tipo_alcance_concepto", ["EMPLEADO", "CATEGORIA"]);
+export const tipoEtapaConcepto = pgEnum("tipo_etapa_concepto", ["BRUTO", "NETO"]);
+export const tipoBaseConcepto = pgEnum("tipo_base_concepto", ["BRUTO_SIN_FALTAS", "BRUTO_CON_FALTAS", "SALARIO_BASICO"]);
+export const tipoFormaConcepto = pgEnum("tipo_forma_concepto", ["FIJO", "PORCENTAJE"]);
 export const tipoDetalle = pgEnum("tipo_detalle", ["APORTE", "CONTRIBUCION", "BONIFICACION", "DESCUENTO"]);
+export const tipoReglaHorario = pgEnum("horario_regla_tipo", ["SEMANAL", "MENSUAL"]);
+export const modoHorasAdicionales = pgEnum("horas_adicionales_modo", ["MINUTOS", "TRAMO"]);
+export const tipoRecargoHoras = pgEnum("recargo_horas_tipo", ["HABIL", "SABADO", "DOMINGO", "FERIADO"]);
+export const origenHoras = pgEnum("origen_horas", ["HORARIO", "MANUAL"]);
+/** M4.2 · UC-46: el estado de la propuesta de presentismo en el borrador. */
+export const presentismoEstado = pgEnum("presentismo_estado", ["PENDIENTE", "APLICADO", "DESCARTADO"]);

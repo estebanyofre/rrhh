@@ -402,11 +402,45 @@ Restricciones:
 - Exclusión de solapamiento sobre (`categoria_id`, rango de vigencia) (RN-CAT-05).
 - Trigger `proteger_historial`: para cerrar un precio solo permite asignar `vigente_hasta`; para corregir el precio abierto (UC-10) permite `importe` y `vigente_desde` solo si ninguna línea de planilla usa el precio (`CAT-PRECIO-EN-USO`). Un precio ya cerrado no admite actualización ni borrado, incluso por cascada (RN-CAT-07).
 
-En UC-10, `rrhh_app` inserta la categoría y su primer precio en una sola transacción. RLS exige `categorias:administrar` y usuario y perfil activos. El importe entra como centavos enteros y se convierte a `numeric(12,2)` en PostgreSQL.
-
-En UC-11, `private.bloquear_categoria_para_precio()` comprueba el permiso vigente y bloquea la fila de la categoría. La transacción cierra el precio previo el día anterior al nuevo inicio e inserta el siguiente precio. `rrhh_app` solo puede actualizar `vigente_hasta` de un precio abierto mediante la política de cierre; si falla el nuevo precio, se revierte también el cierre.
+En UC-10, `rrhh_app` inserta la categoría y su primer precio en una sola transacción. RLS exige `categorias:administrar` y usuario y perfil activos. El importe entra como centavos enteros y se convierte a `numeric(12,2)` en PostgreSQL.En UC-11, `private.bloquear_categoria_para_precio()` comprueba el permiso vigente y bloquea la fila de la categoría. La transacción cierra el precio previo el día anterior al nuevo inicio e inserta el siguiente precio. `rrhh_app` solo puede actualizar `vigente_hasta` de un precio abierto mediante la política de cierre; si falla el nuevo precio, se revierte también el cierre.
 
 En la edición de UC-10, la misma función bloquea la categoría mientras la transacción corrige `nombre` y, si vienen, el `importe` y el `vigente_desde` del precio abierto. `rrhh_app` tiene `UPDATE (nombre)` sobre `categorias` (política `categorias_edicion`, con `categorias:administrar`) y `UPDATE (importe, vigente_desde)` sobre `categoria_precios` (política `categoria_precios_correccion`, que exige precio abierto). `private.precio_categoria_en_uso()` comprueba el permiso y si alguna línea de planilla referencia el precio; el trigger `proteger_historial` repite esa guarda en la base. La fecha corregida no puede solapar al precio cerrado anterior. La consulta del historial expone si cada precio está en uso con la misma función: es un dato derivado de `lineas_planilla`, sin cambios de esquema (M1.3). Cualquier línea que referencia el precio —incluso en borrador— lo protege (RN-CAT-07), y el nombre de la categoría se puede actualizar sin tocar el precio. La advertencia retroactiva de UC-11 usa `private.ultimo_dia_periodo_pagado()`, que solo cuenta planillas `PAGADA` (RN-CAT-08).
+
+### `empleado_horarios`, `empleado_horario_reglas`, `empleado_horario_excepciones` y `empleado_horario_tramos`
+
+Horarios por empleado (M2.1, UC-41). Cada vigencia agrupa reglas semanales y mensuales con sus tramos, y excepciones por fecha con los tramos propios o sin jornada.
+
+`empleado_horarios`:
+
+| Columna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `id` | `bigint identity` | No | PK |
+| `empleado_id` | `bigint` | No | FK a `empleados`, `on delete cascade` |
+| `vigente_desde` | `date` | No | Inclusive. Ancla del ciclo (RN-HOR-04) |
+| `vigente_hasta` | `date` | Sí | Inclusive. Nulo: vigente |
+| `semanas_ciclo` | `smallint` | No | 1 a 26. 1 = semanal fijo |
+| `motivo` | `text` | Sí | |
+
+Restricciones: `check` de rango válido y de ciclo; índice único parcial sobre (`empleado_id`) `where vigente_hasta is null` y exclusión de solapamiento por `daterange` (RN-HOR-01); índice (`empleado_id`, `vigente_desde`).
+
+`empleado_horario_reglas`:
+
+| Columna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `id` | `bigint identity` | No | PK |
+| `horario_id` | `bigint` | No | FK a `empleado_horarios`, `on delete cascade` |
+| `tipo` | `horario_regla_tipo` | No | `SEMANAL` o `MENSUAL` |
+| `dia_semana` | `smallint` | No | 1 = lunes … 7 = domingo |
+| `semana_ciclo` | `smallint` | Sí | Semana del ciclo (1 a `semanas_ciclo`); solo `SEMANAL` |
+| `ocurrencia` | `smallint` | Sí | N-ésima ocurrencia en el mes (1 a 5); solo `MENSUAL` |
+
+Restricciones: `check` de día válido y de coherencia del tipo (semana u ocurrencia según corresponda); unicidad `nulls not distinct` sobre (`horario_id`, `tipo`, `dia_semana`, `semana_ciclo`, `ocurrencia`) para no duplicar reglas (RN-HOR-02 y RN-HOR-05).
+
+`empleado_horario_excepciones`: `id`, `horario_id` (FK en cascada), `fecha` y `sin_jornada` (booleano). Unicidad (`horario_id`, `fecha`): una excepción por fecha (RN-HOR-08).
+
+`empleado_horario_tramos`: `id`, `regla_id` o `excepcion_id` (exactamente uno de los dos, ambos FK en cascada), `minuto_desde` (0 a 1439) y `minuto_hasta` (1 a 1440; 1440 = 24:00). `hasta <= desde` significa que el tramo cruza la medianoche (RN-HOR-03). Checks: rango de minutos, tramo no vacío y un solo padre.
+
+Escritura por funciones `private` (segunda barrera de permisos y alcance): `private.guardar_horario_empleado(bigint, jsonb)` cierra la vigencia abierta y guarda la nueva con reglas, tramos y excepciones en una sola transacción; `private.excepcion_horario(bigint, date, boolean, jsonb)` agrega o reemplaza la excepción de una fecha sobre la vigencia abierta; `private.quitar_excepcion_horario(bigint, date)` la quita. Lectura directa con RLS a través de `private.horario_empleado_visible(bigint)`, que encapsula `private.puede_leer_empleado`. Triggers `private.fn_auditar()` en las cuatro tablas (RN-HOR-10, RN-AUD-02).
 
 ### `empleado_documentos`
 
@@ -696,6 +730,12 @@ Restricciones:
 - Índices: (`empleado_id`, `anio_periodo`), (`empleado_id`, `estado`, `fecha_desde`) y (`solicitada_por`).
 - En M1.4, `private.solicitar_vacaciones()` inserta `solicitada_por`/`solicitada_en` desde el actor de `contexto_usuario()`: queda auditado quién hizo la carga y para qué empleado (`empleado_id`), también cuando Admin o RRHH cargan para otro. La carga queda siempre `SOLICITADA` (pendiente) y sigue el flujo de revisión vigente (UC-25), que al aprobar revalida saldo y solapamiento.
 
+### Grupos de cobertura (M3.1, diseño aprobado para implementar)
+
+Datos requeridos: grupo por empresa con nombre único, cobertura mínima mayor que cero y estado; integrantes sin duplicar por grupo; y auditoría de cada alta, edición o baja de grupo/integrante. Admin y RRHH configuran con `vacaciones:administrar`; la pertenencia es manual y nunca se infiere de la categoría.
+
+El cálculo de advertencia usa las jornadas programadas de M2.1: por cada fecha con jornada, compara la cobertura mínima con los integrantes disponibles según vacaciones aprobadas. Las pendientes también advierten. Otras ausencias no cuentan. La advertencia se calcula al solicitar y al aprobar dentro de la misma transacción de la decisión, bloqueando los grupos afectados para serializar aprobaciones simultáneas; nunca devuelve un error de bloqueo. Solo expone fechas, grupo y cantidades dentro del alcance del actor. Al activar o cambiar una regla se informan los conflictos preexistentes sin modificar solicitudes aprobadas.
+
 ## 7. Liquidación
 
 ```mermaid
@@ -786,11 +826,48 @@ Restricciones: único (`empresa_id`, `anio`, `mes`), `check (mes between 1 and 1
 | `id` | `bigint identity` | No | PK |
 | `empleado_id` | `bigint` | No | FK a `empleados`, `on delete cascade` |
 | `periodo_id` | `bigint` | No | FK a `periodos_liquidacion`, `on delete restrict` |
-| `horas` | `numeric(8,2)` | No | Mayor o igual que cero (RN-LIQ-03) |
+| `horas` | `numeric(8,2)` | No | Mayor o igual que cero, hasta dos decimales (RN-LIQ-03) |
+| `origen` | `origen_horas` | No | `HORARIO` o `MANUAL`; por defecto `MANUAL` en cargas históricas |
 | `observaciones` | `text` | Sí | |
+| `motivo` | `text` | Sí | Motivo obligatorio al confirmar o corregir desde M2.3 |
 | `cargado_por` | `uuid` | Sí | FK a `usuarios` |
+| `corregido_por` | `uuid` | Sí | FK a `usuarios` |
+| `corregido_en` | `timestamptz` | Sí | |
 
-Restricciones: único (`empleado_id`, `periodo_id`).
+Restricciones: único (`empleado_id`, `periodo_id`); `check` de horas no negativas y de motivo no vacío cuando existe. La escritura va por `private.guardar_carga_horas()`, que exige `horas:cargar` y alcance, bloquea la carga si el período tiene una planilla `PAGADA` y marca el origen según exista o no horario (RN-LIQ-30 a RN-LIQ-32). La lectura usa RLS a través de `private.empleado_visible_horas(bigint)`; trigger `private.fn_auditar()` (RN-AUD-02).
+
+### `recargos_horas`
+
+Recargos configurables por empresa y tipo de día (M2.3, UC-43, RN-LIQ-26): `HABIL`, `SABADO`, `DOMINGO` y `FERIADO`.
+
+| Columna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `id` | `bigint identity` | No | PK |
+| `empresa_id` | `bigint` | No | FK a `empresas`, `on delete cascade` |
+| `tipo` | `recargo_horas_tipo` | No | Tipo de día |
+| `tasa_milesimas` | `integer` | No | 0 a 100000 (0 % a 100 %); 50000 = 50 % |
+| `vigente_desde` | `date` | No | |
+| `vigente_hasta` | `date` | Sí | Nulo: vigente; al guardar el siguiente se cierra el día previo |
+| `motivo` | `text` | Sí | |
+
+Restricciones: una sola vigencia abierta por (`empresa_id`, `tipo`), rangos sin solape y checks de tasa y rango. `private.guardar_recargo_horas()` exige `conceptos:administrar`, bloquea el tipo y cierra el vigente en la misma transacción. Al crear una empresa, un trigger carga los valores iniciales del art. 201 de la LCT con advertencia de validación del contador. Lectura con RLS a través de `private.recargos_visibles()`; trigger `private.fn_auditar()` (RN-AUD-02).
+
+### `horas_adicionales`
+
+Horas adicionales por empleado y fecha (M2.2, UC-42). M2.3 las clasifica por recargo vigente y estima su importe solo para categoría horaria con precio; todavía no entran como importe en la planilla hasta M4.1/M4.2 (RN-HOR-12, RN-LIQ-26).
+
+| Columna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `id` | `bigint identity` | No | PK |
+| `empleado_id` | `bigint` | No | FK a `empleados`, `on delete cascade` |
+| `fecha` | `date` | No | |
+| `modo` | `horas_adicionales_modo` | No | `MINUTOS` o `TRAMO` |
+| `minutos` | `smallint` | Sí | 1 a 1440; solo modo `MINUTOS` |
+| `tramo_desde` | `smallint` | Sí | 0 a 1439; solo modo `TRAMO` |
+| `tramo_hasta` | `smallint` | Sí | 1 a 1440; solo modo `TRAMO`; menor o igual a `tramo_desde` cruza medianoche |
+| `motivo` | `text` | No | |
+
+Restricciones: `check` de coherencia del modo (minutos o tramo, nunca ambos) y de motivo no vacío; unicidad `nulls not distinct` sobre (`empleado_id`, `fecha`, `modo`, `minutos`, `tramo_desde`, `tramo_hasta`) que rechaza la carga idéntica por reintento (RN-HOR-11). El solape de tramos de una fecha lo verifica `private.guardar_horas_adicionales()` con segmentos, porque un tramo cruzado no se expresa como rango simple. Escritura por esa función (permiso `horas:cargar`, un jefe solo su unidad); lectura con RLS a través de `private.horas_adicionales_visible(bigint)`; trigger `private.fn_auditar()` (RN-HOR-12, RN-AUD-02).
 
 ### `conceptos` y `conceptos_valores`
 
@@ -815,6 +892,12 @@ Catálogo de aportes y contribuciones. **El sistema no trae tasas.** Las carga F
 | `vigente_hasta` | `date` | Sí | Nulo: vigente |
 
 Restricciones de `conceptos`: único (`empresa_id`, `codigo`). De `conceptos_valores`: índice único parcial vigente, exclusión de solapamiento y trigger `proteger_historial`.
+
+**Diseño aprobado M4.1/M4.2 (a implementar):** cada valor vigente debe poder expresar, además de la tasa actual, etapa (`BRUTO` o `NETO`), base (`BRUTO_SIN_FALTAS`, `BRUTO_CON_FALTAS` o `SALARIO_BASICO`), forma (fijo en centavos o porcentaje en milésimas) y orden de aplicación; el alcance debe resolverse por empleado o por categoría sin aplicar el catálogo automáticamente. La línea pagada congela concepto, valor, etapa, base, forma, orden e importe. Para presentismo se requiere además la configuración por categoría y vigencia (fijo o porcentaje sobre salario básico/bruto) y una propuesta/decisión por línea de borrador con regla e importe calculados, faltas computadas, estado `PENDIENTE`/`APLICADO`/`DESCARTADO`, y actor, fecha y motivo de la decisión; la pendiente bloquea el envío. Los nombres físicos de tablas y columnas se fijan en la migración de su ticket sin alterar estas decisiones (RN-LIQ-33 a RN-LIQ-41).
+
+**Físico M4.1 (TK-26):** `tipo_concepto` se amplía con `BONIFICACION` y `DESCUENTO` (el porqué está en docs/02, sección M4.1: la taxonomía suma/resta ya existía en `tipo_detalle` y el concepto configurable necesita expresar su sentido). `conceptos` suma `alcance` (`EMPLEADO` o `CATEGORIA`, sin efecto para `APORTE`/`CONTRIBUCION`, que conservan su semántica). `conceptos_valores` suma `etapa`, `base`, `forma`, `monto_centavos` y `orden_aplicacion` (nulos para los aportes y contribuciones existentes; obligatorios con valor para bonificaciones y descuentos). Nueva tabla `conceptos_asignaciones` (`concepto_id`, `empleado_id` nulo, `categoria_id` nulo, exactamente uno de los dos, vigencia sin solapamientos por empleado y por categoría). `lineas_conceptos` suma el congelado de la regla usada: `etapa`, `regla_base`, `forma` y `vigencia_usada` (nulos para ajustes manuales y para aportes y contribuciones, que conservan su par `base`/`tasa`).
+
+**Físico M4.2 (TK-27):** nueva tabla `presentismos` (`categoria_id`, `forma` `FIJO`/`PORCENTAJE`, `base` `SALARIO_BASICO`/`BRUTO_SIN_FALTAS`, `tasa` o `monto_centavos` según la forma, vigencia día 1 sin solapes), una configuración vigente por categoría. Nueva tabla `presentismo_propuestas` una por planilla y empleado (`forma`, `base`, `tasa`, `monto_centavos`, `vigencia_usada` congelados con la regla; `faltas_injustificadas`, `faltas_justificadas`, `dias_programados`, `dias_trabajados`; `importe_centavos` calculado; `estado` `PENDIENTE`/`APLICADO`/`DESCARTADO`; `avisado` cuando el recálculo devolvió la decisión a pendiente; `decidido_por`, `decidido_en` y `motivo` de la decisión). El envío a Finanzas se rechaza con `LIQ-PRESENTISMO-PENDIENTE` si queda alguna propuesta pendiente. El presentismo aplicado entra en la etapa bruto de la línea (antes de aportes y contribuciones) como una bonificación fija con el importe propuesto, y figura en totales, exportación y recibo.
 
 ### `planillas`
 
@@ -1104,6 +1187,7 @@ Referencias: **A** = `ADMIN`, **R** = `RRHH`, **F** = `FINANZAS`, **J** = `JEFE_
 | `usuario_unidad_negocio` | A, R, y J las suyas | A | A | A |
 | `empleados` | A, R, F, J, P | R | R, y P solo sus datos de contacto | — |
 | `empleado_unidad_negocio`, `empleado_categorias` | A, R, F, J, P | R | R | — |
+| `empleado_horarios`, `empleado_horario_reglas`, `empleado_horario_excepciones`, `empleado_horario_tramos` | A, R, F, J, P | vía `private.guardar_horario_empleado()`, `private.excepcion_horario()` y `private.quitar_excepcion_horario()` | — | — |
 | `empleado_documentos` | R, P | R | — | R |
 | `categorias` | A, R, F, J | R | R | — |
 | `categoria_precios` | A, R, F | R | R | R |
@@ -1118,7 +1202,9 @@ Referencias: **A** = `ADMIN`, **R** = `RRHH`, **F** = `FINANZAS`, **J** = `JEFE_
 | `solicitudes_vacaciones` | A, R, F, J, P | R, P | R, J, P | — |
 | `conceptos`, `conceptos_valores` | A, R, F | R, F | R, F | R, F |
 | `periodos_liquidacion` | A, R, F | R | — | — |
-| `cargas_horarias` | A, R, J | R, J | R, J | — |
+| `cargas_horarias` | A, R, J | vía `private.guardar_carga_horas()` | vía `private.guardar_carga_horas()` | — |
+| `recargos_horas` | A, R, F | vía `private.guardar_recargo_horas()` | vía `private.guardar_recargo_horas()` | — |
+| `horas_adicionales` | A, R, J | vía `private.guardar_horas_adicionales()` | — | — |
 | `formas_pago` | T | R | R | — |
 | `planillas` | A, R, F, y P las pagadas donde tiene líneas | R | R, F | — |
 | `lineas_planilla` | A, R, F, y P las suyas de planillas pagadas | R | R | R |

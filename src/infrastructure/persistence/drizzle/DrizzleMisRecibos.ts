@@ -28,7 +28,8 @@ export class DrizzleMisRecibos {
           'ajustes', l.total_ajustes, 'netoRd', l.neto_relacion_dependencia, 'monotributo', l.monto_monotributo,
           'neto', l.neto_pagar, 'conceptos', (
             select coalesce(jsonb_agg(jsonb_build_object(
-              'id', d.id, 'tipo', d.tipo, 'descripcion', d.descripcion, 'importe', d.importe
+              'id', d.id, 'tipo', d.tipo, 'descripcion', d.descripcion, 'importe', d.importe,
+              'etapa', d.etapa, 'forma', d.forma
             ) order by d.orden, d.id), '[]'::jsonb)
             from public.lineas_conceptos d where d.linea_planilla_id = l.id and d.tipo <> 'CONTRIBUCION'
           )

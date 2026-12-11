@@ -1,9 +1,9 @@
 import { sql } from "drizzle-orm";
-import { bigint, boolean, check, index, jsonb, numeric, pgTable, smallint, text, uniqueIndex } from "drizzle-orm/pg-core";
+import { bigint, boolean, check, date, index, jsonb, numeric, pgTable, smallint, text, uniqueIndex } from "drizzle-orm/pg-core";
 import { categorias, categoriaPrecios } from "./categorias";
 import { conceptos, conceptosValores } from "./conceptos";
 import { empleados } from "./empleados";
-import { estadoLinea, modalidadCategoria, tipoDetalle } from "./enums";
+import { estadoLinea, modalidadCategoria, tipoBaseConcepto, tipoDetalle, tipoEtapaConcepto, tipoFormaConcepto } from "./enums";
 import { formasPago } from "./formasPago";
 import { planillas } from "./liquidacion";
 import { unidadesNegocio } from "./organizacion";
@@ -75,9 +75,18 @@ export const lineasConceptos = pgTable("lineas_conceptos", {
   tasa: numeric("tasa", { precision: 6, scale: 3 }),
   importe: numeric("importe", { precision: 12, scale: 2 }).notNull(),
   orden: smallint("orden").notNull().default(0),
+  /** M4.1 · RN-LIQ-37: la línea pagada congela la regla usada. */
+  etapa: tipoEtapaConcepto("etapa"),
+  reglaBase: tipoBaseConcepto("regla_base"),
+  forma: tipoFormaConcepto("forma"),
+  vigenciaUsada: date("vigencia_usada"),
 }, (t) => [
   index("lineas_conceptos_linea").on(t.lineaPlanillaId),
   check("lineas_conceptos_importe_positivo", sql`${t.importe} > 0 and ${t.importe} <> 'NaN'::numeric`),
-  check("lineas_conceptos_tipo_concepto", sql`(${t.tipo} in ('BONIFICACION', 'DESCUENTO')) = (${t.conceptoId} is null)`),
-  check("lineas_conceptos_tipo_calculo", sql`(${t.tipo} in ('APORTE', 'CONTRIBUCION')) = (${t.base} is not null and ${t.tasa} is not null)`),
+  check("lineas_conceptos_congelado_coherente", sql`(${t.etapa} is null
+    or (${t.reglaBase} is not null and ${t.forma} is not null and ${t.vigenciaUsada} is not null))`),
+  check("lineas_conceptos_configurable_congelado", sql`(${t.tipo} not in ('BONIFICACION', 'DESCUENTO')
+    or ${t.conceptoId} is null or ${t.etapa} is not null)`),
+  check("lineas_conceptos_tipo_calculo", sql`(${t.tipo} not in ('APORTE', 'CONTRIBUCION')
+    or (${t.base} is not null and ${t.tasa} is not null))`),
 ]);

@@ -271,6 +271,21 @@ Dos agregados:
 | RN-CAT-09 | No se desactiva una categoría con empleados asignados vigentemente. | Caso de uso |
 | RN-CAT-10 | El nombre se puede corregir, incluso si el precio vigente está protegido (se guarda sin tocar el precio); el código (RN-CAT-01) y la modalidad (RN-CAT-02) no cambian. | Caso de uso |
 
+### Reglas de horarios (M2.1)
+
+| Código | Regla | Se hace cumplir en |
+|---|---|---|
+| RN-HOR-01 | Un empleado tiene una sola vigencia de horario abierta; las vigencias no se solapan y guardar una nueva cierra la abierta el día previo. | Dominio, Base, Caso de uso |
+| RN-HOR-02 | Cada jornada se define con uno o más tramos, en minutos enteros. Los minutos programados son la suma de la duración de los tramos; el intervalo entre tramos es una pausa y no cuenta. | Dominio, Base |
+| RN-HOR-03 | Un tramo que cruza la medianoche reparte sus minutos entre las dos fechas calendario: hasta las 24:00 en la fecha del tramo y el resto en la fecha siguiente. | Dominio |
+| RN-HOR-04 | La semana del ciclo se cuenta en bloques de siete días desde la fecha de inicio de la vigencia; un ciclo de N semanas se repite cada N semanas, incluso al cruzar mes y año. | Dominio |
+| RN-HOR-05 | Las reglas mensuales fijan la jornada del n-ésimo día de la semana del mes (1 a 5); si el mes no tiene esa ocurrencia, la regla no aplica ese mes. | Dominio, Base |
+| RN-HOR-06 | Cada fecha toma su jornada de una sola regla, por precedencia: primero la excepción de esa fecha, después la regla mensual que aplique y por último la regla semanal del día según la semana del ciclo. Así las reglas combinadas no duplican tramos. | Dominio |
+| RN-HOR-07 | Los minutos programados se calculan solo dentro de las fechas activas del legajo (desde el ingreso y hasta el egreso si hay); los minutos cruzados que caen en una fecha inactiva no cuentan. | Dominio |
+| RN-HOR-08 | La excepción por fecha agrega, cambia o quita la jornada de un día y debe caer dentro de la vigencia; agregar sobre una fecha con excepción la reemplaza. | Dominio, Base |
+| RN-HOR-09 | Un legajo sin horario configurado no tiene jornada programada: se muestra «Sin horario configurado» y se conserva la carga manual de horas. Los legajos existentes no reciben un horario supuesto. | Caso de uso, Pantalla |
+| RN-HOR-10 | Los cambios de horario quedan auditados: quién creó o modificó cada vigencia, regla, tramo o excepción y cuándo. | Base (triggers) |
+
 ### Operaciones del módulo
 
 | Operación | UC | Permiso | Garantías y errores |
@@ -285,6 +300,20 @@ Dos agregados:
 | Cambiar precio de categoría | UC-11 | `categorias:administrar` | Cierra el precio vigente y abre el nuevo en una transacción, con bloqueo de la categoría. Si la vigencia es anterior al último período pagado, avisa el carácter retroactivo sin impedirlo (RN-CAT-08). `CAT-FECHA-NO-PRIMER-DIA`, `CAT-VIGENCIA-SOLAPADA`, `CAT-PRECIO-EN-USO` |
 | Consultar legajo e historial | UC-13 | `personal:leer` | Un jefe ve solo su unidad; un empleado, solo su legajo. |
 | Adjuntar documento al legajo | UC-14 | `personal:escribir` | Valida tipo y tamaño antes de subir. |
+| RN-FAL-13 | El cruce de una falta muestra días y minutos con efecto en el sueldo separados del total faltado, según la condición guardada al registrarla (RN-FAL-04, ADR 0011) mientras no esté justificada; justificar o borrar la falta actualiza el cruce. | Dominio |
+
+### Reglas de faltas contra la jornada y horas adicionales (M2.2)
+
+| Código | Regla | Se hace cumplir en |
+|---|---|---|
+| RN-FAL-11 | Cada falta se cruza con la jornada programada de cada fecha; una fecha sin jornada no produce horas faltadas ni días de trabajo afectados. | Dominio |
+| RN-FAL-12 | Los días y minutos de falta se calculan con la vigencia del horario y solo dentro de las fechas activas del legajo; los minutos se atribuyen a cada fecha calendario, con el reparto de medianoche al cruzar el límite mensual (RN-HOR-03). | Dominio |
+| RN-FAL-13 | Los días y minutos con efecto en el sueldo se muestran separados del total faltado y siguen la condición guardada en la falta (RN-FAL-04, ADR 0011) mientras no esté justificada; justificar o borrar la falta actualiza el cruce. | Dominio |
+| RN-HOR-11 | Cada carga de horas adicionales identifica empleado, fecha y un solo modo: minutos (1 a 1440) o tramo válido, que puede cruzar medianoche. La carga idéntica (reintento o doble envío) se rechaza y los tramos de una fecha no se solapan. | Dominio, Base |
+| RN-HOR-12 | Las horas adicionales se cargan con motivo obligatorio y quedan auditadas. M2.3 las clasifica por recargo vigente y estima su importe solo para una categoría horaria con precio (RN-LIQ-26 y RN-LIQ-27); todavía no entran como importe en la planilla hasta M4.1/M4.2. | Base, Caso de uso |
+
+| Cargar horas adicionales | UC-42 | `horas:cargar` | Una carga por empleado y fecha en un solo modo (minutos o tramo, que puede cruzar medianoche), con motivo y auditoría. La propuesta las clasifica por recargo, pero no entran como importe en la planilla hasta M4 (RN-HOR-11 y RN-HOR-12). La carga idéntica por reintento y el solape de tramos de una fecha se rechazan. Un jefe carga solo su unidad. `HOR-MINUTOS-INVALIDOS`, `HOR-TRAMO-INVALIDO`, `HOR-MODO-INVALIDO`, `HOR-MOTIVO-REQUERIDO`, `HOR-HORA-DUPLICADA`, `HOR-HORA-SOLAPADA`, `HOR-FECHA-INVALIDA` |
+| Cruzar una falta con la jornada | UC-19 | `faltas:revisar` | Muestra días de trabajo afectados, minutos de falta y, separado, el efecto en el sueldo según la condición guardada en la falta (RN-FAL-11 a RN-FAL-13). Justificar o borrar la falta actualiza el cruce al recalcular. `AUT-SIN-PERMISO` |
 
 ### Puertos
 
@@ -303,6 +332,31 @@ interface CategoriaRepository {
   precioEnUso(precioId: PrecioCategoriaId): Promise<boolean>;
   tieneAsignacionesVigentes(categoriaId: CategoriaId): Promise<boolean>;
 }
+
+interface RegistroHorarios {
+  guardar(actor: ContextoUsuario, empleadoId: EmpleadoId, datos: DatosHorarioNuevo): Promise<void>;
+  agregarExcepcion(actor: ContextoUsuario, empleadoId: EmpleadoId, excepcion: ExcepcionHorario): Promise<void>;
+  quitarExcepcion(actor: ContextoUsuario, empleadoId: EmpleadoId, fecha: string): Promise<void>;
+}
+
+interface LectorHorarios {
+  consultar(actor: ContextoUsuario, empleadoId: EmpleadoId): Promise<HorarioLegajoVista | null>;
+  datosParaCalcular(actor: ContextoUsuario, empleadoId: EmpleadoId): Promise<DatosHorarioLegajo | null>;
+}
+
+interface RegistroHorasAdicionales {
+  guardar(actor: ContextoUsuario, datos: HorasAdicionalesNuevas): Promise<void>;
+}
+
+interface LectorHorasAdicionales {
+  consultar(actor: ContextoUsuario, empleadoId: EmpleadoId): Promise<HorasAdicionalesVista | null>;
+}
+
+// Cruce puro falta ↔ jornada (RN-FAL-11 a RN-FAL-13), sobre jornadas ya calculadas:
+cruzarFaltaConJornada(falta: DatosFaltaParaCruce, jornadas: readonly JornadaFecha[]): CruceFaltaJornada
+
+// Cálculo puro, sin base: jornadas por fecha en minutos enteros (RN-HOR-03 a RN-HOR-09).
+calcularJornadasProgramadas(datos: DatosJornadas): JornadaFecha[]
 ```
 
 ## 6. Disciplina
@@ -487,9 +541,18 @@ classDiagram
         +estaGozadaEn(fecha) boolean
         +solapaCon(otra) boolean
     }
+    class GrupoCobertura {
+        +GrupoCoberturaId id
+        +EmpresaId empresa
+        +string nombre
+        +number coberturaMinima
+        +Lista integrantes
+        +boolean activo
+    }
     Empleado "1" <-- "*" SaldoVacaciones
     Empleado "1" <-- "*" SolicitudVacaciones
     SaldoVacaciones "1" <-- "*" SolicitudVacaciones : descuenta
+    GrupoCobertura "*" --> "*" Empleado : integra
 ```
 
 `CalculadoraDeDias` es un servicio de dominio puro: recibe la antigüedad, los días trabajados en el período y la escala, y devuelve los días que corresponden.
@@ -529,6 +592,10 @@ Una solicitud aprobada es **gozada** cuando la fecha de fin pasó. También se c
 | RN-VAC-10 | Rechazar exige motivo. | Dominio |
 | RN-VAC-11 | Un empleado cancela su propia solicitud aprobada solo antes de la fecha de inicio. RRHH, en cualquier momento. Cancelar devuelve los días al saldo. | Dominio, Caso de uso |
 | RN-VAC-12 | Los saldos se calculan al cerrar el año y al registrar una baja. Un saldo con solicitudes aprobadas no se recalcula. | Caso de uso |
+| RN-VAC-13 | Un grupo de cobertura se arma manualmente con Admin o RRHH (`vacaciones:administrar`); nunca se infiere de la categoría. La configuración guarda el grupo, sus integrantes y su cobertura mínima, con auditoría. | Caso de uso, Base |
+| RN-VAC-14 | La cobertura se mide por cada jornada programada del grupo. Cuentan las vacaciones aprobadas; las solicitudes pendientes solo generan advertencia. Otras ausencias no cuentan. | Dominio, Caso de uso |
+| RN-VAC-15 | Ninguna advertencia de cobertura bloquea: se muestra al elegir fechas y se vuelve a calcular al aprobar, en la misma transacción que saldo y aprobación y serializando las decisiones sobre el grupo. El mensaje da fechas y grupo, sin datos de empleados fuera del alcance. | Caso de uso, Base |
+| RN-VAC-16 | Cancelar una solicitud devuelve la disponibilidad al grupo desde esa cancelación. Un cambio de composición o de cobertura mínima no modifica vacaciones ya aprobadas, pero al activarlo se informan los conflictos preexistentes. | Caso de uso |
 
 Las reglas RN-VAC-04 y RN-VAC-05 siguen el régimen general argentino. **A validar con el convenio que aplique a la empresa** antes de la fase 4.
 
@@ -542,6 +609,7 @@ Las reglas RN-VAC-04 y RN-VAC-05 siguen el régimen general argentino. **A valid
 | Aprobar o rechazar solicitud | UC-25 | `vacaciones:aprobar` | Bloquea el saldo antes de verificar. `VAC-SALDO-INSUFICIENTE`, `VAC-SOLAPADA`, `VAC-MOTIVO-REQUERIDO`, `VAC-SOLICITUD-NO-ENCONTRADA`, `VAC-SALDO-NO-CALCULADO`, `VAC-TRANSICION-INVALIDA` |
 | Cancelar solicitud | UC-26 | `vacaciones:solicitar` | `VAC-TRANSICION-INVALIDA`, `VAC-SOLICITUD-NO-ENCONTRADA` |
 | Ver calendario | UC-27 | `vacaciones:leer` | Un jefe ve solo su unidad. |
+| Gestionar grupos y cobertura | UC-44 | `vacaciones:administrar` | La advertencia de cobertura se calcula en UC-24 y UC-25 sin bloquear (RN-VAC-13 a RN-VAC-16). |
 
 ### Puertos
 
@@ -600,7 +668,10 @@ classDiagram
         +TipoDetalle tipo
         +ConceptoId concepto
         +string descripcion
-        +Dinero base
+        +EtapaAplicacion etapa
+        +BaseCalculo base
+        +int ordenAplicacion
+        +Dinero baseMonto
         +Tasa tasa
         +Dinero importe
     }
@@ -608,11 +679,17 @@ classDiagram
         +ConceptoId id
         +string codigo
         +TipoConcepto tipo
+        +Lista alcances
         +Lista valores
     }
     class ValorDeConcepto {
         +ValorId id
+        +EtapaAplicacion etapa
+        +BaseCalculo base
+        +FormaValor forma
+        +Dinero importeFijo
         +Tasa tasa
+        +int ordenAplicacion
         +Vigencia vigencia
     }
     class FormaPago {
@@ -632,6 +709,10 @@ classDiagram
         +EmpleadoId empleado
         +PeriodoId periodo
         +number horas
+        +OrigenHoras origen
+        +string motivo
+        +UsuarioId corregidoPor
+        +FechaHora corregidoEn
     }
     Planilla "1" *-- "*" LineaPlanilla
     LineaPlanilla "1" *-- "*" Detalle
@@ -664,7 +745,7 @@ stateDiagram-v2
 |---|---|---|
 | RN-LIQ-01 | Hay una sola planilla por período de liquidación. | Base |
 | RN-LIQ-02 | Los porcentajes de una forma de pago están entre 0 y 100 y suman 100. | Dominio, Base |
-| RN-LIQ-03 | Una carga de horas es única por empleado y período, y no es negativa. | Base |
+| RN-LIQ-03 | Una carga de horas es única por empleado y período, no es negativa y admite hasta dos decimales. | Dominio, Base |
 | RN-LIQ-04 | La tasa de un concepto va de 0 a 100. Hay una sola vigente por concepto y no se solapan. Un valor cerrado no se modifica. | Base |
 | RN-LIQ-05 | Cambiar una tasa con vigencia anterior al último día del último período pagado avisa que es retroactiva. No lo impide. | Caso de uso |
 
@@ -698,12 +779,43 @@ stateDiagram-v2
 | RN-LIQ-24 | Enviada a Finanzas es de solo lectura, salvo devolver o confirmar el pago. Devolver exige motivo. | Dominio |
 | RN-LIQ-25 | Pagada es inmutable. Sus líneas no se modifican ni se borran. Una corrección es un ajuste en el período siguiente. | Dominio, Base |
 
+### Reglas de horas trabajadas y recargos (M2.3)
+
+| Código | Regla | Se hace cumplir en |
+|---|---|---|
+| RN-LIQ-26 | Cada empresa configura recargos por tipo de día —hábil, sábado, domingo y feriado— con vigencia y tasa en milésimas de punto. La clasificación de las horas adicionales es por fecha y minuto: domingo y feriado son `FERIADO`/`DOMINGO`; el sábado antes de las 13:00 es hábil y desde las 13:00 es sábado. Los valores iniciales son los del art. 201 de la LCT 20.744 (50 % hábil; 100 % sábado desde las 13:00, domingo y feriado), con advertencia de validación por el contador. | Dominio, Base, Caso de uso |
+| RN-LIQ-27 | La propuesta es una estimación desde el horario dentro de las fechas activas, las vacaciones aprobadas y los feriados. Las vacaciones aprobadas mantienen las horas programadas pagables; un feriado con jornada también las mantiene y clasifica como feriado, mientras que una excepción de feriado sin jornada no suma minutos programados. Sin fichadas, no acredita asistencia real. | Dominio |
+| RN-LIQ-28 | Solo mantiene horas pagables la falta justificada o la de un tipo que no descuenta. La falta pendiente o injustificada que descuenta quita las horas; no se descuenta dos veces porque la propuesta parte de minutos programados menos ese efecto una sola vez. | Dominio |
+| RN-LIQ-29 | Las duraciones se calculan en minutos enteros y se expresan en horas decimales exactas (minutos ÷ 60), sin redondear a cuartos ni a horas enteras. Los importes se redondean una vez por rubro a centavos half-up (RN-LIQ-18). | Dominio |
+| RN-LIQ-30 | Confirmar o corregir una carga exige motivo y deja autor y fecha auditados. Un recálculo no sobrescribe lo guardado: si la propuesta cambió, la carga queda marcada como desfasada y conserva propuesta y corrección por separado. | Caso de uso, Base |
+| RN-LIQ-31 | Cero horas confirmadas es un estado distinto de pendiente. Los estados son `PENDIENTE`, `CONFIRMADA`, `CORREGIDA` y `SIN_HORARIO_MANUAL`; este último conserva la carga manual con su origen marcado. | Dominio, Caso de uso |
+| RN-LIQ-32 | Si el período tiene planilla `PAGADA`, sus horas quedan congeladas y no se editan. La propuesta de M2.3 no reemplaza por sí sola la carga confirmada que consume RN-LIQ-10; su entrada monetaria a la planilla se define en M4.1/M4.2. | Base |
+
+### Reglas de conceptos y presentismo (M4.1 y M4.2, aprobadas para implementar)
+
+| Código | Regla | Se hace cumplir en |
+|---|---|---|
+| RN-LIQ-33 | Un concepto se asigna por empleado o por categoría; el alta en el catálogo no lo aplica automáticamente a nadie. Cada asignación y cada valor rigen por vigencia, sin solapamientos. | Caso de uso, Base |
+| RN-LIQ-34 | Cada vigencia de concepto define etapa de aplicación (bruto o neto), base porcentual, forma (monto fijo en centavos o porcentaje en milésimas) y orden de aplicación. El código es único por empresa. | Dominio, Base |
+| RN-LIQ-35 | La base elegida es la remuneración bruta sin faltas, la remuneración bruta con faltas o el salario básico. La base se resuelve antes de aplicar ese concepto, según el orden configurado; nunca incluye el propio concepto. | Dominio |
+| RN-LIQ-36 | La etapa bruta actúa antes de aportes y contribuciones; la etapa neta actúa después y no alimenta su base. Los aportes y contribuciones actuales preservan su semántica: solo se calculan sobre la parte en relación de dependencia (RN-LIQ-14). El tratamiento de cada parte, RD o monotributista, queda congelado con el valor y la regla en la línea. | Dominio, Base |
+| RN-LIQ-37 | El orden de aplicación es configurable por concepto. Una planilla pagada conserva importe, base, etapa, orden y vigencia usados; una tasa o regla histórica no se modifica. | Dominio, Base |
+| RN-LIQ-38 | El presentismo se configura por categoría y vigencia como monto fijo o como porcentaje sobre el salario básico o sobre el bruto, mostrando un ejemplo de cálculo antes de guardar. | Caso de uso |
+| RN-LIQ-39 | En el borrador, la propuesta de presentismo por empleado muestra regla, faltas computadas, importe y estado. Ninguna propuesta pendiente se suma sola: RRHH la aplica o la descarta, puede revertir mientras esté en borrador y la decisión queda auditada. | Caso de uso, Base |
+| RN-LIQ-40 | Una falta injustificada elimina el presentismo del período. Una falta justificada o pendiente lo prorratea por días trabajados sobre días programados. | Dominio |
+| RN-LIQ-41 | Una propuesta de presentismo pendiente bloquea el envío a Finanzas. Al recalcular, la decisión se conserva si no cambiaron sus datos relevantes; si cambia el importe o la elegibilidad, vuelve a pendiente con aviso. | Caso de uso, Base |
+
+**Taxonomía de tipos (TK-26, decisión de implementación):** `tipo_concepto` se amplía con `BONIFICACION` y `DESCUENTO`, que expresan el sentido suma/resta de los conceptos configurables de M4.1 en la etapa bruto o neto. La taxonomía ya existía en `tipo_detalle` (las líneas distinguen bonificaciones y descuentos de aportes y contribuciones) y los conceptos configurables necesitan ese sentido; no se crea una taxonomía nueva. `APORTE` y `CONTRIBUCION` preservan su semántica vigente (RN-LIQ-14: porcentaje sobre la parte en relación de dependencia) y no usan etapa, base ni forma. Los códigos de error nuevos de UC-28 son: `LIQ-CONCEPTO-DUPLICADO`, `LIQ-CONCEPTO-CODIGO-REQUERIDO`, `LIQ-CONCEPTO-NOMBRE-REQUERIDO`, `LIQ-CONCEPTO-ETAPA-REQUERIDA`, `LIQ-CONCEPTO-BASE-REQUERIDA`, `LIQ-CONCEPTO-FORMA-REQUERIDA`, `LIQ-CONCEPTO-MONTO-INVALIDO`, `LIQ-CONCEPTO-ORDEN-INVALIDO`, `LIQ-CONCEPTO-ALCANCE-INVALIDO`, `LIQ-ASIGNACION-INVALIDA` y `LIQ-ASIGNACION-SOLAPADA`.
+
 ### Operaciones del módulo
 
 | Operación | UC | Permiso | Garantías y errores |
 |---|---|---|---|
-| Gestionar conceptos y tasas | UC-28 | `conceptos:administrar` | `TASA-VIGENCIA-SOLAPADA`, `LIQ-TASA-VALOR-INVALIDO`, `LIQ-TASA-VIGENCIA-INVALIDA`, `LIQ-CONCEPTO-NO-ENCONTRADO` |
-| Cargar horas trabajadas | UC-29 | `horas:cargar` | Un jefe carga solo su unidad. `LIQ-HORAS-INVALIDAS`, `LIQ-PERIODO-INVALIDO`, `LIQ-EMPRESA-INVALIDA` |
+| Gestionar conceptos y tasas | UC-28 | `conceptos:administrar` | M4.1 amplía el alcance por empleado/categoría, la etapa, la base, la forma fija o porcentual y el orden (RN-LIQ-33 a RN-LIQ-37). `TASA-VIGENCIA-SOLAPADA`, `LIQ-TASA-VALOR-INVALIDO`, `LIQ-TASA-VIGENCIA-INVALIDA`, `LIQ-CONCEPTO-NO-ENCONTRADO`, `LIQ-CONCEPTO-DUPLICADO`, `LIQ-CONCEPTO-CODIGO-REQUERIDO`, `LIQ-CONCEPTO-NOMBRE-REQUERIDO`, `LIQ-CONCEPTO-ETAPA-REQUERIDA`, `LIQ-CONCEPTO-BASE-REQUERIDA`, `LIQ-CONCEPTO-FORMA-REQUERIDA`, `LIQ-CONCEPTO-MONTO-INVALIDO`, `LIQ-CONCEPTO-ORDEN-INVALIDO`, `LIQ-CONCEPTO-ALCANCE-INVALIDO`, `LIQ-ASIGNACION-INVALIDA`, `LIQ-ASIGNACION-SOLAPADA` |
+| Cargar horas trabajadas | UC-29 | `horas:cargar` | Propuesta estimada, confirmación y corrección con motivo y auditoría; cero confirmado ≠ pendiente y período pagado congelado (RN-LIQ-26 a RN-LIQ-32). Un jefe carga solo su unidad. `LIQ-HORAS-INVALIDAS`, `LIQ-PERIODO-INVALIDO`, `LIQ-EMPRESA-INVALIDA`, `LIQ-MOTIVO-REQUERIDO`, `LIQ-PERIODO-PAGADO` |
+| Configurar recargos de horas | UC-43 | `conceptos:administrar` | Recargos por empresa, tipo de día y vigencia en milésimas (RN-LIQ-26). |
+| Configurar presentismo por categoría | UC-45 | `conceptos:administrar` | Monto fijo o porcentaje sobre salario básico/bruto, por categoría y vigencia, con ejemplo previo (RN-LIQ-38). |
+| Decidir presentismo en borrador | UC-46 | `planilla:generar` | Aplicar o descartar la propuesta, revertible en borrador y auditado; la pendiente bloquea el envío (RN-LIQ-39 a RN-LIQ-41). `LIQ-PRESENTISMO-PENDIENTE`, `LIQ-PRESENTISMO-NO-ENCONTRADO`, `LIQ-PRESENTISMO-ESTADO-INVALIDO`, `LIQ-PRESENTISMO-VALOR-INVALIDO`, `LIQ-PRESENTISMO-VIGENCIA-INVALIDA`, `LIQ-PRESENTISMO-VIGENCIA-SOLAPADA` |
 | Generar o recalcular planilla | UC-30 | `planilla:generar` | Bloquea la planilla mientras calcula. `LIQ-PERIODO-DUPLICADO` |
 | Cargar ajustes | UC-31 | `planilla:generar` | Solo en borrador. |
 | Enviar planilla a Finanzas | UC-32 | `planilla:enviar` | `LIQ-LINEAS-BLOQUEADAS`, `LIQ-TRANSICION-INVALIDA` |
@@ -769,7 +881,7 @@ No tiene agregados. Son definiciones de lectura que la base calcula. Las vistas 
 | Código | Regla | Se hace cumplir en |
 |---|---|---|
 | RN-AUD-01 | La auditoría solo se agrega. Nadie la modifica ni la borra. | Base |
-| RN-AUD-02 | Se auditan los cambios de precios, tasas, categorías, asignaciones y legajos, el alta y la anulación de sanciones, los cambios de estado de faltas y vacaciones, el envío, la devolución y el pago de planillas y los cambios de usuarios y permisos. | Base (triggers) |
+| RN-AUD-02 | Se auditan los cambios de precios, tasas y recargos, categorías, asignaciones, legajos, horarios, cargas y correcciones de horas, grupos de cobertura, decisiones de presentismo, el alta y la anulación de sanciones, los cambios de estado de faltas y vacaciones, el envío, la devolución y el pago de planillas y los cambios de usuarios y permisos. | Base (triggers) |
 
 ## 11. Mapa de trazabilidad
 
@@ -777,11 +889,16 @@ No tiene agregados. Son definiciones de lectura que la base calcula. Las vistas 
 |---|---|---|
 | Perfiles de usuario | RN-AUT-01 a 09 | UC-02 a UC-05, UC-15 |
 | Personal con toda su información | RN-EMP-01 a 12 | UC-06 a UC-09, UC-13, UC-14 |
+| Horarios por empleado | RN-HOR-01 a 10 | UC-41, UC-13 |
+| Faltas contra jornada y horas adicionales | RN-FAL-11 a 13, RN-HOR-11 a 12 | UC-19, UC-42 |
+| Horas trabajadas y recargos | RN-LIQ-26 a 32 | UC-29, UC-43 |
+| Conceptos por etapa y base | RN-LIQ-33 a 37 | UC-28 |
+| Presentismo por categoría y decisión en borrador | RN-LIQ-38 a 41 | UC-45, UC-46 |
 | Categorías con sueldo mensual o por hora e historial de importes | RN-CAT-01 a 10 | UC-10 a UC-12 |
 | Empresa y unidades de negocio | RN-ORG-01 a 05, RN-EMP-05, RN-EMP-06 | UC-05, UC-09 |
 | Vínculo del historial de precios con los pagos | RN-LIQ-07, RN-LIQ-21, RN-CAT-07 | UC-11, UC-30, UC-34 |
 | Sanciones con nivel de riesgo | RN-SAN-01 a 08 | UC-16, UC-20, UC-21 |
 | Faltas justificadas con certificado | RN-FAL-01 a 10 | UC-17 a UC-19 |
-| Vacaciones | RN-VAC-01 a 12 | UC-22 a UC-27 |
-| Planilla para Finanzas con formas de pago | RN-LIQ-01 a 25 | UC-28 a UC-35 |
+| Vacaciones y cobertura | RN-VAC-01 a 16 | UC-22 a UC-27, UC-44 |
+| Planilla para Finanzas con formas de pago | RN-LIQ-01 a 41 | UC-28 a UC-35, UC-43, UC-45, UC-46 |
 | Indicadores generales y por subgrupo | RN-KPI-01 a 05 | UC-36, UC-37 |

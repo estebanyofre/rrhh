@@ -6,6 +6,7 @@ import { DomainError } from "@/domain/shared/DomainError";
 import { idDe } from "@/domain/shared/Ids";
 import { crearContenedor } from "@/lib/container";
 import type { CambioLineaPlanilla } from "@/application/liquidacion/EditarLineaPlanilla";
+import type { EstadoDecisionPresentismo } from "@/components/liquidacion/FormularioDecisionPresentismo";
 
 export async function generarBorrador(_: string, form: FormData): Promise<string> {
   const { sesion, liquidacion } = crearContenedor();
@@ -98,6 +99,7 @@ export async function transicionarBorrador(_: string, form: FormData): Promise<s
   } catch (error) {
     if (!(error instanceof DomainError)) throw error;
     if (error.codigo === "LIQ-LINEAS-BLOQUEADAS") return "Resolvé las líneas bloqueadas antes de enviar.";
+    if (error.codigo === "LIQ-PRESENTISMO-PENDIENTE") return "Hay propuestas de presentismo pendientes de decisión.";
     if (error.codigo === "LIQ-MOTIVO-REQUERIDO") return "Ingresá el motivo de devolución.";
     if (error.codigo === "LIQ-TRANSICION-INVALIDA") return "La planilla ya cambió de estado. Volvé a abrirla.";
     if (error.codigo === "LIQ-PERIODO-INVALIDO") return "No se encontró el período.";
@@ -106,6 +108,42 @@ export async function transicionarBorrador(_: string, form: FormData): Promise<s
   }
   revalidatePath("/liquidacion/planillas");
   redirect(`/liquidacion/planillas/${id}`);
+}
+
+/** UC-46 · RN-LIQ-39: aplicar, descartar o revertir el presentismo en borrador. */
+export async function decidirPresentismoPlanilla(
+  _: EstadoDecisionPresentismo, form: FormData,
+): Promise<EstadoDecisionPresentismo> {
+  const { sesion, liquidacion } = crearContenedor();
+  const actor = await sesion.actual();
+  if (!actor?.permisos.has("planilla:generar")) return { error: "No tenés permiso para decidir el presentismo." };
+  const planillaId = Number(form.get("planillaId"));
+  const empleadoId = Number(form.get("empleadoId"));
+  const accion = form.get("accion");
+  const motivoTexto = form.get("motivo");
+  const motivo = typeof motivoTexto === "string" && motivoTexto.trim() ? motivoTexto.trim() : null;
+  if (!Number.isSafeInteger(planillaId) || planillaId < 1 ||
+      !Number.isSafeInteger(empleadoId) || empleadoId < 1 ||
+      (accion !== "APLICAR" && accion !== "DESCARTAR" && accion !== "REVERTIR")) {
+    return { error: "La decisión no es válida." };
+  }
+  try {
+    await liquidacion.decidirPresentismo(actor, {
+      planillaId: idDe<"Planilla">(planillaId), empleadoId, accion, motivo,
+    });
+  } catch (error) {
+    if (!(error instanceof DomainError)) throw error;
+    const mensajes: Record<string, string> = {
+      "LIQ-PRESENTISMO-ESTADO-INVALIDO": "La propuesta ya no está en el estado necesario para esa acción.",
+      "LIQ-PRESENTISMO-NO-ENCONTRADO": "No se encontró la propuesta de presentismo.",
+      "LIQ-TRANSICION-INVALIDA": "Solo se decide el presentismo en una planilla en borrador.",
+      "AUT-SIN-PERMISO": "No tenés permiso para decidir el presentismo.",
+    };
+    if (mensajes[error.codigo]) return { error: mensajes[error.codigo] };
+    throw error;
+  }
+  revalidatePath(`/liquidacion/planillas/${form.get("periodoId") ?? ""}`);
+  return { decidida: true };
 }
 
 export async function confirmarPago(_: string, form: FormData): Promise<string> {

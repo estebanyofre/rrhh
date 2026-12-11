@@ -3,6 +3,7 @@ import type { ContextoUsuario } from "@/application/shared/ContextoUsuario";
 import { DomainError } from "@/domain/shared/DomainError";
 import type { IdDe } from "@/domain/shared/Ids";
 import { puedeCancelarSolicitudPropia } from "@/domain/vacaciones/services/ResolverSolicitudVacaciones";
+import { evaluarCoberturaSolicitud, type EvaluarCoberturaSolicitud } from "./AdvertenciaCobertura";
 
 export type SolicitudVacacionesId = IdDe<"SolicitudVacaciones">;
 
@@ -39,17 +40,33 @@ async function avisar(
   }
 }
 
-/** UC-25 · RN-VAC-08/09. El registro bloquea el saldo y verifica que alcance y que no se solape. */
+/**
+ * UC-25 · RN-VAC-08/09 con M3.1 (RN-VAC-15): si el registro implementa
+ * `aprobarConCobertura`, la advertencia se calcula dentro de la transacción de
+ * aprobación (grupos bloqueados para serializar) y se devuelve como texto no
+ * bloqueante; los errores de saldo/solapamiento siguen propagando.
+ */
 export function crearAprobarSolicitudVacaciones(
   registro: {
-    aprobar(actor: ContextoUsuario, solicitud: SolicitudVacacionesId): Promise<DestinatarioSolicitudVacaciones | null | void>;
+    aprobar?(actor: ContextoUsuario, solicitud: SolicitudVacacionesId): Promise<DestinatarioSolicitudVacaciones | null | void>;
+    aprobarConCobertura?(
+      actor: ContextoUsuario, solicitud: SolicitudVacacionesId,
+      evaluar: EvaluarCoberturaSolicitud,
+    ): Promise<{ advertencia: string | null; destinatario: DestinatarioSolicitudVacaciones | null }>;
   },
   correo?: ProveedorCorreoVacaciones,
 ) {
-  return async (actor: ContextoUsuario, solicitud: SolicitudVacacionesId): Promise<void> => {
+  return async (actor: ContextoUsuario, solicitud: SolicitudVacacionesId): Promise<string | null> => {
     exigirPermiso(actor, "vacaciones:aprobar");
+    if (registro.aprobarConCobertura) {
+      const { advertencia, destinatario } = await registro.aprobarConCobertura(actor, solicitud, evaluarCoberturaSolicitud);
+      await avisar(correo, destinatario, "APROBADA");
+      return advertencia;
+    }
+    if (!registro.aprobar) throw new DomainError("AUT-SIN-PERMISO");
     const destinatario = await registro.aprobar(actor, solicitud);
     await avisar(correo, destinatario, "APROBADA");
+    return null;
   };
 }
 

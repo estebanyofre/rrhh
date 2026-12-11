@@ -1,4 +1,5 @@
 import type { PlanillaVista } from "@/application/liquidacion/PlanillaVista";
+import { FormularioDecisionPresentismo, type AccionDecisionPresentismo } from "./FormularioDecisionPresentismo";
 import { FormulariosLineaPlanilla, type AccionLinea } from "./FormulariosLineaPlanilla";
 
 const moneda = new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS" });
@@ -30,9 +31,10 @@ export function PasosPlanilla({ estado }: { estado: PlanillaVista["estado"] }) {
   );
 }
 
-export function VistaPlanilla({ planilla, edicion, soloBloqueadas = false }: {
+export function VistaPlanilla({ planilla, edicion, decisionPresentismo, soloBloqueadas = false }: {
   planilla: PlanillaVista;
   edicion?: { accion: AccionLinea; formas: { id: number; nombre: string }[] };
+  decisionPresentismo?: AccionDecisionPresentismo;
   soloBloqueadas?: boolean;
 }) {
   const lineas = soloBloqueadas ? planilla.lineas.filter((linea) => linea.estado === "BLOQUEADA") : planilla.lineas;
@@ -44,6 +46,9 @@ export function VistaPlanilla({ planilla, edicion, soloBloqueadas = false }: {
     <>
       <p className="rounded-lg border border-border bg-surface p-4 font-medium">
         Líneas bloqueadas: {planilla.bloqueadas} · Con advertencia: {planilla.advertencias}
+        {planilla.presentismosPendientes > 0 && (
+          <> · Presentismos por decidir: {planilla.presentismosPendientes}</>
+        )}
       </p>
       <dl className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
         {totales.map(([nombre, valor]) => (
@@ -93,6 +98,37 @@ export function VistaPlanilla({ planilla, edicion, soloBloqueadas = false }: {
                       {linea.detalles.length > 0 && <ul className="mt-2 list-disc pl-4">{linea.detalles.map((detalle) => (
                         <li key={detalle.id}>{detalle.descripcion}: {importePlanilla(detalle.tipo === "DESCUENTO" ? -detalle.importe : detalle.importe)}</li>
                       ))}</ul>}
+                      {linea.presentismo && (
+                        <section aria-label="Propuesta de presentismo" className="mt-3 space-y-1 rounded border border-border p-3">
+                          <p className="font-medium">Presentismo: {linea.presentismo.estado === "APLICADO" ? "Aplicado"
+                            : linea.presentismo.estado === "DESCARTADO" ? "Descartado" : "Pendiente de decisión"}</p>
+                          <dl className="space-y-1 text-sm">
+                            <div className="flex justify-between gap-2"><dt>Regla</dt>
+                              <dd>{linea.presentismo.forma === "FIJO"
+                                ? `Monto fijo ${importePlanilla((linea.presentismo.montoCentavos ?? 0) / 100)}`
+                                : `${(linea.presentismo.tasa ?? 0) / 1000} %`}
+                                {" · "}{linea.presentismo.base === "SALARIO_BASICO" ? "Salario básico" : "Bruto sin faltas"}
+                                {` · desde ${linea.presentismo.vigenciaUsada.split("-").reverse().join("/")}`}</dd></div>
+                            <div className="flex justify-between gap-2"><dt>Faltas computadas</dt>
+                              <dd>{linea.presentismo.faltasInjustificadas} injustificadas · {linea.presentismo.faltasJustificadas} justificadas o pendientes</dd></div>
+                            <div className="flex justify-between gap-2"><dt>Días</dt>
+                              <dd>{linea.presentismo.diasTrabajados} trabajados de {linea.presentismo.diasProgramados} programados</dd></div>
+                            <div className="flex justify-between gap-2"><dt>Importe sugerido</dt>
+                              <dd>{importePlanilla(linea.presentismo.importeCentavos / 100)}</dd></div>
+                          </dl>
+                          {linea.presentismo.avisado && (
+                            <p role="status" className="text-sm font-medium text-amber-800 dark:text-amber-200">
+                              La propuesta cambió desde la decisión anterior: volvió a pendiente.
+                            </p>
+                          )}
+                          {edicion && decisionPresentismo && planilla.planillaId !== null && (
+                            <FormularioDecisionPresentismo
+                              planillaId={planilla.planillaId} periodoId={planilla.periodoId}
+                              empleadoId={linea.empleadoId} estado={linea.presentismo.estado}
+                              accion={decisionPresentismo} />
+                          )}
+                        </section>
+                      )}
                       {edicion && <FormulariosLineaPlanilla accion={edicion.accion} periodoId={planilla.periodoId}
                         empleadoId={linea.empleadoId} formas={edicion.formas} />}
                     </details>

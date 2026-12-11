@@ -17,7 +17,8 @@ export interface ReciboVista {
   netoRd: number | null;
   monotributo: number | null;
   neto: number | null;
-  conceptos: { id: number; descripcion: string; tipo: string; importe: number }[];
+  conceptos: { id: number; descripcion: string; tipo: string; importe: number;
+    etapa: "BRUTO" | "NETO" | null; forma: "FIJO" | "PORCENTAJE" | null }[];
 }
 
 /** UC-38: el actor no elige el legajo; PostgreSQL aplica el alcance propio. */
