@@ -30,8 +30,8 @@ it("RN-LIQ-12 a RN-LIQ-18: calcula la línea mixta con aportes y contribuciones 
     ],
     ajustesCentavos: [10000, -2000],
   })).toEqual({
-    remuneracionBruta: 300000, descuentoFaltas: 30000, baseCalculo: 270000,
-    parteRd: 135000, parteMonotributo: 135000,
+    remuneracionBruta: 300000, remuneracionBrutaBasica: 300000, descuentoFaltas: 30000, baseCalculo: 270000,
+    parteRd: 135000, parteMonotributo: 135000, detallesEtapa: [],
     detalles: [
       { codigo: "JUBILACION", tipo: "APORTE", base: 135000, tasa: 11000, importe: 14850 },
       { codigo: "OBRA_SOCIAL", tipo: "APORTE", base: 135000, tasa: 3000, importe: 4050 },
