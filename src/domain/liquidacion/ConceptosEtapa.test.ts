@@ -49,9 +49,9 @@ describe("conceptos por etapa y base (RN-LIQ-34 a RN-LIQ-37)", () => {
       conceptosEtapa: [bruto({ tasa: 10000 })],
     });
     const detalle = resultado.detallesEtapa[0];
-    expect(detalle.base).toBe("BRUTO_SIN_FALTAS");
-    expect(detalle.baseImporte).toBe(1_000_000);
-    expect(detalle.importe).toBe(100_000);
+    expect(detalle?.base).toBe("BRUTO_SIN_FALTAS");
+    expect(detalle?.baseImporte).toBe(1_000_000);
+    expect(detalle?.importe).toBe(100_000);
   });
 
   it("RN-LIQ-35: la base bruto con faltas resta el descuento de faltas", () => {
@@ -60,10 +60,10 @@ describe("conceptos por etapa y base (RN-LIQ-34 a RN-LIQ-37)", () => {
       conceptosEtapa: [bruto({ base: "BRUTO_CON_FALTAS", tasa: 10000 })],
     });
     const detalle = resultado.detallesEtapa[0];
-    expect(detalle.base).toBe("BRUTO_CON_FALTAS");
+    expect(detalle?.base).toBe("BRUTO_CON_FALTAS");
     // La base se resuelve al aplicar: bruto de 1.000.000 menos faltas.
-    expect(detalle.baseImporte).toBe(1_000_000 - resultado.descuentoFaltas);
-    expect(detalle.importe).toBe(66_667); // 10 % de 666.667, half-up
+    expect(detalle?.baseImporte).toBe(1_000_000 - resultado.descuentoFaltas);
+    expect(detalle?.importe).toBe(66_667); // 10 % de 666.667, half-up
   });
 
   it("RN-LIQ-35: la base salario básico no incluye conceptos anteriores", () => {
@@ -98,7 +98,7 @@ describe("conceptos por etapa y base (RN-LIQ-34 a RN-LIQ-37)", () => {
       conceptosEtapa: [bruto({ tasa: 10000 })],
     });
     // 10 % sobre 1.000.000 (sin contar el propio 10 %) = 100.000, no 111.111.
-    expect(resultado.detallesEtapa[0].importe).toBe(100_000);
+    expect(resultado.detallesEtapa[0]?.importe).toBe(100_000);
   });
 
   it("RN-LIQ-36: la etapa bruto actúa antes de aportes y contribuciones", () => {
@@ -154,8 +154,7 @@ describe("conceptos por etapa y base (RN-LIQ-34 a RN-LIQ-37)", () => {
       ],
     });
     // Primero 10 % de 1.000.000 = 100.000; después 10 % de 1.100.000 = 110.000.
-    expect(resultado.detallesEtapa.map((d) => [d.codigo, d.importe])).toEqual([
-      ["PRIMERO", 100_000], ["SEGUNDO", 110_000],
+    expect(resultado.detallesEtapa.map((d) => [d.codigo, d.importe])).toEqual([      ["PRIMERO", 100_000], ["SEGUNDO", 110_000],
     ]);
     expect(resultado.remuneracionBruta).toBe(1_210_000);
   });
@@ -165,7 +164,7 @@ describe("conceptos por etapa y base (RN-LIQ-34 a RN-LIQ-37)", () => {
       ...base,
       conceptosEtapa: [bruto({ base: "SALARIO_BASICO", tasa: 3333 })], // 3,333 % de 1.000.000 = 33.330
     });
-    expect(resultado.detallesEtapa[0].importe).toBe(33_330);
+    expect(resultado.detallesEtapa[0]?.importe).toBe(33_330);
   });
 
   it("valida los datos de la vigencia: orden, tasa y monto enteros válidos", () => {
