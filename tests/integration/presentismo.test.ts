@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import { expect, it } from "vitest";
 import postgres from "postgres";
 import { drizzle } from "drizzle-orm/postgres-js";
@@ -51,7 +51,8 @@ it("presentismo: decide RRHH en borrador, la pendiente bloquea y el aplicado ent
   const presentismo = new DrizzlePresentismo(db);
   const generacion = new DrizzleGeneracionPlanilla(db);
   const sufijo = randomUUID().slice(0, 6);
-  const dniDe = (n: number) => String(randomUUID()).slice(0, 8).replace(/\D/g, "").padStart(7, "0") + n;
+  const dniBase = randomInt(30_000_000, 69_999_998);
+  const dniDe = (n: number) => String(dniBase + n);
   let periodoId: IdDe<"PeriodoLiquidacion"> | null = null;
   let categoriaId = 0;
   let unidadId = 0;
