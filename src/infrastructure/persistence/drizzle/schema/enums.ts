@@ -24,3 +24,5 @@ export const tipoConcepto = pgEnum("tipo_concepto", ["APORTE", "CONTRIBUCION"]);
 export const tipoDetalle = pgEnum("tipo_detalle", ["APORTE", "CONTRIBUCION", "BONIFICACION", "DESCUENTO"]);
 export const tipoReglaHorario = pgEnum("horario_regla_tipo", ["SEMANAL", "MENSUAL"]);
 export const modoHorasAdicionales = pgEnum("horas_adicionales_modo", ["MINUTOS", "TRAMO"]);
+export const tipoRecargoHoras = pgEnum("recargo_horas_tipo", ["HABIL", "SABADO", "DOMINGO", "FERIADO"]);
+export const origenHoras = pgEnum("origen_horas", ["HORARIO", "MANUAL"]);

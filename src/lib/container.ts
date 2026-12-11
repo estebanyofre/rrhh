@@ -49,8 +49,9 @@ import { DrizzleRegistroEscalasAntiguedad } from "@/infrastructure/persistence/d
 import { DrizzleRegistroSaldosVacaciones } from "@/infrastructure/persistence/drizzle/DrizzleRegistroSaldosVacaciones";
 import { DrizzleSolicitudesVacaciones } from "@/infrastructure/persistence/drizzle/DrizzleSolicitudesVacaciones";
 import { crearCargarTasaConcepto } from "@/application/liquidacion/GestionarConceptos";
-import { crearCargarHoras, crearConsultarHorariosPeriodo } from "@/application/liquidacion/CargarHoras";
-import { DrizzleCargasHorarias } from "@/infrastructure/persistence/drizzle/DrizzleCargasHorarias";
+import { crearConsultarResumenHoras, crearConsultarDetalleHoras, crearGuardarHoras } from "@/application/liquidacion/HorasTrabajadas";
+import { crearGuardarRecargo, crearConsultarRecargos } from "@/application/liquidacion/ConfigurarRecargos";
+import { DrizzleHorasTrabajadas, DrizzleRecargosHoras } from "@/infrastructure/persistence/drizzle/DrizzleHorasTrabajadas";
 import { crearGenerarPlanilla } from "@/application/liquidacion/GenerarPlanilla";
 import { crearEditarLineaPlanilla } from "@/application/liquidacion/EditarLineaPlanilla";
 import { crearTransicionarPlanilla } from "@/application/liquidacion/TransicionarPlanilla";
@@ -255,10 +256,16 @@ export function crearContenedor() {
       },
       cargarTasaConcepto: (...args: Parameters<ReturnType<typeof crearCargarTasaConcepto>>) =>
         crearCargarTasaConcepto(new DrizzleConceptos(obtenerDb()))(...args),
-      cargarHoras: (...args: Parameters<ReturnType<typeof crearCargarHoras>>) =>
-        crearCargarHoras(new DrizzleCargasHorarias(obtenerDb()))(...args),
-      consultarHorariosPeriodo: (...args: Parameters<ReturnType<typeof crearConsultarHorariosPeriodo>>) =>
-        crearConsultarHorariosPeriodo(new DrizzleCargasHorarias(obtenerDb()))(...args),
+      cargarHoras: (...args: Parameters<ReturnType<typeof crearGuardarHoras>>) =>
+        crearGuardarHoras(new DrizzleHorasTrabajadas(obtenerDb()))(...args),
+      consultarResumenHoras: (...args: Parameters<ReturnType<typeof crearConsultarResumenHoras>>) =>
+        crearConsultarResumenHoras(new DrizzleHorasTrabajadas(obtenerDb()))(...args),
+      consultarDetalleHoras: (...args: Parameters<ReturnType<typeof crearConsultarDetalleHoras>>) =>
+        crearConsultarDetalleHoras(new DrizzleHorasTrabajadas(obtenerDb()))(...args),
+      guardarRecargoHoras: (...args: Parameters<ReturnType<typeof crearGuardarRecargo>>) =>
+        crearGuardarRecargo(new DrizzleRecargosHoras(obtenerDb()))(...args),
+      consultarRecargosHoras: (...args: Parameters<ReturnType<typeof crearConsultarRecargos>>) =>
+        crearConsultarRecargos(new DrizzleRecargosHoras(obtenerDb()))(...args),
     },
     personal: {
       listarDocumentosLegajo: (actor: ContextoUsuario, empleado: EmpleadoId) => {

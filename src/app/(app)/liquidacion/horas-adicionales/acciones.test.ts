@@ -25,7 +25,7 @@ it("UC-42: RRHH carga minutos, persiste en ISO y devuelve el legajo para el list
   mocks.actual.mockResolvedValue(actor);
   mocks.cargarHorasAdicionales.mockResolvedValue(undefined);
   await expect(guardarHorasAdicionales({}, formulario(altaMinutos)))
-    .resolves.toEqual({ guardado: true, guardadoEmpleado: 7 });
+    .resolves.toEqual({ guardado: true });
   expect(mocks.cargarHorasAdicionales).toHaveBeenCalledWith(actor, {
     empleadoId: 7, fecha: "2026-12-15", modo: "MINUTOS", minutos: 120, tramo: null, motivo: "Cobertura de ausencia",
   });

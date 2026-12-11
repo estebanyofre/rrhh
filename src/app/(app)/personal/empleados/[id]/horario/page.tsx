@@ -4,7 +4,7 @@ import { SinPermiso } from "@/components/acceso/SinPermiso";
 import { FormularioHorario, type DefinicionHorario } from "@/components/personal/FormularioHorario";
 import { idDe } from "@/domain/shared/Ids";
 import { crearContenedor } from "@/lib/container";
-import { agregarExcepcionHorario, guardarHorario, previsualizarHorario } from "./acciones";
+import { guardarHorario, previsualizarHorario } from "./acciones";
 
 export const metadata = { title: "Configurar horario" };
 

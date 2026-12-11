@@ -26,13 +26,13 @@ export class DrizzleRegistroHorarios implements RegistroExcepcionesHorario {
       excepciones: datos.excepciones,
     };
     await this.ejecutar(actor,
-      sql`select private.guardar_horario_empleado(${empleadoId}::bigint, ${JSON.stringify(payload)}::jsonb) as error`);
+      sql`select private.guardar_horario_empleado(${empleadoId}::bigint, ${JSON.stringify(payload)}::text::jsonb) as error`);
   }
 
   async agregar(actor: ContextoUsuario, empleadoId: EmpleadoId, excepcion: ExcepcionHorario): Promise<void> {
     await this.ejecutar(actor, sql`
       select private.excepcion_horario(${empleadoId}::bigint, ${excepcion.fecha}::date,
-        ${excepcion.sinJornada}, ${JSON.stringify(excepcion.tramos)}::jsonb) as error`);
+        ${excepcion.sinJornada}, ${JSON.stringify(excepcion.tramos)}::text::jsonb) as error`);
   }
 
   async quitar(actor: ContextoUsuario, empleadoId: EmpleadoId, fecha: string): Promise<void> {

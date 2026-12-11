@@ -37,6 +37,13 @@ const MENSAJES: Record<string, string> = {
   "EMP-NO-ENCONTRADO": "El legajo no existe o no podés verlo.",
 };
 
+export async function detalleHorasAdicionales(empleado: number) {
+  const { sesion, liquidacion } = crearContenedor();
+  const actor = await sesion.actual();
+  if (!actor?.permisos.has("horas:cargar")) return null;
+  return liquidacion.consultarHorasAdicionales(actor, idDe<"Empleado">(empleado));
+}
+
 export async function guardarHorasAdicionales(_: EstadoHorasAdicionales, form: FormData): Promise<EstadoHorasAdicionales> {
   const { sesion, liquidacion } = crearContenedor();
   const actor = await sesion.actual();
@@ -72,6 +79,6 @@ export async function guardarHorasAdicionales(_: EstadoHorasAdicionales, form: F
     return { error: MENSAJES[error.codigo] ?? "No se pudo guardar la carga. Revisá los datos." };
   }
   revalidatePath("/liquidacion/horas-adicionales");
-  // El formulario navega al listado del legajo con el id guardado.
-  return { guardado: true, guardadoEmpleado: entrada.data.empleado };
+  // El componente consulta el listado del legajo guardado al recibir el estado.
+  return { guardado: true };
 }
