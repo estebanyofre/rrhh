@@ -8,13 +8,25 @@ import type { VacacionesEmpleadoVista } from "@/application/vacaciones/Consultar
 import type {
   DestinatarioSolicitudVacaciones, PestaniaRevision, SolicitudRevisionVista, SolicitudVacacionesId,
 } from "@/application/vacaciones/ResolverSolicitudesVacaciones";
+import type { EvaluarCoberturaSolicitud } from "@/application/vacaciones/AdvertenciaCobertura";
+import { textoAdvertenciaCobertura } from "@/application/vacaciones/AdvertenciaCobertura";
 import type { CalendarioVacacionesVista } from "@/application/vacaciones/ConsultarCalendarioVacaciones";
 import type { IdDe as IdDeTipo } from "@/domain/shared/Ids";
+import type { VigenciaHorario } from "@/domain/personal/Horario";
 
 interface DatosVacaciones {
   empleado: { id: number; legajo: string; apellido: string; nombres: string };
   saldos: VacacionesEmpleadoVista["saldos"][number][];
   solicitudes: VacacionesEmpleadoVista["solicitudes"][number][];
+}
+
+/** Formato plano que devuelven las funciones private.datos_cobertura_*. */
+interface DatosCoberturaPlano {
+  solicitud?: { empleadoId: number; fechaDesde: string; fechaHasta: string };
+  grupos: { grupoId: number; nombre: string; minimo: number }[] | null;
+  integrantes: { grupoId: number; empleadoId: number; fechaIngreso: string; fechaEgreso: string | null }[] | null;
+  aprobadas: { empleadoId: number; fechaDesde: string; fechaHasta: string }[] | null;
+  pendientes: { empleadoId: number; fechaDesde: string; fechaHasta: string }[] | null;
 }
 
 /** UC-24: alta de solicitudes y consulta de saldos/solicitudes de un empleado. */
@@ -30,6 +42,101 @@ export class DrizzleSolicitudesVacaciones {
       `);
       if (!fila) throw new Error("No se obtuvo el resultado de la solicitud de vacaciones.");
       if (fila.error) throw new DomainError(fila.error);
+    });
+  }
+
+  /**
+   * M3.1 · RN-VAC-15 (UC-24): en una sola transacción bloquea los grupos del
+   * empleado, lee los datos de cobertura, calcula la advertencia y recién
+   * entonces guarda la solicitud. La advertencia nunca bloquea (ADR 0012);
+   * los errores de saldo/solapamiento siguen propagando.
+   */
+  async solicitarConCobertura(
+    actor: ContextoUsuario, datos: DatosSolicitudVacaciones & { dias: number },
+    evaluar: EvaluarCoberturaSolicitud,
+  ): Promise<string | null> {
+    return this.db.transaction(async (tx) => {
+      await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      // Serializa decisiones simultáneas sobre los mismos grupos.
+      await tx.execute(sql`select private.bloquear_grupos_de(${datos.empleadoId}::bigint)`);
+      const [plano] = await tx.execute<{ datos: DatosCoberturaPlano | null }>(sql`
+        select private.datos_cobertura_solicitud(${datos.empleadoId}::bigint,
+          ${datos.desde}::date, ${datos.hasta}::date) as datos`);
+      const advertencias = await this.evaluar(tx, plano?.datos ?? null, datos.empleadoId, datos.desde, datos.hasta, evaluar);
+      const [fila] = await tx.execute<{ error: string | null }>(sql`
+        select private.solicitar_vacaciones(${datos.empleadoId}::bigint, ${datos.anioPeriodo}::integer,
+          ${datos.desde}::date, ${datos.hasta}::date, ${datos.comentario}) as error
+      `);
+      if (!fila) throw new Error("No se obtuvo el resultado de la solicitud de vacaciones.");
+      if (fila.error) throw new DomainError(fila.error);
+      return textoAdvertenciaCobertura(advertencias);
+    });
+  }
+
+  /**
+   * M3.1 · RN-VAC-15 (UC-25): la función private.datos_cobertura_aprobacion
+   * bloquea los grupos afectados (FOR UPDATE) para serializar aprobaciones
+   * simultáneas; la advertencia se calcula antes de aprobar, en la misma
+   * transacción, y se devuelve sin bloquear la decisión.
+   */
+  async aprobarConCobertura(
+    actor: ContextoUsuario, solicitud: SolicitudVacacionesId,
+    evaluar: EvaluarCoberturaSolicitud,
+  ): Promise<{ advertencia: string | null; destinatario: DestinatarioSolicitudVacaciones | null }> {
+    return this.db.transaction(async (tx) => {
+      await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      const [plano] = await tx.execute<{ datos: DatosCoberturaPlano | null }>(sql`
+        select private.datos_cobertura_aprobacion(${solicitud}::bigint) as datos`);
+      const datosSolicitud = plano?.datos?.solicitud;
+      const advertencias = datosSolicitud
+        ? await this.evaluar(tx, plano?.datos ?? null, idDe<"Empleado">(Number(datosSolicitud.empleadoId)),
+            String(datosSolicitud.fechaDesde), String(datosSolicitud.fechaHasta), evaluar)
+        : [];
+      const [fila] = await tx.execute<{ error: string | null }>(sql`
+        select private.aprobar_solicitud_vacaciones(${solicitud}::bigint) as error`);
+      if (!fila) throw new Error("No se obtuvo el resultado de la resolución.");
+      if (fila.error) throw new DomainError(fila.error);
+      const [destino] = await tx.execute<{ datos: DestinatarioSolicitudVacaciones | null }>(sql`
+        select private.destinatario_solicitud_vacaciones(${solicitud}::bigint) as datos
+      `);
+      return {
+        advertencia: textoAdvertenciaCobertura(advertencias),
+        destinatario: destino?.datos ?? null,
+      };
+    });
+  }
+
+  /** Arma los datos crudos (ids/fechas, sin nombres de terceros) y evalúa. */
+  private async evaluar(
+    tx: Parameters<Parameters<PostgresJsDatabase["transaction"]>[0]>[0],
+    plano: DatosCoberturaPlano | null,
+    solicitante: EmpleadoId, desde: string, hasta: string,
+    evaluar: EvaluarCoberturaSolicitud,
+  ) {
+    const grupos = (plano?.grupos ?? []).map((g) => ({
+      nombre: String(g.nombre), minimo: Number(g.minimo),
+      integrantes: (plano?.integrantes ?? [])
+        .filter((i) => Number(i.grupoId) === Number(g.grupoId))
+        .map((i) => idDe<"Empleado">(Number(i.empleadoId))),
+    }));
+    const idsIntegrantes = [...new Set((plano?.integrantes ?? []).map((i) => Number(i.empleadoId)))];
+    const horariosPorIntegrante = [] as { empleadoId: EmpleadoId; vigencias: readonly VigenciaHorario[] }[];
+    for (const id of idsIntegrantes) {
+      const [fila] = await tx.execute<{ datos: readonly VigenciaHorario[] | null }>(sql`
+        select private.horarios_de_empleado(${id}::bigint) as datos`);
+      horariosPorIntegrante.push({ empleadoId: idDe<"Empleado">(id), vigencias: fila?.datos ?? [] });
+    }
+    const aRango = (rango: { empleadoId: number; fechaDesde: string; fechaHasta: string }) => ({
+      empleadoId: idDe<"Empleado">(Number(rango.empleadoId)),
+      fechaDesde: String(rango.fechaDesde), fechaHasta: String(rango.fechaHasta),
+    });
+    return evaluar({
+      solicitante,
+      desde: String(desde), hasta: String(hasta),
+      grupos,
+      horariosPorIntegrante,
+      aprobadas: (plano?.aprobadas ?? []).map(aRango),
+      pendientes: (plano?.pendientes ?? []).map(aRango),
     });
   }
 

@@ -48,6 +48,11 @@ import { crearConsultarCalendarioVacaciones } from "@/application/vacaciones/Con
 import { DrizzleRegistroEscalasAntiguedad } from "@/infrastructure/persistence/drizzle/DrizzleRegistroEscalasAntiguedad";
 import { DrizzleRegistroSaldosVacaciones } from "@/infrastructure/persistence/drizzle/DrizzleRegistroSaldosVacaciones";
 import { DrizzleSolicitudesVacaciones } from "@/infrastructure/persistence/drizzle/DrizzleSolicitudesVacaciones";
+import { DrizzleGruposCobertura } from "@/infrastructure/persistence/drizzle/DrizzleGruposCobertura";
+import {
+  crearGuardarGrupoCobertura, crearConsultarGruposCobertura,
+  crearDesactivarGrupoCobertura, crearConsultarConflictosCobertura,
+} from "@/application/vacaciones/GestionarGruposCobertura";
 import { crearCargarTasaConcepto } from "@/application/liquidacion/GestionarConceptos";
 import { crearConsultarResumenHoras, crearConsultarDetalleHoras, crearGuardarHoras } from "@/application/liquidacion/HorasTrabajadas";
 import { crearGuardarRecargo, crearConsultarRecargos } from "@/application/liquidacion/ConfigurarRecargos";
@@ -224,6 +229,14 @@ export function crearContenedor() {
         crearConsultarSolicitudesRevision(new DrizzleSolicitudesVacaciones(obtenerDb()))(...args),
       consultarCalendario: (...args: Parameters<ReturnType<typeof crearConsultarCalendarioVacaciones>>) =>
         crearConsultarCalendarioVacaciones(new DrizzleSolicitudesVacaciones(obtenerDb()))(...args),
+      guardarGrupoCobertura: (...args: Parameters<ReturnType<typeof crearGuardarGrupoCobertura>>) =>
+        crearGuardarGrupoCobertura(new DrizzleGruposCobertura(obtenerDb()))(...args),
+      consultarGruposCobertura: (...args: Parameters<ReturnType<typeof crearConsultarGruposCobertura>>) =>
+        crearConsultarGruposCobertura(new DrizzleGruposCobertura(obtenerDb()))(...args),
+      desactivarGrupoCobertura: (...args: Parameters<ReturnType<typeof crearDesactivarGrupoCobertura>>) =>
+        crearDesactivarGrupoCobertura(new DrizzleGruposCobertura(obtenerDb()))(...args),
+      consultarConflictosCobertura: (...args: Parameters<ReturnType<typeof crearConsultarConflictosCobertura>>) =>
+        crearConsultarConflictosCobertura(new DrizzleGruposCobertura(obtenerDb()))(...args),
     },
     liquidacion: {
       consultarMisRecibos: (...args: Parameters<ReturnType<typeof crearConsultarMisRecibos>>) =>
