@@ -1,10 +1,14 @@
 import { beforeEach, expect, it, vi } from "vitest";
+import { idDe } from "@/domain/shared/Ids";
 import { unUsuario } from "@/testing/usuario";
-import { cargarTasa } from "./acciones";
+import { cargarTasa, guardarConcepto, asignarConcepto } from "./acciones";
 
 const mocks = vi.hoisted(() => ({
   actual: vi.fn(),
   cargarTasaConcepto: vi.fn(),
+  crearConcepto: vi.fn(),
+  asignarConcepto: vi.fn(),
+  empresaUnica: vi.fn(),
   revalidatePath: vi.fn(),
 }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
@@ -15,6 +19,7 @@ vi.mock("@/lib/container", () => ({
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.actual.mockResolvedValue(unUsuario({ perfil: "FINANZAS" }));
+  mocks.empresaUnica.mockResolvedValue(5);
 });
 
 function formulario(tasa: string) {
@@ -45,3 +50,79 @@ it.each(["", "10,1234", "1e2", "-1"])(
     expect(mocks.cargarTasaConcepto).not.toHaveBeenCalled();
   },
 );
+
+function formularioConcepto() {
+  const form = new FormData();
+  form.set("codigo", "PREMIO");
+  form.set("nombre", "Premio por producción");
+  form.set("tipo", "BONIFICACION");
+  form.set("alcance", "EMPLEADO");
+  form.set("orden", "5");
+  form.set("etapa", "BRUTO");
+  form.set("base", "BRUTO_SIN_FALTAS");
+  form.set("forma", "PORCENTAJE");
+  form.set("valor", "10,5");
+  form.set("vigencia", "2027-01");
+  return form;
+}
+
+it("UC-28 · M4.1: el alta convierte el porcentaje a milésimas y el mes a fecha", async () => {
+  await expect(guardarConcepto({}, formularioConcepto())).resolves.toEqual({ guardado: true });
+  expect(mocks.crearConcepto).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+    empresaId: 5,
+    codigo: "PREMIO", nombre: "Premio por producción", tipo: "BONIFICACION", alcance: "EMPLEADO",
+    orden: 5,
+    vigencia: { etapa: "BRUTO", base: "BRUTO_SIN_FALTAS", forma: "PORCENTAJE", tasa: 10500, montoCentavos: null, vigenteDesde: "2027-01-01" },
+  }));
+});
+
+it("UC-28 · M4.1: el alta fija convierte el monto textual a centavos", async () => {
+  const form = formularioConcepto();
+  form.set("forma", "FIJO");
+  form.set("valor", "5025,25");
+  await expect(guardarConcepto({}, form)).resolves.toEqual({ guardado: true });
+  expect(mocks.crearConcepto).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+    vigencia: expect.objectContaining({ forma: "FIJO", tasa: null, montoCentavos: 502525 }),
+  }));
+});
+
+it("UC-28 · M4.1: los errores de validación vuelven junto al campo", async () => {
+  const form = formularioConcepto();
+  form.set("codigo", "   ");
+  await expect(guardarConcepto({}, form)).resolves.toMatchObject({
+    errores: { codigo: expect.stringContaining("código") },
+  });
+  expect(mocks.crearConcepto).not.toHaveBeenCalled();
+});
+
+it("UC-28 · M4.1: el valor textual inválido vuelve como error del campo valor", async () => {
+  const form = formularioConcepto();
+  form.set("valor", "10,1234");
+  await expect(guardarConcepto({}, form)).resolves.toMatchObject({
+    errores: { valor: expect.any(String) },
+  });
+  expect(mocks.crearConcepto).not.toHaveBeenCalled();
+});
+
+it("UC-28 · M4.1 · RN-LIQ-33: la asignación exige empleado o categoría", async () => {
+  const form = new FormData();
+  form.set("conceptoId", "9");
+  form.set("alcance", "EMPLEADO");
+  form.set("vigenciaDesde", "2027-01-01");
+  await expect(asignarConcepto({}, form)).resolves.toMatchObject({
+    error: expect.stringContaining("Elegí el empleado"),
+  });
+  expect(mocks.asignarConcepto).not.toHaveBeenCalled();
+});
+
+it("UC-28 · M4.1 · RN-LIQ-33: asigna por empleado con vigencia", async () => {
+  const form = new FormData();
+  form.set("conceptoId", "9");
+  form.set("alcance", "EMPLEADO");
+  form.set("empleadoId", "7");
+  form.set("vigenciaDesde", "2027-01-01");
+  await expect(asignarConcepto({}, form)).resolves.toEqual({ asignado: true });
+  expect(mocks.asignarConcepto).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+    conceptoId: 9, empleadoId: 7, categoriaId: null, vigenteDesde: "2027-01-01", vigenteHasta: null,
+  }));
+});

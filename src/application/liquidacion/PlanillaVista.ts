@@ -18,7 +18,9 @@ export interface PlanillaVista {
     bruta: number | null; faltas: number | null; aportes: number | null;
     contribuciones: number | null; ajustes: number; costo: number | null;
     estado: string; alertas: string[];
-    detalles: { id: number; tipo: string; descripcion: string; importe: number }[];
+    detalles: { id: number; tipo: string; descripcion: string; importe: number;
+      base: number | null; tasa: number | null; etapa: string | null; reglaBase: string | null;
+      forma: string | null; vigenciaUsada: string | null; orden: number }[];
   }[];
 }
 

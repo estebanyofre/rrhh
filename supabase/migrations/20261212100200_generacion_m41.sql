@@ -143,14 +143,14 @@ BEGIN
 
   WITH insertadas AS (
     INSERT INTO public.lineas_planilla (
-      planilla_id, empleado_id, legajo, nombre_completo, cuil, cuit, cbu, alias_bancario, unidad_negocio_id, unidad_negocio_nombre,
+      planilla_id, empleado_id, legajo, nombre_completo, cuit_cuil, cbu, alias_bancario, unidad_negocio_id, unidad_negocio_nombre,
       categoria_id, categoria_nombre, modalidad, categoria_precio_id, importe_unitario,
       forma_pago_id, forma_pago_elegida, porcentaje_rd, porcentaje_mt, dias_periodo, dias_con_actividad, dias_falta, horas,
       remuneracion_bruta, descuento_faltas, base_calculo, base_relacion_dependencia, base_monotributo,
       total_aportes, total_contribuciones, total_ajustes, neto_relacion_dependencia, monto_monotributo,
       neto_pagar, costo_laboral, estado, alertas
     )
-    SELECT borrador, l.empleado_id, l.legajo, l.nombre_completo, l.cuil, l.cuit, l.cbu, l.alias_bancario,
+    SELECT borrador, l.empleado_id, l.legajo, l.nombre_completo, l.cuit_cuil, l.cbu, l.alias_bancario,
       l.unidad_negocio_id, l.unidad_negocio_nombre,
       l.categoria_id, l.categoria_nombre, l.modalidad, l.categoria_precio_id, l.importe_unitario,
       l.forma_pago_id, coalesce(l.forma_pago_elegida, false), l.porcentaje_rd, l.porcentaje_mt, l.dias_periodo, l.dias_con_actividad, l.dias_falta, l.horas,

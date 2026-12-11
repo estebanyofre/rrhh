@@ -38,8 +38,8 @@ it("UC-28 · RN-LIQ-04: carga una tasa, cierra la anterior y consulta el histori
     const conceptos = await registro.consultar(actor);
     const cargado = conceptos.find((c) => c.id === Number(concepto.id));
     expect(cargado?.valores).toEqual([
-      { id: expect.any(Number), tasa: 11000, vigenteDesde: "2099-01-01", vigenteHasta: "2099-02-28" },
-      { id: expect.any(Number), tasa: 11500, vigenteDesde: "2099-03-01", vigenteHasta: null },
+      { id: expect.any(Number), tasa: 11000, vigenteDesde: "2099-01-01", vigenteHasta: "2099-02-28", etapa: null, base: null, forma: null, montoCentavos: null, ordenAplicacion: null },
+      { id: expect.any(Number), tasa: 11500, vigenteDesde: "2099-03-01", vigenteHasta: null, etapa: null, base: null, forma: null, montoCentavos: null, ordenAplicacion: null },
     ]);
 
     const empleado = unUsuario({ perfil: "EMPLEADO", id: "00000000-0000-4000-8000-000000000105" });

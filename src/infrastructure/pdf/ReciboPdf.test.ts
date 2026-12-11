@@ -8,8 +8,8 @@ const recibo: ReciboVista = {
   categoria: "Administrativa mensual", bruta: 1350, faltas: 0, aportes: 256.5, ajustes: 50,
   netoRd: 1143.5, monotributo: 0, neto: 1143.5,
   conceptos: [
-    { id: 1, descripcion: "Jubilación", tipo: "APORTE", importe: 148.5 },
-    { id: 2, descripcion: "Ajuste manual", tipo: "BONIFICACION", importe: 50 },
+    { id: 1, descripcion: "Jubilación", tipo: "APORTE", importe: 148.5, etapa: null, forma: null },
+    { id: 2, descripcion: "Ajuste manual", tipo: "BONIFICACION", importe: 50, etapa: null, forma: null },
   ],
 };
 

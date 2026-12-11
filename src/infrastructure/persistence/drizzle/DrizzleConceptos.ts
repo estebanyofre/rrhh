@@ -52,6 +52,17 @@ export class DrizzleConceptos {
     });
   }
 
+  /** UC-28: la empresa única donde se administra el catálogo. */
+  async empresaUnica(actor: ContextoUsuario): Promise<number | null> {
+    exigirPermiso(actor, "conceptos:administrar");
+    return this.db.transaction(async (tx) => {
+      await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      const [fila] = await tx.execute<{ id: number | null }>(sql`
+        select id from public.empresas order by id limit 1`);
+      return fila?.id == null ? null : Number(fila.id);
+    });
+  }
+
   /** UC-28 · M4.1 (RN-LIQ-34): nueva vigencia con etapa/base/forma. */
   async cargarVigencia(
     actor: ContextoUsuario, concepto: IdDe<"Concepto">, vigencia: DatosVigenciaConcepto,

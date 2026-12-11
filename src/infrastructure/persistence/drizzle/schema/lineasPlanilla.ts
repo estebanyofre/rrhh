@@ -87,5 +87,6 @@ export const lineasConceptos = pgTable("lineas_conceptos", {
     or (${t.reglaBase} is not null and ${t.forma} is not null and ${t.vigenciaUsada} is not null))`),
   check("lineas_conceptos_configurable_congelado", sql`(${t.tipo} not in ('BONIFICACION', 'DESCUENTO')
     or ${t.conceptoId} is null or ${t.etapa} is not null)`),
-  check("lineas_conceptos_tipo_calculo", sql`(${t.tipo} in ('APORTE', 'CONTRIBUCION')) = (${t.base} is not null and ${t.tasa} is not null)`),
+  check("lineas_conceptos_tipo_calculo", sql`(${t.tipo} not in ('APORTE', 'CONTRIBUCION')
+    or (${t.base} is not null and ${t.tasa} is not null))`),
 ]);

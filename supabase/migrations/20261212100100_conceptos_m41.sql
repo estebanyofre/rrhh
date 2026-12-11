@@ -95,14 +95,20 @@ ALTER TABLE public.lineas_conceptos
   ADD COLUMN vigencia_usada date;--> statement-breakpoint
 
 -- Los ajustes manuales (sin concepto) no congelan regla; los conceptos por
--- etapa congelan la regla completa. Los aportes no llevan etapa.
+-- etapa congelan la regla completa. Los aportes no llevan etapa. Los aportes
+-- y contribuciones conservan su par base/tasa obligatorio; las bonificaciones
+-- y descuentos pueden llevar la base resuelta y la tasa de su forma.
 ALTER TABLE public.lineas_conceptos
   DROP CONSTRAINT lineas_conceptos_tipo_concepto,
+  DROP CONSTRAINT lineas_conceptos_tipo_calculo,
   ADD CONSTRAINT lineas_conceptos_congelado_coherente CHECK (
     etapa IS NULL OR (regla_base IS NOT NULL AND forma IS NOT NULL AND vigencia_usada IS NOT NULL)
   ),
   ADD CONSTRAINT lineas_conceptos_configurable_congelado CHECK (
     tipo NOT IN ('BONIFICACION', 'DESCUENTO') OR concepto_id IS NULL OR etapa IS NOT NULL
+  ),
+  ADD CONSTRAINT lineas_conceptos_tipo_calculo CHECK (
+    tipo NOT IN ('APORTE', 'CONTRIBUCION') OR (base IS NOT NULL AND tasa IS NOT NULL)
   );--> statement-breakpoint
 
 -- RN-AUD-02: el catálogo configurable queda auditado.

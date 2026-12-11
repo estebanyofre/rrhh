@@ -16,7 +16,7 @@ it("UC-30: muestra los totales, el borrador, los bloqueos y el desglose por empl
         rd: 100, mt: 0, neto: 3050, netoRd: 3050, monotributo: 0,
         bruta: 3000, faltas: 0, aportes: 0, contribuciones: 0, ajustes: 50, costo: 3050,
         estado: "BLOQUEADA", alertas: ["FALTAS_PENDIENTES"],
-        detalles: [{ id: 1, descripcion: "Ajuste manual", importe: 50, tipo: "BONIFICACION" }],
+        detalles: [{ id: 1, descripcion: "Ajuste manual", importe: 50, tipo: "BONIFICACION", base: null, tasa: null, etapa: null, reglaBase: null, forma: null, vigenciaUsada: null, orden: 0 }],
       }],
     }} />
   </>);

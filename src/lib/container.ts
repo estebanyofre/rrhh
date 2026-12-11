@@ -275,6 +275,7 @@ export function crearContenedor() {
       },
       cargarTasaConcepto: (...args: Parameters<ReturnType<typeof crearCargarTasaConcepto>>) =>
         crearCargarTasaConcepto(new DrizzleConceptos(obtenerDb()))(...args),
+      empresaUnica: (actor: ContextoUsuario) => new DrizzleConceptos(obtenerDb()).empresaUnica(actor),
       crearConcepto: (...args: Parameters<ReturnType<typeof crearCrearConcepto>>) =>
         crearCrearConcepto(new DrizzleConceptos(obtenerDb()))(...args),
       cargarVigenciaConcepto: (...args: Parameters<ReturnType<typeof crearCargarVigenciaConcepto>>) =>
