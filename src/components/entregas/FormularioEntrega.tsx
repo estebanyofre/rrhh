@@ -102,8 +102,8 @@ export function FormularioEntrega({ accion, opciones, claveIdempotencia, fechaHo
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1">
             <Label htmlFor="entrega-fecha">Fecha</Label>
-            <Input id="entrega-fecha" name="fecha" required value={fecha} onChange={(e) => setFecha(e.target.value)}
-              className="min-h-12 text-base" inputMode="numeric" placeholder="DD/MM/AAAA" />
+            <Input id="entrega-fecha" name="fecha" type="date" required value={fecha} onChange={(e) => setFecha(e.target.value)}
+              className="min-h-12 text-base" />
           </div>
           <div className="space-y-1">
             <Label htmlFor="entrega-constancia">Constancia (documento del legajo)</Label>

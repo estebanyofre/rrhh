@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SinPermiso } from "@/components/acceso/SinPermiso";
 import { FormularioDevolucion } from "@/components/entregas/FormularioDevolucion";
-import { hoyTexto, textoDeISO } from "@/components/entregas/fechas";
+import { hoyISO, textoDeISO } from "@/components/entregas/fechas";
 import { idDe } from "@/domain/shared/Ids";
 import { crearContenedor } from "@/lib/container";
 import { registrarDevolucion } from "../../acciones";
@@ -39,7 +39,7 @@ export default async function DevolucionPage({ params }: PageProps<"/personal/em
         accion={registrarDevolucion.bind(null, empleadoId, lineaId)}
         pendiente={linea.pendiente}
         depositos={depositos}
-        fechaHoy={hoyTexto()}
+        fechaHoy={hoyISO()}
       />
     </section>
   );

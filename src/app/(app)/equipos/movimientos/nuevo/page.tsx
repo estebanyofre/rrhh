@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { SinPermiso } from "@/components/acceso/SinPermiso";
 import { FormularioStock } from "@/components/entregas/FormularioStock";
-import { hoyTexto } from "@/components/entregas/fechas";
+import { hoyISO } from "@/components/entregas/fechas";
 import { EncabezadoListado } from "@/components/ui/encabezado-listado";
 import { crearContenedor } from "@/lib/container";
 import { moverStock } from "../../depositos/acciones";
@@ -24,7 +24,7 @@ export default async function NuevoMovimientoPage() {
         titulo="Nuevo movimiento de stock"
         descripcion="Ingreso, ajuste con motivo o traslado entre depósitos. El saldo se actualiza en la misma operación."
       />
-      <FormularioStock accion={moverStock} depositos={depositos} articulos={articulos} fechaHoy={hoyTexto()} />
+      <FormularioStock accion={moverStock} depositos={depositos} articulos={articulos} fechaHoy={hoyISO()} />
     </section>
   );
 }

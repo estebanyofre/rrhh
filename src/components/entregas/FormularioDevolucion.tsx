@@ -26,7 +26,7 @@ export function FormularioDevolucion({ accion, pendiente, depositos, fechaHoy }:
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1">
           <Label>Fecha</Label>
-          <Input name="fecha" required defaultValue={fechaHoy} className="min-h-11" inputMode="numeric" placeholder="DD/MM/AAAA" aria-label="Fecha de devolución" />
+          <Input name="fecha" type="date" required defaultValue={fechaHoy} className="min-h-11" aria-label="Fecha de devolución" />
         </div>
         <div className="space-y-1">
           <Label>Cantidad</Label>

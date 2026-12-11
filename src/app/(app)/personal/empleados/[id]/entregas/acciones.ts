@@ -28,7 +28,7 @@ export async function registrarEntrega(id: number, _: EstadoEntrega, form: FormD
   if (!actor?.permisos.has("equipos:operar")) return { error: MENSAJES_EQUIPOS["AUT-SIN-PERMISO"] };
   if (!Number.isSafeInteger(id) || id <= 0) return { error: "El legajo no es válido." };
   const fecha = fechaISOdeTexto(textoDe(form, "fecha"));
-  if (!fecha) return { error: "Ingresá una fecha válida en formato DD/MM/AAAA." };
+  if (!fecha) return { error: "Ingresá una fecha válida." };
   let lineas: ComandoLineaEntrega[];
   try {
     const entrada = esquemaLineas.safeParse(JSON.parse(textoDe(form, "lineas")));
@@ -60,7 +60,7 @@ export async function registrarDevolucion(id: number, lineaId: number, _: Estado
   const actor = await sesion.actual();
   if (!actor?.permisos.has("equipos:operar")) return { error: MENSAJES_EQUIPOS["AUT-SIN-PERMISO"] };
   const fecha = fechaISOdeTexto(textoDe(form, "fecha"));
-  if (!fecha) return { error: "Ingresá una fecha válida en formato DD/MM/AAAA." };
+  if (!fecha) return { error: "Ingresá una fecha válida." };
   const estado = textoDe(form, "estado");
   const cantidad = numeroDe(form, "cantidad");
   if (cantidad === null) return { error: "Indicá la cantidad devuelta." };

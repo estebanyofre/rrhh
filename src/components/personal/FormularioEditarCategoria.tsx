@@ -17,7 +17,7 @@ export interface DatosInicialesEdicionCategoria {
   readonly nombre: string;
   /**
    * Precio abierto para corregir; `null` si la categoría no tiene uno.
-   * `vigenteDesde` llega ya en formato de interfaz DD/MM/AAAA (ADR 0008).
+   * `vigenteDesde` llega en ISO para el selector de fecha (ADR 0008).
    * Con `enUso` el precio ya lo usó una línea de planilla (RN-CAT-07): no se
    * lo puede corregir, pero el nombre se sigue editando por separado (M1.3).
    */
@@ -60,8 +60,8 @@ export function FormularioEditarCategoria({ accion, iniciales, cancelarHref = "/
                 defaultValue={valor("importe")} className="min-h-12 text-base" />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="editar-categoria-vigente-desde">Vigente desde (DD/MM/AAAA, primer día del mes)</Label>
-              <Input id="editar-categoria-vigente-desde" name="vigenteDesde" type="text" inputMode="numeric" required
+              <Label htmlFor="editar-categoria-vigente-desde">Vigente desde (primer día del mes)</Label>
+              <Input id="editar-categoria-vigente-desde" name="vigenteDesde" type="date" required
                 disabled={iniciales.precio.enUso}
                 aria-describedby={iniciales.precio.enUso ? "editar-categoria-precio-protegido" : undefined}
                 defaultValue={valor("vigenteDesde")} className="min-h-12 text-base" />

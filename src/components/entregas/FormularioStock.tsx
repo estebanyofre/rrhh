@@ -43,7 +43,7 @@ export function FormularioStock({ accion, depositos, articulos, fechaHoy }: {
         </div>
         <div className="space-y-1">
           <Label htmlFor="stock-fecha">Fecha</Label>
-          <Input id="stock-fecha" name="fecha" required defaultValue={fechaHoy} className="min-h-11" inputMode="numeric" placeholder="DD/MM/AAAA" />
+          <Input id="stock-fecha" name="fecha" type="date" required defaultValue={fechaHoy} className="min-h-11" />
         </div>
         <div className="space-y-1">
           <Label htmlFor="stock-articulo">Artículo por cantidad</Label>

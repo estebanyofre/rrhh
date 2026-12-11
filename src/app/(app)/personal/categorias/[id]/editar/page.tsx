@@ -35,7 +35,7 @@ export default async function EditarCategoriaPage({ params }: PageProps<"/person
         iniciales={{
           nombre: categoria.nombre,
           precio: abierto
-            ? { importe: abierto.importe.replace(".", ","), vigenteDesde: abierto.vigenteDesde.split("-").reverse().join("/"), enUso: abierto.enUso }
+            ? { importe: abierto.importe.replace(".", ","), vigenteDesde: abierto.vigenteDesde, enUso: abierto.enUso }
             : null,
         }}
       />

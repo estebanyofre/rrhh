@@ -4,7 +4,7 @@ import { FormularioEditarCategoria } from "./FormularioEditarCategoria";
 
 const guardar = vi.fn(async () => ({}));
 
-const precioAbierto = { importe: "3500,00", vigenteDesde: "01/01/2027" };
+const precioAbierto = { importe: "3500,00", vigenteDesde: "2027-01-01" };
 
 describe("formulario de edición de categoría", () => {
   it("RN-CAT-07 · M1.3: si el precio ya se usó, no se puede corregir pero el nombre sigue editable y se ofrece agregar un nuevo precio", () => {
@@ -35,9 +35,9 @@ describe("formulario de edición de categoría", () => {
     expect(screen.getByLabelText("Nombre")).not.toBeDisabled();
     expect(screen.getByLabelText("Importe en pesos")).not.toBeDisabled();
     expect(screen.getByLabelText(/Vigente desde/)).not.toBeDisabled();
-    // ADR 0008: en la interfaz las fechas se muestran e ingresan como DD/MM/YYYY.
-    expect(screen.getByLabelText(/Vigente desde/)).toHaveValue("01/01/2027");
-    expect(screen.getByLabelText(/Vigente desde/)).toHaveAttribute("type", "text");
+    // ADR 0008: la fecha se selecciona; el control muestra DD/MM/AAAA según el navegador.
+    expect(screen.getByLabelText(/Vigente desde/)).toHaveValue("2027-01-01");
+    expect(screen.getByLabelText(/Vigente desde/)).toHaveAttribute("type", "date");
     expect(screen.queryByText(/ya se usó en una planilla/)).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Agregar nuevo precio" })).not.toBeInTheDocument();
   });

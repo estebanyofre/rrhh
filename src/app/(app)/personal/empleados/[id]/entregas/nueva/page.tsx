@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SinPermiso } from "@/components/acceso/SinPermiso";
 import { FormularioEntrega } from "@/components/entregas/FormularioEntrega";
-import { hoyTexto } from "@/components/entregas/fechas";
+import { hoyISO } from "@/components/entregas/fechas";
 import { idDe } from "@/domain/shared/Ids";
 import { crearContenedor } from "@/lib/container";
 import { registrarEntrega } from "../acciones";
@@ -35,7 +35,7 @@ export default async function NuevaEntregaPage({ params }: PageProps<"/personal/
         accion={registrarEntrega.bind(null, id)}
         opciones={opciones}
         claveIdempotencia={crypto.randomUUID()}
-        fechaHoy={hoyTexto()}
+        fechaHoy={hoyISO()}
         cancelarHref={`${ruta}?vista=entregas`}
       />
     </section>

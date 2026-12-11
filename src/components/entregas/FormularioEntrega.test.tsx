@@ -31,8 +31,9 @@ describe("UC-49: el formulario de entrega muestra saldo y renovación", () => {
   it("precarga la fecha de hoy y permite elegir depósito y talle", async () => {
     const usuario = userEvent.setup();
     render(<FormularioEntrega accion={vi.fn(async () => ({}))} opciones={opciones}
-      claveIdempotencia="clave-1" fechaHoy="10/03/2026" cancelarHref="/personal/empleados/7" />);
-    expect(screen.getByDisplayValue("10/03/2026")).toBeInTheDocument();
+      claveIdempotencia="clave-1" fechaHoy="2026-03-10" cancelarHref="/personal/empleados/7" />);
+    expect(screen.getByDisplayValue("2026-03-10")).toBeInTheDocument();
+    expect(screen.getByLabelText("Fecha")).toHaveAttribute("type", "date");
     await usuario.selectOptions(screen.getByLabelText("Talle o número"), "42");
     expect(screen.getByText(/Saldo en el depósito:/)).toHaveTextContent("1");
     await usuario.selectOptions(screen.getByLabelText("Depósito"), "2");
@@ -42,7 +43,7 @@ describe("UC-49: el formulario de entrega muestra saldo y renovación", () => {
   it("RN-EQU-09: el reemplazo muestra la fecha original y reiniciar desactivado", async () => {
     const usuario = userEvent.setup();
     render(<FormularioEntrega accion={vi.fn(async () => ({}))} opciones={opciones}
-      claveIdempotencia="clave-1" fechaHoy="20/04/2026" cancelarHref="/personal/empleados/7" />);
+      claveIdempotencia="clave-1" fechaHoy="2026-04-20" cancelarHref="/personal/empleados/7" />);
     await usuario.selectOptions(screen.getByLabelText("Tipo de entrega"), "REEMPLAZO_ANTICIPADO");
     expect(screen.getByText(/Renovación vigente:/)).toBeInTheDocument();
     const reiniciar = screen.getByLabelText(/Reiniciar plazo/);

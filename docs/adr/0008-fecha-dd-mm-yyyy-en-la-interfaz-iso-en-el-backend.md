@@ -16,5 +16,6 @@ Toda fecha calendario se muestra y se ingresa siempre como `DD/MM/YYYY` en la in
 
 - `Fecha` se compara siempre en ISO: las comparaciones y la aritmética de `domain/shared/Fecha.ts` asumen `YYYY-MM-DD`, y Postgres acepta ese formato sin conversión.
 - Ninguna pantalla puede mostrar una fecha ISO cruda ni pedir un ingreso en otro formato. El control de fecha muestra e ingresa `DD/MM/YYYY` y entrega el valor ISO al formulario. Los errores de ingreso inválido se anuncian en términos de `DD/MM/YYYY`.
+- **Actualización:** el ingreso es siempre con el **selector de fecha del navegador** (`input type="date"`), que en un navegador en español muestra `DD/MM/AAAA` y permite elegir el día en un calendario en lugar de teclearlo. El control entrega ISO y la conversión de presentación ya no es necesaria al ingresar; las conversiones de servidor aceptan ambos formatos por compatibilidad. Ningún campo de fecha editable queda como texto libre.
 - El mes y el año sin día se muestran como «Marzo 2027»; no son una `Fecha` y no llevan conversión (`docs/05-diseno-de-interfaz.md`, sección 4.7).
 - Las pruebas del dominio usan fechas ISO; la conversión en la capa de presentación se prueba aparte, con ida y vuelta `DD/MM/YYYY` ↔ ISO e incluidas las fechas imposibles (por ejemplo, `29/02/2027`).

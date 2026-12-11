@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 import { FormularioHorario, type EstadoHorario, type PrevisualizacionHorario } from "./FormularioHorario";
@@ -39,16 +39,16 @@ it("UC-41 · RN-HOR-08: una excepción sin jornada viaja sin tramos y con su fec
   const usuario = userEvent.setup();
   render(<FormularioHorario accion={accion} previsualizar={previsualizar} inicial={vacio} vigenteDesdeInicial="" motivoInicial="" />);
   await usuario.click(screen.getByRole("button", { name: "Agregar excepción" }));
-  await usuario.type(screen.getByLabelText("Fecha (DD/MM/AAAA)"), "09/07/2026");
+  fireEvent.change(screen.getByLabelText("Fecha"), { target: { value: "2026-07-09" } });
   expect(definicionDelFormulario().excepciones).toEqual([{ fecha: "2026-07-09", sinJornada: true, tramos: [] }]);
 });
 
 it("UC-41: la vista previa convierte el rango y muestra el error si el rango no es válido", async () => {
   const usuario = userEvent.setup();
-  previsualizarBase.mockResolvedValueOnce({ error: "Ingresá el rango de la vista previa en formato DD/MM/AAAA." });
+  previsualizarBase.mockResolvedValueOnce({ error: "Ingresá un rango de vista previa válido." });
   render(<FormularioHorario accion={accion} previsualizar={previsualizar} inicial={vacio} vigenteDesdeInicial="" motivoInicial="" />);
-  await usuario.type(screen.getByLabelText("Desde (DD/MM/AAAA)"), "05/01/2026");
+  fireEvent.change(screen.getByLabelText("Desde"), { target: { value: "2026-01-05" } });
   await usuario.click(screen.getByRole("button", { name: "Ver vista previa" }));
-  expect(await screen.findByText("Ingresá el rango de la vista previa en formato DD/MM/AAAA.")).toBeInTheDocument();
-  expect(previsualizar).toHaveBeenCalledWith(expect.any(String), "", "05/01/2026", "");
+  expect(await screen.findByText("Ingresá un rango de vista previa válido.")).toBeInTheDocument();
+  expect(previsualizar).toHaveBeenCalledWith(expect.any(String), "", "2026-01-05", "");
 });

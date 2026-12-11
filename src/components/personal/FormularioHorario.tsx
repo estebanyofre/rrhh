@@ -113,8 +113,8 @@ export function FormularioHorario({
           <h2 id="horario-vigencia" className="text-xl font-semibold">Vigencia y ciclo</h2>
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="space-y-1">
-              <Label htmlFor="horario-vigente-desde">Vigente desde (DD/MM/AAAA)</Label>
-              <Input id="horario-vigente-desde" name="vigenteDesde" type="text" inputMode="numeric" required
+              <Label htmlFor="horario-vigente-desde">Vigente desde</Label>
+              <Input id="horario-vigente-desde" name="vigenteDesde" type="date" required
                 defaultValue={vigenteDesdeInicial} className="min-h-12 text-base" />
               <p className="text-sm text-text-2">Cierra el horario anterior el día previo.</p>
             </div>
@@ -250,18 +250,12 @@ export function FormularioHorario({
           {excepciones.map((excepcion, indice) => (
             <div key={indice} className="flex flex-wrap items-end gap-2 rounded-md border p-3">
               <div className="space-y-1">
-                <Label htmlFor={`excepcion-fecha-${indice}`}>Fecha (DD/MM/AAAA)</Label>
-                <Input id={`excepcion-fecha-${indice}`} type="text" inputMode="numeric" defaultValue={fechaTexto(excepcion.fecha)}
+                <Label htmlFor={`excepcion-fecha-${indice}`}>Fecha</Label>
+                <Input id={`excepcion-fecha-${indice}`} type="date" value={excepcion.fecha}
                   className="min-h-12 text-base"
                   onChange={(evento) => {
-                    const partes = evento.target.value.trim().split("/");
-                    if (partes.length === 3) {
-                      const [dia, mes, anio] = partes;
-                      if (/^\d{2}$/.test(dia ?? "") && /^\d{2}$/.test(mes ?? "") && /^\d{4}$/.test(anio ?? "")) {
-                        const fecha = `${anio}-${mes}-${dia}`;
-                        setExcepciones(excepciones.map((actual, i) => i === indice ? { ...actual, fecha } : actual));
-                      }
-                    }
+                    const fecha = evento.target.value;
+                    setExcepciones(excepciones.map((actual, i) => i === indice ? { ...actual, fecha } : actual));
                   }} />
               </div>
               <label className="flex min-h-12 items-center gap-2 text-sm">
@@ -310,12 +304,12 @@ export function FormularioHorario({
           <h2 id="horario-previa" className="text-xl font-semibold">Vista previa por fecha</h2>
           <div className="flex flex-wrap items-end gap-3">
             <div className="space-y-1">
-              <Label htmlFor="horario-previa-desde">Desde (DD/MM/AAAA)</Label>
-              <Input id="horario-previa-desde" type="text" inputMode="numeric" placeholder="DD/MM/AAAA" className="min-h-12 text-base" />
+              <Label htmlFor="horario-previa-desde">Desde</Label>
+              <Input id="horario-previa-desde" type="date" className="min-h-12 text-base" />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="horario-previa-hasta">Hasta (DD/MM/AAAA)</Label>
-              <Input id="horario-previa-hasta" type="text" inputMode="numeric" placeholder="DD/MM/AAAA" className="min-h-12 text-base" />
+              <Label htmlFor="horario-previa-hasta">Hasta</Label>
+              <Input id="horario-previa-hasta" type="date" className="min-h-12 text-base" />
             </div>
             <Button type="button" variant="outline" className="min-h-12" disabled={previendo} onClick={previsualizarAhora}>
               {previendo ? "Calculando…" : "Ver vista previa"}
