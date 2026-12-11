@@ -16,7 +16,7 @@ it("UC-41: arranca sin jornadas y agrega un tramo al primer día", async () => {
   render(<FormularioHorario accion={accion} previsualizar={previsualizar} inicial={vacio} vigenteDesdeInicial="" motivoInicial="" />);
   expect(screen.getAllByText("Sin jornada").length).toBe(7);
   expect(definicionDelFormulario().reglasSemanales).toEqual([]);
-  await usuario.click(screen.getAllByRole("button", { name: "Agregar tramo" })[0]!);
+  await usuario.click(screen.getAllByRole("button", { name: /Agregar tramo/ })[0]!);
   expect(definicionDelFormulario().reglasSemanales)
     .toEqual([{ diaSemana: 1, semanaCiclo: 1, tramos: [{ desde: 540, hasta: 1020 }] }]);
 });
