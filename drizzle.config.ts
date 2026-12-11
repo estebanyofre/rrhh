@@ -26,6 +26,7 @@ export default defineConfig({
     "./src/infrastructure/persistence/drizzle/schema/horarios.ts",
     "./src/infrastructure/persistence/drizzle/schema/horasAdicionales.ts",
     "./src/infrastructure/persistence/drizzle/schema/recargosHoras.ts",
+    "./src/infrastructure/persistence/drizzle/schema/vacacionesCobertura.ts",
     "./src/infrastructure/persistence/drizzle/schema/escalasAntiguedad.ts",
     "./src/infrastructure/persistence/drizzle/schema/documentosLegajo.ts",
     "./src/infrastructure/persistence/drizzle/schema/disciplina.ts",
