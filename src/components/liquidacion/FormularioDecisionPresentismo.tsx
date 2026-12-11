@@ -39,17 +39,17 @@ export function FormularioDecisionPresentismo({ planillaId, periodoId, empleadoI
       {estado === "PENDIENTE" ? (
         <>
           <Button type="submit" name="accion" value="APLICAR" size="sm" variant="outline"
-            className="min-h-9" disabled={pendiente}>
+            className="min-h-11" disabled={pendiente}>
             Aplicar presentismo
           </Button>
           <Button type="submit" name="accion" value="DESCARTAR" size="sm" variant="outline"
-            className="min-h-9" disabled={pendiente}>
+            className="min-h-11" disabled={pendiente}>
             Descartar presentismo
           </Button>
         </>
       ) : (
         <Button type="submit" name="accion" value="REVERTIR" size="sm" variant="outline"
-          className="min-h-9" disabled={pendiente}>
+          className="min-h-11" disabled={pendiente}>
           Revertir presentismo
         </Button>
       )}
