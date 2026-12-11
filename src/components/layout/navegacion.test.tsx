@@ -27,8 +27,8 @@ describe("navegación lateral", () => {
       "Horas adicionales",
       "Planillas",
       "Empresa",
-      "Usuarios",
       "Unidades de negocio",
+      "Usuarios",
     ]);
   });
 
@@ -49,6 +49,37 @@ describe("navegación lateral", () => {
     expect(grupos).toHaveLength(1);
     expect(grupos[0]?.titulo).toBeNull();
     expect(grupos[0]?.entradas.map((entrada) => entrada.etiqueta)).toEqual(["Inicio", "Faltas", "Sanciones", "Solicitudes"]);
+  });
+
+  it("UC-01: cada entrada del menú lleva un ícono representativo y distinto (TK-35)", () => {
+    const entradas = navegacionVisible(new Set(PERMISOS_POR_PERFIL.ADMIN), "ADMIN", true)
+      .flatMap((grupo) => grupo.entradas);
+
+    expect(entradas.map((entrada) => [entrada.etiqueta, entrada.icono])).toEqual([
+      ["Inicio", "inicio"],
+      ["Indicadores", "indicadores"],
+      ["Empleados", "empleados"],
+      ["Categorías", "categorias"],
+      ["Depósitos", "depositos"],
+      ["Artículos y equipos", "articulos"],
+      ["Renovaciones", "renovaciones"],
+      ["Movimientos de stock", "movimientos"],
+      ["Faltas", "faltas"],
+      ["Sanciones", "sanciones"],
+      ["Configuración de disciplina", "configDisciplina"],
+      ["Solicitudes", "solicitudes"],
+      ["Calendario", "calendario"],
+      ["Configuración", "configVacaciones"],
+      ["Conceptos y tasas", "conceptos"],
+      ["Horas trabajadas", "horas"],
+      ["Horas adicionales", "horasAdicionales"],
+      ["Planillas", "planillas"],
+      ["Mis recibos", "recibos"],
+      ["Empresa", "empresa"],
+      ["Unidades de negocio", "unidades"],
+      ["Usuarios", "usuarios"],
+    ]);
+    expect(new Set(entradas.map((entrada) => entrada.icono)).size).toBe(entradas.length);
   });
 
   it("UC-38 · RN-AUT-08: un jefe vinculado ve Mis recibos sin acceso al listado de planillas", () => {
