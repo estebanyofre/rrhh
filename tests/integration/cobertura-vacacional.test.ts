@@ -77,6 +77,7 @@ it("cobertura de vacaciones: serializa aprobaciones, libera al cancelar y inform
     const [empleadoB] = await owner`
       insert into public.empleados (dni, nombres, apellido, fecha_ingreso, forma_pago_default_id)
       values (${dniB}, 'Dos', 'Gomero', '2020-01-01', ${forma.id}) returning id`;
+    if (!empleadoA || !empleadoB) throw new Error("No se crearon los empleados de prueba");
     const idA = Number(empleadoA.id);
     const idB = Number(empleadoB.id);
     const empA = idDe<"Empleado">(idA);
@@ -109,6 +110,7 @@ it("cobertura de vacaciones: serializa aprobaciones, libera al cancelar y inform
     const [grupo] = await owner`
       select id from public.grupos_vacacionales
       where empresa_id = ${empresaId} and nombre = ${codigo}`;
+    if (!grupo) throw new Error("No se creó el grupo de prueba");
     const grupoId = Number(grupo.id);
 
     // Dos solicitudes SOLICITADAS de los mismos días hábiles (11 a 15/01/2027).
@@ -118,6 +120,7 @@ it("cobertura de vacaciones: serializa aprobaciones, libera al cancelar y inform
     const [solicitudB] = await owner`
       insert into public.solicitudes_vacaciones (empleado_id, anio_periodo, fecha_desde, fecha_hasta, dias)
       values (${idB}, 2026, '2027-01-11', '2027-01-15', 5) returning id`;
+    if (!solicitudA || !solicitudB) throw new Error("No se crearon las solicitudes de prueba");
     const solicitudIdA = idDe<"SolicitudVacaciones">(Number(solicitudA.id));
     const solicitudIdB = idDe<"SolicitudVacaciones">(Number(solicitudB.id));
 
@@ -138,8 +141,8 @@ it("cobertura de vacaciones: serializa aprobaciones, libera al cancelar y inform
       select
         (select estado::text from public.solicitudes_vacaciones where id = ${Number(solicitudA.id)}) as a,
         (select estado::text from public.solicitudes_vacaciones where id = ${Number(solicitudB.id)}) as b`;
-    expect(estado.a).toBe("APROBADA");
-    expect(estado.b).toBe("APROBADA");
+    expect(estado?.a).toBe("APROBADA");
+    expect(estado?.b).toBe("APROBADA");
 
     const advertencias = [resultadoA, resultadoB];
     expect(advertencias.filter((t) => t?.includes("quedarían 0 de 1 disponibles"))).toHaveLength(1);
@@ -173,7 +176,7 @@ it("cobertura de vacaciones: serializa aprobaciones, libera al cancelar y inform
     ]);
     const [todavia] = await owner`
       select estado::text from public.solicitudes_vacaciones where id = ${Number(solicitudB.id)}`;
-    expect(todavia.estado).toBe("APROBADA");
+    expect(todavia?.estado).toBe("APROBADA");
   } finally {
     await owner.end();
     await app1.end();

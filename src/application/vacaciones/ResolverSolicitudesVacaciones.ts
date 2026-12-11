@@ -48,7 +48,7 @@ async function avisar(
  */
 export function crearAprobarSolicitudVacaciones(
   registro: {
-    aprobar(actor: ContextoUsuario, solicitud: SolicitudVacacionesId): Promise<DestinatarioSolicitudVacaciones | null | void>;
+    aprobar?(actor: ContextoUsuario, solicitud: SolicitudVacacionesId): Promise<DestinatarioSolicitudVacaciones | null | void>;
     aprobarConCobertura?(
       actor: ContextoUsuario, solicitud: SolicitudVacacionesId,
       evaluar: EvaluarCoberturaSolicitud,
@@ -63,6 +63,7 @@ export function crearAprobarSolicitudVacaciones(
       await avisar(correo, destinatario, "APROBADA");
       return advertencia;
     }
+    if (!registro.aprobar) throw new DomainError("AUT-SIN-PERMISO");
     const destinatario = await registro.aprobar(actor, solicitud);
     await avisar(correo, destinatario, "APROBADA");
     return null;
