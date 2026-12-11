@@ -46,6 +46,7 @@ export function BotonConfirmacion({
   const [estado, confirmar, pendiente] = useActionState(accion, {});
   const dialogo = useRef<HTMLDialogElement>(null);
   const abierto = useRef(false);
+  const advertenciaVista = useRef(false);
   const router = useRouter();
   const idTitulo = useId();
   const Icono = ICONOS[icono];
@@ -55,8 +56,9 @@ export function BotonConfirmacion({
     if (Object.keys(estado).length > 0 && !estado.error) {
       if (estado.advertencia) {
         // M3.1 · RN-VAC-15: la advertencia se muestra sin bloquear; el
-        // diálogo queda abierto hasta que quien aprueba la lea y cierre.
-        router.refresh();
+        // refresco del listado recién ocurre al cerrar el diálogo, para que
+        // la fila no se desmonte debajo de la advertencia.
+        advertenciaVista.current = true;
         return;
       }
       abierto.current = false;
@@ -64,6 +66,15 @@ export function BotonConfirmacion({
       router.refresh();
     }
   }, [estado, router]);
+
+  const cerrarDialogo = () => {
+    abierto.current = false;
+    dialogo.current?.close();
+    if (advertenciaVista.current) {
+      advertenciaVista.current = false;
+      router.refresh();
+    }
+  };
   return (
     <>
       <Button type="button" variant={variant} size="sm" className="min-h-9 gap-1.5"
@@ -92,7 +103,7 @@ export function BotonConfirmacion({
           )}
           <div className="flex flex-wrap justify-end gap-2">
             <Button type="button" variant="outline" className="min-h-11" disabled={pendiente}
-              onClick={() => dialogo.current?.close()}>
+              onClick={cerrarDialogo}>
               Cancelar
             </Button>
             <Button type="submit" variant={variant} className="min-h-11" disabled={pendiente}>
