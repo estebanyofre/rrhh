@@ -1,0 +1,10 @@
+{
+  "mcp": {
+    "servers": {
+      "rsc-brain": {
+        "type": "remote",
+        "url": "http://127.0.0.1:8090/mcp"
+      }
+    }
+  }
+}
