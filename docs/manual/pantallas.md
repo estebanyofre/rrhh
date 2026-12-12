@@ -1,0 +1,226 @@
+# Referencia de pantallas, datos y botones
+
+[Volver al manual](README.md) · Consultá también la [guía de navegación](README.md#acceso-y-navegación).
+
+Esta referencia describe las opciones implementadas. Las acciones pueden no aparecer por permisos, empresa, alcance, estado o falta de datos. Las opciones de listas dependen de la configuración de la empresa; elegí un valor ofrecido, no escribas un identificador. Las comprobaciones de la pantalla no reemplazan las validaciones al guardar: si aparece un error, leelo y corregí el dato indicado.
+
+**Convenciones:** las fechas son `DD/MM/AAAA`, por ejemplo `05/04/2026`; las horas se ingresan `HH:MM`. Un campo marcado opcional puede dejarse vacío. En ejemplos se usan datos ficticios. Los botones de guardar se deshabilitan o indican «Guardando…» mientras se procesa; esperá la confirmación antes de repetir. Un enlace **Cancelar** vuelve sin enviar el formulario.
+
+## Acceso y empresa activa
+
+### Acceso
+
+| Dato o acción | Qué ingresar o qué hace |
+|---|---|
+| Correo | Dirección de correo del usuario, por ejemplo `ana@ejemplo.com`. |
+| Contraseña | La contraseña de ese usuario; distingue lo que se ingresó. |
+| **Entrar** | Verifica los datos e inicia la sesión; muestra un mensaje si no puede hacerlo. |
+| **¿Olvidaste tu contraseña?** | Abre el formulario de recuperación. |
+
+### Recuperación, invitación y selección de empresa
+
+- **Recuperación:** ingresá el correo y enviá la solicitud; la confirmación es genérica para proteger la privacidad. Abrí el enlace recibido. Si no llega, contactá a quien administra usuarios.
+- **Aceptar invitación o cambiar contraseña:** el campo **Nueva contraseña** exige al menos **8 caracteres**. El botón de aceptación o cambio guarda la contraseña para el usuario global. Necesitás un enlace válido; cambiarla no reactiva accesos suspendidos.
+- **Elegir empresa:** en una membresía activa usá **Entrar**, o **Seguir acá** si ya es la activa. En una invitación pendiente, **Aceptar y entrar** acepta la membresía y entra; **Rechazar** rechaza la invitación. Una empresa suspendida o membresía inactiva no habilita el trabajo. **Cambiar empresa** en el encabezado vuelve a la selección cuando corresponde.
+- **Sin permiso:** informa que la operación no está habilitada; volvé al inicio y consultá al administrador.
+
+## Navegación, inicio e indicadores
+
+- **Menú lateral:** abre cada módulo visible para el perfil. En móvil se abre desde el menú. El nombre de la empresa indica el contexto activo.
+- **Inicio:** las tarjetas y accesos a pendientes llevan a la información disponible para ese usuario. No todas las personas ven los mismos datos.
+- **Indicadores:** en **Período** elegí Mes, Trimestre o Año y completá **Mes de referencia**. Podés seleccionar Unidad de negocio y, cuando se ofrecen, Categoría, Forma de pago, Nivel de sanción y Tipo de falta. **Aplicar filtros** actualiza los resultados; **Restablecer** vuelve a los filtros iniciales. Los botones **Sueldos**, **Disciplina** y **Vacaciones** cambian el bloque visible según permisos. **Exportar CSV** descarga el bloque cuando está habilitado. Las tarjetas comparan con el período anterior; los gráficos acompañan tablas de evolución y comparación. Si aparece un aviso de grupo demasiado chico, se ocultan importes para proteger la privacidad.
+- **Listados:** escribí una búsqueda, elegí filtros y usá la acción de buscar o aplicar cuando exista; **Limpiar filtros** restablece la consulta. El enlace del registro o **Ver detalle** abre su información. **Nuevo**, **Editar**, **Desactivar** u otras acciones aparecen solo donde están disponibles; la desactivación puede pedir confirmación.
+- **Buscador de empleado:** escribí parte del nombre, apellido o legajo y **elegí una coincidencia**. Escribir el texto sin seleccionar no equivale a elegir una persona; los resultados respetan permisos, alcance y propósito.
+
+## Personal
+
+### Empleados: alta, edición y legajo
+
+En **Personal → Empleados**, buscá a la persona o abrí **Nuevo empleado**.
+
+En el listado podés buscar por **Nombre, legajo o DNI**, filtrar por **Unidad de negocio**, **Categoría**, **Estado** (Activo o Con baja) y, con permiso de edición, **Datos de pago: Incompletos**. **Nuevo empleado** abre el alta; el nombre del empleado abre su legajo y **Editar**, cuando se ofrece, abre la edición.
+
+| Campo del alta | Dato válido y uso |
+|---|---|
+| Nombres y Apellido | Texto obligatorio, no vacío. |
+| DNI | Obligatorio, exactamente **8 dígitos**, sin puntos. |
+| Fecha de ingreso | Fecha válida obligatoria. |
+| Unidad de negocio, Categoría, Forma de pago | Seleccioná una opción disponible en cada lista; son obligatorias al crear. |
+| CUIT/CUIL | Opcional; si lo cargás, **11 dígitos**. |
+| Fecha de nacimiento | Opcional; si se completa, fecha válida. |
+| Calle, número, piso o departamento, localidad, provincia, código postal, teléfono | Opcionales; escribí los datos de contacto que correspondan. |
+| Correo electrónico | Opcional; si se completa debe ser un correo válido. |
+| Banco, CBU, alias bancario | Opcionales; el CBU, si se completa, tiene **22 dígitos**. |
+| Observaciones | Texto opcional. |
+
+**Crear legajo** registra el empleado y asignaciones iniciales. **Crear legajo y configurar horario** crea el legajo y continúa al horario. En edición, **Guardar cambios** actualiza los datos personales y opcionales; las asignaciones se cambian desde sus acciones específicas. En el legajo, **Adjuntar documento** recibe PDF, JPG, PNG o WEBP de hasta **10 MB** y requiere seleccionar archivo. Las acciones de documento y edición dependen del permiso.
+
+El legajo tiene pestañas **Resumen**, **Datos**, **Historia**, **Documentos**, **Horario**, **Faltas**, **Sanciones** y **Entregas y equipos**, según permiso. **Editar datos** abre la edición; **Cambiar unidad de negocio**, **Cambiar categoría** y **Registrar baja** abren sus formularios. En Documentos, **Descargar** abre el archivo; en Entregas, **Registrar entrega** o **Registrar devolución** abren el formulario correspondiente. **Volver a empleados** regresa al listado.
+
+Ejemplo: ingresá `Ana`, `Pérez`, un DNI ficticio de ocho dígitos y una fecha de ingreso válida; seleccioná unidad, categoría y forma de pago disponibles, y elegí **Crear legajo**.
+
+### Baja, cambio de unidad y cambio de categoría
+
+| Pantalla | Datos | Botón y efecto |
+|---|---|---|
+| Baja | **Fecha de egreso** válida y **Motivo de la baja**, ambos obligatorios. | **Guardar** registra la baja; las asignaciones vigentes terminan en la fecha de egreso y se conserva el historial. **Cancelar** vuelve sin guardar. |
+| Cambiar unidad | **Unidad de destino**, **Vigente desde** obligatorios y **Motivo** opcional. | **Guardar cambio de unidad** registra la asignación; la anterior termina el día previo. |
+| Cambiar categoría | **Categoría de destino**, **Vigente desde** obligatorios y **Motivo** opcional. | **Guardar cambio de categoría** registra la nueva vigencia y cierra la anterior el día previo. |
+
+### Horario
+
+En el legajo abrí el horario. **Vigente desde** es una fecha obligatoria; **Semanas del ciclo** admite de **1 a 26**; un ciclo de 1 se repite semanalmente. **Motivo** es opcional. Al reducir el ciclo se quitan de la edición las reglas de las semanas eliminadas.
+
+En cada día usá **Agregar tramo** (`+`) para incorporar horas desde/hasta y **Quitar tramo** (`×`) para retirarlas. Un día sin tramos no tiene jornada; la pausa entre tramos no cuenta. Un tramo cuyo fin es anterior a su comienzo cruza medianoche.
+
+**Agregar regla mensual** permite elegir día de semana, ocurrencia del **1.º al 5.º** y tramo; reemplaza la regla semanal en esa fecha. **Quitar regla** la retira. **Agregar excepción** agrega una fecha dentro de la vigencia; marcá **Sin jornada (feriado)** o indicá el tramo alternativo. **Quitar excepción** la retira. Para comprobar el resultado, ingresá un rango **Desde/Hasta** y elegí **Ver vista previa**: muestra jornada por fecha y total de minutos, sin guardar. **Guardar** crea la vigencia; **Cancelar** vuelve sin guardarla.
+
+Ejemplo: ciclo 1, lunes a viernes con tramo `09:00–17:00`, y excepción sin jornada para un feriado. Revisá la vista previa antes de guardar.
+
+### Categorías y precios
+
+En el listado, la acción de alta abre **Nueva categoría**; el detalle muestra la información y las vigencias. Los controles de edición o desactivación dependen del permiso y estado.
+
+Buscá por **código o nombre** y filtrá por **Modalidad** (Mensual o Por hora) y **Estado** (Activas o Inactivas). **Nueva categoría** abre el alta; el detalle permite consultar el historial. **Desactivar** exige confirmar y conserva los registros.
+
+| Campo | Valor |
+|---|---|
+| Código y Nombre | Obligatorios; el código identifica la categoría y no debe duplicarse. |
+| Importe inicial en pesos | Obligatorio, mayor que cero y con hasta dos decimales; por ejemplo `150000,50`. |
+| Vigente desde | Fecha válida que sea el **primer día del mes**. |
+| Modalidad | Elegí **Mensual** o **Por hora**. |
+
+**Guardar** crea la categoría y su primer precio; **Cancelar** vuelve al listado. Para un nuevo precio, completá **Importe en pesos**, **Inicio del nuevo precio** en el primer día del mes y, opcionalmente, **Motivo**; **Guardar** agrega la vigencia. Si hay aviso de retroactividad, las planillas pagadas no cambian. Un precio usado en una planilla cerrada no se modifica: agregá uno nuevo según indique la interfaz.
+
+En **Editar categoría**, **Nombre** es obligatorio. Si el precio abierto no está protegido, también se pueden corregir el importe y la fecha de ese mismo precio; esa corrección no es una nueva vigencia. Si el precio ya fue usado en una planilla, esos campos quedan deshabilitados, pero podés cambiar el nombre y usar **Agregar nuevo precio**. Si no hay precio abierto, solo se edita el nombre.
+
+## Disciplina
+
+### Faltas
+
+En el listado buscá y filtrá; **Registrar falta** abre el formulario y **Ver detalle** muestra el caso. El formulario exige **Empleado** elegido en el buscador, **Tipo de falta** de las opciones disponibles, **Fecha desde** y **Fecha hasta** válidas y ordenadas. Para una ausencia de un día usá la misma fecha en ambos campos. **Guardar** registra; **Cancelar** vuelve al listado.
+
+El listado permite elegir **Mes**, buscar por **empleado o tipo** y filtrar por **Tipo** y **Estado**; también muestra un calendario de las faltas filtradas. **Limpiar filtros** vuelve a la consulta inicial.
+
+En el detalle, la justificación pide **Motivo** y, según el tipo de falta, **Certificado** obligatorio u opcional. El archivo admitido es PDF, JPG, PNG o WEBP, hasta **10 MB**. **Enviar justificación** la deja pendiente de revisión. El revisor puede ingresar **Motivo**, obligatorio para rechazar, y elegir **Aprobar justificación** o **Rechazar justificación**. La acción de borrar una falta, si está disponible, requiere confirmación y está limitada por el cierre del período.
+
+### Sanciones y configuración
+
+**Nueva sanción** pide empleado seleccionado, **Nivel de sanción**, **Fecha del hecho**, **Fecha de aplicación** y **Motivo breve**; la **Descripción** es opcional. **Guardar** registra; **Cancelar** vuelve al listado. La acción **Anular**, para quien tenga permiso, solicita un motivo y deja historial.
+
+En el listado buscá por **empleado, motivo o nivel**; los filtros son **Nivel** y **Estado** (Vigentes, Vencidas o Anuladas). **Registrar sanción** abre el formulario; la acción de anulación solo aparece si está autorizada.
+
+En **Configuración de disciplina**, **Editar** abre la configuración de un tipo o nivel; **Guardar** aplica y **Cancelar** descarta la edición. Un tipo tiene **Nombre**, **Activo**, **Descuenta sueldo si la falta no está justificada** y **Exige certificado al justificar**. Un nivel tiene **Nombre**, **Activo**, **Peso de riesgo** y **Vigencia en meses**; ambos números son enteros de **1 a 32767**.
+
+## Vacaciones
+
+### Solicitudes y calendario
+
+Quien opera sobre otra persona usa el buscador y **Ver empleado**. Para solicitar, seleccioná un **Período** disponible con saldo, fechas **Desde** y **Hasta**, y opcionalmente un **Comentario**. El fin debe ser igual o posterior al inicio; se cuentan días corridos, incluidos ambos extremos, y no pueden superar el saldo. Ejemplo: del `01/03/2027` al `03/03/2027` son **3 días**. **Solicitar vacaciones** envía la solicitud; permanece deshabilitado si las fechas no forman un intervalo válido o el saldo no alcanza.
+
+La cobertura se consulta al elegir fechas. Un aviso no bloquea por sí mismo el envío ni la aprobación. En revisión, usá las pestañas **Pendientes**, **Aprobadas** e **Historial**. **Aprobar** abre una confirmación; **Aprobar solicitud** confirma y descuenta los días del saldo. **Rechazar** abre una confirmación con **Motivo del rechazo** obligatorio; **Rechazar solicitud** confirma y los días no se descuentan. La cancelación depende de estado, fecha y permiso.
+
+En el calendario elegí **Mes** y **Unidad de negocio** (o Todas), y pulsá **Ver mes**. Las flechas **Mes anterior** y **Mes siguiente** cambian el mes conservando la unidad. Las aprobadas se muestran en verde y las solicitadas en amarillo.
+
+### Saldos, escala y cobertura
+
+En **Configuración**, las pestañas son **Saldos del período**, **Escala de antigüedad** y **Cobertura de vacaciones**. En Saldos elegí el año y pulsá **Ver período** para consultar; **Calcular saldos del período** calcula o actualiza a quienes trabajaron en él. Los saldos con solicitudes aprobadas no se modifican.
+
+En **Escala de antigüedad**, cada fila indica **Hasta (años)**, inclusive, y **Días corridos**. Los topes deben ser enteros crecientes; el siguiente tramo empieza automáticamente un año después y el último queda sin tope. Los días admiten enteros de **1 a 32767**. **Agregar tramo** divide el tramo final; **Quitar** elimina uno y el siguiente cubre ese rango; **Descartar cambios** restaura la última escala guardada y **Guardar escala** la registra.
+
+Para cobertura, ingresá **Nombre del grupo** (obligatorio, hasta **60 caracteres**), **Cobertura mínima** (entero de **1 a 99**) y seleccioná manualmente integrantes. **Crear grupo** o **Guardar cambios** registra la configuración. Un aviso posterior puede mostrar conflictos con vacaciones ya aprobadas, sin modificarlas.
+
+## Liquidación
+
+### Planillas
+
+En el listado elegí **Período** (mes y año entre enero de 1900 y diciembre de 9999) y pulsá **Generar período** para crear el borrador. El nombre del período abre el detalle. Allí **Generar período** crea el borrador si aún no existe y **Recalcular**, cuando está habilitado, actualiza su cálculo. Revisá cada línea y sus advertencias. Una línea bloqueada o una decisión de presentismo pendiente puede impedir el envío.
+
+En un borrador editable, **Agregar ajuste** solicita **Descripción** y **Importe**; un importe negativo descuenta. **Guardar ajuste** aplica ese ajuste. **Cambiar forma de pago** exige elegir una de las disponibles; **Guardar forma de pago** aplica el cambio a la línea. Para presentismo, el **Motivo** es opcional: **Aplicar presentismo** suma la propuesta, **Descartar presentismo** la descarta y **Revertir presentismo** vuelve a dejar pendiente una decisión previa.
+
+**Enviar a Finanzas** cambia el estado si se cumplen las condiciones. Enviada, **Devolver** solicita motivo y devuelve a borrador; **Exportar a Excel** descarga la planilla; **Confirmar pago** pide confirmación y la deja pagada e inmutable. Una planilla pagada puede exportarse, pero no editarse.
+
+### Horas del período
+
+Elegí **Período** (mes y año entre 2000 y 2100) y seleccioná un **Empleado**. La propuesta distingue horas programadas, pagables y adicionales; es una estimación y **no acredita asistencia real**. Revisá el detalle diario y los avisos. Para guardar, ingresá **Horas a confirmar o corregir** como número no negativo con hasta dos decimales (por ejemplo `160.5`) y **Motivo obligatorio**: `0` significa cero confirmado, no pendiente. **Guardar horas** registra la cifra con auditoría; una planilla pagada congela horas y desglose. Sin horario, la carga es manual.
+
+### Horas adicionales
+
+Elegí empleado y fecha. En **Modo**, seleccioná:
+
+| Modo | Dato válido |
+|---|---|
+| Minutos | Entero entre **1 y 1440**; por ejemplo `90` equivale a una hora y media. |
+| Tramo | **Desde** y **Hasta** en `HH:MM`; si el fin es anterior al inicio, cruza medianoche. |
+
+Ingresá **Motivo**, obligatorio, y elegí **Guardar carga**. Al seleccionar empleado se muestran sus cargas; quedan auditadas, sin efecto en el sueldo hasta que una regla aprobada las use.
+
+### Conceptos, tasas y presentismo
+
+Al crear un concepto completá **Código único** (hasta 40 caracteres), **Nombre** (hasta 60), **Tipo** (bonificación, descuento, aporte o contribución), **Alcance** (por empleado o categoría) y **Orden de aplicación** (entero de 0 a 999). En primera vigencia elegí **Etapa** (bruto o neto), **Base** (bruto sin faltas, bruto con faltas o salario básico), **Forma** (porcentaje de 0 a 100 o monto fijo), **Valor** y **Rige desde** (mes). El porcentaje admite hasta tres decimales y el monto fijo hasta dos, por ejemplo `10,5` o `5025,25`.
+
+**Crear concepto** lo crea pero aún no lo asigna; usá las opciones de asignación a empleado o categoría. Los aportes y contribuciones conservan su cálculo sobre la parte en relación de dependencia; etapa, base y forma no cambian ese cálculo. En una tasa existente ingresá **Tasa (%)** y **Vigente desde** (mes), y elegí **Cargar tasa**. Una vigencia retroactiva no cambia planillas pagadas.
+
+Para presentismo elegí **Categoría**, **Rige desde**, **Forma** (monto fijo o porcentaje), **Base** y **Valor**. El campo de ejemplo permite ver una simulación sin guardar. **Guardar configuración** registra la vigencia; RRHH debe aplicar o descartar cada propuesta en el borrador. Revisá las reglas y tasas con el responsable contable.
+
+## Equipos, depósitos y movimientos
+
+### Artículos y equipos
+
+En **Artículos y equipos**, **Nuevo artículo** abre el alta y **Nuevo equipo** abre el registro identificado. La búsqueda de equipos acepta código, serie, IMEI, patente o legajo. La acción de edición modifica un artículo existente; las bajas o desactivaciones disponibles piden confirmación. Los campos del artículo son:
+
+| Campo | Valores |
+|---|---|
+| Código interno | Obligatorio; de solo lectura al editar. |
+| Nombre | Obligatorio. |
+| Unidad de medida | **Unidades** o **Pares (calzado)**. |
+| Seguimiento | **Por cantidad** o **Por unidad identificada**. |
+| Renovación cada | Vacío para sin plazo, o meses enteros de **1 a 120**. |
+| Variantes | Opcionales, separadas por coma, por ejemplo `M, L, XL` o `41, 42`. |
+| Requiere devolución | Casilla que indica si se espera devolución. |
+
+**Guardar artículo** crea; **Guardar cambios** actualiza sin cambiar las entregas anteriores. Para **Nuevo equipo**, elegí un artículo con seguimiento por unidad y un depósito, e ingresá **Código interno único**. Marca, modelo, serie, IMEI, patente y chasis son campos adicionales. **Registrar equipo** lo deja disponible en el depósito seleccionado.
+
+### Depósitos y movimientos
+
+Para un depósito, **Código** y **Nombre** son obligatorios. **Crear depósito** lo incorpora; en edición **Guardar cambios** actualiza sus datos. En el listado **Nuevo depósito** abre el alta y **Nuevo movimiento** abre la carga de stock. Las existencias pueden filtrarse por artículo, depósito y talle o número. Las opciones de modificación y desactivación dependen del permiso.
+
+En **Movimientos**, el libro muestra fecha, tipo, artículo, depósito, cantidad y motivo; no permite editar ni borrar movimientos. Para corregir un saldo se registra un ajuste nuevo con motivo. Abrí **Nuevo movimiento** y elegí **Tipo**:
+
+- **Ingreso de stock:** fecha, artículo por cantidad, talle o número si tiene variantes, depósito y cantidad entera positiva.
+- **Ajuste:** los mismos datos, cantidad entera positiva o negativa distinta de cero y **Motivo obligatorio**.
+- **Traslado entre depósitos:** origen y destino distintos, fecha, artículo, variante si corresponde y cantidad entera positiva.
+
+**Registrar movimiento** guarda y actualiza existencias. Comprobá el saldo y que el origen y destino sean correctos antes de guardar. Los equipos identificados se registran como equipos, no mediante el selector de artículos por cantidad.
+
+### Entrega y devolución
+
+Desde un legajo, **Nueva entrega** muestra fecha, constancia opcional elegida entre documentos del legajo y observación opcional. Cada línea pide **Artículo**, **Depósito** y, si corresponde, **Talle o número**. Para seguimiento por cantidad, ingresá una cantidad entera de al menos **1**; para una unidad identificada, elegí un **Equipo disponible**. La pantalla muestra saldo y si requiere devolución.
+
+En **Tipo de entrega** elegí **Inicial**, **Renovación programada** o **Reemplazo anticipado**. El reemplazo anticipado exige **Motivo del reemplazo**; la casilla **Reiniciar plazo** determina si se toma la fecha nueva o se conserva la renovación anterior. **Agregar línea** añade otro artículo; **Quitar línea** elimina una línea de la edición; **Registrar entrega** guarda y actualiza existencias; **Cancelar** vuelve sin guardar.
+
+Para devolver una línea pendiente, completá **Fecha**, **Cantidad** entera entre **1 y el pendiente**, **Estado** (Apta, Dañada o Pérdida o robo), **Depósito de recepción** cuando corresponda y **Motivo**. **Registrar devolución** guarda la operación y actualiza el pendiente. Las condiciones de estado y depósito se validan al guardar. En **Renovaciones**, las listas **Vencidas** y **Próximas a vencer** muestran empleado, artículo, última entrega y próxima renovación. El nombre abre el legajo; **Registrar renovación** abre una nueva entrega. Una renovación pendiente no reserva stock.
+
+## Administración y plataforma
+
+### Empresa y unidades
+
+En **Empresa**, **Nombre** es obligatorio; **Nombre de fantasía**, **Razón social** y **CUIT** son opcionales. Si se ingresa CUIT, son **11 dígitos sin guiones**. **Guardar** registra los datos y **Cancelar** sale sin enviarlos. En el panel del logo seleccioná un PNG, JPG o WEBP de hasta **2 MB** y pulsá **Subir** o **Reemplazar**. **Quitar logo** pide confirmación y borra el archivo del almacenamiento.
+
+En **Unidades**, el alta requiere **Código** único y **Nombre**. **Guardar** crea; **Cancelar** vuelve. El código no se puede cambiar después del alta. En edición se modifica el nombre; **Desactivar** conserva el historial y puede rechazarse si hay empleados con asignación vigente.
+
+### Usuarios
+
+El listado permite buscar por **nombre o correo** y filtrar por **Perfil** y **Estado** (Activos o Inactivos). **Invitar usuario** abre el formulario. Para invitar, completá **Nombres**, **Apellido** y **Correo del destinatario** obligatorios, elegí un **Perfil** permitido y, opcionalmente, un **Legajo** sin usuario. Para **Jefe de unidad**, marcá al menos una unidad. La casilla **Enviar la invitación por correo** solicita el envío; sin ella, cuando se genera un enlace, copialo y compartilo de forma segura. Si la persona ya tiene cuenta, la invitación puede quedar pendiente para aceptarla al entrar.
+
+**Guardar** crea o invita según corresponda; **Cancelar** vuelve. En edición, cambiá perfil y alcance permitidos y guardá. **Activar/Desactivar** modifica el acceso sin borrar historial y puede pedir confirmación. **Restablecer contraseña**, cuando se ofrece, genera un enlace para compartir de forma segura; no reactiva membresías.
+
+### Super admin: plataforma y empresas
+
+En **Plataforma** se ven estadísticas agregadas y el listado de empresas; la dirección de Empresas redirige a ese resumen. Para **Nueva empresa**, ingresá **Nombre** obligatorio; nombre de fantasía y razón social son opcionales; el **CUIT** opcional tiene 11 dígitos. Del primer administrador se requieren **Correo**, **Nombres** y **Apellido**. **Crear empresa e invitar** crea la empresa con catálogos iniciales y genera la invitación; **Cancelar** vuelve a plataforma sin enviar. Si el correo ya corresponde a un usuario, puede recibir una invitación para sumarse al entrar.
+
+En el listado, **Suspender** o **Reactivar** cambia la disponibilidad de la empresa tras la confirmación que corresponda. Las acciones de cancelar o reenviar invitación dependen de su estado. La plataforma no permite operar los legajos de las empresas.
+
+### Mis recibos y perfil
+
+En **Mis recibos** aparecen período, fecha de pago y neto de cada línea pagada. **Ver desglose** despliega remuneración bruta, descuentos, aportes, ajustes, formas de pago y conceptos; **Descargar recibo en PDF** descarga el comprobante. No se ingresan importes ni se modifica la planilla desde esta pantalla. Si no hay recibos o legajo vinculado, consultá a RRHH. El menú de usuario ofrece las acciones de sesión y perfil disponibles.

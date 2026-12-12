@@ -2,6 +2,8 @@
 
 Esta guía explica cómo usar RRHH desde el navegador. La disponibilidad de pantallas y acciones depende de la empresa activa, el perfil, los permisos y el alcance. Si una opción no aparece, no significa necesariamente que falte: consultá a quien administra los usuarios.
 
+Para consultar **cada campo, valores aceptados y botones**, abrí la [referencia detallada de pantallas](pantallas.md). Esta guía explica los recorridos; la referencia complementa cada módulo.
+
 Las direcciones entre paréntesis identifican cada pantalla. En las rutas con `[id]`, `[lineaId]` o `[periodo]` se llega desde un registro existente; no es necesario escribir esos valores.
 
 ## Índice
@@ -83,7 +85,7 @@ Buscá por los filtros disponibles y abrí un empleado para consultar su legajo.
 
 ### Alta (`/personal/empleados/nuevo`) y edición (`/personal/empleados/[id]/editar`)
 
-En el alta ingresá los datos solicitados del empleado, identificación y asignaciones; revisá los campos obligatorios antes de guardar. Para corregir un dato, abrí el legajo, elegí editar y guardá. Si una identificación ya existe, revisá el registro anterior antes de volver a crearla.
+En el alta ingresá nombres, apellido, DNI de ocho dígitos, fecha de ingreso, unidad, categoría y forma de pago. Los datos de contacto y bancarios son opcionales; el CUIT/CUIL, si se carga, lleva 11 dígitos y el CBU, 22. Para conocer cada botón y campo, consultá [alta y edición de empleados](pantallas.md#empleados-alta-edición-y-legajo). Si una identificación ya existe, revisá el registro anterior antes de volver a crearla.
 
 ### Legajo (`/personal/empleados/[id]`)
 
@@ -115,7 +117,7 @@ Elegí **Nueva categoría**, completá los datos solicitados y guardá. Revisá 
 
 ### Detalle (`/personal/categorias/[id]`) y edición (`/personal/categorias/[id]/editar`)
 
-Abrí una categoría para consultar su información y precios vigentes e históricos. Desde Editar registrá los cambios permitidos y su vigencia. Ejemplo: para cambiar un precio, abrí la categoría, elegí editar, ingresá el valor y la fecha, revisá el efecto informado y guardá. Una liquidación cerrada conserva los valores que utilizó.
+Abrí una categoría para consultar su información y precios vigentes e históricos. **Editar** permite cambiar el nombre y, si está habilitado, corregir el precio vigente. Para un nuevo valor que rija desde otro mes, usá **Agregar nuevo precio** desde el historial e ingresá importe y fecha de vigencia. Una liquidación cerrada conserva los valores que utilizó.
 
 ## Disciplina
 
@@ -198,7 +200,7 @@ Seleccioná el período y empleado o unidad según corresponda. Revisá las hora
 
 ### Horas adicionales (`/liquidacion/horas-adicionales`)
 
-Registrá horas adicionales indicando empleado, fecha, cantidad y motivo, según el formulario. Revisá el período antes de guardar para que la liquidación use la información correcta.
+Registrá horas adicionales indicando empleado, fecha, minutos o tramo horario y motivo. La pantalla aclara que la carga queda auditada y no tiene efecto en el sueldo hasta que una regla aprobada la use. Consultá [horas adicionales](pantallas.md#horas-adicionales).
 
 ### Conceptos y tasas (`/liquidacion/conceptos`)
 
@@ -234,7 +236,7 @@ Desde la línea de entrega pendiente, abrí la devolución y completá los datos
 
 ### Renovaciones (`/equipos/renovaciones`)
 
-Consultá las entregas próximas a renovar o vencidas. Usá los filtros disponibles y abrí el legajo correspondiente para revisar el historial antes de operar.
+Consultá las entregas próximas a renovar o vencidas. Abrí el legajo correspondiente para revisar el historial o elegí **Registrar renovación** para iniciar una entrega.
 
 ## Administración
 
@@ -270,7 +272,7 @@ Consultá estadísticas agregadas y accedé a la administración de empresas. La
 
 ### Empresas (`/plataforma/empresas`) y nueva (`/plataforma/empresas/nueva`)
 
-Revisá las empresas y sus estados. Para crear una, elegí la acción de alta, completá los datos de la empresa y de su primer administrador y seguí el proceso de invitación. Desde el listado, las opciones autorizadas permiten suspender o reactivar una empresa y gestionar invitaciones según su estado. Leé la confirmación antes de suspender.
+La dirección `/plataforma/empresas` lleva al resumen de plataforma, donde se listan empresas y estados. Para crear una, elegí la acción de alta, completá los datos de la empresa y de su primer administrador y seguí el proceso de invitación. Desde el listado, las opciones autorizadas permiten suspender o reactivar una empresa y gestionar invitaciones según su estado. Leé la confirmación antes de suspender.
 
 ## Preguntas frecuentes
 
