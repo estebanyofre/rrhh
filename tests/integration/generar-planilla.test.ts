@@ -205,6 +205,7 @@ it("UC-30/UC-31 · RN-LIQ-08/15/19/21/22 · RN-FAL-10: genera, edita y regenera 
         await tx`delete from public.niveles_sancion where empresa_id = ${empresa.id}`;
         await tx`delete from public.formas_pago where empresa_id = ${empresa.id}`;
         await tx`delete from public.conceptos where empresa_id = ${empresa.id}`;
+        await tx`delete from public.escalas_antiguedad where empresa_id = ${empresa.id}`;
         await tx`delete from public.empresas where id = ${empresa.id}`;
       });
     } finally {

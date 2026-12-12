@@ -124,7 +124,7 @@ erDiagram
 
 ### `empresas`
 
-Muchas filas desde TK-39 (antes una sola, `RN-ORG-08` reemplazada). Guarda los parámetros de cada empresa y `activa`: suspenderla bloquea las sesiones de trabajo sin borrar datos. El alta es solo del super admin por `private.registrar_empresa_de_plataforma(...)`; un trigger carga las formas de pago y los recargos iniciales.
+Muchas filas desde TK-39 (antes una sola, `RN-ORG-08` reemplazada). Guarda los parámetros de cada empresa y `activa`: suspenderla bloquea las sesiones de trabajo sin borrar datos. El alta es solo del super admin por `private.registrar_empresa_de_plataforma(...)`; un trigger carga las formas de pago, los recargos y la escala de antigüedad iniciales.
 
 | Columna | Tipo | Nulo | Por defecto | Notas |
 |---|---|---|---|---|
@@ -138,7 +138,7 @@ Muchas filas desde TK-39 (antes una sola, `RN-ORG-08` reemplazada). Guarda los p
 | `umbral_grupo_kpi` | `smallint` | No | `3` | Mínimo de empleados para mostrar importes en indicadores |
 | `umbral_sanciones_riesgo` | `smallint` | No | `3` | Sanciones vigentes a partir de las cuales un empleado está en riesgo |
 
-La única fila se edita por `organizacion:administrar` (política `empresas_edicion`, grant por columna). El alta de la primera empresa va por `private.registrar_empresa(...)`, que verifica el permiso y rechaza si ya hay una (RN-ORG-08); un trigger carga las formas de pago iniciales. El logo vive en el bucket privado `empresa-logo` (png, jpeg o webp, hasta 2 MB) y la fila guarda solo su ruta.
+La única fila se edita por `organizacion:administrar` (política `empresas_edicion`, grant por columna). El alta de la primera empresa va por `private.registrar_empresa(...)`, que verifica el permiso y rechaza si ya hay una (RN-ORG-08); un trigger carga las formas de pago y la escala de antigüedad iniciales. El logo vive en el bucket privado `empresa-logo` (png, jpeg o webp, hasta 2 MB) y la fila guarda solo su ruta.
 
 ### `unidades_negocio`
 
@@ -706,6 +706,8 @@ Valores iniciales, según el régimen general argentino. **A validar con el conv
 | `dias` | `smallint` | No | Mayor que cero |
 
 Restricciones: exclusión de solapamiento por empresa sobre el rango inclusivo de años (RN-VAC-01). UC-22 y `private.reemplazar_escala_antiguedad()` exigen cobertura continua desde cero y un último tramo sin tope. La función verifica `vacaciones:administrar`, bloquea la empresa y reemplaza todos sus tramos en una transacción.
+
+Al insertar una empresa, el trigger `inicializar_escala_antiguedad` carga los cuatro tramos iniciales con `private.cargar_escala_antiguedad_inicial(...)`, que no pisa una escala ya cargada (TK-46, ADR 0017). Aplica al alta del super admin y a las empresas del seed; RRHH puede reemplazarla después con UC-22.
 
 ### `vacaciones_saldos`
 
@@ -1528,7 +1530,7 @@ El seed crea:
 3. Los `permisos` del catálogo y la matriz `perfil_permisos` de `04-uml.md`.
 4. Las `formas_pago` iniciales.
 5. Los `niveles_sancion` y los `tipos_falta` propuestos.
-6. La `escalas_antiguedad` de cuatro filas.
+6. La `escalas_antiguedad` de cuatro filas, que carga el trigger de alta de empresa (incluida la empresa del seed).
 7. Los `conceptos` con sus códigos, **sin valores**: las tasas las carga Finanzas.
 
 No crea tasas, ni empleados, ni unidades de negocio reales.

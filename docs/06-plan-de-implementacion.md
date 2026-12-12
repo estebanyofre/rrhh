@@ -18,7 +18,7 @@ Marcá lo que ya está. Lo que falte lo resolvemos antes del primer ticket.
 - [x] **La paleta ajustada y el Inicio** de `05-diseno-de-interfaz.md`. Implementados: tokens en `src/app/globals.css` e Inicio de T6.2.
 - [x] **El hosting.** Confirmado Vercel por el usuario; la publicación es T1.4.
 - [x] **`docs/systemdesign.md`.** Restituido en el repositorio; las citas desde `05-diseno-de-interfaz.md` y `AGENTS.md` resuelven.
-- [x] **Los seis valores por defecto** asumidos en el diseño: Drizzle, planilla con aportes y contribuciones, cinco perfiles, categorías compartidas, horas cargadas por RRHH, y vacaciones de 14, 21, 28 y 35 días. Aprobados por el usuario; la escala inicial se siembra con `20261209203000_escala_vacaciones_por_defecto.sql`.
+- [x] **Los seis valores por defecto** asumidos en el diseño: Drizzle, planilla con aportes y contribuciones, cinco perfiles, categorías compartidas, horas cargadas por RRHH, y vacaciones de 14, 21, 28 y 35 días. Aprobados por el usuario; la escala inicial nace con cada empresa por el trigger `inicializar_escala_antiguedad` (TK-46, ADR 0017), con backfill para las empresas que ya existían sin escala; la migración `20261209203000_escala_vacaciones_por_defecto.sql` cubrió solo a las existentes al aplicarse.
 - [x] **El inicio de sesión:** correo y contraseña (Supabase Auth, T1.1).
 
 No bloquean el inicio, pero sí el uso real:

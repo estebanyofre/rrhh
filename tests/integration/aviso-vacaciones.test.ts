@@ -85,6 +85,7 @@ it("T7.2 · UC-25: aprobar y rechazar avisan al correo del legajo con rrhh_app",
         await tx`delete from public.niveles_sancion where empresa_id = ${empresa.id}`;
         await tx`delete from public.formas_pago where empresa_id = ${empresa.id}`;
         await tx`delete from public.conceptos where empresa_id = ${empresa.id}`;
+        await tx`delete from public.escalas_antiguedad where empresa_id = ${empresa.id}`;
         await tx`delete from public.empresas where id = ${empresa.id}`;
       });
     } finally {
