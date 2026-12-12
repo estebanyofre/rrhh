@@ -46,7 +46,7 @@ En el listado podés buscar por **Nombre, legajo o DNI**, filtrar por **Unidad d
 |---|---|
 | Nombres y Apellido | Texto obligatorio, no vacío. |
 | DNI | Obligatorio, exactamente **8 dígitos**, sin puntos. |
-| Fecha de ingreso | Fecha válida obligatoria. |
+| Fecha de ingreso | Fecha válida obligatoria. El mes no puede ser posterior al mes actual; una fecha posterior dentro del mismo mes sí pasa esta comprobación. |
 | Unidad de negocio, Categoría, Forma de pago | Seleccioná una opción disponible en cada lista; son obligatorias al crear. |
 | CUIT/CUIL | Opcional; si lo cargás, **11 dígitos**. |
 | Fecha de nacimiento | Opcional; si se completa, fecha válida. |
@@ -56,6 +56,10 @@ En el listado podés buscar por **Nombre, legajo o DNI**, filtrar por **Unidad d
 | Observaciones | Texto opcional. |
 
 **Crear legajo** registra el empleado y asignaciones iniciales. **Crear legajo y configurar horario** crea el legajo y continúa al horario. En edición, **Guardar cambios** actualiza los datos personales y opcionales; las asignaciones se cambian desde sus acciones específicas. En el legajo, **Adjuntar documento** recibe PDF, JPG, PNG o WEBP de hasta **10 MB** y requiere seleccionar archivo. Las acciones de documento y edición dependen del permiso.
+
+Antes del alta debe haber una empresa disponible, al menos una unidad activa, una categoría activa y una forma de pago activa. Si falta alguna, la pantalla explica qué configurar en lugar de mostrar el formulario; **Ir a categorías** o **Administración → Empresa** abre la configuración indicada. DNI y CUIT/CUIL no deben estar repetidos en otro legajo. El sistema genera el número de legajo; no se ingresa en el formulario.
+
+Al usar **Crear legajo**, esperá el mensaje de confirmación: aparece también el enlace **Configurar horario** para continuar después. Al usar **Crear legajo y configurar horario**, se abre directamente el horario del legajo nuevo. En **Editar datos del legajo**, **Volver al legajo** sale sin enviar y **configurar el horario** abre su pantalla; cambiar el horario requiere guardar allí. La edición no cambia fecha de ingreso, unidad, categoría ni forma de pago inicial mediante este formulario; **Guardar cambios** vuelve a la pestaña Datos.
 
 El legajo tiene pestañas **Resumen**, **Datos**, **Historia**, **Documentos**, **Horario**, **Faltas**, **Sanciones** y **Entregas y equipos**, según permiso. **Editar datos** abre la edición; **Cambiar unidad de negocio**, **Cambiar categoría** y **Registrar baja** abren sus formularios. En Documentos, **Descargar** abre el archivo; en Entregas, **Registrar entrega** o **Registrar devolución** abren el formulario correspondiente. **Volver a empleados** regresa al listado.
 
@@ -69,13 +73,21 @@ Ejemplo: ingresá `Ana`, `Pérez`, un DNI ficticio de ocho dígitos y una fecha 
 | Cambiar unidad | **Unidad de destino**, **Vigente desde** obligatorios y **Motivo** opcional. | **Guardar cambio de unidad** registra la asignación; la anterior termina el día previo. |
 | Cambiar categoría | **Categoría de destino**, **Vigente desde** obligatorios y **Motivo** opcional. | **Guardar cambio de categoría** registra la nueva vigencia y cierra la anterior el día previo. |
 
+Para registrar una baja, la fecha de egreso debe ser **posterior** al ingreso y no puede quedar antes de una asignación ya programada; el legajo debe seguir activo. **Guardar** registra la baja directamente y vuelve a Historia; **Cancelar** o **Volver al legajo** sale sin guardarla. Si hay entregas pendientes de devolución, se muestran como aviso: no bloquean la baja y se pueden recibir después del egreso.
+
+Para cualquiera de los dos cambios de asignación, elegí un destino activo; la fecha nueva debe ser posterior al inicio de la asignación abierta. Si no hay destinos activos disponibles, se muestra un aviso en vez del formulario. **Volver al legajo** sale sin enviar; al guardar, se abre la pestaña Historia.
+
 ### Horario
 
 En el legajo abrí el horario. **Vigente desde** es una fecha obligatoria; **Semanas del ciclo** admite de **1 a 26**; un ciclo de 1 se repite semanalmente. **Motivo** es opcional. Al reducir el ciclo se quitan de la edición las reglas de las semanas eliminadas.
 
 En cada día usá **Agregar tramo** (`+`) para incorporar horas desde/hasta y **Quitar tramo** (`×`) para retirarlas. Un día sin tramos no tiene jornada; la pausa entre tramos no cuenta. Un tramo cuyo fin es anterior a su comienzo cruza medianoche.
 
+El tramo que se agrega empieza como `09:00–17:00`: cambiá ambas horas si necesitás otra jornada. Ingreso y fin deben ser distintos; los controles trabajan con precisión de minutos. La nueva fecha de vigencia debe ser posterior al inicio del horario vigente.
+
 **Agregar regla mensual** permite elegir día de semana, ocurrencia del **1.º al 5.º** y tramo; reemplaza la regla semanal en esa fecha. **Quitar regla** la retira. **Agregar excepción** agrega una fecha dentro de la vigencia; marcá **Sin jornada (feriado)** o indicá el tramo alternativo. **Quitar excepción** la retira. Para comprobar el resultado, ingresá un rango **Desde/Hasta** y elegí **Ver vista previa**: muestra jornada por fecha y total de minutos, sin guardar. **Guardar** crea la vigencia; **Cancelar** vuelve sin guardarla.
+
+No repitas una regla mensual para el mismo día y ocurrencia ni dos excepciones para la misma fecha. Si la excepción no está marcada como **Sin jornada**, debe tener tramo. Al editar un horario existente se precargan sus reglas, pero hay que indicar una nueva fecha de inicio; guardar cierra el horario anterior el día previo. **Volver al legajo** sale del editor sin guardar.
 
 Ejemplo: ciclo 1, lunes a viernes con tramo `09:00–17:00`, y excepción sin jornada para un feriado. Revisá la vista previa antes de guardar.
 
@@ -93,6 +105,8 @@ Buscá por **código o nombre** y filtrá por **Modalidad** (Mensual o Por hora)
 | Modalidad | Elegí **Mensual** o **Por hora**. |
 
 **Guardar** crea la categoría y su primer precio; **Cancelar** vuelve al listado. Para un nuevo precio, completá **Importe en pesos**, **Inicio del nuevo precio** en el primer día del mes y, opcionalmente, **Motivo**; **Guardar** agrega la vigencia. Si hay aviso de retroactividad, las planillas pagadas no cambian. Un precio usado en una planilla cerrada no se modifica: agregá uno nuevo según indique la interfaz.
+
+En cada tarjeta, **Ver historial** abre la categoría, **Editar** abre su formulario y **Desactivar** abre la confirmación **Sí, desactivar** cuando está activa. En el historial, el nuevo precio debe ser mayor que cero, con hasta dos decimales, y comenzar el primer día de un mes posterior al inicio del precio abierto; el precio anterior termina el día previo. El formulario de **Nuevo precio** aparece si existe un precio abierto. En el detalle también puede aparecer **Desactivar categoría**, que envía directamente la operación. **Volver a categorías** regresa al listado.
 
 En **Editar categoría**, **Nombre** es obligatorio. Si el precio abierto no está protegido, también se pueden corregir el importe y la fecha de ese mismo precio; esa corrección no es una nueva vigencia. Si el precio ya fue usado en una planilla, esos campos quedan deshabilitados, pero podés cambiar el nombre y usar **Agregar nuevo precio**. Si no hay precio abierto, solo se edita el nombre.
 

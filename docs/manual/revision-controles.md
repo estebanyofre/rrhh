@@ -22,6 +22,23 @@
 | `/administracion/usuarios/nuevo` | `src/components/acceso/FormularioInvitarUsuario.tsx`, `src/app/(app)/administracion/usuarios/acciones.ts` | Campos obligatorios, legajo opcional, unidades y límite de envío. |
 | `/administracion/usuarios/[id]/editar` | `src/components/acceso/FormularioPerfilUsuario.tsx`, `src/app/(app)/administracion/usuarios/acciones.ts` | Perfil, al menos una unidad para jefe y botones. |
 
+## Personal revisado en la siguiente pasada
+
+| Pantalla | Evidencia consultada | Hallazgo o comprobación incorporada |
+|---|---|---|
+| `/personal/empleados` | `src/app/(app)/personal/empleados/page.tsx`, `src/components/personal/ListaEmpleados.tsx` | Filtros, enlace al legajo, edición y baja solo para activos. |
+| `/personal/empleados/nuevo` | `src/app/(app)/personal/empleados/nuevo/page.tsx`, `src/app/(app)/personal/empleados/nuevo/acciones.ts`, `src/components/personal/FormularioEmpleado.tsx` | Prerrequisitos, ingreso no posterior al mes actual y dos acciones de creación. |
+| `/personal/empleados/[id]` | `src/app/(app)/personal/empleados/[id]/page.tsx`, `src/app/(app)/personal/empleados/[id]/acciones.ts`, `src/components/personal/FormularioDocumentoLegajo.tsx` | Pestañas, descargas, adjuntos y acciones del legajo. |
+| `/personal/empleados/[id]/editar` | `src/app/(app)/personal/empleados/[id]/editar/page.tsx`, `src/app/(app)/personal/empleados/[id]/editar/acciones.ts`, `src/components/personal/FormularioEmpleado.tsx` | Datos editables, retorno a Datos y enlaces sin guardar. |
+| `/personal/empleados/[id]/baja` | `src/app/(app)/personal/empleados/[id]/baja/page.tsx`, `src/app/(app)/personal/empleados/[id]/acciones.ts`, `src/components/personal/FormularioBajaEmpleado.tsx` | Egreso posterior al ingreso, asignaciones futuras, aviso de devolución y retorno a Historia. |
+| `/personal/empleados/[id]/cambiar-unidad` | `src/app/(app)/personal/empleados/[id]/cambiar-unidad/page.tsx`, `src/app/(app)/personal/empleados/[id]/cambiar-unidad/acciones.ts`, `src/components/personal/FormularioCambioAsignacion.tsx` | Destino activo, vigencia posterior, motivo opcional y retorno a Historia. |
+| `/personal/empleados/[id]/cambiar-categoria` | `src/app/(app)/personal/empleados/[id]/cambiar-categoria/page.tsx`, `src/app/(app)/personal/empleados/[id]/cambiar-categoria/acciones.ts`, `src/components/personal/FormularioCambioAsignacion.tsx` | Categoría activa, vigencia posterior, motivo opcional y retorno a Historia. |
+| `/personal/empleados/[id]/horario` | `src/app/(app)/personal/empleados/[id]/horario/page.tsx`, `src/app/(app)/personal/empleados/[id]/horario/acciones.ts`, `src/components/personal/FormularioHorario.tsx`, `src/domain/personal/Horario.ts` | Vigencia, tramos por defecto y válidos, reglas duplicadas, excepciones y vista previa. |
+| `/personal/categorias` | `src/app/(app)/personal/categorias/page.tsx`, `src/components/personal/ListaCategorias.tsx` | Filtros y acciones de tarjeta, incluida confirmación de desactivación. |
+| `/personal/categorias/nueva` | `src/app/(app)/personal/categorias/nueva/page.tsx`, `src/app/(app)/personal/categorias/acciones.ts`, `src/components/personal/FormularioCategoria.tsx` | Código único, modalidad, importe positivo y primer día del mes. |
+| `/personal/categorias/[id]` | `src/app/(app)/personal/categorias/[id]/page.tsx`, `src/app/(app)/personal/categorias/[id]/acciones.ts`, `src/components/personal/FormularioNuevoPrecio.tsx`, `src/components/personal/FormularioDesactivarCategoria.tsx` | Precio posterior al inicio abierto, formulario condicional y desactivación directa. |
+| `/personal/categorias/[id]/editar` | `src/app/(app)/personal/categorias/[id]/editar/page.tsx`, `src/app/(app)/personal/categorias/[id]/acciones.ts`, `src/components/personal/FormularioEditarCategoria.tsx` | Nombre editable, precio protegido y acceso a nueva vigencia. |
+
 ## Pendiente de esta auditoría
 
-Falta hacer el mismo contraste exhaustivo y registrar evidencia para Acceso, selección de empresa, Inicio, Indicadores, Personal, Disciplina, Equipos, recibos, Plataforma y páginas de estado. Las fichas del índice de cobertura son un punto de partida, **no una prueba de revisión exhaustiva**. También quedan pendientes las capturas autenticadas con datos ficticios y los recorridos visuales.
+Falta hacer el mismo contraste exhaustivo y registrar evidencia para Acceso, selección de empresa, Inicio, Indicadores, Disciplina, Equipos (incluidas entrega y devolución en el legajo), recibos, Plataforma y páginas de estado. Las fichas del índice de cobertura son un punto de partida, **no una prueba de revisión exhaustiva**. También quedan pendientes las capturas autenticadas con datos ficticios y los recorridos visuales.
