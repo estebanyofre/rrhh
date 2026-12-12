@@ -65,7 +65,14 @@ classDiagram
         +string nombres
         +string email
         +boolean activo
+        +boolean esSuperAdmin
+    }
+    class Membresia {
+        +EmpresaId empresa
+        +UsuarioId usuario
         +PerfilId perfil
+        +boolean activo
+        +Estado estado
         +Set unidadesAlcance
         +tieneAlcanceGlobal() boolean
         +puedeAccederA(unidadId) boolean
@@ -80,35 +87,47 @@ classDiagram
         +string codigo
         +string modulo
     }
-    Usuario "1" --> "1" Perfil
+    Usuario "1" --> "*" Membresia : pertenece
+    Membresia "1" --> "1" Perfil
     Perfil "1" *-- "*" Permiso
-    UnidadNegocio "1" <-- "*" Usuario : alcance
+    UnidadNegocio "1" <-- "*" Membresia : alcance
 ```
 
-`Usuario` es el agregado. `Perfil` y `Permiso` son catálogos: el código de los permisos es código fuente; la lista de permisos de cada perfil es un dato que ADMIN ajusta.
+`Usuario` es la identidad global (cuenta de Auth); la autorización vive en la **membresía** de cada empresa (`empresa_usuarios`), con su perfil y alcance. `Perfil` y `Permiso` son catálogos: el código de los permisos es código fuente; la lista de permisos de cada perfil es un dato que ADMIN ajusta. El super admin es una cuenta de plataforma (`es_super_admin`): no tiene membresías ni empresa activa (ver ADR 0015).
 
 ### Reglas
 
 | Código | Regla | Se hace cumplir en |
 |---|---|---|
-| RN-AUT-01 | Un usuario tiene un único perfil y su correo es único. | Base |
-| RN-AUT-02 | Un usuario inactivo no puede ejecutar ninguna operación, aunque tenga una sesión abierta. | Caso de uso |
+| RN-AUT-01 | El correo del usuario es único en todo el sistema. El perfil y el alcance viven en la membresía de cada empresa, no en el usuario. | Base |
+| RN-AUT-02 | Un usuario inactivo no puede ejecutar ninguna operación, aunque tenga una sesión abierta. Una membresía inactiva corta el acceso solo a esa empresa. | Caso de uso, Base |
 | RN-AUT-03 | Toda operación exige un permiso. Sin permiso se rechaza antes de leer o escribir nada. | Caso de uso |
-| RN-AUT-04 | El recurso debe estar en el alcance del usuario: toda la empresa, las unidades asignadas o el propio legajo. | Caso de uso, Base |
-| RN-AUT-05 | Un usuario con perfil `JEFE_UNIDAD` tiene al menos una unidad asignada. | Caso de uso |
-| RN-AUT-06 | RRHH solo puede asignar los perfiles `EMPLEADO` y `JEFE_UNIDAD`. ADMIN, cualquiera. | Caso de uso |
+| RN-AUT-04 | El recurso debe estar en el alcance del usuario **en la empresa activa**: toda la empresa, las unidades asignadas en esa membresía o el propio legajo en esa empresa. Un recurso de otra empresa está siempre fuera de alcance. | Caso de uso, Base |
+| RN-AUT-05 | Una membresía con perfil `JEFE_UNIDAD` tiene al menos una unidad asignada de esa empresa. | Caso de uso |
+| RN-AUT-06 | RRHH solo puede asignar los perfiles `EMPLEADO` y `JEFE_UNIDAD` en su empresa. ADMIN de la empresa, cualquiera de esa empresa. | Caso de uso |
 | RN-AUT-07 | Los perfiles del sistema no se borran ni se cambian de código. Sus permisos sí se ajustan. | Caso de uso, Base |
-| RN-AUT-08 | Un usuario vinculado a un legajo accede a sus propios datos con los permisos de `EMPLEADO`. | Caso de uso, Base |
-| RN-AUT-09 | Un legajo se vincula a lo sumo a un usuario. | Base |
+| RN-AUT-08 | Un usuario vinculado a un legajo accede a sus propios datos de esa empresa con los permisos de `EMPLEADO`. | Caso de uso, Base |
+| RN-AUT-09 | Un legajo se vincula a lo sumo a un usuario, dentro de su empresa. | Base |
+| RN-AUT-10 (TK-39) | Un usuario tiene a lo sumo una membresía por empresa y puede tener varias, con perfil y alcance distintos en cada una. | Base, Caso de uso |
+| RN-AUT-11 (TK-39) | El super admin no tiene membresías ni empresa activa: solo puede crear empresas, invitar a su primer administrador, suspenderlas/reactivarlas y ver estadísticas agregadas. Nunca lee ni carga datos de una empresa. | Base, Caso de uso |
+| RN-AUT-12 (TK-39) | Sin empresa activa no hay permisos de empresa (`AUT-SIN-EMPRESA`), ni siquiera para el super admin. Una sesión trabaja sobre una sola empresa por vez. | Caso de uso, Base |
+| RN-AUT-13 (TK-39) | Invitar a un usuario que ya existe crea una membresía `PENDIENTE`; sin su aceptación no hay acceso a esa empresa. Rechazarla no crea acceso ni cuenta nueva. | Caso de uso, Base |
+| RN-AUT-14 (TK-39) | Una empresa suspendida no admite sesiones de trabajo sobre ella: el contexto de esa empresa deja de armarse en la siguiente petición, sin borrar sus datos. | Caso de uso, Base |
 
 ### Operaciones del módulo
 
 | Operación | UC | Permiso | Garantías y errores |
 |---|---|---|---|
-| Invitar usuario y asignar perfil | UC-02 | `usuarios:administrar` | Crea el usuario en Auth y su fila en `usuarios`. `AUT-PERMISO-INSUFICIENTE`, `USR-EMAIL-DUPLICADO` |
-| Modificar perfil y alcance | UC-03 | `usuarios:administrar` | Un jefe queda siempre con al menos una unidad. `USR-JEFE-SIN-UNIDAD` |
-| Activar o desactivar usuario | UC-04 | `usuarios:administrar` | Desactivar no borra nada. |
-| Invitar un empleado a la autogestión | UC-15 | `usuarios:administrar` | Vincula el usuario al legajo. `USR-LEGAJO-YA-VINCULADO` |
+| Invitar usuario y asignar perfil | UC-02 | `usuarios:administrar` | Correo nuevo: crea el usuario en Auth y su membresía `ACTIVA` en la empresa activa. Correo existente: membresía `PENDIENTE` (UC-58), sin recrear la cuenta. `AUT-PERMISO-INSUFICIENTE`, `USR-YA-ES-MIEMBRO`, `USR-SUPERADMIN-NO-INVITABLE` |
+| Modificar perfil y alcance | UC-03 | `usuarios:administrar` | Solo la membresía de la empresa activa. Un jefe queda siempre con al menos una unidad. `USR-JEFE-SIN-UNIDAD`, `USR-NO-MIEMBRO` |
+| Activar o desactivar acceso a la empresa | UC-04 | `usuarios:administrar` | Desactiva la **membresía** (no borra la cuenta global ni sus datos). `USR-NO-MIEMBRO` |
+| Invitar un empleado a la autogestión | UC-15 | `usuarios:administrar` | Vincula el usuario al legajo **de la empresa activa**. `USR-LEGAJO-YA-VINCULADO` |
+| Crear empresa e invitar al primer administrador | UC-53 | Plataforma (super admin) | La empresa nace con sus catálogos; el primer ADMIN es nuevo (Auth) o existente (`PENDIENTE`). `PLT-NOMBRE-VACIO`, `PLT-PRIMER-ADMIN-YA-MIEMBRO` |
+| Invitar a un usuario existente a una empresa | UC-54 | `usuarios:administrar` | Membresía `PENDIENTE` con el perfil elegido; no recrea la cuenta ni la expone desde otras empresas. `USR-YA-ES-MIEMBRO` |
+| Elegir o cambiar la empresa activa | UC-55 | Membresía `ACTIVA` en la empresa | Una sola empresa activa por sesión; el cambio no lleva datos de la anterior. `AUT-SIN-MEMBRESIA` |
+| Suspender o reactivar una empresa | UC-56 | Plataforma (super admin) | Suspendida no admite sesiones de trabajo; sus datos quedan intactos. |
+| Ver estadísticas de plataforma | UC-57 | Plataforma (super admin) | Conteos por empresa (usuarios activos, empleados, último acceso). Sin datos de negocio ni personas. |
+| Aceptar o rechazar una invitación a una empresa | UC-58 | Usuario invitado | `PENDIENTE → ACTIVA` o `→ RECHAZADA`, con el perfil y alcance que cargó quien invitó. |
 
 ### Puerto
 
@@ -147,7 +166,7 @@ classDiagram
     Empresa "1" *-- "1..*" UnidadNegocio
 ```
 
-Hay una sola `Empresa`. Sus parámetros son datos, no constantes en código.
+Hay varias `Empresa` (TK-39, ADR 0015). Sus parámetros son datos, no constantes en código. Una empresa suspendida (`activa = false`) no admite sesiones de trabajo, pero conserva todo su historial. El alta la hace el super admin (UC-53), no el ADMIN de una empresa.
 
 ### Reglas
 
@@ -160,14 +179,15 @@ Hay una sola `Empresa`. Sus parámetros son datos, no constantes en código.
 | RN-ORG-05 | `umbralGrupoKpi` va de 1 a 100 (por defecto 3) y `umbralSancionesRiesgo` de 1 a 100 (por defecto 3). | Base |
 | RN-ORG-06 | La empresa tiene nombre; no se da de alta ni se edita sin él. | Caso de uso |
 | RN-ORG-07 | Si se carga, el CUIT son once dígitos. | Caso de uso y base |
-| RN-ORG-08 | Hay exactamente una empresa: el alta solo entra si no hay ninguna. | Base (función `private.registrar_empresa`) |
+| RN-ORG-08 (reemplazada por TK-39) | Hay muchas empresas. El alta solo la hace el super admin con `private.registrar_empresa_de_plataforma`; una empresa nace con sus formas de pago y recargos iniciales. | Base, Caso de uso |
+| RN-ORG-09 (TK-39) | El super admin puede suspender y reactivar una empresa. Suspenderla no borra nada y no la mezcla con otras. | Caso de uso, Base |
 
 ### Operaciones del módulo
 
 | Operación | UC | Permiso | Garantías y errores |
 |---|---|---|---|
-| Gestionar unidades de negocio | UC-05 | `organizacion:administrar` | `ORG-CODIGO-DUPLICADO`, `ORG-UNIDAD-CON-EMPLEADOS` |
-| Configurar la empresa | UC-40 | `organizacion:administrar` | `ORG-EMPRESA-NOMBRE-VACIO`, `ORG-EMPRESA-CUIT-INVALIDO`, `ORG-EMPRESA-YA-CONFIGURADA`, `ORG-EMPRESA-NO-CONFIGURADA`, `ORG-EMPRESA-LOGO-INVALIDO` |
+| Gestionar unidades de negocio | UC-05 | `organizacion:administrar` | Solo de la empresa activa. `ORG-CODIGO-DUPLICADO`, `ORG-UNIDAD-CON-EMPLEADOS` |
+| Configurar la empresa | UC-40 | `organizacion:administrar` | Solo la **empresa activa** (datos comerciales, logo y umbrales). `ORG-EMPRESA-NOMBRE-VACIO`, `ORG-EMPRESA-CUIT-INVALIDO`, `ORG-EMPRESA-LOGO-INVALIDO` |
 
 ## 5. Personal y categorías
 
@@ -244,8 +264,8 @@ Dos agregados:
 | Código | Regla | Se hace cumplir en |
 |---|---|---|
 | RN-EMP-01 | Al crear un empleado se indican unidad de negocio y categoría. Ambas quedan vigentes desde la fecha de ingreso. | Caso de uso |
-| RN-EMP-02 | El DNI es único. Una persona tiene un solo legajo, se la pague de una o de dos formas. | Base |
-| RN-EMP-03 | El número de legajo es único y no cambia. | Base |
+| RN-EMP-02 | El DNI es único **dentro de la empresa**. Una persona tiene un solo legajo por empresa, se la pague de una o de dos formas; puede tener otro legajo en otra empresa. | Base |
+| RN-EMP-03 | El número de legajo es único dentro de la empresa y no cambia. | Base |
 | RN-EMP-04 | La fecha de egreso, si existe, es posterior a la de ingreso. | Dominio, Base |
 | RN-EMP-05 | Un empleado pertenece en cada momento a una sola unidad de negocio y a una sola categoría. | Dominio, Base |
 | RN-EMP-06 | Las asignaciones no se solapan y nunca se pisan. Cambiar de unidad o de categoría cierra la vigencia anterior el día anterior y abre una nueva. | Dominio, Base |

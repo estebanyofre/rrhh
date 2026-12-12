@@ -1,7 +1,8 @@
 import { sql, type SQL } from "drizzle-orm";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import { DomainError } from "@/domain/shared/DomainError";
-import type { IdDe, UsuarioId } from "@/domain/shared/Ids";
+import type { IdDe } from "@/domain/shared/Ids";
+import type { ContextoUsuario } from "@/application/shared/ContextoUsuario";
 import { propagarErrorPeriodoPagado } from "./errorPeriodoPagado";
 
 export class DrizzleJustificacionFalta {
@@ -13,38 +14,38 @@ export class DrizzleJustificacionFalta {
     },
   ) {}
 
-  async certificados(usuario: UsuarioId, falta: IdDe<"Falta">) {
+  async certificados(usuario: ContextoUsuario, falta: IdDe<"Falta">) {
     const fila = await this.consultar<{ detalle: { estado: string; archivos: { id: string; nombre: string }[] } | null }>(
       usuario, sql`select private.certificados_de_falta(${falta}::bigint) as detalle`,
     );
     return fila?.detalle ?? null;
   }
 
-  certificado(usuario: UsuarioId, falta: IdDe<"Falta">, adjunto: string) {
+  certificado(usuario: ContextoUsuario, falta: IdDe<"Falta">, adjunto: string) {
     return this.consultar<{ ruta: string; nombre: string }>(usuario, sql`
       select * from private.certificado_falta_para_enlace(${falta}::bigint, ${adjunto}::bigint)
     `);
   }
 
-  async consultarPropia(usuario: UsuarioId, falta: IdDe<"Falta">) {
+  async consultarPropia(usuario: ContextoUsuario, falta: IdDe<"Falta">) {
     return this.consultar<{ exigeCertificado: boolean; estado: string }>(usuario, sql`
       select * from private.falta_propia_para_justificar(${falta}::bigint)
     `);
   }
 
-  private async consultar<Fila extends Record<string, unknown>>(usuario: UsuarioId, consulta: SQL) {
+  private async consultar<Fila extends Record<string, unknown>>(usuario: ContextoUsuario, consulta: SQL) {
     return this.db.transaction(async (tx) => {
-      await tx.execute(sql`select set_config('app.usuario_id', ${usuario}, true)`);
+      await tx.execute(sql`select set_config('app.usuario_id', ${usuario.id}, true)`);
       const [fila] = await tx.execute<Fila>(consulta);
       return fila ?? null;
     });
   }
 
-  async guardar(usuario: UsuarioId, falta: IdDe<"Falta">, texto: string, certificado?: File): Promise<void> {
+  async guardar(usuario: ContextoUsuario, falta: IdDe<"Falta">, texto: string, certificado?: File): Promise<void> {
     const ruta = certificado ? await this.archivos.subir(falta, certificado) : null;
     try {
       await this.db.transaction(async (tx) => {
-        await tx.execute(sql`select set_config('app.usuario_id', ${usuario}, true)`);
+        await tx.execute(sql`select set_config('app.usuario_id', ${usuario.id}, true)`);
         const [fila] = await tx.execute<{ error: string | null }>(sql`
           select private.justificar_falta(${falta}::bigint, ${texto}, ${ruta},
             ${certificado?.name ?? null}, ${certificado?.type ?? null}, ${certificado?.size ?? null}::integer) as error

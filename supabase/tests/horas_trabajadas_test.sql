@@ -25,6 +25,23 @@ SELECT set_config('test.emp_manual_m24',
 SELECT set_config('test.emp_otro_m24',
   (SELECT id::text FROM public.empleados WHERE dni = '99124002'), true);
 
+-- TK-39: los actores sembrados actuan en la empresa de la prueba.
+INSERT INTO public.empresa_usuarios (empresa_id, usuario_id, perfil_id, activo, estado)
+SELECT current_setting('test.empresa_m24')::bigint, u.id, p.id, true, 'ACTIVA'
+FROM public.usuarios u
+JOIN public.perfiles p ON p.codigo = CASE u.id
+  WHEN '00000000-0000-4000-8000-000000000102' THEN 'RRHH'
+  WHEN '00000000-0000-4000-8000-000000000104' THEN 'JEFE_UNIDAD'
+  ELSE 'EMPLEADO' END
+WHERE u.id IN ('00000000-0000-4000-8000-000000000102', '00000000-0000-4000-8000-000000000104',
+               '00000000-0000-4000-8000-000000000105')
+ON CONFLICT (empresa_id, usuario_id) DO UPDATE
+  SET perfil_id = EXCLUDED.perfil_id, activo = true, estado = 'ACTIVA';
+DELETE FROM public.empresa_usuarios
+WHERE usuario_id IN ('00000000-0000-4000-8000-000000000102', '00000000-0000-4000-8000-000000000104',
+                     '00000000-0000-4000-8000-000000000105')
+  AND empresa_id <> current_setting('test.empresa_m24')::bigint;
+
 -- UC-43 · RN-LIQ-26: RRHH (conceptos:administrar) guarda un recargo con cierre previo.
 SELECT set_config('app.usuario_id', '00000000-0000-4000-8000-000000000102', true);
 SELECT is(private.guardar_recargo_horas(current_setting('test.empresa_m24')::bigint,

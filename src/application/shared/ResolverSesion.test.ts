@@ -24,7 +24,7 @@ describe("resolución de sesión", () => {
     const cargar = vi.fn(async () => ({ contexto: usuario, activo: true, perfilActivo: true }));
     const resolver = crearResolverSesion({ verificar: async () => usuario.id }, { cargar });
     await expect(resolver()).resolves.toBe(usuario);
-    expect(cargar).toHaveBeenCalledWith(usuario.id);
+    expect(cargar).toHaveBeenCalledWith(usuario.id, null);
   });
 
   it("rechaza un perfil inactivo o un contexto de otro usuario", async () => {

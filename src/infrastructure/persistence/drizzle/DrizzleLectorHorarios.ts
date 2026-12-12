@@ -45,6 +45,7 @@ export class DrizzleLectorHorarios {
   async consultar(actor: ContextoUsuario, empleadoId: EmpleadoId): Promise<HorarioLegajoVista | null> {
     return this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [empleado] = await tx.execute<{ legajo: string; nombres: string; apellido: string }>(sql`
         select legajo, nombres, apellido from public.empleados where id = ${empleadoId}::bigint`);
       if (!empleado) return null;
@@ -60,6 +61,7 @@ export class DrizzleLectorHorarios {
   async datosParaCalcular(actor: ContextoUsuario, empleadoId: EmpleadoId): Promise<DatosHorarioLegajo | null> {
     return this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [empleado] = await tx.execute<{ fechaIngreso: string; fechaEgreso: string | null }>(sql`
         select fecha_ingreso::text as "fechaIngreso", fecha_egreso::text as "fechaEgreso"
         from public.empleados where id = ${empleadoId}::bigint`);

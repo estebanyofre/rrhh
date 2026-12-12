@@ -18,6 +18,20 @@ SELECT set_config('test.tipo_m12',
   (SELECT id::text FROM public.tipos_falta
    WHERE empresa_id = current_setting('test.empresa_m12')::bigint AND codigo = 'ENFERMEDAD'), true);
 
+-- TK-39: los actores sembrados actuan en la empresa de la prueba.
+INSERT INTO public.empresa_usuarios (empresa_id, usuario_id, perfil_id, activo, estado)
+SELECT current_setting('test.empresa_m12')::bigint, u.id, p.id, true, 'ACTIVA'
+FROM public.usuarios u
+JOIN public.perfiles p ON p.codigo = CASE u.id
+  WHEN '00000000-0000-4000-8000-000000000102' THEN 'RRHH'
+  ELSE 'EMPLEADO' END
+WHERE u.id IN ('00000000-0000-4000-8000-000000000102', '00000000-0000-4000-8000-000000000105')
+ON CONFLICT (empresa_id, usuario_id) DO UPDATE
+  SET perfil_id = EXCLUDED.perfil_id, activo = true, estado = 'ACTIVA';
+DELETE FROM public.empresa_usuarios
+WHERE usuario_id IN ('00000000-0000-4000-8000-000000000102', '00000000-0000-4000-8000-000000000105')
+  AND empresa_id <> current_setting('test.empresa_m12')::bigint;
+
 SELECT set_config('app.usuario_id', '00000000-0000-4000-8000-000000000102', true);
 SELECT is(private.registrar_falta(
     current_setting('test.empleado_m12')::bigint, current_setting('test.tipo_m12')::bigint,

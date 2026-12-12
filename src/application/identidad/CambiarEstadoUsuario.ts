@@ -3,12 +3,12 @@ import type { ContextoUsuario } from "../shared/ContextoUsuario";
 import { exigirAdministrarPerfil } from "./ModificarPerfilYAlcance";
 
 export interface RegistroEstadoUsuario {
-  guardar(actor: UsuarioId, usuario: UsuarioId, activo: boolean): Promise<void>;
+  guardar(actor: ContextoUsuario, usuario: UsuarioId, activo: boolean): Promise<void>;
 }
 
 export function crearCambiarEstadoUsuario(registro: RegistroEstadoUsuario) {
   return async (actor: ContextoUsuario, usuario: UsuarioId, activo: boolean): Promise<void> => {
     exigirAdministrarPerfil(actor);
-    await registro.guardar(actor.id, usuario, activo);
+    await registro.guardar(actor, usuario, activo);
   };
 }

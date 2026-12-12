@@ -1,17 +1,18 @@
-import { ChevronDown, ChevronRight, LogOut } from "lucide-react";
+import { Building2, ChevronDown, ChevronRight, LogOut } from "lucide-react";
 import { cerrarSesion } from "@/app/(app)/acciones";
 import { cn } from "cn";
 import { MenuMovil } from "./MenuMovil";
 import { Migas } from "./Migas";
 import type { GrupoNavegacion } from "./navegacion";
 import type { UsuarioDeNavegacion } from "./NavLateral";
-import { ESTILO_PERFIL, ETIQUETA_PERFIL, iniciales } from "./perfil";
+import { estiloPerfil, etiquetaPerfil, iniciales } from "./perfil";
 
 interface Props {
   readonly usuario: UsuarioDeNavegacion;
   readonly grupos: readonly GrupoNavegacion[];
-  /** Nombre de la única empresa; falta cuando todavía no se configuró (UC-40). */
+  /** Nombre de la empresa activa; con más de una membresía es el botón de cambio (TK-39). */
   readonly empresa?: string | null;
+  readonly puedeCambiarEmpresa?: boolean;
 }
 
 /**
@@ -19,13 +20,27 @@ interface Props {
  * usuario a la derecha (docs/05-diseno-de-interfaz.md, 5.1). La búsqueda y la
  * acción rápida se agregan cuando existan sus pantallas.
  */
-export function Encabezado({ usuario, grupos, empresa }: Props) {
+export function Encabezado({ usuario, grupos, empresa, puedeCambiarEmpresa = false }: Props) {
   return (
     <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 border-b border-border bg-surface/95 px-3 backdrop-blur sm:px-6">
       <MenuMovil usuario={usuario} grupos={grupos} />
 
       <div className="flex min-w-0 flex-1 items-center gap-1.5">
-        {empresa && (
+        {empresa && puedeCambiarEmpresa && (
+          <>
+            <a
+              href="/empresas"
+              title="Cambiar de empresa"
+              className="hidden min-h-11 min-w-0 max-w-[16rem] items-center gap-1.5 truncate rounded-[10px] px-2 text-sm font-medium text-text-2 transition-colors hover:bg-surface-2 lg:flex"
+            >
+              <Building2 size={16} aria-hidden="true" className="shrink-0 text-purple" />
+              <span className="truncate">{empresa}</span>
+              <ChevronDown size={14} aria-hidden="true" className="shrink-0 text-text-3" />
+            </a>
+            <ChevronRight size={14} aria-hidden="true" className="hidden shrink-0 text-text-disabled lg:block" />
+          </>
+        )}
+        {empresa && !puedeCambiarEmpresa && (
           <>
             <span title={empresa} className="hidden min-w-0 max-w-[16rem] truncate text-sm text-text-3 lg:block">
               {empresa}
@@ -43,7 +58,7 @@ export function Encabezado({ usuario, grupos, empresa }: Props) {
           <span
             className={cn(
               "flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
-              ESTILO_PERFIL[usuario.perfil],
+              estiloPerfil(usuario.perfil),
             )}
             aria-hidden="true"
           >
@@ -66,10 +81,10 @@ export function Encabezado({ usuario, grupos, empresa }: Props) {
             <span
               className={cn(
                 "mt-2 inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium",
-                ESTILO_PERFIL[usuario.perfil],
+                estiloPerfil(usuario.perfil),
               )}
             >
-              {ETIQUETA_PERFIL[usuario.perfil]}
+              {etiquetaPerfil(usuario.perfil)}
             </span>
           </div>
           <form action={cerrarSesion} className="p-1">

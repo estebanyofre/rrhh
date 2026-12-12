@@ -8,6 +8,27 @@ WHERE e.nombre = 'RN-SAN-03 prueba' AND f.codigo = 'DEPENDENCIA_100';
 SELECT set_config('test.empleado_sancion', (SELECT id::text FROM public.empleados WHERE dni = '00000005'), true);
 SELECT set_config('test.nivel_sancion', (SELECT n.id::text FROM public.niveles_sancion n
   JOIN public.empresas e ON e.id = n.empresa_id WHERE e.nombre = 'RN-SAN-03 prueba' AND n.codigo = 'LEVE'), true);
+-- TK-39: los actores sembrados actuan en la empresa de la prueba.
+INSERT INTO public.empresa_usuarios (empresa_id, usuario_id, perfil_id, activo, estado)
+SELECT (SELECT id FROM public.empresas WHERE nombre = 'RN-SAN-03 prueba'), u.id, p.id, true, 'ACTIVA'
+FROM public.usuarios u
+JOIN public.perfiles p ON p.codigo = CASE u.id
+  WHEN '00000000-0000-4000-8000-000000000101' THEN 'ADMIN'
+  WHEN '00000000-0000-4000-8000-000000000102' THEN 'RRHH'
+  WHEN '00000000-0000-4000-8000-000000000103' THEN 'FINANZAS'
+  WHEN '00000000-0000-4000-8000-000000000104' THEN 'JEFE_UNIDAD'
+  ELSE 'EMPLEADO' END
+WHERE u.id IN ('00000000-0000-4000-8000-000000000101', '00000000-0000-4000-8000-000000000102',
+               '00000000-0000-4000-8000-000000000103', '00000000-0000-4000-8000-000000000104',
+               '00000000-0000-4000-8000-000000000105')
+ON CONFLICT (empresa_id, usuario_id) DO UPDATE
+  SET perfil_id = EXCLUDED.perfil_id, activo = true, estado = 'ACTIVA';
+DELETE FROM public.empresa_usuarios
+WHERE usuario_id IN ('00000000-0000-4000-8000-000000000101', '00000000-0000-4000-8000-000000000102',
+                     '00000000-0000-4000-8000-000000000103', '00000000-0000-4000-8000-000000000104',
+                     '00000000-0000-4000-8000-000000000105')
+  AND empresa_id <> (SELECT id FROM public.empresas WHERE nombre = 'RN-SAN-03 prueba');
+
 SELECT set_config('app.usuario_id', '00000000-0000-4000-8000-000000000102', true);
 
 SELECT is(private.registrar_sancion(current_setting('test.empleado_sancion')::bigint, current_setting('test.nivel_sancion')::bigint,

@@ -2,7 +2,8 @@ BEGIN;
 SELECT plan(15);
 
 SELECT is(
-  (SELECT count(*) FROM public.conceptos c JOIN public.empresas e ON e.id = c.empresa_id),
+  (SELECT count(*) FROM public.conceptos c JOIN public.empresas e ON e.id = c.empresa_id
+   WHERE e.id = (SELECT id FROM public.empresas ORDER BY id LIMIT 1)),
   8::bigint, 'UC-28: la empresa inicial carga los conceptos propuestos, sin tasas'
 );
 SELECT is((SELECT count(*) FROM public.conceptos_valores), 0::bigint, 'UC-28: los conceptos iniciales no traen tasas');
@@ -36,7 +37,10 @@ SELECT throws_ok(
   '23514', NULL, 'RN-LIQ-04: un valor cerrado no se modifica'
 );
 
+-- TK-39: el alta con su catalogo inicial no es de la empresa del actor.
+SELECT set_config('app.usuario_id', '', true);
 INSERT INTO public.empresas (nombre) VALUES ('Empresa T5.1');
+SELECT set_config('app.usuario_id', '00000000-0000-4000-8000-000000000102', true);
 SELECT is(
   (SELECT count(*) FROM public.conceptos c JOIN public.empresas e ON e.id = c.empresa_id WHERE e.nombre = 'Empresa T5.1'),
   8::bigint, 'UC-28: una empresa nueva también recibe los conceptos iniciales'

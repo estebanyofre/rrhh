@@ -12,7 +12,7 @@ it("UC-18 · RN-FAL-08: no guarda una justificación para una falta ajena", asyn
   const guardar = vi.fn();
   await expect(crearJustificarFalta({ consultarPropia, guardar })(actor, falta, "Consulta médica", certificado))
     .rejects.toMatchObject({ codigo: "AUT-FUERA-DE-ALCANCE" });
-  expect(consultarPropia).toHaveBeenCalledExactlyOnceWith(actor.id, falta);
+  expect(consultarPropia).toHaveBeenCalledExactlyOnceWith(actor, falta);
   expect(guardar).not.toHaveBeenCalled();
 });
 
@@ -24,12 +24,12 @@ it("UC-18 · RN-FAL-05: exige texto y certificado cuando el tipo lo requiere", a
   await expect(justificar(actor, falta, "  ", certificado)).rejects.toMatchObject({ codigo: "FAL-JUSTIFICACION-INCOMPLETA" });
   expect(guardar).not.toHaveBeenCalled();
   await justificar(actor, falta, " Consulta médica ", certificado);
-  expect(guardar).toHaveBeenCalledExactlyOnceWith(actor.id, falta, "Consulta médica", certificado);
+  expect(guardar).toHaveBeenCalledExactlyOnceWith(actor, falta, "Consulta médica", certificado);
 });
 
 it("UC-18 · RN-FAL-05: admite una justificación sin certificado si el tipo no lo exige", async () => {
   const consultarPropia = vi.fn().mockResolvedValue({ exigeCertificado: false, estado: "RECHAZADA" });
   const guardar = vi.fn();
   await crearJustificarFalta({ consultarPropia, guardar })(actor, falta, "Motivo particular");
-  expect(guardar).toHaveBeenCalledExactlyOnceWith(actor.id, falta, "Motivo particular", undefined);
+  expect(guardar).toHaveBeenCalledExactlyOnceWith(actor, falta, "Motivo particular", undefined);
 });

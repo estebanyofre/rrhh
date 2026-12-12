@@ -16,6 +16,7 @@ export class DrizzleRegistroEmpleados implements RegistroEmpleados {
   async registrarBaja(actor: ContextoUsuario, id: EmpleadoId, fechaEgreso: string, motivo: string): Promise<void> {
     await this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [resultado] = await tx.execute<{ error: string | null }>(sql`
         select private.registrar_baja_empleado(${id}::bigint, ${fechaEgreso}::date, ${motivo}::text) as error
       `);
@@ -27,6 +28,7 @@ export class DrizzleRegistroEmpleados implements RegistroEmpleados {
   async cambiarCategoria(actor: ContextoUsuario, datos: CambioCategoriaEmpleado): Promise<void> {
     await this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [resultado] = await tx.execute<{ error: string | null }>(sql`
         select private.cambiar_categoria_empleado(${datos.empleadoId}::bigint, ${datos.categoriaId}::bigint,
           ${datos.vigenteDesde}::date, ${datos.motivo ?? null}) as error
@@ -39,6 +41,7 @@ export class DrizzleRegistroEmpleados implements RegistroEmpleados {
   async cambiarUnidad(actor: ContextoUsuario, datos: CambioUnidadEmpleado): Promise<void> {
     await this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [resultado] = await tx.execute<{ error: string | null }>(sql`
         select private.cambiar_unidad_empleado(${datos.empleadoId}::bigint, ${datos.unidadId}::bigint,
           ${datos.vigenteDesde}::date, ${datos.motivo ?? null}) as error
@@ -51,6 +54,7 @@ export class DrizzleRegistroEmpleados implements RegistroEmpleados {
   async datosEditables(actor: ContextoUsuario, id: EmpleadoId): Promise<DatosEditablesEmpleado | null> {
     return this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [fila] = await tx.execute<{ datos: DatosEditablesEmpleado | null }>(sql`
         select private.datos_editables_empleado(${id}::bigint) as datos
       `);
@@ -65,6 +69,7 @@ export class DrizzleRegistroEmpleados implements RegistroEmpleados {
     );
     await this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [resultado] = await tx.execute<{ error: string | null }>(sql`
         select private.editar_datos_empleado(${id}::bigint, ${JSON.stringify(datos)}::jsonb) as error
       `);
@@ -76,6 +81,7 @@ export class DrizzleRegistroEmpleados implements RegistroEmpleados {
   async opcionesAlta(actor: ContextoUsuario): Promise<OpcionesAltaEmpleado | null> {
     return this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [fila] = await tx.execute<{ opciones: OpcionesAltaEmpleado | null }>(sql`
         select private.opciones_alta_empleado() as opciones
       `);
@@ -87,6 +93,7 @@ export class DrizzleRegistroEmpleados implements RegistroEmpleados {
     const opcionales = Object.fromEntries(CAMPOS_OPCIONALES_EMPLEADO.map((campo) => [campo, datos[campo]]));
     return this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [resultado] = await tx.execute<{ id: string | null; error: string | null }>(sql`
         select id::text, error from private.registrar_empleado(
           ${datos.empresaId}::bigint, ${datos.unidadId}::bigint, ${datos.categoriaId}::bigint,

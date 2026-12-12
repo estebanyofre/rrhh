@@ -40,7 +40,7 @@ export default async function CalendarioVacacionesPage({ searchParams }: Pick<Pa
   const { sesion, personal, vacaciones } = crearContenedor();
   const actor = await sesion.actual();
   if (!actor?.permisos.has("vacaciones:leer")
-    || !["ADMIN", "RRHH", "FINANZAS", "JEFE_UNIDAD"].includes(actor.perfil)) return <SinPermiso />;
+    || actor.perfil === null || !["ADMIN", "RRHH", "FINANZAS", "JEFE_UNIDAD"].includes(actor.perfil)) return <SinPermiso />;
 
   const parametros = await searchParams;
   const hoyBaires = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Argentina/Buenos_Aires" }).format(new Date());

@@ -5,14 +5,18 @@ INSERT INTO auth.users (id, email) VALUES
   ('11111111-1111-4111-8111-111111111111', 'rls-activo@example.invalid'),
   ('22222222-2222-4222-8222-222222222222', 'rls-inactivo@example.invalid');
 INSERT INTO public.perfiles (codigo, nombre) VALUES ('RLS_TEST', 'Prueba');
-INSERT INTO public.usuarios (id, email, perfil_id, activo)
-SELECT v.id::uuid, v.email, p.id, v.activo
-FROM (VALUES
+INSERT INTO public.usuarios (id, email, activo)
+VALUES
   ('11111111-1111-4111-8111-111111111111', 'rls-activo@example.invalid', true),
-  ('22222222-2222-4222-8222-222222222222', 'rls-inactivo@example.invalid', false)
-) AS v(id, email, activo)
-CROSS JOIN public.perfiles p WHERE p.codigo = 'RLS_TEST';
+  ('22222222-2222-4222-8222-222222222222', 'rls-inactivo@example.invalid', false);
 INSERT INTO public.empresas (nombre) VALUES ('Empresa prueba RLS');
+-- TK-39: el perfil vive en la membresia de esa empresa.
+INSERT INTO public.empresa_usuarios (empresa_id, usuario_id, perfil_id, activo, estado)
+SELECT e.id, u.id, p.id, true, 'ACTIVA'
+FROM public.empresas e
+JOIN public.usuarios u ON u.id IN ('11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222')
+JOIN public.perfiles p ON p.codigo = 'RLS_TEST'
+WHERE e.nombre = 'Empresa prueba RLS';
 INSERT INTO public.unidades_negocio (empresa_id, codigo, nombre)
 SELECT id, 'RLS_TEST', 'Unidad prueba RLS'
 FROM public.empresas WHERE nombre = 'Empresa prueba RLS';
@@ -63,9 +67,14 @@ UPDATE public.perfiles SET activo = false WHERE codigo = 'RLS_TEST';
 
 -- UC-40: la edición de la empresa exige organizacion:administrar (política empresas_edicion).
 INSERT INTO public.perfiles (codigo, nombre) VALUES ('RLS_ORG', 'Prueba organización');
-INSERT INTO public.usuarios (id, email, perfil_id, activo)
-SELECT '11111111-1111-4111-8111-111111111111'::uuid, 'rls-activo@example.invalid', p.id, true
-FROM public.perfiles p WHERE p.codigo = 'RLS_ORG';
+INSERT INTO public.perfil_permisos (perfil_id, permiso_id)
+SELECT p.id, perm.id FROM public.perfiles p
+JOIN public.permisos perm ON perm.codigo = 'organizacion:administrar'
+WHERE p.codigo = 'RLS_ORG'
+ON CONFLICT DO NOTHING;
+UPDATE public.empresa_usuarios
+SET perfil_id = (SELECT id FROM public.perfiles WHERE codigo = 'RLS_ORG')
+WHERE usuario_id = '11111111-1111-4111-8111-111111111111';
 SET LOCAL ROLE rrhh_app;
 SELECT set_config('app.usuario_id', '11111111-1111-4111-8111-111111111111', true);
 DO $$
@@ -74,12 +83,17 @@ BEGIN
   WHERE nombre = 'Empresa prueba RLS';
   IF NOT FOUND THEN RAISE EXCEPTION 'Con organizacion:administrar debe editar la empresa'; END IF;
 END $$;
+RESET ROLE;
+-- El mismo usuario, ahora activo y con perfil EMPLEADO: activo no basta sin el permiso.
+UPDATE public.usuarios SET activo = true
+WHERE id::text = '22222222-2222-4222-8222-222222222222';
+UPDATE public.empresa_usuarios
+SET perfil_id = (SELECT id FROM public.perfiles WHERE codigo = 'EMPLEADO')
+WHERE usuario_id::text = '22222222-2222-4222-8222-222222222222';
+SET LOCAL ROLE rrhh_app;
 SELECT set_config('app.usuario_id', '22222222-2222-4222-8222-222222222222', true);
 DO $$
 BEGIN
-  -- El mismo usuario, ahora activo y con perfil EMPLEADO: activo no basta sin el permiso.
-  UPDATE public.usuarios SET perfil_id = (SELECT id FROM public.perfiles WHERE codigo = 'EMPLEADO'), activo = true
-  WHERE id::text = '22222222-2222-4222-8222-222222222222';
   UPDATE public.empresas SET nombre = 'Cambiada sin permiso' WHERE nombre = 'Empresa prueba RLS';
   IF FOUND THEN RAISE EXCEPTION 'Sin organizacion:administrar no debe editar la empresa'; END IF;
 END $$;

@@ -5,6 +5,7 @@ import { DrizzleLectorContextoUsuario } from "@/infrastructure/persistence/drizz
 import { obtenerDb } from "@/infrastructure/persistence/drizzle/cliente";
 import { VerificadorSesionSupabase } from "./VerificadorSesionSupabase";
 import { obtenerClienteSesion } from "./clienteServidor";
+import { leerEmpresaActivaDeCookie } from "@/lib/empresaActiva";
 
 /**
  * Contexto de la petición actual. Se calcula una sola vez por petición: el
@@ -19,5 +20,6 @@ export const obtenerContextoUsuario = cache(async (): Promise<ContextoUsuario | 
   return crearResolverSesion(
     new VerificadorSesionSupabase(supabase.auth),
     new DrizzleLectorContextoUsuario(obtenerDb()),
+    leerEmpresaActivaDeCookie,
   )();
 });

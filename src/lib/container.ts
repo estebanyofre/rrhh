@@ -1,9 +1,24 @@
 import { createClient } from "@supabase/supabase-js";
 import { crearInvitarUsuario, type DatosInvitacion } from "@/application/identidad/InvitarUsuario";
+import {
+  crearAceptarInvitacion,
+  crearElegirEmpresa,
+  crearListarMisEmpresas,
+  crearRechazarInvitacion,
+} from "@/application/identidad/Membresias";
+import {
+  crearCambiarActivaEmpresa,
+  crearCancelarInvitacionPlataforma,
+  crearCrearEmpresaPlataforma,
+  crearInvitarPrimerAdminPlataforma,
+  crearListarPlataforma,
+  type DatosEmpresaPlataforma,
+  type DatosPrimerAdmin,
+} from "@/application/plataforma/Plataforma";
 import { crearListarUsuarios } from "@/application/identidad/ListarUsuarios";
 import { crearCambiarEstadoUsuario } from "@/application/identidad/CambiarEstadoUsuario";
 import { crearModificarPerfilYAlcance, exigirAdministrarPerfil } from "@/application/identidad/ModificarPerfilYAlcance";
-import type { UsuarioId } from "@/domain/shared/Ids";
+import type { EmpresaId, UsuarioId } from "@/domain/shared/Ids";
 import type { ContextoUsuario } from "@/application/shared/ContextoUsuario";
 import { crearIniciarSesion } from "@/application/shared/IniciarSesion";
 import { crearListarUnidades } from "@/application/organizacion/ListarUnidades";
@@ -108,6 +123,8 @@ import { DrizzleLectorContextoUsuario } from "@/infrastructure/persistence/drizz
 import { DrizzleLectorUsuarios } from "@/infrastructure/persistence/drizzle/DrizzleLectorUsuarios";
 import { DrizzleEstadoUsuario } from "@/infrastructure/persistence/drizzle/DrizzleEstadoUsuario";
 import { DrizzlePerfilYAlcance } from "@/infrastructure/persistence/drizzle/DrizzlePerfilYAlcance";
+import { DrizzleMembresias } from "@/infrastructure/persistence/drizzle/DrizzleMembresias";
+import { DrizzlePlataforma } from "@/infrastructure/persistence/drizzle/DrizzlePlataforma";
 import { DrizzleRegistroInvitacion } from "@/infrastructure/persistence/drizzle/DrizzleRegistroInvitacion";
 import { DrizzleEntregas } from "@/infrastructure/persistence/drizzle/DrizzleEntregas";
 import {
@@ -260,6 +277,15 @@ export function crearContenedor() {
     return new AutenticacionSupabase(supabase.auth);
   };
   const lector = () => new DrizzleLectorContextoUsuario(obtenerDb());
+  const proveedorInvitaciones = () => {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const clave = process.env.SUPABASE_SECRET_KEY;
+    const sitio = process.env.APP_URL;
+    if (!url || !clave || !sitio) throw new Error("El envío de invitaciones no está configurado");
+    const cliente = createClient(url, clave, { auth: { persistSession: false, autoRefreshToken: false } });
+    const destino = new URL("/auth/aceptar", sitio).href;
+    return new InvitacionesSupabase(cliente.auth.admin, destino);
+  };
 
   const superficie = {
     indicadores: {
@@ -292,16 +318,16 @@ export function crearContenedor() {
         new DrizzleRegistroFaltas(obtenerDb()).revisar(...args),
       listarCertificados: (actor: ContextoUsuario, falta: IdDe<"Falta">) => {
         exigirPermiso(actor, "disciplina:leer");
-        return registroJustificacion().certificados(actor.id, falta);
+        return registroJustificacion().certificados(actor, falta);
       },
       enlazarCertificado: async (actor: ContextoUsuario, falta: IdDe<"Falta">, adjunto: string, descargar: boolean) => {
         exigirPermiso(actor, "disciplina:leer");
-        const archivo = await registroJustificacion().certificado(actor.id, falta, adjunto);
+        const archivo = await registroJustificacion().certificado(actor, falta, adjunto);
         return archivo ? archivosCertificados().firmar(archivo.ruta, archivo.nombre, descargar) : null;
       },
       consultarFaltaParaJustificar: (actor: ContextoUsuario, falta: IdDe<"Falta">) => {
         exigirPermiso(actor, "faltas:justificar");
-        return registroJustificacion().consultarPropia(actor.id, falta);
+        return registroJustificacion().consultarPropia(actor, falta);
       },
       justificarFalta: (...args: Parameters<ReturnType<typeof crearJustificarFalta>>) =>
         crearJustificarFalta(registroJustificacion())(...args),
@@ -560,6 +586,7 @@ export function crearContenedor() {
         crearQuitarLogoEmpresa(uow(), archivosLogo())(...args),
       firmarLogo: (ruta: string) => archivosLogo().firmar(ruta),
       nombreEmpresa: (actor: ContextoUsuario) => new DrizzleLectorEmpresa(obtenerDb()).nombre(actor),
+      resumenEmpresa: (actor: ContextoUsuario) => new DrizzleLectorEmpresa(obtenerDb()).resumen(actor),
     },
     identidad: {
       cambiarEstado: (...args: Parameters<ReturnType<typeof crearCambiarEstadoUsuario>>) =>
@@ -568,24 +595,50 @@ export function crearContenedor() {
         crearModificarPerfilYAlcance(new DrizzlePerfilYAlcance(obtenerDb()))(...args),
       leerUnidadesAsignadas: (actor: ContextoUsuario, objetivo: UsuarioId) => {
         exigirAdministrarPerfil(actor);
-        return new DrizzlePerfilYAlcance(obtenerDb()).leerUnidades(actor.id, objetivo);
+        return new DrizzlePerfilYAlcance(obtenerDb()).leerUnidades(actor, objetivo);
       },
       listarUsuarios: (usuario: ContextoUsuario) =>
         crearListarUsuarios(new DrizzleLectorUsuarios(obtenerDb()))(usuario),
       listarUnidadesParaInvitar: async (usuario: ContextoUsuario) =>
         crearListarUnidades(uow(), "usuarios:administrar")(usuario),
-      invitarUsuario: async (usuario: ContextoUsuario, datos: DatosInvitacion) => {
-        const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-        const clave = process.env.SUPABASE_SECRET_KEY;
-        const sitio = process.env.APP_URL;
-        if (!url || !clave || !sitio) throw new Error("El envío de invitaciones no está configurado");
-        const cliente = createClient(url, clave, { auth: { persistSession: false, autoRefreshToken: false } });
-        const destino = new URL("/auth/aceptar", sitio).href;
-        return crearInvitarUsuario(
-          new InvitacionesSupabase(cliente.auth.admin, destino),
+      invitarUsuario: async (usuario: ContextoUsuario, datos: DatosInvitacion) =>
+        crearInvitarUsuario(
+          proveedorInvitaciones(),
           new DrizzleRegistroInvitacion(obtenerDb()),
-        )(usuario, datos);
-      },
+        )(usuario, datos),
+      misEmpresas: (actor: ContextoUsuario) =>
+        crearListarMisEmpresas(new DrizzleMembresias(obtenerDb()))(actor),
+      elegirEmpresa: (...args: Parameters<ReturnType<typeof crearElegirEmpresa>>) =>
+        crearElegirEmpresa(new DrizzleMembresias(obtenerDb()))(...args),
+      aceptarInvitacion: (...args: Parameters<ReturnType<typeof crearAceptarInvitacion>>) =>
+        crearAceptarInvitacion(new DrizzleMembresias(obtenerDb()))(...args),
+      rechazarInvitacion: (...args: Parameters<ReturnType<typeof crearRechazarInvitacion>>) =>
+        crearRechazarInvitacion(new DrizzleMembresias(obtenerDb()))(...args),
+    },
+    plataforma: {
+      listar: (actor: ContextoUsuario) =>
+        crearListarPlataforma(new DrizzlePlataforma(obtenerDb()))(actor),
+      crearEmpresa: (
+        actor: ContextoUsuario,
+        datos: DatosEmpresaPlataforma & DatosPrimerAdmin,
+      ) =>
+        crearCrearEmpresaPlataforma(
+          proveedorInvitaciones(),
+          new DrizzlePlataforma(obtenerDb()),
+        )(actor, datos),
+      invitarPrimerAdmin: (
+        actor: ContextoUsuario,
+        empresaId: EmpresaId,
+        datos: DatosPrimerAdmin,
+      ) =>
+        crearInvitarPrimerAdminPlataforma(
+          proveedorInvitaciones(),
+          new DrizzlePlataforma(obtenerDb()),
+        )(actor, empresaId, datos),
+      cambiarActiva: (...args: Parameters<ReturnType<typeof crearCambiarActivaEmpresa>>) =>
+        crearCambiarActivaEmpresa(new DrizzlePlataforma(obtenerDb()))(...args),
+      cancelarInvitacion: (...args: Parameters<ReturnType<typeof crearCancelarInvitacionPlataforma>>) =>
+        crearCancelarInvitacionPlataforma(new DrizzlePlataforma(obtenerDb()))(...args),
     },
   };
 

@@ -7,13 +7,13 @@ import type { CodigoPerfil } from "@/application/shared/ContextoUsuario";
 import { cn } from "cn";
 import { ListaNavegacion } from "./ListaNavegacion";
 import { cookieNavegacion, type GrupoNavegacion } from "./navegacion";
-import { ESTILO_PERFIL, ETIQUETA_PERFIL, iniciales } from "./perfil";
+import { estiloPerfil, etiquetaPerfil, iniciales } from "./perfil";
 
 export interface UsuarioDeNavegacion {
   readonly id: string;
   readonly nombre: string;
   readonly email: string;
-  readonly perfil: CodigoPerfil;
+  readonly perfil: CodigoPerfil | null;
 }
 
 interface Props {
@@ -71,7 +71,7 @@ export function NavLateral({ usuario, grupos, colapsadaInicial }: Props) {
           <span
             className={cn(
               "flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
-              ESTILO_PERFIL[usuario.perfil],
+              estiloPerfil(usuario.perfil),
             )}
             aria-hidden="true"
           >
@@ -79,7 +79,7 @@ export function NavLateral({ usuario, grupos, colapsadaInicial }: Props) {
           </span>
           <div className={cn("min-w-0", colapsada ? "hidden" : "hidden lg:block")}>
             <p className="truncate text-[13px] font-medium text-text">{usuario.nombre}</p>
-            <p className="truncate text-xs text-text-3">{ETIQUETA_PERFIL[usuario.perfil]}</p>
+            <p className="truncate text-xs text-text-3">{etiquetaPerfil(usuario.perfil)}</p>
           </div>
         </div>
 

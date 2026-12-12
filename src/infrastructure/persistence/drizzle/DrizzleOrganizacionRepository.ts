@@ -17,6 +17,7 @@ export class DrizzleOrganizacionRepository implements OrganizacionRepository {
     return {
       id: empresaId(fila.id),
       nombre: fila.nombre,
+      activa: fila.activa,
       razonSocial: fila.razonSocial,
       cuit: fila.cuit,
       nombreFantasia: fila.nombreFantasia,
@@ -57,13 +58,14 @@ export class DrizzleOrganizacionRepository implements OrganizacionRepository {
   }
 
   async obtenerEmpresaUnica() {
-    const filas = await this.tx.select({ id: empresas.id }).from(empresas).limit(2);
-    return filas.length === 1 && filas[0] ? empresaId(filas[0].id) : null;
+    // TK-39: la empresa activa de la transaccion (la RLS la acota a esa fila).
+    const filas = await this.tx.select({ id: empresas.id }).from(empresas).limit(1);
+    return filas[0] ? empresaId(filas[0].id) : null;
   }
 
   async obtenerEmpresa(): Promise<Empresa | null> {
-    const filas = await this.tx.select().from(empresas).limit(2);
-    return filas.length === 1 && filas[0] ? DrizzleOrganizacionRepository.aEmpresa(filas[0]) : null;
+    const filas = await this.tx.select().from(empresas).limit(1);
+    return filas[0] ? DrizzleOrganizacionRepository.aEmpresa(filas[0]) : null;
   }
 
   async registrarEmpresa(datos: DatosEmpresa): Promise<EmpresaId | null> {
@@ -87,6 +89,7 @@ export class DrizzleOrganizacionRepository implements OrganizacionRepository {
         nombreFantasia: datos.nombreFantasia,
         actualizadoEn: sql`statement_timestamp()`,
       })
+      .where(sql`id = (select private.empresa_activa_id())`)
       .returning({ id: empresas.id });
     return filas.length > 0;
   }
@@ -94,6 +97,7 @@ export class DrizzleOrganizacionRepository implements OrganizacionRepository {
   async fijarLogo(ruta: string | null): Promise<boolean> {
     const filas = await this.tx.update(empresas)
       .set({ logoPath: ruta, actualizadoEn: sql`statement_timestamp()` })
+      .where(sql`id = (select private.empresa_activa_id())`)
       .returning({ id: empresas.id });
     return filas.length > 0;
   }

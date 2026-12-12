@@ -8,10 +8,12 @@ export type NivelLog = "debug" | "info" | "warn" | "error";
  */
 export interface ResumenActor {
   readonly id: string | number;
-  readonly perfil: string;
+  readonly perfil: string | null;
   readonly permisos: readonly string[];
   readonly alcance: string | { readonly tipo: string; readonly unidades: readonly (string | number)[] };
   readonly empleadoId: string | number | null;
+  readonly empresaId?: string | number | null;
+  readonly esSuperAdmin?: boolean;
 }
 
 export interface RegistroDeError {
@@ -42,7 +44,7 @@ export interface Logger {
 export function resumirActor(usuario: ContextoUsuario): ResumenActor {
   return {
     id: usuario.id,
-    perfil: usuario.perfil,
+    perfil: usuario.perfil, empresaId: usuario.empresaId, esSuperAdmin: usuario.esSuperAdmin,
     permisos: [...usuario.permisos].sort(),
     alcance: usuario.alcance.tipo === "TODAS"
       ? "TODAS"

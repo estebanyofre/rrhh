@@ -1,6 +1,33 @@
 BEGIN;
 SELECT plan(15);
 INSERT INTO public.empresas (nombre) VALUES ('M1.1 buscador');
+INSERT INTO public.unidades_negocio (empresa_id, codigo, nombre)
+SELECT id, 'M11U', 'Unidad M11' FROM public.empresas WHERE nombre = 'M1.1 buscador';
+
+-- TK-39: los actores sembrados actuan en la empresa de la prueba.
+INSERT INTO public.empresa_usuarios (empresa_id, usuario_id, perfil_id, activo, estado)
+SELECT e.id, u.id, p.id, true, 'ACTIVA'
+FROM public.empresas e
+JOIN public.usuarios u ON u.id IN (
+  '00000000-0000-4000-8000-000000000102', '00000000-0000-4000-8000-000000000104',
+  '00000000-0000-4000-8000-000000000105')
+JOIN public.perfiles p ON p.codigo = CASE u.id
+  WHEN '00000000-0000-4000-8000-000000000102' THEN 'RRHH'
+  WHEN '00000000-0000-4000-8000-000000000104' THEN 'JEFE_UNIDAD'
+  ELSE 'EMPLEADO' END
+WHERE e.nombre = 'M1.1 buscador'
+ON CONFLICT (empresa_id, usuario_id) DO UPDATE
+  SET perfil_id = EXCLUDED.perfil_id, activo = true, estado = 'ACTIVA';
+DELETE FROM public.empresa_usuarios
+WHERE usuario_id IN (
+  '00000000-0000-4000-8000-000000000102', '00000000-0000-4000-8000-000000000104',
+  '00000000-0000-4000-8000-000000000105')
+  AND empresa_id <> (SELECT id FROM public.empresas WHERE nombre = 'M1.1 buscador');
+INSERT INTO public.usuario_unidad_negocio (empresa_id, usuario_id, unidad_negocio_id)
+SELECT e.id, '00000000-0000-4000-8000-000000000104'::uuid, un.id
+FROM public.empresas e
+JOIN public.unidades_negocio un ON un.empresa_id = e.id AND un.codigo = 'M11U'
+WHERE e.nombre = 'M1.1 buscador';
 INSERT INTO public.empleados (legajo, dni, nombres, apellido, fecha_ingreso, forma_pago_default_id)
 SELECT v.legajo, v.dni, v.nombres, v.apellido, '2020-01-01', f.id
 FROM public.formas_pago f JOIN public.empresas e ON e.id = f.empresa_id
@@ -20,8 +47,8 @@ FROM public.formas_pago f JOIN public.empresas e ON e.id = f.empresa_id
 WHERE e.nombre = 'M1.1 buscador' AND f.codigo = 'DEPENDENCIA_100';
 -- Solo María José está en la unidad del jefe de prueba (…104).
 INSERT INTO public.empleado_unidad_negocio (empleado_id, unidad_negocio_id, vigente_desde)
-SELECT (SELECT id FROM public.empleados WHERE legajo = 'M11-0042'), unidad_negocio_id, '2020-01-01'
-FROM public.usuario_unidad_negocio WHERE usuario_id = '00000000-0000-4000-8000-000000000104' LIMIT 1;
+SELECT (SELECT id FROM public.empleados WHERE legajo = 'M11-0042'), id, '2020-01-01'
+FROM public.unidades_negocio WHERE codigo = 'M11U';
 
 SELECT set_config('app.usuario_id', '00000000-0000-4000-8000-000000000102', true);
 SELECT is((SELECT count(*) FROM private.buscar_empleados_para_seleccion('maria', 'faltas', 1, 10)), 1::bigint,

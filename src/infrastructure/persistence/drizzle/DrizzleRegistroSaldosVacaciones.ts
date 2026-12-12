@@ -27,6 +27,7 @@ export class DrizzleRegistroSaldosVacaciones {
     exigirPermiso(actor, "vacaciones:administrar");
     await this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [fila] = await tx.execute<{ error: string | null }>(sql`
         select private.calcular_saldos_vacaciones(${periodo}::integer) as error
       `);
@@ -39,6 +40,7 @@ export class DrizzleRegistroSaldosVacaciones {
     exigirPermiso(actor, "vacaciones:administrar");
     return this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const filas = await tx.execute<FilaSaldo>(sql`
         select * from private.consultar_saldos_vacaciones(${periodo}::integer)
       `);

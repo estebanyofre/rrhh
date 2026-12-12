@@ -11,8 +11,9 @@ Casos de uso, permisos y flujos del sistema. El vocabulario es el de [`GLOSSARY.
 | Finanzas | `FINANZAS` | Pagar los sueldos y seguir el costo laboral |
 | Jefe de unidad | `JEFE_UNIDAD` | Gestionar la disciplina y las vacaciones de su unidad |
 | Empleado | `EMPLEADO` | Consultar sus datos, justificar sus faltas y pedir vacaciones |
+| Super admin | Plataforma (sin perfil de empresa) | Crear empresas y su primer administrador, suspenderlas y ver estadísticas agregadas (TK-39) |
 
-Admin tiene todos los permisos. En el catálogo figura como actor quien suele ejecutar el caso de uso.
+Admin tiene todos los permisos **de su empresa**. El perfil se asigna por membresía: en la empresa activa (RN-AUT-10 a RN-AUT-14). En el catálogo figura como actor quien suele ejecutar el caso de uso.
 
 ## 2. Catálogo de casos de uso
 
@@ -70,6 +71,12 @@ Admin tiene todos los permisos. En el catálogo figura como actor quien suele ej
 | UC-50 | Registrar devolución | Admin, RRHH | `equipos:operar` |
 | UC-51 | Consultar entregas, equipos, depósitos y existencias | Admin, RRHH, Jefe, Empleado | `equipos:leer` |
 | UC-52 | Consultar renovaciones próximas y vencidas | Admin, RRHH, Jefe | `equipos:leer` |
+| UC-53 | Crear empresa e invitar al primer administrador | Super admin | Plataforma |
+| UC-54 | Invitar a un usuario existente a la empresa | Admin, RRHH | `usuarios:administrar` |
+| UC-55 | Elegir o cambiar la empresa activa | Usuario con membresía | — |
+| UC-56 | Suspender o reactivar una empresa | Super admin | Plataforma |
+| UC-57 | Ver estadísticas de plataforma | Super admin | Plataforma |
+| UC-58 | Aceptar o rechazar una invitación a una empresa | Usuario invitado | — |
 
 UC-47 a UC-52 (TK-19) manejan entregas, equipos, depósitos y renovaciones separados de los datos personales (RN-EQU-01 a RN-EQU-12). Solo Admin y RRHH operan; un jefe solo consulta sus unidades y un empleado solo su legajo. Finanzas no accede por tener `personal:leer`. La constancia de entrega de ropa/EPP (Resolución SRT 299/2011) puede enlazarse a un documento del legajo; el circuito formal con Higiene y Seguridad se acuerda antes de producción.
 
@@ -423,6 +430,8 @@ Las fórmulas son las reglas RN-LIQ-09 a RN-LIQ-20.
 | Ruta | Casos de uso |
 |---|---|
 | `/login` | UC-01 |
+| `/empresas` | UC-55, UC-58 (elección de empresa activa e invitaciones pendientes; fuera del layout de empresa) |
+| `/plataforma`, `/plataforma/empresas`, `/plataforma/empresas/nueva` | UC-53, UC-56, UC-57 (solo super admin) |
 | `/administracion/usuarios`, `/administracion/usuarios/nuevo` y `/administracion/usuarios/[id]/editar` | UC-02, UC-03, UC-04, UC-15 |
 | `/administracion/empresa` | UC-40 |
 | `/administracion/unidades`, `/administracion/unidades/nueva` y `/administracion/unidades/[id]/editar` | UC-05 |

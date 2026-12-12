@@ -50,10 +50,16 @@ beforeAll(async () => {
     for (const id of Object.values(ids)) {
       await tx`INSERT INTO auth.users (id, email) VALUES (${id}, ${`${id}@example.invalid`})`;
     }
-    await tx`INSERT INTO public.usuarios (id, email, nombres, apellido, perfil_id, activo) VALUES
-      (${ids.activo}, ${`${ids.activo}@example.invalid`}, 'Ana', 'Pérez', ${admin.id}, true),
-      (${ids.inactivo}, ${`${ids.inactivo}@example.invalid`}, 'Beto', 'Gómez', ${admin.id}, false),
-      (${ids.jefe}, ${`${ids.jefe}@example.invalid`}, 'Carla', 'Díaz', ${jefe.id}, true)`;
+    await tx`INSERT INTO public.usuarios (id, email, nombres, apellido, activo) VALUES
+      (${ids.activo}, ${`${ids.activo}@example.invalid`}, 'Ana', 'Pérez', true),
+      (${ids.inactivo}, ${`${ids.inactivo}@example.invalid`}, 'Beto', 'Gómez', false),
+      (${ids.jefe}, ${`${ids.jefe}@example.invalid`}, 'Carla', 'Díaz', true)`;
+
+    // TK-39: el perfil vive en la membresia de la empresa demo.
+    await tx`INSERT INTO public.empresa_usuarios (empresa_id, usuario_id, perfil_id, activo, estado) VALUES
+      (${empresa.id}, ${ids.activo}, ${admin.id}, true, 'ACTIVA'),
+      (${empresa.id}, ${ids.inactivo}, ${admin.id}, true, 'ACTIVA'),
+      (${empresa.id}, ${ids.jefe}, ${jefe.id}, true, 'ACTIVA')`;
 
     const filas = await tx<{ id: string; codigo: string }[]>`
       INSERT INTO public.unidades_negocio (empresa_id, codigo, nombre) VALUES
@@ -61,8 +67,8 @@ beforeAll(async () => {
         (${empresa.id}, ${`B-${sufijoFixture}`}, 'Unidad B'),
         (${empresa.id}, ${`C-${sufijoFixture}`}, 'Unidad C') RETURNING id, codigo`;
     for (const unidad of filas.filter(({ codigo }) => !codigo.startsWith("C-"))) {
-      await tx`INSERT INTO public.usuario_unidad_negocio (usuario_id, unidad_negocio_id)
-        VALUES (${ids.jefe}, ${unidad.id})`;
+      await tx`INSERT INTO public.usuario_unidad_negocio (empresa_id, usuario_id, unidad_negocio_id)
+        VALUES (${empresa.id}, ${ids.jefe}, ${unidad.id})`;
     }
     return filas;
   });
@@ -101,7 +107,7 @@ describe("contexto de usuario desde PostgreSQL", () => {
   });
 
   it("RN-AUT-04: un jefe de unidad recibe solo las unidades asignadas", async () => {
-    const contexto = await lector.cargar(uuidDe<"Usuario">(ids.jefe));
+    const contexto = await lector.cargar(uuidDe<"Usuario">(ids.jefe), null);
     expect(contexto?.contexto.perfil).toBe("JEFE_UNIDAD");
     expect(contexto?.contexto.alcance).toEqual({
       tipo: "UNIDADES",
@@ -112,7 +118,7 @@ describe("contexto de usuario desde PostgreSQL", () => {
   });
 
   it("RN-AUT-02: el resolver rechaza al usuario inactivo aunque exista", async () => {
-    const cargado = await lector.cargar(uuidDe<"Usuario">(ids.inactivo));
+    const cargado = await lector.cargar(uuidDe<"Usuario">(ids.inactivo), null);
     expect(cargado?.activo).toBe(false);
     await expect(crearResolverSesion(
       { verificar: async () => uuidDe<"Usuario">(ids.inactivo) },
@@ -121,7 +127,7 @@ describe("contexto de usuario desde PostgreSQL", () => {
   });
 
   it("devuelve nulo para una identidad inexistente y no permite leer identidad directamente", async () => {
-    await expect(lector.cargar(uuidDe<"Usuario">(randomUUID()))).resolves.toBeNull();
+    await expect(lector.cargar(uuidDe<"Usuario">(randomUUID()), null)).resolves.toBeNull();
     await expect(app`SELECT id FROM public.usuarios LIMIT 1`).rejects.toThrow(/permission denied/i);
     await expect(app`SELECT id FROM public.permisos LIMIT 1`).rejects.toThrow(/permission denied/i);
   });

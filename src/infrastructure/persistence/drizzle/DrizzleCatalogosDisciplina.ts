@@ -23,6 +23,7 @@ export class DrizzleCatalogosDisciplina {
     exigirPermiso(actor, "disciplina:administrar");
     return this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const empresa = await new DrizzleOrganizacionRepository(tx).obtenerEmpresaUnica();
       if (!empresa) return null;
       const [fila] = await tx.execute<{ catalogos: Catalogos | null }>(sql`
@@ -36,6 +37,7 @@ export class DrizzleCatalogosDisciplina {
     exigirPermiso(actor, "disciplina:administrar");
     await this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [fila] = await tx.execute<{ error: string | null }>(sql`
         select private.editar_catalogo_disciplina(${datos.tipo}, ${id}::bigint, ${JSON.stringify(datos)}::jsonb) as error
       `);

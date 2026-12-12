@@ -282,16 +282,17 @@ Otras reglas:
 
 - **Proveedor:** Supabase Auth, con correo y contraseña.
 - **Sesión en el servidor:** `@supabase/ssr` guarda la sesión en cookies y la refresca en el middleware.
-- **Alta de usuarios:** un administrador invita desde la pantalla de usuarios. El usuario nace en Supabase Auth y un trigger crea su fila en `usuarios`; el caso de uso completa perfil y alcance.
+- **Alta de usuarios:** un administrador invita desde la pantalla de usuarios de su empresa. El usuario nace en Supabase Auth y un trigger crea su fila en `usuarios`; el caso de uso crea su **membresía** (`empresa_usuarios`) con perfil y alcance en esa empresa. Si el correo ya existe, no se lo recrea: se crea una membresía `PENDIENTE` que el usuario acepta (UC-54/UC-58).
+- **Empresa activa (TK-39):** una cookie httpOnly de sesión guarda la empresa elegida; cada petición la revalida contra la membresía. Con una membresía activa se entra directo; con varias, una página intermedia de elección (`/empresas`); sin ninguna, «sin acceso». El super admin no tiene empresa activa: entra a `/plataforma`.
 - **Rutas protegidas:** el middleware redirige a `/login` si no hay sesión. Las rutas públicas son solo `/login` y los enlaces de invitación.
-- **Usuario inactivo:** si `usuarios.activo` es falso, se cierra la sesión en la siguiente petición.
-- **El perfil no viaja en el token.** El token de Supabase solo prueba quién es el usuario. Perfil y alcance se leen de la base en cada petición.
+- **Usuario inactivo:** si `usuarios.activo` —o la membresía activa— es falso, o la empresa está suspendida, se corta el acceso en la siguiente petición.
+- **El perfil no viaja en el token.** El token de Supabase solo prueba quién es el usuario. Perfil y alcance se leen de la membresía de la empresa activa en cada petición.
 
 ## 12. Autorización
 
 ### 12.1 Modelo
 
-- **Perfil:** un usuario tiene uno. Los perfiles del sistema son `ADMIN`, `RRHH`, `FINANZAS`, `JEFE_UNIDAD` y `EMPLEADO`.
+- **Perfil:** una **membresía** tiene uno (el mismo usuario puede tener perfiles distintos en empresas distintas). Los perfiles del sistema son `ADMIN`, `RRHH`, `FINANZAS`, `JEFE_UNIDAD` y `EMPLEADO`. El super admin no es un perfil: es una cuenta de plataforma sin membresías (TK-39).
 - **Permiso:** cada perfil tiene una lista fija de permisos, guardada en `perfil_permisos`. El catálogo de permisos es código.
 - **Alcance:** sobre qué unidades puede ejercerlos.
 
@@ -460,7 +461,7 @@ Ninguna variable con `NEXT_PUBLIC_` lleva una clave secreta.
 
 ### Arranque del primer administrador
 
-Después de aplicar las migraciones, ejecutar `npm run db:admin:crear` con `DATABASE_URL_OWNER`, `NEXT_PUBLIC_SUPABASE_URL` y `SUPABASE_SECRET_KEY` del mismo proyecto, más `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NOMBRES` y `ADMIN_APELLIDO`. Las credenciales de arranque se usan solo para este comando. Si la base no tiene perfiles, el script instala el catálogo generado en `supabase/catalogo-identidad.sql`, sin cargar `supabase/seed.sql` ni sus datos de demostración. Si ya hay un ADMIN, no cambia usuarios ni contraseñas.
+Después de aplicar las migraciones, ejecutar `npm run db:superadmin:crear` (TK-39) con `DATABASE_URL_OWNER`, `NEXT_PUBLIC_SUPABASE_URL` y `SUPABASE_SECRET_KEY` del mismo proyecto, más `SUPERADMIN_EMAIL`, `SUPERADMIN_PASSWORD`, `SUPERADMIN_NOMBRES` y `SUPERADMIN_APELLIDO`. Crea la única cuenta de plataforma, sin membresía en ninguna empresa; las credenciales de arranque se usan solo para este comando. Si la base no tiene perfiles, el script instala el catálogo generado en `supabase/catalogo-identidad.sql`, sin cargar `supabase/seed.sql` ni sus datos de demostración. Si el correo ya es super admin, no cambia usuarios ni contraseñas; después, el super admin crea cada empresa con su primer administrador desde `/plataforma` (UC-53).
 
 Para probar invitaciones en local, usar `APP_URL=http://127.0.0.1:3000`, abrir la aplicación en esa misma dirección y leer el correo en Mailpit. En el proyecto publicado, incluir `${APP_URL}/auth/aceptar` en las URLs de redirección permitidas de Auth y usar `supabase/templates/invite.html` como plantilla de invitación. Si no se pueden personalizar las plantillas con el SMTP predeterminado, configurar un proveedor SMTP propio.
 
@@ -471,8 +472,9 @@ Para que el alcance no crezca en silencio, quedan explícitamente afuera:
 - SAC (aguinaldo), adelantos y liquidación final.
 - Licencias (maternidad, paternidad, examen) y un calendario maestro de feriados; el feriado puntual se carga como excepción del horario de cada empleado.
 - Exportaciones impositivas o previsionales (AFIP, SIJP).
-- Más de una empresa.
 - Aprobación de vacaciones en varios niveles. La advertencia de cobertura por grupos (TK-20, M3.1) no aprueba en niveles ni bloquea: solo avisa.
+
+La operación con **varias empresas** entró con TK-39 (ADR 0015): membresías con perfil por empresa, una empresa activa por sesión y un super admin de plataforma sin acceso a datos de empresa.
 - Notificaciones por correo y recibos en PDF (fase 7).
 
 La ampliación aprobada por el TK-20 (`docs/07-plan-de-mejoras-operativas.md`) agrega horarios, cruce de faltas, horas adicionales, propuesta/corrección de horas con recargos configurables, cobertura de vacaciones solo con advertencia, conceptos por etapa/base/orden y presentismo con decisión manual. Esas reglas se implementan ticket por ticket y no alteran las protecciones de planillas pagadas (ADR 0004).

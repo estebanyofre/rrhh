@@ -32,6 +32,24 @@ WITH empleado AS (
 )
 SELECT set_config('test.empleado_linea', id::text, true) FROM empleado;
 
+-- TK-39: los actores sembrados actuan en la empresa de la prueba.
+INSERT INTO public.empresa_usuarios (empresa_id, usuario_id, perfil_id, activo, estado)
+SELECT current_setting('test.empresa_linea')::bigint, u.id, p.id, true, 'ACTIVA'
+FROM public.usuarios u
+JOIN public.perfiles p ON p.codigo = CASE u.id
+  WHEN '00000000-0000-4000-8000-000000000102' THEN 'RRHH'
+  WHEN '00000000-0000-4000-8000-000000000103' THEN 'FINANZAS'
+  WHEN '00000000-0000-4000-8000-000000000104' THEN 'JEFE_UNIDAD'
+  ELSE 'EMPLEADO' END
+WHERE u.id IN ('00000000-0000-4000-8000-000000000102', '00000000-0000-4000-8000-000000000103',
+               '00000000-0000-4000-8000-000000000104', '00000000-0000-4000-8000-000000000105')
+ON CONFLICT (empresa_id, usuario_id) DO UPDATE
+  SET perfil_id = EXCLUDED.perfil_id, activo = true, estado = 'ACTIVA';
+DELETE FROM public.empresa_usuarios
+WHERE usuario_id IN ('00000000-0000-4000-8000-000000000102', '00000000-0000-4000-8000-000000000103',
+                     '00000000-0000-4000-8000-000000000104', '00000000-0000-4000-8000-000000000105')
+  AND empresa_id <> current_setting('test.empresa_linea')::bigint;
+
 WITH categoria AS (
   INSERT INTO public.categorias (empresa_id, codigo, nombre, modalidad)
   VALUES (current_setting('test.empresa_linea')::bigint, 'PRECIO', 'Categoría de prueba', 'MENSUAL')

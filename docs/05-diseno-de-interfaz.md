@@ -309,7 +309,7 @@ Todo en español de Argentina. Toda fecha se muestra y se ingresa siempre en for
 ### 5.1 Estructura
 
 - **Barra lateral.** 256 px desplegada, 72 px contraída. Fondo `surface`, borde derecho, navegación en grupos que se expanden. La sección activa lleva una pastilla lavanda con ícono púrpura. Contraída, muestra ayudas al pasar el cursor. Abajo: usuario, perfil y "Mi perfil". El estado se recuerda por usuario.
-- **Encabezado.** 64 px. A la izquierda, el nombre de la empresa y las migas de pan. A la derecha: búsqueda, acción rápida y menú del usuario. No lleva selector de organización, porque hay una sola empresa. Las notificaciones llegan en la fase 7; hasta entonces el lugar lo ocupa el conteo de pendientes, que enlaza al Inicio.
+- **Encabezado.** 64 px. A la izquierda, el nombre de la empresa activa y las migas de pan. Si el usuario tiene más de una empresa, ese nombre es un botón **Cambiar empresa** (`building-2`) que abre la página de elección (`/empresas`); nunca se ven dos empresas a la vez. A la derecha: búsqueda, acción rápida y menú del usuario. Las notificaciones llegan en la fase 7; hasta entonces el lugar lo ocupa el conteo de pendientes, que enlaza al Inicio.
 - **Contenido.** Fondo `bg`, ancho adaptable hasta 1440 px.
 
 ### 5.2 Menú
@@ -631,6 +631,12 @@ El empleado entra por un menú corto y ve solo lo suyo:
 | Mis vacaciones | Saldos, solicitudes, nueva solicitud y cancelación |
 | Mis recibos | Sus líneas de planillas pagadas, con el desglose de conceptos |
 | Mi perfil | Nombre, correo y cierre de sesión |
+
+### 6.14 Plataforma y elección de empresa (TK-39)
+
+- **Elección de empresa (`/empresas`).** Sin el layout de empresa. Lista las empresas con membresía activa (nombre, perfil en esa empresa) para entrar, y las invitaciones pendientes con **Aceptar** y **Rechazar** (UC-58), mostrando quién invitó y con qué perfil. Con una sola membresía activa y sin pendientes no se muestra: se entra directo. Sin membresías, el estado «Todavía no tenés acceso a ninguna empresa» con cómo pedirlo.
+- **Plataforma (`/plataforma`, solo super admin).** Panel mínimo, fuera del menú de empresa: tarjetas con totales (empresas, usuarios distintos, membresías activas) y una tabla por empresa —nombre, estado (activa/suspendida), usuarios activos, empleados y último acceso— sin datos de negocio ni nombres de personas. Acciones: **Nueva empresa** (`/plataforma/empresas/nueva`: nombre de la empresa y primer administrador), **Suspender**/**Reactivar** con confirmación. Una empresa sin primer administrador (invitación fallida o pendiente) lo muestra en su fila y ofrece reenviar o cancelar la invitación.
+- **Empresa suspendida.** Si la empresa activa se suspende, la siguiente pantalla vuelve a `/empresas` con el aviso «Esta empresa está suspendida» sobre esa tarjeta, sin perder el acceso a las demás.
 
 ### 6.13 Acceso y páginas de estado
 

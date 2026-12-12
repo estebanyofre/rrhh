@@ -27,6 +27,7 @@ export class DrizzleGruposCobertura implements RegistroGruposCobertura {
     const integrantes = sql.join(datos.integrantes.map((id) => sql`${id}::bigint`), sql`, `);
     await this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [fila] = await tx.execute<{ error: string | null }>(sql`
         select private.guardar_grupo_vacacional(${datos.empresaId}::bigint,
           ${datos.grupoId}::bigint, ${datos.nombre}, ${datos.minimo}::smallint,
@@ -39,6 +40,7 @@ export class DrizzleGruposCobertura implements RegistroGruposCobertura {
   async desactivar(actor: ContextoUsuario, grupoId: number): Promise<void> {
     await this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [fila] = await tx.execute<{ error: string | null }>(sql`
         select private.desactivar_grupo_vacacional(${grupoId}::bigint) as error`);
       if (!fila) throw new Error("No se obtuvo el resultado de la desactivación.");
@@ -49,6 +51,7 @@ export class DrizzleGruposCobertura implements RegistroGruposCobertura {
   async consultar(actor: ContextoUsuario, empresaId: EmpresaId): Promise<readonly GrupoCoberturaVista[]> {
     return this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [fila] = await tx.execute<{ datos: GruposConfigPlano[] | null }>(sql`
         select private.grupos_vacacionales_config(${empresaId}::bigint) as datos`);
       return (fila?.datos ?? []).map((grupo) => ({
@@ -71,6 +74,7 @@ export class DrizzleGruposCobertura implements RegistroGruposCobertura {
   }[]> {
     return this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [fila] = await tx.execute<{ datos: ConflictosPlano | null }>(sql`
         select private.datos_conflictos_cobertura(${empresaId}::bigint,
           ${desde}::date, ${hasta}::date) as datos`);
@@ -99,6 +103,7 @@ export class DrizzleGruposCobertura implements RegistroGruposCobertura {
   async horariosDeEmpleado(actor: ContextoUsuario, empleadoId: EmpleadoId): Promise<readonly VigenciaHorario[]> {
     return this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [fila] = await tx.execute<{ datos: readonly VigenciaHorario[] | null }>(sql`
         select private.horarios_de_empleado(${empleadoId}::bigint) as datos`);
       return fila?.datos ?? [];

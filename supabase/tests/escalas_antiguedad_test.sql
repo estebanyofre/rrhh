@@ -29,6 +29,20 @@ SELECT lives_ok(
   'RN-VAC-01: dos empresas pueden usar el mismo rango'
 );
 
+-- TK-39: los actores sembrados actuan en la empresa A de la prueba.
+INSERT INTO public.empresa_usuarios (empresa_id, usuario_id, perfil_id, activo, estado)
+SELECT (SELECT id FROM public.empresas WHERE nombre = 'RN-VAC-01 A'), u.id, p.id, true, 'ACTIVA'
+FROM public.usuarios u
+JOIN public.perfiles p ON p.codigo = CASE u.id
+  WHEN '00000000-0000-4000-8000-000000000102' THEN 'RRHH'
+  ELSE 'JEFE_UNIDAD' END
+WHERE u.id IN ('00000000-0000-4000-8000-000000000102', '00000000-0000-4000-8000-000000000104')
+ON CONFLICT (empresa_id, usuario_id) DO UPDATE
+  SET perfil_id = EXCLUDED.perfil_id, activo = true, estado = 'ACTIVA';
+DELETE FROM public.empresa_usuarios
+WHERE usuario_id IN ('00000000-0000-4000-8000-000000000102', '00000000-0000-4000-8000-000000000104')
+  AND empresa_id <> (SELECT id FROM public.empresas WHERE nombre = 'RN-VAC-01 A');
+
 SELECT set_config('app.usuario_id', '00000000-0000-4000-8000-000000000104', true);
 SELECT is(
   private.reemplazar_escala_antiguedad((SELECT id FROM public.empresas WHERE nombre = 'RN-VAC-01 A'), '[]'),

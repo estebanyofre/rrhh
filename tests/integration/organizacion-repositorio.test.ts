@@ -42,8 +42,10 @@ beforeAll(async () => {
   if (!perfil) throw new Error("Falta el perfil ADMIN del seed");
   for (const [id, activoUsuario] of [[activo, true], [inactivo, false]] as const) {
     await owner`INSERT INTO auth.users (id, email) VALUES (${id}, ${`${id}@example.invalid`})`;
-    await owner`INSERT INTO public.usuarios (id, email, perfil_id, activo)
-      VALUES (${id}, ${`${id}@example.invalid`}, ${perfil.id}, ${activoUsuario})`;
+    await owner`INSERT INTO public.usuarios (id, email, activo)
+      VALUES (${id}, ${`${id}@example.invalid`}, ${activoUsuario})`;
+    await owner`INSERT INTO public.empresa_usuarios (empresa_id, usuario_id, perfil_id, activo, estado)
+      VALUES (${empresaId}, ${id}, ${perfil.id}, true, 'ACTIVA')`;
   }
   await owner`INSERT INTO public.unidades_negocio (empresa_id, codigo, nombre, activa) VALUES
     (${empresaId}, ${`B-${sufijoFixture}`}, 'Comercial', true),

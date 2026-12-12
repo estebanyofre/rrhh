@@ -23,8 +23,27 @@ SELECT set_config('test.emp_otro_m22',
 
 INSERT INTO public.empleado_unidad_negocio (empleado_id, unidad_negocio_id, vigente_desde)
 VALUES (current_setting('test.emp_m22')::bigint, current_setting('test.unidad_m22')::bigint, '2020-01-01');
-INSERT INTO public.usuario_unidad_negocio (usuario_id, unidad_negocio_id)
-VALUES ('00000000-0000-4000-8000-000000000104'::uuid, current_setting('test.unidad_m22')::bigint);
+-- TK-39: los actores sembrados actuan en la empresa de la prueba.
+INSERT INTO public.empresa_usuarios (empresa_id, usuario_id, perfil_id, activo, estado)
+SELECT current_setting('test.empresa_m22')::bigint, u.id, p.id, true, 'ACTIVA'
+FROM public.usuarios u
+JOIN public.perfiles p ON p.codigo = CASE u.id
+  WHEN '00000000-0000-4000-8000-000000000102' THEN 'RRHH'
+  WHEN '00000000-0000-4000-8000-000000000103' THEN 'FINANZAS'
+  WHEN '00000000-0000-4000-8000-000000000104' THEN 'JEFE_UNIDAD'
+  ELSE 'EMPLEADO' END
+WHERE u.id IN ('00000000-0000-4000-8000-000000000102', '00000000-0000-4000-8000-000000000103',
+               '00000000-0000-4000-8000-000000000104', '00000000-0000-4000-8000-000000000105')
+ON CONFLICT (empresa_id, usuario_id) DO UPDATE
+  SET perfil_id = EXCLUDED.perfil_id, activo = true, estado = 'ACTIVA';
+DELETE FROM public.empresa_usuarios
+WHERE usuario_id IN ('00000000-0000-4000-8000-000000000102', '00000000-0000-4000-8000-000000000103',
+                     '00000000-0000-4000-8000-000000000104', '00000000-0000-4000-8000-000000000105')
+  AND empresa_id <> current_setting('test.empresa_m22')::bigint;
+
+INSERT INTO public.usuario_unidad_negocio (empresa_id, usuario_id, unidad_negocio_id)
+VALUES (current_setting('test.empresa_m22')::bigint,
+        '00000000-0000-4000-8000-000000000104'::uuid, current_setting('test.unidad_m22')::bigint);
 
 -- UC-42 · RN-HOR-11: RRHH carga minutos adicionales.
 SELECT set_config('app.usuario_id', '00000000-0000-4000-8000-000000000102', true);

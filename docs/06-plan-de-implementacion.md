@@ -507,9 +507,21 @@ Depende de: Hito 2. Cubre UC-47 a UC-52 · RN-EQU-01 a RN-EQU-12. Fuera: compras
 - [x] Renovaciones y reemplazos anticipados con meses calendario y reinicio opcional del plazo.
 - [x] Demos 1–3 del issue #19 verificadas en pgTAP, integración y recorrido autenticado con Playwright sobre el build de producción (entrada de stock → entrega mixta → devolución parcial → baja con pendientes → devolución posterior al egreso → reemplazo anticipado con previsualización → historia y renovaciones), con capturas como evidencia. Queda pendiente la demo con el usuario al cierre del hito y el acuerdo SRT 299/2011 con Higiene y Seguridad antes de producción.
 
+### TK-39 · Super admin y múltiples empresas (issue #39)
+
+Depende de: todo el sistema actual (reemplaza `RN-ORG-08`). Cubre UC-53 a UC-58 y `RN-AUT-10` a `RN-AUT-14` (ADR 0015). Fuera: compartir legajos entre empresas y acceso del super admin a datos de negocio.
+
+- [x] Especificación: ADR 0015, glosario, `RN-AUT-10…14`, UC-53…58, DER (`empresa_usuarios`, `empleados.empresa_id`, `empresas.activa`) y pantallas de plataforma/elección en `05` §6.14.
+- [x] Migración de membresías con backfill desde la empresa única actual; `usuarios` sin `perfil_id` y con `es_super_admin`.
+- [x] Empresa activa por sesión (cookie validada contra la membresía) y página de elección `/empresas`.
+- [x] Aislamiento por empresa en RLS y funciones `private.*`, con tests cruzados entre empresas.
+- [x] Invitaciones por membresía (existente → `PENDIENTE` → aceptar/rechazar) y CRUD de usuarios por empresa activa.
+- [x] Plataforma del super admin: estadísticas agregadas, crear empresa + primer administrador, suspender/reactivar, script de arranque del super admin.
+- [x] Interfaz de cambio de empresa; recorrido verificado en integración (RLS/contexto con `rrhh_app`) y pgTAP. Queda la demo visual autenticada con el usuario.
+
 ## 5. Lo que queda fuera de este plan
 
-Siguen fuera del alcance de la primera versión: SAC, horas extras, licencias, feriados, exportaciones impositivas, más de una empresa, y los módulos del prompt que no existen en este sistema.
+Siguen fuera del alcance de la primera versión: SAC, horas extras, licencias, feriados, exportaciones impositivas, y los módulos del prompt que no existen en este sistema. (Más de una empresa dejó de estar fuera de alcance con TK-39.)
 
 ## 6. Cómo se inicia
 

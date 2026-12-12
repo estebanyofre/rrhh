@@ -162,14 +162,19 @@ it("UC-30/UC-31 · RN-LIQ-08/15/19/21/22 · RN-FAL-10: genera, edita y regenera 
       })).rejects.toThrow("LIQ-REGENERACION-PENDIENTE");
       const [sinBorradoParcial] = await db.execute(sql`select id from public.faltas where id = ${descontada.id}`);
       expect(sinBorradoParcial).toBeDefined();
-      const jefe = unUsuario({ perfil: "JEFE_UNIDAD", id: "00000000-0000-4000-8000-000000000104" });
+      const jefe = unUsuario({ perfil: "JEFE_UNIDAD", id: "00000000-0000-4000-8000-000000000104", empresaId: Number(empresa.id), unidades: [Number(unidad.id)] });
       const faltas = new DrizzleRegistroFaltas(drizzle(app));
       const faltaId = idDe<"Falta">(Number(descontada.id));
       await expect(faltas.borrar(jefe, faltaId)).rejects.toMatchObject({ codigo: "AUT-FUERA-DE-ALCANCE" });
       await expect(registro.regenerarPorFalta(jefe, periodoId, empleadoId)).rejects
         .toMatchObject({ codigo: "AUT-SIN-PERMISO" });
       await db.execute(sql`
-        insert into public.usuario_unidad_negocio (usuario_id, unidad_negocio_id) values (${jefe.id}, ${unidad.id})
+        insert into public.empresa_usuarios (empresa_id, usuario_id, perfil_id, activo, estado)
+        select ${empresa.id}, ${jefe.id}, id, true, 'ACTIVA' from public.perfiles where codigo = 'JEFE_UNIDAD'
+        on conflict (empresa_id, usuario_id) do nothing
+      `);
+      await db.execute(sql`
+        insert into public.usuario_unidad_negocio (empresa_id, usuario_id, unidad_negocio_id) values (${empresa.id}, ${jefe.id}, ${unidad.id})
       `);
       await faltas.borrar(jefe, faltaId);
       const [sinDescuento] = await registro.consultar(actor, periodoId);
@@ -193,6 +198,7 @@ it("UC-30/UC-31 · RN-LIQ-08/15/19/21/22 · RN-FAL-10: genera, edita y regenera 
         await tx`delete from public.empleados where dni = ${dni}`;
         await tx`delete from public.usuario_unidad_negocio
           where unidad_negocio_id in (select id from public.unidades_negocio where empresa_id = ${empresa.id})`;
+        await tx`delete from public.empresa_usuarios where empresa_id = ${empresa.id}`;
         await tx`delete from public.unidades_negocio where empresa_id = ${empresa.id}`;
         await tx`delete from public.categorias where empresa_id = ${empresa.id}`;
         await tx`delete from public.tipos_falta where empresa_id = ${empresa.id}`;

@@ -25,7 +25,7 @@ it("UC-02 / UC-15 · RN-AUT-08/09: RRHH vincula al invitado y este solo lee su l
   const email = `${randomUUID()}@example.invalid`;
   let id: UsuarioId | undefined;
   try {
-    const rrhh = await lector.cargar(uuidDe<"Usuario">("00000000-0000-4000-8000-000000000102"));
+    const rrhh = await lector.cargar(uuidDe<"Usuario">("00000000-0000-4000-8000-000000000102"), null);
     if (!rrhh) throw new Error("Falta el usuario RRHH del seed");
     const registro = new DrizzleRegistroInvitacion(db);
     const invitar = crearInvitarUsuario(
@@ -42,23 +42,23 @@ it("UC-02 / UC-15 · RN-AUT-08/09: RRHH vincula al invitado y este solo lee su l
     `;
     const [propio, ajeno] = filas.map((fila) => idDe<"Empleado">(Number(fila.id)));
     if (!propio || !ajeno) throw new Error("Faltan legajos de prueba");
-    expect(await registro.listarLegajosDisponibles(rrhh.contexto.id)).toContainEqual(expect.objectContaining({ id: String(propio) }));
+    expect(await registro.listarLegajosDisponibles(rrhh.contexto)).toContainEqual(expect.objectContaining({ id: String(propio) }));
     const datos = { email, nombres: "Ana", apellido: "Paz", perfil: "EMPLEADO" as const, unidades: [], empleadoId: propio };
     ({ id } = await invitar(rrhh.contexto, datos));
     const auth = await cliente.auth.admin.getUserById(id);
     expect(auth.error).toBeNull();
     expect(auth.data.user).toMatchObject({ id, email });
-    expect(await lector.cargar(id)).toMatchObject({ activo: true, contexto: { id, email, perfil: "EMPLEADO", nombre: "Ana Paz" } });
-    const invitado = await lector.cargar(id);
+    expect(await lector.cargar(id, null)).toMatchObject({ activo: true, contexto: { id, email, perfil: "EMPLEADO", nombre: "Ana Paz" } });
+    const invitado = await lector.cargar(id, null);
     if (!invitado) throw new Error("Falta el contexto del invitado");
     const empleados = new DrizzleLectorEmpleados(db);
     expect(await empleados.consultar(invitado.contexto, propio)).not.toBeNull();
     expect(await empleados.consultar(invitado.contexto, ajeno)).toBeNull();
-    expect(await registro.listarLegajosDisponibles(rrhh.contexto.id)).not.toContainEqual(expect.objectContaining({ id: String(propio) }));
-    expect(await registro.listarLegajosDisponibles(id)).toEqual([]);
+    expect(await registro.listarLegajosDisponibles(rrhh.contexto)).not.toContainEqual(expect.objectContaining({ id: String(propio) }));
+    expect(await registro.listarLegajosDisponibles(invitado.contexto)).toEqual([]);
     await expect(invitar(rrhh.contexto, { ...datos, email: `otro-${email}` }))
       .rejects.toMatchObject({ codigo: "USR-LEGAJO-YA-VINCULADO" });
-    await expect(registro.registrar(rrhh.contexto.id, id, {
+    await expect(registro.registrar(rrhh.contexto, id, {
       email, nombres: "Ana", apellido: "Paz", perfil: "ADMIN", unidades: [],
     })).rejects.toMatchObject({ codigo: "AUT-PERMISO-INSUFICIENTE" });
   } finally {

@@ -142,7 +142,7 @@ export function Inicio({ usuario, datos, personal, mes, unidad, hoy, saludo = "H
     <section aria-labelledby="titulo-inicio" className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs uppercase tracking-wide text-text-3">Inicio · <span>{ETIQUETA_PERFIL[usuario.perfil]}</span></p>
+          <p className="text-xs uppercase tracking-wide text-text-3">Inicio · <span>{usuario.perfil ? ETIQUETA_PERFIL[usuario.perfil] : "Super admin"}</span></p>
           <h1 id="titulo-inicio" className="mt-1 text-3xl font-semibold">{saludo}, {nombre}</h1>
           <p className="text-sm text-text-2">{hoy && `${fecha(hoy)} · `}{usuario.perfil === "EMPLEADO" ? "Tu resumen personal." : "Esto pasa hoy con tu gente."}</p>
         </div>

@@ -11,6 +11,8 @@ export const empresas = pgTable(
     cuit: text("cuit"),
     nombreFantasia: text("nombre_fantasia"),
     logoPath: text("logo_path"),
+    // TK-39: suspender una empresa bloquea sus sesiones sin borrar datos.
+    activa: boolean("activa").notNull().default(true),
     baseDiasMes: smallint("base_dias_mes").notNull().default(30),
     umbralGrupoKpi: smallint("umbral_grupo_kpi").notNull().default(3),
     umbralSancionesRiesgo: smallint("umbral_sanciones_riesgo").notNull().default(3),

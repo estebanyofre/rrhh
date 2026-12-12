@@ -115,7 +115,7 @@ const MENU: readonly GrupoNavegacion[] = [
  */
 export function navegacionVisible(
   permisos: ReadonlySet<CodigoPermiso>,
-  perfil: CodigoPerfil,
+  perfil: CodigoPerfil | null,
   tieneLegajo = false,
 ): readonly GrupoNavegacion[] {
   const tienePermiso = (entrada: EntradaNavegacion): boolean => {

@@ -22,6 +22,7 @@ export class DrizzleLectorCruceFalta {
     // (pool de una sola conexión en pruebas) se bloquearía.
     const falta = await this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [fila] = await tx.execute<{
         empleadoId: string;
         fechaDesde: string;

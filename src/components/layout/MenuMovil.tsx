@@ -6,7 +6,7 @@ import { cn } from "cn";
 import { ListaNavegacion } from "./ListaNavegacion";
 import type { GrupoNavegacion } from "./navegacion";
 import type { UsuarioDeNavegacion } from "./NavLateral";
-import { ESTILO_PERFIL, ETIQUETA_PERFIL, iniciales } from "./perfil";
+import { estiloPerfil, etiquetaPerfil, iniciales } from "./perfil";
 import { usePathname } from "next/navigation";
 
 interface Props {
@@ -70,7 +70,7 @@ export function MenuMovil({ usuario, grupos }: Props) {
             <span
               className={cn(
                 "flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
-                ESTILO_PERFIL[usuario.perfil],
+                estiloPerfil(usuario.perfil),
               )}
               aria-hidden="true"
             >
@@ -78,7 +78,7 @@ export function MenuMovil({ usuario, grupos }: Props) {
             </span>
             <div className="min-w-0">
               <p className="truncate text-[13px] font-medium text-text">{usuario.nombre}</p>
-              <p className="truncate text-xs text-text-3">{ETIQUETA_PERFIL[usuario.perfil]}</p>
+              <p className="truncate text-xs text-text-3">{etiquetaPerfil(usuario.perfil)}</p>
             </div>
           </div>
         </div>

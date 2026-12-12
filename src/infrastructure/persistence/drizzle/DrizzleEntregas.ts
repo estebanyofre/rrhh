@@ -57,6 +57,7 @@ export class DrizzleEntregas implements RegistroEntregas, LectorEntregas {
   async registrarEntrega(actor: ContextoUsuario, comando: ComandoEntrega): Promise<number> {
     return this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [fila] = await tx.execute<{ error: string | null; entregaId: string | null }>(sql`
         select error, entrega_id::text as "entregaId" from private.registrar_entrega(
           ${comando.empleadoId}::bigint, ${comando.fecha}::date, ${comando.claveIdempotencia},
@@ -77,6 +78,7 @@ export class DrizzleEntregas implements RegistroEntregas, LectorEntregas {
   private async ejecutar(actor: ContextoUsuario, consulta: ReturnType<typeof sql>): Promise<void> {
     return this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [fila] = await tx.execute<{ error: string | null }>(consulta);
       if (!fila) throw new Error("No se obtuvo el resultado de la operación.");
       if (fila.error) throw new DomainError(fila.error);
@@ -297,6 +299,7 @@ export class DrizzleEntregas implements RegistroEntregas, LectorEntregas {
   private async enTransaccion<T>(actor: ContextoUsuario, trabajo: (tx: Tx) => Promise<T>): Promise<T> {
     return this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       return trabajo(tx as Tx);
     });
   }

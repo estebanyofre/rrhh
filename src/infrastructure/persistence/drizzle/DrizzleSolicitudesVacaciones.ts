@@ -36,6 +36,7 @@ export class DrizzleSolicitudesVacaciones {
   async solicitar(actor: ContextoUsuario, datos: DatosSolicitudVacaciones & { dias: number }): Promise<void> {
     await this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [fila] = await tx.execute<{ error: string | null }>(sql`
         select private.solicitar_vacaciones(${datos.empleadoId}::bigint, ${datos.anioPeriodo}::integer,
           ${datos.desde}::date, ${datos.hasta}::date, ${datos.comentario}) as error
@@ -54,6 +55,7 @@ export class DrizzleSolicitudesVacaciones {
   ): Promise<string | null> {
     return this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [plano] = await tx.execute<{ datos: DatosCoberturaPlano | null }>(sql`
         select private.datos_cobertura_solicitud(${empleadoId}::bigint,
           ${desde}::date, ${hasta}::date) as datos`);
@@ -74,6 +76,7 @@ export class DrizzleSolicitudesVacaciones {
   ): Promise<string | null> {
     return this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       // Serializa decisiones simultáneas sobre los mismos grupos.
       await tx.execute(sql`select private.bloquear_grupos_de(${datos.empleadoId}::bigint)`);
       const [plano] = await tx.execute<{ datos: DatosCoberturaPlano | null }>(sql`
@@ -102,6 +105,7 @@ export class DrizzleSolicitudesVacaciones {
   ): Promise<{ advertencia: string | null; destinatario: DestinatarioSolicitudVacaciones | null }> {
     return this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [plano] = await tx.execute<{ datos: DatosCoberturaPlano | null }>(sql`
         select private.datos_cobertura_aprobacion(${solicitud}::bigint) as datos`);
       const datosSolicitud = plano?.datos?.solicitud;
@@ -172,6 +176,7 @@ export class DrizzleSolicitudesVacaciones {
   ): Promise<DestinatarioSolicitudVacaciones | null> {
     return this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [fila] = await tx.execute<{ error: string | null }>(consulta);
       if (!fila) throw new Error("No se obtuvo el resultado de la resolución.");
       if (fila.error) throw new DomainError(fila.error);
@@ -189,6 +194,7 @@ export class DrizzleSolicitudesVacaciones {
   private async ejecutar(actor: ContextoUsuario, consulta: ReturnType<typeof sql>) {
     await this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [fila] = await tx.execute<{ error: string | null }>(consulta);
       if (!fila) throw new Error("No se obtuvo el resultado de la operación.");
       if (fila.error) throw new DomainError(fila.error);
@@ -198,6 +204,7 @@ export class DrizzleSolicitudesVacaciones {
   async consultarRevision(actor: ContextoUsuario, pestania: PestaniaRevision): Promise<readonly SolicitudRevisionVista[]> {
     return this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [fila] = await tx.execute<{ datos: SolicitudRevisionVista[] | null }>(sql`
         select private.solicitudes_en_revision(${pestania}) as datos
       `);
@@ -217,6 +224,7 @@ export class DrizzleSolicitudesVacaciones {
   ): Promise<CalendarioVacacionesVista | null> {
     return this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [fila] = await tx.execute<{ datos: CalendarioVacacionesVista | null }>(sql`
         select private.calendario_vacaciones(${desde}::date, ${hasta}::date, ${unidadId}::bigint) as datos
       `);
@@ -239,6 +247,7 @@ export class DrizzleSolicitudesVacaciones {
   async consultar(actor: ContextoUsuario, objetivo: EmpleadoId | null): Promise<VacacionesEmpleadoVista | null> {
     return this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [fila] = await tx.execute<{ datos: DatosVacaciones | null }>(sql`
         select private.vacaciones_para_solicitar(${objetivo}::bigint) as datos
       `);

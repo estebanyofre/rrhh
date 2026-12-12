@@ -14,6 +14,30 @@ SELECT e.id, t.id, '2020-01-01', '2020-01-02', t.descuenta_sueldo, t.exige_certi
 JOIN public.formas_pago f ON f.id = e.forma_pago_default_id
 JOIN public.tipos_falta t ON t.empresa_id = f.empresa_id AND t.codigo = 'ENFERMEDAD'
 WHERE e.apellido = 'UC-18 prueba';
+-- TK-39: los actores sembrados actuan en la empresa de la prueba.
+INSERT INTO public.empresa_usuarios (empresa_id, usuario_id, perfil_id, activo, estado)
+SELECT (SELECT id FROM public.empresas WHERE nombre = 'UC-18 prueba'), u.id, p.id, true, 'ACTIVA'
+FROM public.usuarios u
+JOIN public.perfiles p ON p.codigo = CASE u.id
+  WHEN '00000000-0000-4000-8000-000000000102' THEN 'RRHH'
+  WHEN '00000000-0000-4000-8000-000000000104' THEN 'JEFE_UNIDAD'
+  ELSE 'EMPLEADO' END
+WHERE u.id IN ('00000000-0000-4000-8000-000000000102', '00000000-0000-4000-8000-000000000104',
+               '00000000-0000-4000-8000-000000000105')
+ON CONFLICT (empresa_id, usuario_id) DO UPDATE
+  SET perfil_id = EXCLUDED.perfil_id, activo = true, estado = 'ACTIVA';
+DELETE FROM public.empresa_usuarios
+WHERE usuario_id IN ('00000000-0000-4000-8000-000000000102', '00000000-0000-4000-8000-000000000104',
+                     '00000000-0000-4000-8000-000000000105')
+  AND empresa_id <> (SELECT id FROM public.empresas WHERE nombre = 'UC-18 prueba');
+INSERT INTO public.unidades_negocio (empresa_id, codigo, nombre)
+SELECT id, 'UC18U', 'Unidad UC18' FROM public.empresas WHERE nombre = 'UC-18 prueba';
+INSERT INTO public.usuario_unidad_negocio (empresa_id, usuario_id, unidad_negocio_id)
+SELECT e.id, '00000000-0000-4000-8000-000000000104'::uuid, un.id
+FROM public.empresas e
+JOIN public.unidades_negocio un ON un.empresa_id = e.id AND un.codigo = 'UC18U'
+WHERE e.nombre = 'UC-18 prueba';
+
 SELECT set_config('app.usuario_id', '00000000-0000-4000-8000-000000000105', true);
 SELECT set_config('test.falta_propia', (SELECT f.id::text FROM public.faltas f JOIN public.empleados e ON e.id = f.empleado_id WHERE e.dni = '00000003'), true);
 SELECT is(private.justificar_falta((SELECT f.id FROM public.faltas f JOIN public.empleados e ON e.id = f.empleado_id
@@ -73,8 +97,8 @@ SELECT is(private.revisar_justificacion(current_setting('test.falta_propia')::bi
   'FAL-TRANSICION-INVALIDA', 'RN-FAL-07: no vuelve a revisar una falta justificada');
 SELECT set_config('app.usuario_id', '00000000-0000-4000-8000-000000000104', true);
 INSERT INTO public.empleado_unidad_negocio (empleado_id, unidad_negocio_id, vigente_desde)
-SELECT (SELECT id FROM public.empleados WHERE dni = '00000004'), unidad_negocio_id, '2020-01-01'
-FROM public.usuario_unidad_negocio WHERE usuario_id = current_setting('app.usuario_id')::uuid LIMIT 1;
+SELECT (SELECT id FROM public.empleados WHERE dni = '00000004'), id, '2020-01-01'
+FROM public.unidades_negocio WHERE codigo = 'UC18U';
 UPDATE public.faltas SET estado_justificacion = 'PENDIENTE_REVISION', justificacion = 'En revisión'
 WHERE empleado_id = (SELECT id FROM public.empleados WHERE dni = '00000004');
 SELECT is(private.revisar_justificacion((SELECT f.id FROM public.faltas f JOIN public.empleados e ON e.id = f.empleado_id

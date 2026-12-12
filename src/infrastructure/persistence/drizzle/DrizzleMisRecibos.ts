@@ -20,6 +20,7 @@ export class DrizzleMisRecibos {
   private async buscar(actor: ContextoUsuario, lineaId?: number): Promise<ReciboVista[] | ReciboVista | null> {
     return this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [fila] = await tx.execute<{ recibos: ReciboVista[] }>(sql`
         select coalesce(jsonb_agg(jsonb_build_object(
           'id', l.id, 'anio', pe.anio, 'mes', pe.mes, 'pagadaEn', p.pagada_en,
