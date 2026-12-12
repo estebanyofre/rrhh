@@ -13,6 +13,8 @@ import { asignarConcepto, cargarTasa, cargarVigenciaEtapa, guardarConcepto, guar
 export const metadata = { title: "Conceptos y tasas" };
 
 const RUTA = "/liquidacion/conceptos";
+/** La tasa viene en milésimas de punto porcentual (11 % es 11000). */
+const porcentaje = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 3 });
 
 /** UC-28 · M4.1: listado con filtros, detalle con vigencias y alta guiada. */
 export default async function ConceptosPage({ searchParams }: Pick<PageProps<"/liquidacion/conceptos">, "searchParams">) {
@@ -143,7 +145,7 @@ export default async function ConceptosPage({ searchParams }: Pick<PageProps<"/l
                 <span className="text-text-2">
                   {config.forma === "FIJO" && config.montoCentavos !== null
                     ? `Monto fijo: ${(config.montoCentavos / 100).toLocaleString("es-AR")}`
-                    : `Porcentaje: ${(config.tasa ?? 0) / 1000} %`}
+                    : `Porcentaje: ${porcentaje.format((config.tasa ?? 0) / 1000)} %`}
                   {" · "}
                   {config.base === "SALARIO_BASICO" ? "Salario básico" : "Bruto sin faltas"}
                   {" · desde "}

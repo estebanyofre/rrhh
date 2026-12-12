@@ -257,8 +257,6 @@ Las rutas con `[id]`, `[lineaId]` o `[periodo]` se abren desde un registro exist
 
 `/liquidacion/conceptos` · `img/finanzas-conceptos.png` — La misma pantalla con perfil Finanzas.
 
-> **Atención: porcentajes mostrados incorrectamente.** En estas capturas, algunas tasas aparecen expresadas en milésimas de punto sin convertir: por ejemplo, `11000 %` corresponde a **11 %**. No uses la cifra mostrada como porcentaje real; verificá la tasa con el responsable de liquidación. Las imágenes muestran el comportamiento actual de la interfaz, pendiente de corrección.
-
 ## Equipos
 
 ![Catálogo de artículos](img/equipos-articulos.png)

@@ -12,6 +12,8 @@ const ETIQUETA_BASE: Record<string, string> = {
   BRUTO_SIN_FALTAS: "Bruto sin faltas", BRUTO_CON_FALTAS: "Bruto con faltas", SALARIO_BASICO: "Salario básico",
 };
 const ETIQUETA_FORMA: Record<string, string> = { FIJO: "Fijo", PORCENTAJE: "Porcentaje" };
+/** La tasa viene en milésimas de punto porcentual (11 % es 11000). */
+const porcentaje = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 3 });
 const fecha = (valor: string) => valor.split("-").reverse().join("/");
 
 /** UC-28 · M4.1: nueva vigencia de etapa y asignación por empleado o categoría. */
@@ -54,7 +56,7 @@ export function DetalleConceptoConfigurable({ concepto, accionVigencia, accionAs
               <span className="text-text-2">
                 {vigencia.forma === "FIJO"
                   ? `Monto fijo: ${(vigencia.montoCentavos ?? 0) / 100}`
-                  : `Porcentaje: ${vigencia.tasa} %`}
+                  : `Porcentaje: ${porcentaje.format(vigencia.tasa / 1000)} %`}
                 {vigencia.etapa === null ? "" : ` · etapa ${ETIQUETA_ETAPA[vigencia.etapa] ?? vigencia.etapa}`}
                 {vigencia.base === null ? "" : ` · base ${ETIQUETA_BASE[vigencia.base] ?? vigencia.base}`}
                 {vigencia.ordenAplicacion === null ? "" : ` · orden ${vigencia.ordenAplicacion}`}
