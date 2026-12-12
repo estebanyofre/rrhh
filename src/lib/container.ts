@@ -16,6 +16,8 @@ import {
   type DatosPrimerAdmin,
 } from "@/application/plataforma/Plataforma";
 import { crearListarUsuarios } from "@/application/identidad/ListarUsuarios";
+import { crearGenerarRecuperacion } from "@/application/identidad/GenerarRecuperacion";
+import { crearSolicitarRecuperacion } from "@/application/shared/SolicitarRecuperacion";
 import { crearCambiarEstadoUsuario } from "@/application/identidad/CambiarEstadoUsuario";
 import { crearModificarPerfilYAlcance, exigirAdministrarPerfil } from "@/application/identidad/ModificarPerfilYAlcance";
 import type { EmpresaId, UsuarioId } from "@/domain/shared/Ids";
@@ -122,6 +124,7 @@ import { DrizzleRegistroCategorias } from "@/infrastructure/persistence/drizzle/
 import { DrizzleLectorContextoUsuario } from "@/infrastructure/persistence/drizzle/DrizzleLectorContextoUsuario";
 import { DrizzleLectorUsuarios } from "@/infrastructure/persistence/drizzle/DrizzleLectorUsuarios";
 import { DrizzleEstadoUsuario } from "@/infrastructure/persistence/drizzle/DrizzleEstadoUsuario";
+import { DrizzleCorreoRecuperacion } from "@/infrastructure/persistence/drizzle/DrizzleCorreoRecuperacion";
 import { DrizzlePerfilYAlcance } from "@/infrastructure/persistence/drizzle/DrizzlePerfilYAlcance";
 import { DrizzleMembresias } from "@/infrastructure/persistence/drizzle/DrizzleMembresias";
 import { DrizzlePlataforma } from "@/infrastructure/persistence/drizzle/DrizzlePlataforma";
@@ -274,7 +277,9 @@ export function crearContenedor() {
   const autenticacion = async () => {
     const supabase = await obtenerClienteSesion();
     if (!supabase) throw new Error("Supabase Auth no está configurado");
-    return new AutenticacionSupabase(supabase.auth);
+    const sitio = process.env.APP_URL;
+    const destinoRecuperacion = sitio ? new URL("/auth/aceptar", sitio).href : "";
+    return new AutenticacionSupabase(supabase.auth, destinoRecuperacion);
   };
   const lector = () => new DrizzleLectorContextoUsuario(obtenerDb());
   const proveedorInvitaciones = () => {
@@ -565,6 +570,8 @@ export function crearContenedor() {
       verificarInvitacion: async (tokenHash: string, tipo: "invite" | "recovery") =>
         (await autenticacion()).verificarInvitacion(tokenHash, tipo),
       actualizarPassword: async (password: string) => (await autenticacion()).actualizarPassword(password),
+      solicitarRecuperacion: async (email: string) =>
+        crearSolicitarRecuperacion(await autenticacion())(email),
     },
     organizacion: {
       desactivarUnidad: (...args: Parameters<ReturnType<typeof crearDesactivarUnidad>>) =>
@@ -606,6 +613,11 @@ export function crearContenedor() {
           proveedorInvitaciones(),
           new DrizzleRegistroInvitacion(obtenerDb()),
         )(usuario, datos),
+      generarEnlaceRecuperacion: async (usuario: ContextoUsuario, objetivo: UsuarioId) =>
+        crearGenerarRecuperacion(
+          proveedorInvitaciones(),
+          new DrizzleCorreoRecuperacion(obtenerDb()),
+        )(usuario, objetivo),
       misEmpresas: (actor: ContextoUsuario) =>
         crearListarMisEmpresas(new DrizzleMembresias(obtenerDb()))(actor),
       elegirEmpresa: (...args: Parameters<ReturnType<typeof crearElegirEmpresa>>) =>

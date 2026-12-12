@@ -4,6 +4,12 @@ import { redirect } from "next/navigation";
 import type { EstadoAcceso } from "@/components/acceso/tipos";
 import { crearContenedor } from "@/lib/container";
 
+/**
+ * Paso final de invitación y de recuperación (UC-59/UC-60, RN-AUT-15): el
+ * enlace abre sesión vía verifyOtp y acá se crea la contraseña. En
+ * recuperación la clave se cambia aunque después no haya acceso activo;
+ * lo que no hace el enlace es activar membresías ni aceptar invitaciones.
+ */
 export async function aceptarInvitacion(
   token: string,
   tipo: "invite" | "recovery",
@@ -16,14 +22,37 @@ export async function aceptarInvitacion(
   }
 
   const { autenticacion, sesion } = crearContenedor();
+  const esRecuperacion = tipo === "recovery";
   if (!token || !(await autenticacion.verificarInvitacion(token, tipo))) {
-    return { error: "El enlace de invitación no es válido o venció. Pedí uno nuevo." };
+    return {
+      error: esRecuperacion
+        ? "El enlace para restablecer tu contraseña no es válido o venció. Pedí uno nuevo desde «¿Olvidaste tu contraseña?»."
+        : "El enlace de invitación no es válido o venció. Pedí uno nuevo.",
+    };
   }
 
-  if (!await sesion.actual() || !await autenticacion.actualizarPassword(password)) {
+  if (!esRecuperacion) {
+    if (!await sesion.actual() || !await autenticacion.actualizarPassword(password)) {
+      await autenticacion.cerrarSesion();
+      return { error: "No se pudo completar la invitación. Pedí un nuevo enlace." };
+    }
+    redirect("/");
+  }
+
+  if (!await autenticacion.actualizarPassword(password)) {
     await autenticacion.cerrarSesion();
-    return { error: "No se pudo completar la invitación. Pedí un nuevo enlace." };
+    return { error: "No se pudo restablecer tu contraseña. Pedí un nuevo enlace." };
   }
 
-  redirect("/");
+  const usuario = await sesion.actual();
+  if (!usuario) {
+    await autenticacion.cerrarSesion();
+    redirect("/login?motivo=clave-cambiada-sin-acceso");
+  } else if (usuario.esSuperAdmin) {
+    redirect("/plataforma");
+  } else if (usuario.empresaId === null) {
+    redirect("/empresas");
+  } else {
+    redirect("/");
+  }
 }

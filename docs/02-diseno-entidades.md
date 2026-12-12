@@ -113,6 +113,8 @@ classDiagram
 | RN-AUT-12 (TK-39) | Sin empresa activa no hay permisos de empresa (`AUT-SIN-EMPRESA`), ni siquiera para el super admin. Una sesión trabaja sobre una sola empresa por vez. | Caso de uso, Base |
 | RN-AUT-13 (TK-39) | Invitar a un usuario que ya existe crea una membresía `PENDIENTE`; sin su aceptación no hay acceso a esa empresa. Rechazarla no crea acceso ni cuenta nueva. | Caso de uso, Base |
 | RN-AUT-14 (TK-39) | Una empresa suspendida no admite sesiones de trabajo sobre ella: el contexto de esa empresa deja de armarse en la siguiente petición, sin borrar sus datos. | Caso de uso, Base |
+| RN-AUT-15 (TK-41) | La contraseña es única por usuario en todo el sistema, no por empresa. Un enlace de restablecimiento la cambia globalmente, pero no activa membresías, no acepta invitaciones pendientes ni concede acceso. Solo un ADMIN o RRHH con `usuarios:administrar` en una empresa donde el objetivo es miembro puede generar el enlace para esa persona (UC-60); el correo del objetivo lo resuelve la base desde su id, nunca desde el formulario. | Caso de uso, Base |
+| RN-AUT-16 (TK-41) | Pedir el restablecimiento por correo (UC-59) nunca revela si el correo existe, si la cuenta está activa o si se superó el límite de envíos: la respuesta visible es siempre la misma. | Caso de uso |
 
 ### Operaciones del módulo
 
@@ -128,6 +130,8 @@ classDiagram
 | Suspender o reactivar una empresa | UC-56 | Plataforma (super admin) | Suspendida no admite sesiones de trabajo; sus datos quedan intactos. |
 | Ver estadísticas de plataforma | UC-57 | Plataforma (super admin) | Conteos por empresa (usuarios activos, empleados, último acceso). Sin datos de negocio ni personas. |
 | Aceptar o rechazar una invitación a una empresa | UC-58 | Usuario invitado | `PENDIENTE → ACTIVA` o `→ RECHAZADA`, con el perfil y alcance que cargó quien invitó. |
+| Solicitar el restablecimiento de la contraseña por correo | UC-59 | Sin sesión | Un enlace de un solo uso llega al correo declarado y abre `/auth/aceptar?type=recovery` para crear la contraseña nueva. La respuesta visible es genérica aunque el correo no exista o supere el límite de envíos (RN-AUT-16). |
+| Generar un enlace de restablecimiento para un usuario | UC-60 | `usuarios:administrar` (ADMIN, RRHH) | Solo para miembros de la empresa activa, de cualquier estado o actividad (RN-AUT-15): el correo lo resuelve la base. El enlace se muestra una sola vez a quien lo generó. `AUT-SIN-PERMISO`, `AUT-SIN-EMPRESA`, `USR-NO-MIEMBRO` |
 
 ### Puerto
 

@@ -9,11 +9,16 @@ interface AuthSupabase {
   signOut(): Promise<{ error: unknown }>;
   verifyOtp(parametros: { token_hash: string; type: "invite" | "recovery" }): Promise<{ error: unknown }>;
   updateUser(atributos: { password: string }): Promise<{ error: unknown }>;
+  resetPasswordForEmail(email: string, opciones: { redirectTo: string }): Promise<{ data: unknown; error: unknown }>;
 }
 
 /** Adaptador de Supabase Auth. Se crea por petición con el cliente de cookies. */
 export class AutenticacionSupabase implements Autenticacion {
-  constructor(private readonly auth: AuthSupabase) {}
+  constructor(
+    private readonly auth: AuthSupabase,
+    /** Destino del enlace de recuperación (TK-41): `${APP_URL}/auth/aceptar`. */
+    private readonly destinoRecuperacion: string = "",
+  ) {}
 
   async iniciarSesion(email: string, password: string): Promise<UsuarioId | null> {
     const { data, error } = await this.auth.signInWithPassword({ email, password });
@@ -32,6 +37,12 @@ export class AutenticacionSupabase implements Autenticacion {
 
   async actualizarPassword(password: string): Promise<boolean> {
     const { error } = await this.auth.updateUser({ password });
+    return !error;
+  }
+
+  async solicitarRecuperacion(email: string): Promise<boolean> {
+    if (!this.destinoRecuperacion) return false;
+    const { error } = await this.auth.resetPasswordForEmail(email, { redirectTo: this.destinoRecuperacion });
     return !error;
   }
 }

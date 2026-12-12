@@ -618,7 +618,7 @@ La pantalla más densa del sistema. Debe seguir siendo legible.
 
 - **Empresa.** Los datos comerciales y el logo de la única empresa, en una pantalla propia del grupo Administración. Formulario de una columna con nombre (obligatorio), nombre de fantasía, razón social y CUIT, terminado en **Guardar** y **Cancelar**; debajo, el logo con vista previa, carga o reemplazo y quitado con confirmación. Si todavía no hay empresa, la misma pantalla da el alta y lo dice: con esos datos se habilitan los legajos.
 - **Unidades de negocio.** Listado con código, nombre, cantidad de empleados activos y estado. Búsqueda por código o nombre, y filtro por estado. Acciones: editar el nombre y desactivar con confirmación. La edición y el alta son pantallas propias con **Guardar** y **Cancelar**.
-- **Usuarios.** Tabla con avatar, nombre, correo, perfil, alcance, estado y último acceso. Búsqueda por nombre o correo, filtros por perfil y estado. Acciones: invitar, modificar, activar o desactivar. Al elegir el perfil Jefe de unidad, el formulario exige al menos una unidad. "Invitar usuario" y "Editar perfil y alcance" son pantallas propias con **Guardar** y **Cancelar**; activar o desactivar pide confirmación.
+- **Usuarios.** Tabla con avatar, nombre, correo, perfil, alcance, estado y último acceso. Búsqueda por nombre o correo, filtros por perfil y estado. Acciones: invitar, modificar, activar o desactivar (solo Admin) y restablecer contraseña (Admin y RRHH, UC-60). Al elegir el perfil Jefe de unidad, el formulario exige al menos una unidad. "Invitar usuario" y "Editar perfil y alcance" son pantallas propias con **Guardar** y **Cancelar**; activar o desactivar pide confirmación. Restablecer contraseña pide confirmación explicando que la contraseña es global y que el enlace se muestra una sola vez para compartirlo con la persona.
 
 ### 6.12 Autogestión
 
@@ -640,7 +640,7 @@ El empleado entra por un menú corto y ve solo lo suyo:
 
 ### 6.13 Acceso y páginas de estado
 
-- **Acceso.** Dos paneles: a la izquierda `dark` con una ilustración propia en SVG (barras y una línea en pasteles); a la derecha, la tarjeta con correo, contraseña y errores bajo el campo. Incluye la pantalla de aceptar una invitación y crear la contraseña.
+- **Acceso.** Dos paneles: a la izquierda `dark` con una ilustración propia en SVG (barras y una línea en pasteles); a la derecha, la tarjeta con correo, contraseña y errores bajo el campo. Debajo del formulario, el enlace «¿Olvidaste tu contraseña?» lleva a la pantalla propia de recuperación (UC-59): pide solo el correo y responde siempre con el mismo aviso genérico, exista o no la cuenta (RN-AUT-16). Incluye la pantalla de aceptar una invitación y crear la contraseña, y la de restablecer la contraseña desde un enlace (`/auth/aceptar?type=recovery`, UC-59/UC-60), con textos según el motivo del enlace.
 - **Sin permiso.** Ícono `lock`, explicación de a quién pedir acceso y enlace al Inicio. Nunca un error genérico.
 - **No encontrado.** Ícono `file-question` y enlace al Inicio.
 

@@ -7,7 +7,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { AccionAcceso } from "./tipos";
 
-export function FormularioInvitacion({ accion }: { readonly accion: AccionAcceso }) {
+export function FormularioInvitacion({ accion, textoBoton = "Aceptar invitación" }: {
+  readonly accion: AccionAcceso;
+  readonly textoBoton?: string;
+}) {
   const [estado, enviar, pendiente] = useActionState(accion, { error: null });
   return (
     <form action={enviar} className="space-y-4">
@@ -17,7 +20,7 @@ export function FormularioInvitacion({ accion }: { readonly accion: AccionAcceso
       <p id="ayuda-password" className="text-sm text-text-2">Usá al menos 8 caracteres.</p>
       {estado.error && <Alerta>{estado.error}</Alerta>}
       <Button type="submit" disabled={pendiente} aria-busy={pendiente} className="min-h-11 w-full">
-        {pendiente ? "Guardando…" : "Aceptar invitación"}
+        {pendiente ? "Guardando…" : textoBoton}
       </Button>
     </form>
   );
