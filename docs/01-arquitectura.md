@@ -18,6 +18,7 @@ El sistema es un **monolito modular** construido con **DDD táctico** y **TDD**.
 | CUIT/CUIL del empleado | Un solo campo: para una persona empleada son el mismo número | [0010](adr/0010-cuit-cuil-unico-en-el-legajo.md) |
 | Logs de error del servidor | Una línea JSON redactada por error (stack, cause, entrada y actor resumido), destino configurable con stdout por defecto | [0014](adr/0014-logs-detallados-de-error-en-servidor.md) |
 | Previews de Vercel | Solo `main` compila en Vercel; no hay deploy de preview automático por rama, para no superar el cupo gratuito | [0020](adr/0020-sin-deploys-de-preview-en-vercel.md) |
+| Plan gratuito de Vercel y Supabase | `ignoreCommand` omite el build si el commit solo toca documentación, migraciones o workflows; un ping diario evita la pausa por inactividad de Supabase | [0021](adr/0021-limites-del-plan-gratuito-vercel-y-supabase.md) |
 
 ## 2. Cobertura de requisitos
 
@@ -436,6 +437,8 @@ Reglas:
 | Local | `next dev` | Supabase local en Docker |
 | Staging | Deploy de preview manual (`vercel deploy`; no hay previews automáticos por rama, [0020](adr/0020-sin-deploys-de-preview-en-vercel.md)) | Proyecto Supabase de staging |
 | Producción | Deploy automático desde `main` | Proyecto Supabase de producción |
+
+**Límites del plan gratuito:** Vercel omite el build de `main` cuando el commit solo toca `docs/`, `supabase/`, `.github/` o archivos `*.md` (`ignoreCommand` en `vercel.json`), y el workflow `supabase-keepalive` hace un ping diario para que Supabase no pause el proyecto por inactividad ([0021](adr/0021-limites-del-plan-gratuito-vercel-y-supabase.md)).
 
 **Cambios de base:** siempre por migración versionada. En producción, `supabase db push` antes del deploy de la app, y las migraciones son hacia atrás compatibles (primero se agrega, después se usa, más tarde se borra).
 

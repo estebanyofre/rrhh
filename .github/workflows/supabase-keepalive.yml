@@ -1,0 +1,42 @@
+name: Mantener activo Supabase
+
+# Los proyectos gratuitos de Supabase se pausan tras una semana sin actividad (ADR 0021).
+# Este ping diario llega a Auth y a PostgREST, que consulta la base con el rol anónimo.
+# El rol anónimo no tiene permisos sobre las tablas: la respuesta esperada es 401 con
+# código 42501, y alcanza para contar como actividad sin leer datos.
+
+on:
+  schedule:
+    - cron: "17 12 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    name: Ping a Supabase
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Comprobar Auth
+        env:
+          SUPABASE_PING_URL: ${{ secrets.SUPABASE_PING_URL }}
+          SUPABASE_PING_KEY: ${{ secrets.SUPABASE_PING_KEY }}
+        run: |
+          estado=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 30 \
+            -H "apikey: ${SUPABASE_PING_KEY}" \
+            "${SUPABASE_PING_URL}/auth/v1/health")
+          echo "Auth: HTTP ${estado}"
+          test "${estado}" = "200"
+
+      - name: Consultar la base por PostgREST
+        env:
+          SUPABASE_PING_URL: ${{ secrets.SUPABASE_PING_URL }}
+          SUPABASE_PING_KEY: ${{ secrets.SUPABASE_PING_KEY }}
+        run: |
+          estado=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 30 \
+            -H "apikey: ${SUPABASE_PING_KEY}" \
+            "${SUPABASE_PING_URL}/rest/v1/usuarios?select=id&limit=1")
+          echo "PostgREST: HTTP ${estado}"
+          test "${estado}" -lt 500
