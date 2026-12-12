@@ -20,7 +20,10 @@ function redirigir(destino: URL, desde: NextResponse, requestId: string) {
 /**
  * Primera barrera: renueva la sesión y manda a `/login` si no hay usuario de
  * Auth. La autorización real (perfil activo, permisos y alcance) se hace en el
- * layout y en cada caso de uso.
+ * layout y en cada caso de uso. TK-56: la sesión pendiente del doble factor
+ * tampoco se corta acá a propósito (ADR 0019): sin consultar la base no se
+ * sabe si el usuario tiene factor, recordó el dispositivo o ya registró la
+ * sesión; el bloqueo vive en los layouts y en los casos de uso (RN-AUT-22).
  */
 export async function proxy(request: NextRequest) {
   const requestId = requestIdDeEncabezados(request.headers);

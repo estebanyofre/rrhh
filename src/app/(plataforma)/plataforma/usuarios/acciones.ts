@@ -84,6 +84,37 @@ export async function generarEnlaceRecuperacion(
   }
 }
 
+/**
+ * UC-72 (TK-56): restablece el doble factor de la persona elegida en la
+ * lista. El formulario solo manda su id; la base vuelve a comprobar que
+ * tenga membresías y que no sea otra cuenta de super admin.
+ */
+export async function restablecerDobleFactor(
+  _estado: EstadoConfirmacion,
+  formData: FormData,
+): Promise<EstadoConfirmacion> {
+  const usuario = await sesionActual();
+  const objetivo = usuarioDe(formData);
+  if (!objetivo) return { error: "El usuario no es válido." };
+  try {
+    await crearContenedor().plataforma.restablecerDobleFactor(usuario, objetivo);
+    return {};
+  } catch (error) {
+    if (error instanceof DomainError) {
+      if (error.codigo === "USR-NO-MIEMBRO") {
+        return { error: "Esa persona no tiene membresías o ya no está disponible." };
+      }
+      if (error.codigo === "AUT-SIN-PERMISO" || error.codigo === "AUT-SESION-PENDIENTE") {
+        return { error: "No tenés permiso para restablecer el doble factor." };
+      }
+      if (error.codigo === "DFA-NO-RESTABLECIDO") {
+        return { error: "No se pudo restablecer el doble factor. Verificá el estado del usuario antes de reintentar." };
+      }
+    }
+    throw error;
+  }
+}
+
 /** UC-62: cancela la invitación pendiente de la membresía elegida. */
 export async function cancelarInvitacion(formData: FormData): Promise<void> {
   const usuario = await sesionActual();

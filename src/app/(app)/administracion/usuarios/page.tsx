@@ -7,7 +7,7 @@ import { ETIQUETA_PERFIL } from "@/components/layout/perfil";
 import { BotonNuevo, EncabezadoListado } from "@/components/ui/encabezado-listado";
 import { BarraFiltros, FiltroSelect, FiltroTexto } from "@/components/ui/filtros";
 import { crearContenedor } from "@/lib/container";
-import { generarEnlaceRecuperacion, guardarEstado } from "./acciones";
+import { generarEnlaceRecuperacion, guardarEstado, restablecerDobleFactor } from "./acciones";
 
 export const metadata: Metadata = { title: "Usuarios" };
 
@@ -74,6 +74,7 @@ export default async function UsuariosPage({ searchParams }: PageProps<"/adminis
           accionEstado={puedeEditar ? guardarEstado : undefined}
           puedeRestablecer={perfiles.length > 0}
           accionRecuperacion={generarEnlaceRecuperacion}
+          accionRestablecerDobleFactor={restablecerDobleFactor}
         />
       )}
     </section>

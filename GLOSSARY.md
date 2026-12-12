@@ -36,6 +36,22 @@ _Avoid_: Cuenta, user, perfil (es otra cosa).
 Cambio de la contraseña de un usuario que no la recuerda, mediante un enlace de un solo uso enviado a su correo (UC-59) o generado por un administrador de su empresa (UC-60) o por el super admin (UC-64) para compartirlo. La contraseña es única por usuario en todo el sistema: el enlace la cambia para todas sus empresas, pero no activa membresías ni acepta invitaciones pendientes (RN-AUT-15).
 _Avoid_: Recuperación de cuenta, resetear la cuenta, contraseña nueva (es el paso final del enlace).
 
+**Doble factor**:
+Segundo paso para ingresar, además de la contraseña: un código de seis dígitos que muestra una app autenticadora del teléfono (Google Authenticator, Microsoft Authenticator, Authy, 1Password, etc.). Es opcional: cada usuario decide si lo activa, y solo quien lo activó debe pasar por ese paso (UC-65, UC-66; RN-AUT-17).
+_Avoid_: Segundo factor (en la interfaz se dice «código de la app»), autenticación en dos pasos, verificación en dos pasos.
+
+**Código de respaldo**:
+Uno de los diez códigos de un solo uso que se muestran una sola vez al activar el doble factor o al regenerarlos, para ingresar cuando no se puede usar la app autenticadora (UC-67). Guardalos en un lugar seguro: cada uno sirve una sola vez y no vuelve a mostrarse (RN-AUT-18).
+_Avoid_: Código de recuperación, código de emergencia, token de respaldo.
+
+**Dispositivo recordado**:
+Este navegador o equipo, cuando al verificar el ingreso se marca «Recordar este dispositivo por 30 días»: durante ese plazo no se vuelve a pedir el código de la app en este dispositivo (RN-AUT-19). Se puede ver y revocar desde Seguridad; revocar uno no cierra la sesión ya iniciada.
+_Avoid_: Dispositivo confiable, sesión persistente, recordar sesión.
+
+**Sesión verificada**:
+Sesión que ya pasó el doble factor cuando el usuario lo tiene activado: con el código de la app, con un dispositivo recordado vigente o con un código de respaldo (RN-AUT-22). Sin esa verificación, la sesión queda pendiente y solo puede completar el código o cerrar sesión (UC-66, UC-67).
+_Avoid_: Sesión autenticada (es cualquier sesión iniciada), nivel de seguridad.
+
 **Perfil**:
 Conjunto de permisos de una membresía: lo que el usuario puede hacer en esa empresa. Los perfiles del sistema son Admin, RRHH, Finanzas, Jefe de unidad y Empleado.
 _Avoid_: Rol, tipo de usuario, permiso (es cada permiso individual).

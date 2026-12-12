@@ -7,7 +7,7 @@ import { AccionesFila } from "@/components/ui/acciones-fila";
 import { Alerta } from "@/components/ui/alerta";
 import { BotonConfirmacion } from "@/components/ui/boton-confirmacion";
 import { BarraFiltros, FiltroSelect, FiltroTexto } from "@/components/ui/filtros";
-import { cancelarInvitacion, cambiarEstadoMembresia, generarEnlaceRecuperacion } from "./acciones";
+import { cancelarInvitacion, cambiarEstadoMembresia, generarEnlaceRecuperacion, restablecerDobleFactor } from "./acciones";
 
 export const metadata = { title: "Usuarios de plataforma" };
 export const dynamic = "force-dynamic";
@@ -132,7 +132,7 @@ export default async function UsuariosPlataformaPage({
             <caption className="sr-only">Usuarios de todas las empresas, una fila por membresía</caption>
             <thead className="bg-surface-2">
               <tr>
-                {["Empresa", "Usuario", "Perfil", "Unidades", "Estado", "Último acceso", "Acciones"].map((titulo) => (
+                {["Empresa", "Usuario", "Perfil", "Unidades", "Estado", "Doble factor", "Último acceso", "Acciones"].map((titulo) => (
                   <th key={titulo} scope="col" className="px-4 py-3">{titulo}</th>
                 ))}
               </tr>
@@ -157,6 +157,7 @@ export default async function UsuariosPlataformaPage({
                   <td className="px-4 py-3">
                     {ESTADO_MEMBRESIA[fila.estado] ?? (fila.activo ? "Activo" : "Inactivo")}
                   </td>
+                  <td className="px-4 py-3">{fila.dobleFactorActivo ? "Activo" : "Sin activar"}</td>
                   <td className="px-4 py-3">
                     {fila.ultimoAcceso ? fecha.format(new Date(fila.ultimoAcceso)) : "Sin acceso registrado"}
                   </td>
@@ -188,6 +189,18 @@ export default async function UsuariosPlataformaPage({
                         />
                       )}
                       <AccionRecuperacion accion={generarEnlaceRecuperacion} usuarioId={fila.id} nombre={fila.nombre} />
+                      {fila.dobleFactorActivo && (
+                        <BotonConfirmacion
+                          accion={restablecerDobleFactor}
+                          etiqueta="Restablecer doble factor"
+                          titulo={`Restablecer el doble factor de ${fila.nombre}`}
+                          descripcion="La persona deberá activar de nuevo su app autenticadora para volver a usar el doble factor, y sus dispositivos recordados dejan de servir. Su contraseña no cambia."
+                          etiquetaConfirmar="Sí, restablecer"
+                          camposOcultos={{ usuario: fila.id }}
+                          variant="destructive"
+                          icono="anular"
+                        />
+                      )}
                     </AccionesFila>
                   </td>
                 </tr>

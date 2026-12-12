@@ -45,8 +45,9 @@ Una persona con legajo vinculado puede acceder a sus propios datos además de lo
 
 1. Abrí la dirección de la aplicación que te proporcionó tu organización.
 2. Completá **Correo** y **Contraseña** y elegí **Entrar**.
-3. Si te invitaron por correo, primero abrí el enlace recibido y establecé tu contraseña.
-4. Si no podés ingresar, comprobá el correo y consultá con quien administra usuarios. Una cuenta o membresía inactiva no recupera acceso por cambiar la contraseña.
+3. Si tenés el **doble factor** activo, la pantalla **Verificá tu acceso** (`/login/verificar`) te pide además el código de seis dígitos de tu app autenticadora. Podés marcar **Recordar este dispositivo por 30 días** para no escribirlo de nuevo en este equipo. Si la app no está con vos, elegí **Usar un código de respaldo** e ingresá uno de los códigos que guardaste al activar el doble factor: cada uno sirve una sola vez. Mientras la sesión está pendiente no se puede entrar a ninguna otra pantalla; solo podés completar la verificación o cerrar sesión.
+4. Si te invitaron por correo, primero abrí el enlace recibido y establecé tu contraseña.
+5. Si no podés ingresar, comprobá el correo y consultá con quien administra usuarios. Una cuenta o membresía inactiva no recupera acceso por cambiar la contraseña.
 
 ### Recuperar contraseña (`/auth/recuperar`) y aceptar enlace (`/auth/aceptar`)
 
@@ -258,7 +259,30 @@ Buscá usuarios y revisá su perfil y alcance en la empresa activa. Para invitar
 
 Si una persona olvidó su contraseña, un usuario autorizado puede generar un enlace de restablecimiento desde el listado y compartirlo de forma segura. El cambio de contraseña no reactiva una membresía.
 
+El listado muestra si cada persona tiene el **doble factor** activo. Si lo perdió (por ejemplo, cambió de celular), un usuario autorizado puede elegir **Restablecer doble factor**: la persona deberá activar de nuevo su app, y sus dispositivos recordados y códigos de respaldo anteriores dejan de servir. La contraseña no cambia.
+
 ## Mi perfil y recibos
+
+### Seguridad (`/miperfil/seguridad`)
+
+Desde el menú de tu usuario elegí **Seguridad**. Ahí se administra tu doble factor, que es propio de tu cuenta y vale para todas tus empresas.
+
+**Activar el doble factor:**
+
+1. En **Doble factor**, elegí **Empezar la activación**.
+2. La pantalla muestra un código QR y una clave para cargar a mano. Con tu app autenticadora (Google Authenticator, Microsoft Authenticator, Authy, 1Password, etc.) escaneá el QR o cargá la clave.
+3. Ingresá el código de seis dígitos que muestra la app y elegí **Confirmar la activación**. Recién ahí el doble factor queda activo.
+4. La pantalla muestra **diez códigos de respaldo, una sola vez**. Guardalos en un lugar seguro, fuera de este sistema (en papel o en un administrador de contraseñas). No vuelven a mostrarse: si los perdés, generá códigos nuevos desde esta misma pantalla.
+
+**Ingresar con el doble factor:** después de la contraseña, ingresá el código de la app. Si marcás **Recordar este dispositivo por 30 días**, en los próximos 30 días este equipo no vuelve a pedirlo. Pasado ese plazo, o si revocás el dispositivo, se pide de nuevo.
+
+**Usar un código de respaldo:** en la pantalla **Verificá tu acceso**, elegí **Usar un código de respaldo** e ingresá uno de los diez. Sirve una sola vez y verifica la sesión; después, andá a **Seguridad** y revisá tu app (si la perdiste, activala de nuevo) y generá códigos nuevos si hace falta.
+
+**Regenerar y desactivar:** con el doble factor activo podés generar **códigos de respaldo nuevos** (los anteriores dejan de servir) o **desactivarlo** con confirmación; al desactivarlo, tus códigos de respaldo y dispositivos recordados se descartan y cada ingreso vuelve a pedir solo la contraseña.
+
+**Dispositivos recordados:** la lista muestra cada equipo recordado con su nombre, cuándo se lo recordó, cuándo vence y su último uso. **Revocar** hace que ese dispositivo vuelva a pedir el código la próxima vez; la sesión ya abierta no se cierra al revocar.
+
+**Si perdés el celular con la app:** no te preocupes por la contraseña: desde otro equipo recuperá la contraseña si hace falta (ver Recuperar contraseña, más arriba) e ingresá con un **código de respaldo**. Después, en **Seguridad**, activá de nuevo la app en el celular nuevo y generá códigos de respaldo nuevos. Si tampoco tenés códigos de respaldo, pedile a quien administra los usuarios de tu empresa —o al super admin— que restablezca tu doble factor desde el listado de usuarios; vas a tener que activarlo de nuevo, sin cambiar tu contraseña.
 
 ### Recibos (`/miperfil/recibos`)
 
@@ -280,7 +304,7 @@ La dirección `/plataforma/empresas` lleva al resumen de plataforma, donde se li
 
 ### Usuarios (`/plataforma/usuarios`)
 
-Listá los usuarios de todas las empresas y filtrá por empresa, nombre o correo, perfil y estado. Por membresía podés editar nombre, apellido, perfil y unidades, activar o desactivar el acceso a esa empresa, cancelar una invitación pendiente y generar un enlace de recuperación de contraseña para compartirlo con la persona (se muestra una sola vez). La plataforma no muestra legajos ni sueldos.
+Listá los usuarios de todas las empresas y filtrá por empresa, nombre o correo, perfil y estado. Por membresía podés editar nombre, apellido, perfil y unidades, activar o desactivar el acceso a esa empresa, cancelar una invitación pendiente, generar un enlace de recuperación de contraseña para compartirlo con la persona (se muestra una sola vez) y, si la persona tiene el doble factor activo, restablecérselo con confirmación. La plataforma no muestra legajos ni sueldos. Tu propia seguridad la administrás en **Seguridad** (`/plataforma/seguridad`), igual que cualquier usuario en su Mi perfil.
 
 ## Preguntas frecuentes
 

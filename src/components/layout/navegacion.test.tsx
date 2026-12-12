@@ -10,6 +10,7 @@ describe("navegación lateral", () => {
     expect(grupos.flatMap((grupo) => grupo.entradas).map((entrada) => entrada.etiqueta)).toEqual([
       "Inicio",
       "Indicadores",
+      "Seguridad",
       "Empleados",
       "Categorías",
       "Depósitos",
@@ -37,10 +38,10 @@ describe("navegación lateral", () => {
     const finanzas = navegacionVisible(new Set(PERMISOS_POR_PERFIL.FINANZAS), "FINANZAS");
 
     expect(rrhh.flatMap((grupo) => grupo.entradas).map((entrada) => entrada.href)).toEqual([
-      "/", "/indicadores", "/personal/empleados", "/personal/categorias", "/equipos/depositos", "/equipos/articulos", "/equipos/renovaciones", "/equipos/movimientos", "/disciplina/faltas", "/disciplina/sanciones",
+      "/", "/indicadores", "/miperfil/seguridad", "/personal/empleados", "/personal/categorias", "/equipos/depositos", "/equipos/articulos", "/equipos/renovaciones", "/equipos/movimientos", "/disciplina/faltas", "/disciplina/sanciones",
       "/disciplina/configuracion", "/vacaciones/solicitudes", "/vacaciones/calendario", "/vacaciones/configuracion", "/liquidacion/conceptos", "/liquidacion/horas", "/liquidacion/horas-adicionales", "/liquidacion/planillas", "/administracion/usuarios",
     ]);
-    expect(finanzas.flatMap((grupo) => grupo.entradas).map((entrada) => entrada.href)).toEqual(["/", "/indicadores", "/personal/empleados", "/vacaciones/calendario", "/liquidacion/conceptos", "/liquidacion/planillas"]);
+    expect(finanzas.flatMap((grupo) => grupo.entradas).map((entrada) => entrada.href)).toEqual(["/", "/indicadores", "/miperfil/seguridad", "/personal/empleados", "/vacaciones/calendario", "/liquidacion/conceptos", "/liquidacion/planillas"]);
   });
 
   it("UC-01: un empleado ve el menú corto, sin títulos de grupo", () => {
@@ -48,7 +49,7 @@ describe("navegación lateral", () => {
 
     expect(grupos).toHaveLength(1);
     expect(grupos[0]?.titulo).toBeNull();
-    expect(grupos[0]?.entradas.map((entrada) => entrada.etiqueta)).toEqual(["Inicio", "Faltas", "Sanciones", "Solicitudes"]);
+    expect(grupos[0]?.entradas.map((entrada) => entrada.etiqueta)).toEqual(["Inicio", "Seguridad", "Faltas", "Sanciones", "Solicitudes"]);
   });
 
   it("UC-01: cada entrada del menú lleva un ícono representativo y distinto (TK-35)", () => {
@@ -58,6 +59,7 @@ describe("navegación lateral", () => {
     expect(entradas.map((entrada) => [entrada.etiqueta, entrada.icono])).toEqual([
       ["Inicio", "inicio"],
       ["Indicadores", "indicadores"],
+      ["Seguridad", "seguridad"],
       ["Empleados", "empleados"],
       ["Categorías", "categorias"],
       ["Depósitos", "depositos"],

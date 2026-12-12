@@ -14,6 +14,7 @@ function preparar(resultados: {
     verifyOtp: vi.fn().mockResolvedValue(resultados.verificacion ?? { error: null }),
     updateUser: vi.fn().mockResolvedValue(resultados.actualizacion ?? { error: null }),
     resetPasswordForEmail: vi.fn().mockResolvedValue(resultados.restablecimiento ?? { data: {}, error: null }),
+    getUser: vi.fn().mockResolvedValue({ data: { user: { id: "11111111-1111-4111-8111-111111111111" } }, error: null }),
   };
   return { autenticacion: new AutenticacionSupabase(auth, "https://app.example/auth/aceptar"), auth };
 }
@@ -58,6 +59,17 @@ describe("adaptador de Supabase Auth", () => {
     expect(auth.resetPasswordForEmail).toHaveBeenCalledExactlyOnceWith("persona@rrhh.local", {
       redirectTo: "https://app.example/auth/aceptar",
     });
+  });
+
+  it("TK-56 · RN-AUT-21: la recuperación con doble factor cambia la clave por la API de administración sobre la identidad verificada", async () => {
+    const { autenticacion, auth } = preparar({});
+    const updateUserById = vi.fn().mockResolvedValue({ error: null });
+    const conAdmin = new AutenticacionSupabase(auth, "https://app.example/auth/aceptar", { updateUserById });
+    await expect(conAdmin.actualizarPasswordRecuperada("Nueva.2026!")).resolves.toBe(true);
+    expect(updateUserById).toHaveBeenCalledWith("11111111-1111-4111-8111-111111111111", { password: "Nueva.2026!" });
+    // Sin clave de administración configurada vuelve a la sesión actual.
+    await expect(autenticacion.actualizarPasswordRecuperada("Nueva.2026!")).resolves.toBe(true);
+    expect(auth.updateUser).toHaveBeenCalledWith({ password: "Nueva.2026!" });
   });
 
   it("UC-59 · RN-AUT-16: un error del proveedor devuelve falso sin filtrar el motivo", async () => {

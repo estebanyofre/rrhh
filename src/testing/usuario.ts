@@ -13,6 +13,10 @@ interface OpcionesDeUsuario {
   empresaId?: number | null;
   /** Cuenta de plataforma: sin empresa ni permisos de empresa (TK-39). */
   esSuperAdmin?: boolean;
+  /** TK-56: el usuario tiene el doble factor activo. Por defecto, no. */
+  tieneDobleFactor?: boolean;
+  /** TK-56: la sesión está verificada. Por defecto, sí. */
+  sesionVerificada?: boolean;
 }
 
 /**
@@ -33,6 +37,8 @@ export function unUsuario(opciones: OpcionesDeUsuario = {}): ContextoUsuario {
     empresaId: esSuperAdmin || opciones.empresaId === null ? null : empresaDe(opciones.empresaId ?? 1),
     permisos: new Set(opciones.permisos ?? PERMISOS_POR_PERFIL[perfil]),
     alcance: unidades ? { tipo: "UNIDADES", unidades } : { tipo: "TODAS" },
+    tieneDobleFactor: opciones.tieneDobleFactor ?? false,
+    sesionVerificada: opciones.sesionVerificada ?? true,
     empleadoId: null,
   };
 }

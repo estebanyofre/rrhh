@@ -26,6 +26,8 @@ export default async function LoginPage({
 
   const usuario = await crearContenedor().sesion.actual();
   if (usuario) {
+    // TK-56: con el doble factor activo, primero se completa la verificación.
+    if (!usuario.sesionVerificada) redirect(`/login/verificar?next=${encodeURIComponent(next)}`);
     // TK-39: el super admin va a plataforma; sin empresa activa, a elegirla.
     if (usuario.esSuperAdmin) redirect("/plataforma");
     if (usuario.empresaId === null) redirect("/empresas");

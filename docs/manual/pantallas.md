@@ -32,6 +32,18 @@ Ejemplo: para recuperar la contraseña, ingresá `ana@ejemplo.com`, elegí **Env
 
 Ejemplo de **Sin permiso**: no tiene datos para cargar ni acciones sobre registros; muestra «Tu perfil no tiene acceso a esta sección. Si la necesitás para tu trabajo, pedile a quien administra los usuarios que te habilite el permiso» y el único botón, **Volver al inicio**, abre el inicio sin cambiar los permisos.
 
+### Verificar el acceso (doble factor)
+
+| Dato o acción | Qué ingresar o qué hace |
+|---|---|
+| Código de la app | Los seis dígitos que muestra tu app autenticadora. |
+| Código de respaldo | Uno de los diez códigos guardados al activar el doble factor; sirve una sola vez. Se llega con **Usar un código de respaldo**. |
+| Recordar este dispositivo por 30 días | Casilla opcional: durante 30 días este equipo no vuelve a pedir el código. |
+| **Verificar** | Completa la sesión y entra al destino anterior al acceso. |
+| **Cerrar sesión** | Cierra la sesión pendiente y vuelve al acceso. |
+
+Ejemplo: después de **Entrar** con correo y contraseña, la pantalla **Verificá tu acceso** pide el código de la app; completá los seis dígitos, marcá **Recordar este dispositivo por 30 días** si es tu equipo habitual y elegí **Verificar**. Si no tenés la app, elegí **Usar un código de respaldo**, escribí uno de los diez códigos guardados y **Verificar**: al entrar, la guía te lleva a **Seguridad** para revisar la app.
+
 ## Navegación, inicio e indicadores
 
 - **Menú lateral:** abre cada módulo visible para el perfil. En móvil se abre desde el menú. El nombre de la empresa indica el contexto activo.
@@ -353,7 +365,7 @@ Ejemplo: en **Empresa** completá **Nombre** `Comercial Andina` y **CUIT** `3071
 
 El listado permite buscar por **nombre o correo** y filtrar por **Perfil** y **Estado** (Activos o Inactivos). **Invitar usuario** abre el formulario. Para invitar, completá **Nombres**, **Apellido** y **Correo del destinatario** obligatorios, elegí un **Perfil** permitido y, opcionalmente, un **Legajo** sin usuario. Para **Jefe de unidad**, marcá al menos una unidad. La casilla **Enviar la invitación por correo** solicita el envío; sin ella, cuando se genera un enlace, copialo y compartilo de forma segura. Si la persona ya tiene cuenta, la invitación puede quedar pendiente para aceptarla al entrar.
 
-**Guardar** crea o invita según corresponda; **Cancelar** vuelve. En edición, cambiá perfil y alcance permitidos y guardá. **Activar/Desactivar** modifica el acceso sin borrar historial y puede pedir confirmación. **Restablecer contraseña**, cuando se ofrece, genera un enlace para compartir de forma segura; no reactiva membresías.
+**Guardar** crea o invita según corresponda; **Cancelar** vuelve. En edición, cambiá perfil y alcance permitidos y guardá. **Activar/Desactivar** modifica el acceso sin borrar historial y puede pedir confirmación. **Restablecer contraseña**, cuando se ofrece, genera un enlace para compartir de forma segura; no reactiva membresías. La columna **Doble factor** muestra «Activo» o «Sin activar»; cuando está activo, **Restablecer doble factor** pide confirmación y quita el factor de la persona (deberá activarlo de nuevo), sin cambiar su contraseña.
 
 En el listado, **Editar** perfil y alcance y **Activar/Desactivar** están disponibles para Admin; en una prueba en la demo, la fila de una invitación pendiente mostró **Desactivar** y **Restablecer contraseña**, por lo que no se debe asumir que estén ocultas. RRHH puede invitar con los perfiles que le permite el sistema y generar enlaces de recuperación. En el diálogo **Restablecer contraseña**, **Sí, generar enlace** produce un enlace de un solo uso, visible una sola vez; copialo antes de **Cerrar** y compartilo solo con su destinatario. **Cancelar** cierra el diálogo sin generarlo. Si un correo de invitación supera el límite de envío, esperá o desmarcá el envío por correo para generar un enlace, según indique el mensaje.
 
@@ -373,7 +385,7 @@ Ejemplo: en **Nueva empresa** completá **Nombre** `Textil Sur` y, para el prime
 
 ### Super admin: usuarios de todas las empresas
 
-En **Usuarios de plataforma** (`/plataforma/usuarios`) se listan los usuarios por empresa: empresa, usuario y correo, perfil, unidades, estado y último acceso. Filtrá por **Empresa**, por nombre o correo, por **Perfil** y por **Estado**; si nada coincide, limpiá los filtros. Cada fila es una membresía: **Editar** abre la pantalla de esa membresía con nombre, apellido, perfil y unidades de esa empresa (**Guardar** y **Cancelar**); el correo no se cambia. **Activar** o **Desactivar** pide confirmación y afecta solo a esa empresa. **Restablecer contraseña** genera un enlace de un solo uso, visible una sola vez, para compartirlo solo con la persona: en el diálogo, **Sí, generar enlace** lo muestra y **Cerrar** lo descarta; la contraseña nueva sirve para todas sus empresas, pero no activa accesos desactivados. Si la fila está pendiente, **Cancelar invitación** la cancela. La plataforma sigue sin ver legajos ni sueldos.
+En **Usuarios de plataforma** (`/plataforma/usuarios`) se listan los usuarios por empresa: empresa, usuario y correo, perfil, unidades, estado, doble factor («Activo» o «Sin activar») y último acceso. Filtrá por **Empresa**, por nombre o correo, por **Perfil** y por **Estado**; si nada coincide, limpiá los filtros. Cada fila es una membresía: **Editar** abre la pantalla de esa membresía con nombre, apellido, perfil y unidades de esa empresa (**Guardar** y **Cancelar**); el correo no se cambia. **Activar** o **Desactivar** pide confirmación y afecta solo a esa empresa. **Restablecer contraseña** genera un enlace de un solo uso, visible una sola vez, para compartirlo solo con la persona: en el diálogo, **Sí, generar enlace** lo muestra y **Cerrar** lo descarta; la contraseña nueva sirve para todas sus empresas, pero no activa accesos desactivados. Si la fila está pendiente, **Cancelar invitación** la cancela. La plataforma sigue sin ver legajos ni sueldos.
 
 Ejemplo: elegí una empresa en el filtro **Empresa**, buscá a la persona por su correo y pulsá **Filtrar**. Para cortarle el acceso solo en esa empresa, **Desactivar** → **Sí, desactivar**. Si no recuerda su contraseña, **Restablecer contraseña** → **Sí, generar enlace**: copiá el enlace antes de **Cerrar** y pasáselo por un canal seguro.
 
@@ -382,3 +394,14 @@ Ejemplo: elegí una empresa en el filtro **Empresa**, buscá a la persona por su
 En **Mis recibos** aparecen período, fecha de pago y neto de cada línea pagada. **Ver desglose** abre o cierra remuneración bruta, descuento por faltas, aportes, ajustes, neto en relación de dependencia, monotributo y conceptos; dentro del desglose, **Descargar recibo en PDF** descarga el comprobante. No se ingresan importes ni se modifica la planilla desde esta pantalla. Si no hay recibos pagados se muestra un aviso; sin legajo vinculado o permiso de lectura aparece **Sin permiso**. Consultá a RRHH si necesitás acceso. El menú de usuario ofrece las acciones de sesión y perfil disponibles.
 
 Ejemplo: abrí **Mis recibos**; si no tenés líneas pagadas, la pantalla muestra «No tenés recibos de planillas pagadas». En la fila del período `11/2026`, pagada el `04/12/2026`, abrí **Ver desglose**: se despliegan Remuneración bruta, Descuento por faltas, Aportes, Ajustes, Neto en relación de dependencia y Monotributo, con el detalle de conceptos cuando hay. Dentro del desglose, **Descargar recibo en PDF** baja el comprobante; en esta pantalla no se cargan datos ni se envían formularios.
+
+### Seguridad (Mi perfil y plataforma)
+
+En **Seguridad** (`/miperfil/seguridad`; el super admin, `/plataforma/seguridad`) se administra el doble factor propio:
+
+- **Empezar la activación**: muestra el QR y la **Clave para cargar a mano** para tu app autenticadora. Ingresá el **Código de la app** de seis dígitos y **Confirmar la activación**: recién ahí el doble factor queda activo.
+- **Códigos de respaldo**: al activar y al elegir **Generar códigos nuevos** se muestran diez códigos, una sola vez. Guardalos fuera del sistema; cada uno sirve una sola vez. Los nuevos reemplazan a los anteriores.
+- **Desactivar el doble factor**: pide confirmación; la cuenta vuelve a pedir solo la contraseña y se descartan códigos y dispositivos recordados.
+- **Dispositivos recordados**: lista nombre, fecha en que se recordó, vencimiento y último uso de cada equipo recordado por 30 días. **Revocar** (con confirmación) hace que ese equipo vuelva a pedir el código; la sesión ya abierta no se cierra.
+
+Ejemplo: elegí **Empezar la activación**, escaneá el QR con tu app, escribí el código que muestra y **Confirmar la activación**; copiá los diez códigos de respaldo en un lugar seguro y elegí **Ya los guardé**. Si cambiás de celular, ingresá con un código de respaldo desde otro equipo, activá de nuevo la app acá y generá códigos nuevos. Sin códigos de respaldo, pedile a quien administra tu empresa que restablezca tu doble factor desde el listado de usuarios.

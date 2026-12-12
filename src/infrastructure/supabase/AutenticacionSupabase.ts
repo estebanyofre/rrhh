@@ -9,7 +9,12 @@ interface AuthSupabase {
   signOut(): Promise<{ error: unknown }>;
   verifyOtp(parametros: { token_hash: string; type: "invite" | "recovery" }): Promise<{ error: unknown }>;
   updateUser(atributos: { password: string }): Promise<{ error: unknown }>;
+  getUser(): Promise<{ data: { user: { id: string } | null }; error: unknown }>;
   resetPasswordForEmail(email: string, opciones: { redirectTo: string }): Promise<{ data: unknown; error: unknown }>;
+}
+
+export interface AdminContrasenaSupabase {
+  updateUserById(id: string, atributos: { password: string }): Promise<{ error: unknown }>;
 }
 
 /** Adaptador de Supabase Auth. Se crea por petición con el cliente de cookies. */
@@ -18,6 +23,8 @@ export class AutenticacionSupabase implements Autenticacion {
     private readonly auth: AuthSupabase,
     /** Destino del enlace de recuperación (TK-41): `${APP_URL}/auth/aceptar`. */
     private readonly destinoRecuperacion: string = "",
+    /** API de administración solo servidor, para la recuperación con doble factor (TK-56). */
+    private readonly admin?: AdminContrasenaSupabase,
   ) {}
 
   async iniciarSesion(email: string, password: string): Promise<UsuarioId | null> {
@@ -38,6 +45,14 @@ export class AutenticacionSupabase implements Autenticacion {
   async actualizarPassword(password: string): Promise<boolean> {
     const { error } = await this.auth.updateUser({ password });
     return !error;
+  }
+
+  async actualizarPasswordRecuperada(password: string): Promise<boolean> {
+    if (!this.admin) return this.actualizarPassword(password);
+    const { data, error } = await this.auth.getUser();
+    if (error || !data.user || !esUuid(data.user.id)) return false;
+    const actualizado = await this.admin.updateUserById(data.user.id, { password });
+    return !actualizado.error;
   }
 
   async solicitarRecuperacion(email: string): Promise<boolean> {

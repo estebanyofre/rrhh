@@ -12,6 +12,14 @@ export interface Autenticacion {
   verificarInvitacion(tokenHash: string, tipo: "invite" | "recovery"): Promise<boolean>;
   actualizarPassword(password: string): Promise<boolean>;
   /**
+   * Fija la contraseña nueva tras consumir el enlace de recuperación
+   * (TK-56): con el doble factor activo, el proveedor exige un nivel alto
+   * que la sesión de recuperación no tiene, así que la implementación
+   * cambia la clave con la API de administración sobre la identidad que el
+   * enlace ya verificó, y revoca lo recordado al volver (RN-AUT-21).
+   */
+  actualizarPasswordRecuperada(password: string): Promise<boolean>;
+  /**
    * Pide el correo de recuperación (UC-59). Devuelve `false` si el proveedor
    * no pudo enviarlo; quien llama no debe distinguir el motivo (RN-AUT-16).
    */

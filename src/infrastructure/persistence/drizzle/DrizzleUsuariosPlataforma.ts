@@ -32,6 +32,7 @@ export class DrizzleUsuariosPlataforma implements RegistroUsuariosPlataforma {
       activo: boolean;
       estado: string;
       ultimo_acceso_en: string | null;
+      doble_factor_activo: boolean;
     }>(actor, sql`select * from private.listar_usuarios_plataforma(${empresa}::bigint)`);
     return filas.map((fila) => {
       if (!esCodigoDePerfil(fila.perfil)) throw new Error("Perfil de usuario desconocido");
@@ -49,6 +50,7 @@ export class DrizzleUsuariosPlataforma implements RegistroUsuariosPlataforma {
         activo: fila.activo,
         estado: fila.estado,
         ultimoAcceso: fila.ultimo_acceso_en,
+        dobleFactorActivo: fila.doble_factor_activo === true,
       };
     });
   }

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { unUsuario } from "@/testing/usuario";
 import { DomainError } from "@/domain/shared/DomainError";
 import { idDe } from "@/domain/shared/Ids";
-import { exigirAlcanceSobreUnidad, exigirEmpresaActiva, exigirPermiso, exigirPlataforma } from "./Autorizacion";
+import { exigirAlcanceSobreUnidad, exigirEmpresaActiva, exigirPermiso, exigirPlataforma, exigirSesionVerificada } from "./Autorizacion";
 
 describe("RN-AUT-03: toda operación exige un permiso", () => {
   it("deja pasar cuando el perfil del usuario tiene el permiso", () => {
@@ -51,6 +51,27 @@ describe("RN-AUT-12 (TK-39): sin empresa activa no hay permisos de empresa", () 
     expect(() => exigirPlataforma(unUsuario({ esSuperAdmin: true }))).not.toThrow();
     expect(() => exigirPlataforma(unUsuario({ perfil: "ADMIN" }))).toThrowError(
       expect.objectContaining({ codigo: "AUT-SIN-PERMISO" }),
+    );
+  });
+});
+
+describe("RN-AUT-22 (TK-56): una sesión pendiente no ejecuta operaciones", () => {
+  it("exigirSesionVerificada rechaza la sesión pendiente", () => {
+    const pendiente = unUsuario({ tieneDobleFactor: true, sesionVerificada: false });
+    expect(() => exigirSesionVerificada(pendiente)).toThrowError(
+      expect.objectContaining({ codigo: "AUT-SESION-PENDIENTE" }),
+    );
+    expect(() => exigirSesionVerificada(unUsuario())).not.toThrow();
+  });
+
+  it("exigirPermiso y exigirPlataforma cortan antes que el permiso", () => {
+    const pendiente = unUsuario({ perfil: "ADMIN", tieneDobleFactor: true, sesionVerificada: false });
+    expect(() => exigirPermiso(pendiente, "personal:leer")).toThrowError(
+      expect.objectContaining({ codigo: "AUT-SESION-PENDIENTE" }),
+    );
+    const superPendiente = unUsuario({ esSuperAdmin: true, tieneDobleFactor: true, sesionVerificada: false });
+    expect(() => exigirPlataforma(superPendiente)).toThrowError(
+      expect.objectContaining({ codigo: "AUT-SESION-PENDIENTE" }),
     );
   });
 });

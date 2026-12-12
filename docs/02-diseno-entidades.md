@@ -115,6 +115,12 @@ classDiagram
 | RN-AUT-14 (TK-39) | Una empresa suspendida no admite sesiones de trabajo sobre ella: el contexto de esa empresa deja de armarse en la siguiente petición, sin borrar sus datos. | Caso de uso, Base |
 | RN-AUT-15 (TK-41, ampliado TK-43) | La contraseña es única por usuario en todo el sistema, no por empresa. Un enlace de restablecimiento la cambia globalmente, pero no activa membresías, no acepta invitaciones pendientes ni concede acceso. Solo un ADMIN o RRHH con `usuarios:administrar` en una empresa donde el objetivo es miembro (UC-60), o el super admin para cualquier usuario con al menos una membresía (UC-64), puede generar el enlace para esa persona; el correo del objetivo lo resuelve la base desde su id, nunca desde el formulario. Un objetivo super admin nunca resuelve correo. | Caso de uso, Base |
 | RN-AUT-16 (TK-41) | Pedir el restablecimiento por correo (UC-59) nunca revela si el correo existe, si la cuenta está activa o si se superó el límite de envíos: la respuesta visible es siempre la misma. | Caso de uso |
+| RN-AUT-17 (TK-56) | El doble factor con app autenticadora es **opcional**: cada usuario decide activarlo (UC-65). Sin factor activo no se pide ningún código y la sesión no queda pendiente. | Caso de uso, Base |
+| RN-AUT-18 (TK-56) | Al activarlo se muestran **10 códigos de respaldo**, de un solo uso, una sola vez. Se guardan solo como hash; ninguno vuelve a mostrarse. Regenerarlos (UC-68) reemplaza a los anteriores. | Base |
+| RN-AUT-19 (TK-56) | Un **dispositivo recordado** evita pedir el código por **30 días** desde que se lo marcó; vencido o revocado, se vuelve a pedir. El token vive en una cookie segura y en la base solo queda su hash; se puede revocar (UC-69). | Base |
+| RN-AUT-20 (TK-56) | **Desactivar** el doble factor (UC-70) exige una sesión verificada. Una sesión pendiente no puede desactivarlo ni cambiar la configuración de seguridad. | Caso de uso |
+| RN-AUT-21 (TK-56) | Desactivar el doble factor o restablecer el de otro usuario (UC-71/UC-72) **revoca todos los dispositivos recordados y las sesiones verificadas** del usuario, y descarta sus códigos de respaldo. Cambiar la contraseña por recuperación (UC-59/UC-60/UC-64) revoca dispositivos y sesiones verificadas, pero conserva los códigos de respaldo: son el secreto que la persona guarda fuera del sistema y el factor sigue activo tras recuperar la clave. | Caso de uso, Base |
+| RN-AUT-22 (TK-56) | Con doble factor activo, la sesión está **verificada** solo si se presentó el código de la app, si este dispositivo está recordado y vigente, o si se usó un código de respaldo. Mientras está **pendiente**, solo puede completar la verificación (UC-66/UC-67) o cerrar sesión; todo otro caso de uso la rechaza antes de leer o escribir datos. | Caso de uso |
 
 ### Operaciones del módulo
 
@@ -136,6 +142,14 @@ classDiagram
 | Modificar una membresía (estado, perfil y unidades) | UC-62 | Plataforma (super admin) | Activa o desactiva la membresía de una empresa y cambia su perfil y sus unidades, que deben ser de esa empresa; un jefe queda siempre con al menos una unidad. Cancelar una invitación pendiente usa la misma pantalla y devuelve `USR-SIN-INVITACION` si ya no está pendiente. `AUT-SIN-PERMISO`, `USR-NO-MIEMBRO`, `USR-JEFE-SIN-UNIDAD`, `AUT-FUERA-DE-ALCANCE`, `USR-SIN-INVITACION` |
 | Editar nombre y apellido de un usuario | UC-63 | Plataforma (super admin) | Identidad global: se ven los cambios en todas las empresas. El correo no se modifica. Nunca sobre una cuenta de super admin. `AUT-SIN-PERMISO`, `USR-NOMBRE-VACIO` |
 | Generar un enlace de recuperación como super admin | UC-64 | Plataforma (super admin) | Para cualquier usuario con al menos una membresía, de cualquier estado o actividad (RN-AUT-15): el correo lo resuelve la base. El enlace se muestra una sola vez a quien lo generó. `AUT-SIN-PERMISO`, `USR-NO-MIEMBRO` |
+| Activar el doble factor | UC-65 | Usuario con sesión iniciada (propio) | En Seguridad: la app muestra el QR y el secreto para cargarlo a mano, y el alta se confirma con el primer código; recién ahí el factor queda activo y se muestran los 10 códigos de respaldo una sola vez (RN-AUT-17, RN-AUT-18). `DFA-CODIGO-INVALIDO`, `AUT-YA-ACTIVO` |
+| Verificar el código al iniciar sesión | UC-66 | Usuario con sesión pendiente (propio) | Con el código de seis dígitos de la app; si se marca «Recordar este dispositivo por 30 días», el dispositivo queda recordado (RN-AUT-19, RN-AUT-22). `DFA-CODIGO-INVALIDO` |
+| Usar un código de respaldo | UC-67 | Usuario con sesión pendiente (propio) | Un código de respaldo sin usar verifica la sesión una sola vez y se sugiere volver a configurar la app; si se marca recordar el dispositivo, también queda recordado (RN-AUT-18, RN-AUT-22). `DFA-CODIGO-INVALIDO` |
+| Regenerar los códigos de respaldo | UC-68 | Usuario con sesión verificada (propio) | Muestra 10 códigos nuevos una sola vez y reemplaza a los anteriores, que dejan de servir (RN-AUT-18). `AUT-SESION-PENDIENTE` |
+| Listar y revocar dispositivos recordados | UC-69 | Usuario con sesión verificada (propio) | Lista los dispositivos recordados propios (nombre, creación, vencimiento y último uso) y revoca el elegido, que vuelve a pedir el código incluso dentro de los 30 días (RN-AUT-19). `AUT-SESION-PENDIENTE`, `DFA-DISPOSITIVO-NO-ENCONTRADO` |
+| Desactivar el doble factor | UC-70 | Usuario con sesión verificada (propio) | Quita el factor, descarta los códigos de respaldo y revoca dispositivos y sesiones verificadas (RN-AUT-20, RN-AUT-21). `AUT-SESION-PENDIENTE` |
+| Restablecer el doble factor de un usuario de su empresa | UC-71 | `usuarios:administrar` (ADMIN, RRHH) | Mismo alcance que UC-60: solo para miembros de la empresa activa. Quita el factor de la otra persona y revoca sus dispositivos, sesiones verificadas y códigos de respaldo; queda auditado (RN-AUT-21). `AUT-SIN-PERMISO`, `AUT-SIN-EMPRESA`, `USR-NO-MIEMBRO` |
+| Restablecer el doble factor como super admin | UC-72 | Plataforma (super admin) | Mismo alcance que UC-64: para cualquier usuario con al menos una membresía, nunca sobre otra cuenta de super admin. Quita el factor y revoca dispositivos, sesiones verificadas y códigos de respaldo; queda auditado (RN-AUT-21). `AUT-SIN-PERMISO`, `USR-NO-MIEMBRO` |
 
 ### Puerto
 
@@ -146,6 +160,8 @@ interface UsuarioRepository {
   porEmail(email: string): Promise<Usuario | null>;
 }
 ```
+
+El doble factor (UC-65 a UC-72) usa el puerto `DobleFactor` de `application/shared` sobre el proveedor de identidad (enrolar, verificar un código, listar factores, desenrolar y eliminar los factores de otra persona para el restablecimiento), más un registro propio para los códigos de respaldo, los dispositivos recordados y las sesiones verificadas, que nunca guarda códigos ni tokens en claro (RN-AUT-18, RN-AUT-19).
 
 ## 4. Organización
 
@@ -962,6 +978,7 @@ No tiene agregados. Son definiciones de lectura que la base calcula. Las vistas 
 | Requisito | Reglas | Casos de uso |
 |---|---|---|
 | Perfiles de usuario | RN-AUT-01 a 09 | UC-02 a UC-05, UC-15 |
+| Doble factor con app autenticadora | RN-AUT-17 a 22 | UC-65 a UC-72 |
 | Personal con toda su información | RN-EMP-01 a 12 | UC-06 a UC-09, UC-13, UC-14 |
 | Horarios por empleado | RN-HOR-01 a 10 | UC-41, UC-13 |
 | Faltas contra jornada y horas adicionales | RN-FAL-11 a 13, RN-HOR-11 a 12 | UC-19, UC-42 |

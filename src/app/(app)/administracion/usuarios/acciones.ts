@@ -119,6 +119,41 @@ export async function enviarInvitacion(_: EstadoInvitacion, form: FormData): Pro
 }
 
 /**
+ * UC-71 (TK-56): restablece el doble factor de la persona elegida en la
+ * lista. El formulario solo manda su id; la base vuelve a comprobar el
+ * alcance antes de revocar y auditar.
+ */
+export async function restablecerDobleFactor(
+  _estado: { error?: string },
+  form: FormData,
+): Promise<{ error?: string }> {
+  const { identidad, sesion } = crearContenedor();
+  const operador = await sesion.actual();
+  if (!operador) return { error: "Necesitás iniciar sesión." };
+  const id = form.get("usuario");
+  if (typeof id !== "string" || !esUuid(id)) {
+    return { error: "El usuario no es válido." };
+  }
+  try {
+    await identidad.restablecerDobleFactor(operador, uuidDe<"Usuario">(id));
+    return {};
+  } catch (error) {
+    if (error instanceof DomainError) {
+      if (error.codigo === "USR-NO-MIEMBRO") {
+        return { error: "Ese usuario ya no está disponible en esta empresa." };
+      }
+      if (["AUT-SIN-PERMISO", "AUT-SIN-EMPRESA", "AUT-PERMISO-INSUFICIENTE", "AUT-FUERA-DE-ALCANCE", "AUT-SESION-PENDIENTE"].includes(error.codigo)) {
+        return { error: "No tenés permiso para restablecer el doble factor." };
+      }
+      if (error.codigo === "DFA-NO-RESTABLECIDO") {
+        return { error: "No se pudo restablecer el doble factor. Verificá el estado del usuario antes de reintentar." };
+      }
+    }
+    throw error;
+  }
+}
+
+/**
  * UC-60 (TK-41): genera el enlace de recuperación de la persona elegida en
  * la lista. El formulario solo manda su id; el correo lo resuelve la base
  * (permiso y membresía en la empresa activa se vuelven a comprobar ahí).

@@ -12,6 +12,7 @@ function preparar() {
     cerrarSesion: vi.fn(),
     verificarInvitacion: vi.fn(),
     actualizarPassword: vi.fn(),
+    actualizarPasswordRecuperada: vi.fn(),
     solicitarRecuperacion: vi.fn(),
   };
   const lector = { cargar: vi.fn() };

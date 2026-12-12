@@ -83,6 +83,14 @@ Admin tiene todos los permisos **de su empresa**. El perfil se asigna por membre
 | UC-62 | Modificar una membresía: estado, perfil y unidades | Super admin | Plataforma |
 | UC-63 | Editar nombre y apellido de un usuario | Super admin | Plataforma |
 | UC-64 | Generar un enlace de recuperación como super admin | Super admin | Plataforma |
+| UC-65 | Activar el doble factor | Todos (propio) | Sesión iniciada |
+| UC-66 | Verificar el código al iniciar sesión | Todos (propio, sesión pendiente) | — |
+| UC-67 | Usar un código de respaldo | Todos (propio, sesión pendiente) | — |
+| UC-68 | Regenerar los códigos de respaldo | Todos (propio, sesión verificada) | — |
+| UC-69 | Listar y revocar dispositivos recordados | Todos (propio, sesión verificada) | — |
+| UC-70 | Desactivar el doble factor | Todos (propio, sesión verificada) | — |
+| UC-71 | Restablecer el doble factor de un usuario de su empresa | Admin, RRHH | `usuarios:administrar` |
+| UC-72 | Restablecer el doble factor como super admin | Super admin | Plataforma |
 
 UC-47 a UC-52 (TK-19) manejan entregas, equipos, depósitos y renovaciones separados de los datos personales (RN-EQU-01 a RN-EQU-12). Solo Admin y RRHH operan; un jefe solo consulta sus unidades y un empleado solo su legajo. Finanzas no accede por tener `personal:leer`. La constancia de entrega de ropa/EPP (Resolución SRT 299/2011) puede enlazarse a un documento del legajo; el circuito formal con Higiene y Seguridad se acuerda antes de producción.
 
@@ -438,10 +446,13 @@ Las fórmulas son las reglas RN-LIQ-09 a RN-LIQ-20.
 | Ruta | Casos de uso |
 |---|---|
 | `/login` | UC-01 |
+| `/login/verificar` | UC-66, UC-67 (sesión pendiente de doble factor) |
+| `/miperfil/seguridad` | UC-65, UC-68, UC-69, UC-70 (propio; el super admin usa `/plataforma/seguridad`) |
+| `/plataforma/seguridad` | UC-65, UC-68, UC-69, UC-70 (propio, solo super admin) |
 | `/empresas` | UC-55, UC-58 (elección de empresa activa e invitaciones pendientes; fuera del layout de empresa) |
 | `/plataforma`, `/plataforma/empresas`, `/plataforma/empresas/nueva` | UC-53, UC-56, UC-57 (solo super admin) |
-| `/plataforma/usuarios` y `/plataforma/usuarios/[empresa]/[id]/editar` | UC-61 a UC-64 (solo super admin) |
-| `/administracion/usuarios`, `/administracion/usuarios/nuevo` y `/administracion/usuarios/[id]/editar` | UC-02, UC-03, UC-04, UC-15 |
+| `/plataforma/usuarios` y `/plataforma/usuarios/[empresa]/[id]/editar` | UC-61 a UC-64, UC-72 (solo super admin) |
+| `/administracion/usuarios`, `/administracion/usuarios/nuevo` y `/administracion/usuarios/[id]/editar` | UC-02, UC-03, UC-04, UC-15, UC-71 |
 | `/administracion/empresa` | UC-40 |
 | `/administracion/unidades`, `/administracion/unidades/nueva` y `/administracion/unidades/[id]/editar` | UC-05 |
 | `/personal/empleados`, `/personal/empleados/[id]`, `/personal/empleados/nuevo`, `/personal/empleados/[id]/editar`, `/personal/empleados/[id]/horario` y `/personal/empleados/[id]/baja` | UC-06, UC-07, UC-08, UC-09, UC-12, UC-13, UC-14, UC-41 |

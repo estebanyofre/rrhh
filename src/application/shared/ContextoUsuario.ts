@@ -35,6 +35,19 @@ export interface ContextoUsuario {
   readonly perfil: PerfilDeSistema | null;
   readonly permisos: ReadonlySet<PermisoDePerfil>;
   readonly alcance: Alcance;
+  /**
+   * TK-56: el usuario tiene un factor verificado de la app autenticadora en
+   * el proveedor de identidad (RN-AUT-17). Es un dato de la cuenta, no de la
+   * empresa activa: el doble factor es global, como la contraseña.
+   */
+  readonly tieneDobleFactor: boolean;
+  /**
+   * TK-56: la sesión ya pasó el doble factor cuando el usuario lo tiene
+   * activo (RN-AUT-22). Con el doble factor desactivado siempre es `true`.
+   * Una sesión pendiente conserva el contexto para poder verificarla
+   * (UC-66/UC-67), pero ningún otro caso de uso la admite.
+   */
+  readonly sesionVerificada: boolean;
   /** Legajo vinculado al usuario **en la empresa activa**, si tiene uno. */
   readonly empleadoId: EmpleadoId | null;
 }

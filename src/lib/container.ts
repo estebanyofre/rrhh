@@ -24,6 +24,19 @@ import {
   crearModificarMembresia,
 } from "@/application/plataforma/UsuariosPlataforma";
 import { crearListarUsuarios } from "@/application/identidad/ListarUsuarios";
+import {
+  crearConfirmarActivacionDobleFactor,
+  crearConsultarSeguridadPropia,
+  crearDesactivarDobleFactor,
+  crearIniciarActivacionDobleFactor,
+  crearRegenerarCodigosRespaldo,
+  crearRestablecerDobleFactorEmpresa,
+  crearRestablecerDobleFactorPlataforma,
+  crearRevocarDatosAlCambiarClave,
+  crearRevocarDispositivoRecordado,
+  crearUsarCodigoRespaldo,
+  crearVerificarCodigoAlIniciarSesion,
+} from "@/application/identidad/DobleFactor";
 import { crearGenerarRecuperacion } from "@/application/identidad/GenerarRecuperacion";
 import { crearSolicitarRecuperacion } from "@/application/shared/SolicitarRecuperacion";
 import { crearCambiarEstadoUsuario } from "@/application/identidad/CambiarEstadoUsuario";
@@ -133,6 +146,7 @@ import { DrizzleLectorContextoUsuario } from "@/infrastructure/persistence/drizz
 import { DrizzleLectorUsuarios } from "@/infrastructure/persistence/drizzle/DrizzleLectorUsuarios";
 import { DrizzleEstadoUsuario } from "@/infrastructure/persistence/drizzle/DrizzleEstadoUsuario";
 import { DrizzleCorreoRecuperacion } from "@/infrastructure/persistence/drizzle/DrizzleCorreoRecuperacion";
+import { DrizzleRegistroDobleFactor } from "@/infrastructure/persistence/drizzle/DrizzleRegistroDobleFactor";
 import { DrizzlePerfilYAlcance } from "@/infrastructure/persistence/drizzle/DrizzlePerfilYAlcance";
 import { DrizzleMembresias } from "@/infrastructure/persistence/drizzle/DrizzleMembresias";
 import { DrizzlePlataforma } from "@/infrastructure/persistence/drizzle/DrizzlePlataforma";
@@ -152,6 +166,8 @@ import { DrizzleUnitOfWork } from "@/infrastructure/persistence/drizzle/DrizzleU
 import { obtenerDb } from "@/infrastructure/persistence/drizzle/cliente";
 import { crearRepositoriosDrizzle } from "@/infrastructure/persistence/drizzle/repositorios";
 import { AutenticacionSupabase } from "@/infrastructure/supabase/AutenticacionSupabase";
+import { DobleFactorSupabase } from "@/infrastructure/supabase/DobleFactorSupabase";
+import { generarCodigosRespaldo, generarTokenDispositivo } from "@/infrastructure/seguridad/dispositivo";
 import { InvitacionesSupabase } from "@/infrastructure/supabase/InvitacionesSupabase";
 import { VerificadorSesionSupabase } from "@/infrastructure/supabase/VerificadorSesionSupabase";
 import { obtenerClienteSesion } from "@/infrastructure/supabase/clienteServidor";
@@ -288,9 +304,29 @@ export function crearContenedor() {
     if (!supabase) throw new Error("Supabase Auth no está configurado");
     const sitio = process.env.APP_URL;
     const destinoRecuperacion = sitio ? new URL("/auth/aceptar", sitio).href : "";
-    return new AutenticacionSupabase(supabase.auth, destinoRecuperacion);
+    // TK-56: la recuperación con doble factor activo cambia la clave por la
+    // API de administración (la sesión del enlace no alcanza el nivel alto).
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const claveAdmin = process.env.SUPABASE_SECRET_KEY;
+    const admin = url && claveAdmin
+      ? createClient(url, claveAdmin, { auth: { persistSession: false, autoRefreshToken: false } }).auth.admin
+      : undefined;
+    return new AutenticacionSupabase(supabase.auth, destinoRecuperacion, admin);
   };
   const lector = () => new DrizzleLectorContextoUsuario(obtenerDb());
+  const registroDobleFactor = () => new DrizzleRegistroDobleFactor(obtenerDb());
+  const generadorCodigos = { generar: () => generarCodigosRespaldo() };
+  const generadorDispositivos = { nuevo: () => generarTokenDispositivo() };
+  const dobleFactorProveedor = async () => {
+    const supabase = await obtenerClienteSesion();
+    if (!supabase) throw new Error("Supabase Auth no está configurado");
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const clave = process.env.SUPABASE_SECRET_KEY;
+    const admin = url && clave
+      ? createClient(url, clave, { auth: { persistSession: false, autoRefreshToken: false } }).auth.admin
+      : undefined;
+    return new DobleFactorSupabase(supabase.auth, admin);
+  };
   const proveedorInvitaciones = () => {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const clave = process.env.SUPABASE_SECRET_KEY;
@@ -579,8 +615,43 @@ export function crearContenedor() {
       verificarInvitacion: async (tokenHash: string, tipo: "invite" | "recovery") =>
         (await autenticacion()).verificarInvitacion(tokenHash, tipo),
       actualizarPassword: async (password: string) => (await autenticacion()).actualizarPassword(password),
+      actualizarPasswordRecuperada: async (password: string) =>
+        (await autenticacion()).actualizarPasswordRecuperada(password),
       solicitarRecuperacion: async (email: string) =>
         crearSolicitarRecuperacion(await autenticacion())(email),
+    },
+    // TK-56 (UC-65 a UC-70 y RN-AUT-21): la seguridad propia del usuario.
+    dobleFactor: {
+      iniciarActivacion: async (actor: ContextoUsuario) =>
+        crearIniciarActivacionDobleFactor(await dobleFactorProveedor())(actor),
+      confirmarActivacion: async (actor: ContextoUsuario, factorId: string, codigo: string) =>
+        crearConfirmarActivacionDobleFactor(
+          await dobleFactorProveedor(), registroDobleFactor(), generadorCodigos,
+        )(actor, factorId, codigo),
+      verificarCodigo: async (
+        actor: ContextoUsuario, codigo: string,
+        recordar: { recordar: boolean; nombreDispositivo: string },
+      ) =>
+        crearVerificarCodigoAlIniciarSesion(
+          await dobleFactorProveedor(), registroDobleFactor(), generadorDispositivos,
+        )(actor, codigo, recordar),
+      usarCodigoRespaldo: async (
+        actor: ContextoUsuario, codigo: string,
+        recordar: { recordar: boolean; nombreDispositivo: string },
+      ) =>
+        crearUsarCodigoRespaldo(
+          await dobleFactorProveedor(), registroDobleFactor(), generadorDispositivos,
+        )(actor, codigo, recordar),
+      regenerarCodigos: (actor: ContextoUsuario) =>
+        crearRegenerarCodigosRespaldo(registroDobleFactor(), generadorCodigos)(actor),
+      consultar: async (actor: ContextoUsuario) =>
+        crearConsultarSeguridadPropia(await dobleFactorProveedor(), registroDobleFactor())(actor),
+      revocarDispositivo: (actor: ContextoUsuario, dispositivoId: number) =>
+        crearRevocarDispositivoRecordado(registroDobleFactor())(actor, dispositivoId),
+      desactivar: async (actor: ContextoUsuario) =>
+        crearDesactivarDobleFactor(await dobleFactorProveedor(), registroDobleFactor())(actor),
+      revocarDatosAlCambiarClave: (usuarioId: UsuarioId) =>
+        crearRevocarDatosAlCambiarClave(registroDobleFactor())(usuarioId),
     },
     organizacion: {
       desactivarUnidad: (...args: Parameters<ReturnType<typeof crearDesactivarUnidad>>) =>
@@ -626,6 +697,11 @@ export function crearContenedor() {
         crearGenerarRecuperacion(
           proveedorInvitaciones(),
           new DrizzleCorreoRecuperacion(obtenerDb()),
+        )(usuario, objetivo),
+      // UC-71 (TK-56): restablece el doble factor de un miembro de su empresa.
+      restablecerDobleFactor: async (usuario: ContextoUsuario, objetivo: UsuarioId) =>
+        crearRestablecerDobleFactorEmpresa(
+          await dobleFactorProveedor(), registroDobleFactor(),
         )(usuario, objetivo),
       misEmpresas: (actor: ContextoUsuario) =>
         crearListarMisEmpresas(new DrizzleMembresias(obtenerDb()))(actor),
@@ -674,6 +750,11 @@ export function crearContenedor() {
         crearGenerarRecuperacionPlataforma(
           proveedorInvitaciones(),
           new DrizzleUsuariosPlataforma(obtenerDb()),
+        )(actor, objetivo),
+      // UC-72 (TK-56): el super admin restablece el doble factor ajeno.
+      restablecerDobleFactor: async (actor: ContextoUsuario, objetivo: UsuarioId) =>
+        crearRestablecerDobleFactorPlataforma(
+          await dobleFactorProveedor(), registroDobleFactor(),
         )(actor, objetivo),
     },
   };

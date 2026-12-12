@@ -24,6 +24,9 @@ export async function iniciarSesion(_estado: EstadoAcceso, formData: FormData): 
       };
     case "ok": {
       const usuario = resultado.usuario;
+      // TK-56 (UC-66): con el doble factor activo se va a verificar el
+      // código, conservando el destino elegido en el acceso.
+      if (!usuario.sesionVerificada) redirect(`/login/verificar?next=${encodeURIComponent(next)}`);
       if (usuario.esSuperAdmin) redirect("/plataforma");
       if (usuario.empresaId === null) redirect("/empresas");
       redirect(next);

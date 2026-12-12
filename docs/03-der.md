@@ -225,6 +225,44 @@ Alcance de una membresía. Sin filas significa toda la empresa activa, salvo par
 
 PK compuesta (`empresa_id`, `usuario_id`, `unidad_negocio_id`).
 
+### `codigos_respaldo` (TK-56, en `private`)
+
+Los 10 códigos de respaldo de un usuario (RN-AUT-18). Sin acceso directo de `rrhh_app`: solo por las funciones de la sección 11. Nunca se guarda el código en claro.
+
+| Columna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `id` | `bigint identity` | No | PK |
+| `usuario_id` | `uuid` | No | FK a `usuarios`, `on delete cascade` |
+| `hash` | `text` | No | SHA-256 del código normalizado |
+| `creado_en` | `timestamptz` | No | |
+| `usado_en` | `timestamptz` | Sí | Al usarse deja de servir (un solo uso) |
+
+### `dispositivos_confiables` (TK-56, en `private`)
+
+Este navegador o equipo recordado por 30 días (RN-AUT-19). En la base solo queda el hash del token de la cookie.
+
+| Columna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `id` | `bigint identity` | No | PK |
+| `usuario_id` | `uuid` | No | FK a `usuarios`, `on delete cascade` |
+| `hash_token` | `text` | No | Único. SHA-256 del token de la cookie |
+| `nombre` | `text` | No | Navegador y sistema operativo declarados al recordar |
+| `creado_en` | `timestamptz` | No | |
+| `expira_en` | `timestamptz` | No | `creado_en` + 30 días |
+| `ultimo_uso` | `timestamptz` | Sí | Se fija al validar el dispositivo |
+| `revocado_en` | `timestamptz` | Sí | Al revocarse vuelve a pedir el código |
+
+### `sesiones_2fa` (TK-56, en `private`)
+
+Sesiones ya verificadas por dispositivo recordado o por código de respaldo (RN-AUT-22). La verificación con la app deja la sesión en `aal2` y no necesita fila acá.
+
+| Columna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `session_id` | `uuid` | No | PK. El de los claims firmados de la sesión |
+| `usuario_id` | `uuid` | No | FK a `usuarios`, `on delete cascade` |
+| `motivo` | `text` | No | `dispositivo` o `respaldo` |
+| `creado_en` | `timestamptz` | No | |
+
 ## 4. Personal y categorías
 
 ```mermaid
@@ -1169,6 +1207,8 @@ El listado de administración se obtiene con `private.listar_usuarios()`. La fun
 **UC-59/UC-60 (TK-41):** el restablecimiento no escribe en PostgreSQL: Supabase Auth emite el enlace (`resetPasswordForEmail` en UC-59, `generateLink` tipo `recovery` en UC-60) y el paso final `/auth/aceptar?type=recovery` lo consume con `verifyOtp` y fija la contraseña con `updateUser`. Para UC-60, `private.correo_para_recuperacion(uuid)` es la única vía para conocer el correo del objetivo: exige operador activo con perfil ADMIN o RRHH y `usuarios:administrar`, y que el objetivo sea miembro de `private.empresa_activa_id()` en cualquier estado o actividad (RN-AUT-15); devuelve `NULL` en otro caso. `rrhh_app` ejecuta la función sin acceso directo a las tablas de identidad, y el correo nunca llega desde el formulario. La plantilla de correo es `supabase/templates/recovery.html` (enlace con `token_hash` y `type=recovery`).
 
 **UC-61 a UC-64 (TK-43, ADR 0016):** el super admin administra usuarios y membresías de todas las empresas sin abrirle datos de negocio. Todas las funciones nuevas son `SECURITY DEFINER` con `search_path = ''`, exigen `private.es_super_admin()`, no dependen de `app.empresa_id` y se otorgan solo a `rrhh_app`. `private.listar_usuarios_plataforma(empresa bigint DEFAULT NULL)` devuelve una fila por usuario y empresa (id, nombre, correo, empresa, perfil, unidades, activo, estado de la membresía y último acceso; `NULL` lista todas las empresas). `private.listar_unidades_empresa(empresa bigint)` lista las unidades de una empresa para el formulario. `private.cambiar_estado_membresia(empresa, objetivo, activo)` activa o desactiva solo esa membresía. `private.modificar_perfil_y_alcance_plataforma(empresa, objetivo, perfil, unidades)` valida que las unidades sean de esa empresa (`AUT-FUERA-DE-ALCANCE`) y que `JEFE_UNIDAD` lleve al menos una (`USR-JEFE-SIN-UNIDAD`), y reemplaza perfil y unidades en la misma transacción. `private.editar_nombre_usuario(objetivo, nombres, apellido)` actualiza la identidad global (nunca el correo). `private.correo_para_recuperacion_plataforma(objetivo)` resuelve el correo para UC-64 y devuelve `NULL` si el objetivo es super admin o no tiene membresías. Cancelar una invitación pendiente reutiliza `private.cancelar_membresia_pendiente(empresa, objetivo)`, que ya aceptaba al super admin. Ninguna de estas funciones opera sobre otra cuenta de super admin: el objetivo super admin se rechaza con `AUT-SIN-PERMISO` (o `NULL` en el correo).
+
+**UC-65 a UC-72 (TK-56, ADR 0019):** el doble factor es el TOTP nativo de Supabase Auth (`auth.mfa_factors` guarda el factor verificado; no se duplica ese estado). Como la conexión de la aplicación no lleva el JWT, RLS no puede leer el claim `aal`: el servidor lo lee con `getClaims()` y lo combina con `private.estado_doble_factor(sesion uuid)`, que devuelve si el usuario actual tiene un factor verificado y si esa `session_id` figura en `private.sesiones_2fa` (RN-AUT-22). Las tablas `private.codigos_respaldo`, `private.dispositivos_confiables` y `private.sesiones_2fa` tienen RLS activa sin políticas y ningún `GRANT` a `rrhh_app`: se llega solo por funciones `security definer` con `search_path = ''`, otorgadas solo a `rrhh_app`, que resuelven al dueño desde `private.usuario_actual()`. `private.reemplazar_codigos_respaldo(text[])` exige los 10 hashes y reemplaza a los anteriores (RN-AUT-18); `private.consumir_codigo_respaldo(hash, sesion)` marca el código usado y registra la sesión en la misma transacción, una sola vez; `private.registrar_dispositivo(hash_token, nombre)` fija el vencimiento a 30 días, `private.validar_dispositivo(hash_token)` exige vigencia y dueño y fija `ultimo_uso`, `private.listar_dispositivos()` y `private.revocar_dispositivo(id)` solo ven lo propio (RN-AUT-19); `private.registrar_sesion_verificada(sesion, motivo)` registra la sesión tras validar un dispositivo. `private.revocar_mis_datos_doble_factor()` atiende lo propio al desactivar (UC-70) y `private.revocar_dispositivos_y_sesiones()` atiende el cambio de contraseña por recuperación, que revoca dispositivos y sesiones verificadas conservando los códigos de respaldo (RN-AUT-21); `private.revocar_datos_doble_factor(objetivo)` exige el alcance de UC-71 (operador ADMIN o RRHH activo con `usuarios:administrar` y objetivo miembro de la empresa activa) o el de UC-72 (`private.es_super_admin()`, objetivo no super admin y con membresías), revoca códigos, dispositivos y sesiones verificadas del objetivo y deja una fila en `public.auditoria_eventos`. El paso final de la recuperación con factor activo fija la contraseña con la API de administración tras consumir el enlace, porque el proveedor exige el nivel alto para `updateUser` de la sesión de recuperación; sin factor activo sigue el cambio con la sesión del enlace. `private.listar_usuarios()` y `private.listar_usuarios_plataforma(bigint)` devuelven además `doble_factor_activo`, calculado desde `auth.mfa_factors`, para el indicador de los listados de usuarios.
 
 **UC-05 (alta):** `rrhh_app` puede insertar únicamente `empresa_id`, `codigo` y `nombre`, y la política de alta exige `organizacion:administrar` con usuario y perfil activos. El índice único `(empresa_id, codigo)` decide incluso entre altas simultáneas; el conflicto se informa como `ORG-CODIGO-DUPLICADO`.
 

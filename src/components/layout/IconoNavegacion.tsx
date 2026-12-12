@@ -17,6 +17,7 @@ import {
   ReceiptText,
   RefreshCw,
   Settings,
+  ShieldCheck,
   SlidersHorizontal,
   UserCog,
   Users,
@@ -48,6 +49,7 @@ const ICONOS: Record<IconoNavegacion, LucideIcon> = {
   empresa: Landmark,
   unidades: Building2,
   usuarios: UserCog,
+  seguridad: ShieldCheck,
 };
 
 export function IconoDeNavegacion({ icono, size = 18 }: { readonly icono: IconoNavegacion; readonly size?: number }) {

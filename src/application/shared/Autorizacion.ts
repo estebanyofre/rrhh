@@ -10,11 +10,23 @@ import type { UnidadNegocioId } from "@/domain/shared/Ids";
  */
 
 /**
+ * RN-AUT-22 (TK-56): una sesión pendiente de doble factor no ejecuta
+ * operaciones. Solo puede completar la verificación (UC-66/UC-67, que no
+ * pasan por esta barrera) o cerrar sesión. Va antes que el permiso.
+ */
+export function exigirSesionVerificada(usuario: ContextoUsuario): void {
+  if (!usuario.sesionVerificada) {
+    throw new DomainError("AUT-SESION-PENDIENTE", { usuarioId: usuario.id });
+  }
+}
+
+/**
  * RN-AUT-12 (TK-39): los permisos de empresa solo existen con una empresa
  * activa. El super admin (plataforma) no tiene permisos de empresa aunque
  * su conjunto los trajera.
  */
 export function exigirEmpresaActiva(usuario: ContextoUsuario): void {
+  exigirSesionVerificada(usuario);
   if (usuario.esSuperAdmin || usuario.empresaId === null) {
     throw new DomainError("AUT-SIN-EMPRESA", { usuarioId: usuario.id });
   }
@@ -22,6 +34,7 @@ export function exigirEmpresaActiva(usuario: ContextoUsuario): void {
 
 /** Barrera de plataforma: solo el super admin (TK-39). */
 export function exigirPlataforma(usuario: ContextoUsuario): void {
+  exigirSesionVerificada(usuario);
   if (!usuario.esSuperAdmin) {
     throw new DomainError("AUT-SIN-PERMISO", { usuarioId: usuario.id });
   }
