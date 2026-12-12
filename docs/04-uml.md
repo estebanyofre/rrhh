@@ -79,6 +79,10 @@ Admin tiene todos los permisos **de su empresa**. El perfil se asigna por membre
 | UC-58 | Aceptar o rechazar una invitación a una empresa | Usuario invitado | — |
 | UC-59 | Solicitar el restablecimiento de la contraseña por correo | Todos (sin sesión) | — |
 | UC-60 | Generar un enlace de restablecimiento para un usuario | Admin, RRHH | `usuarios:administrar` |
+| UC-61 | Listar usuarios de todas las empresas | Super admin | Plataforma |
+| UC-62 | Modificar una membresía: estado, perfil y unidades | Super admin | Plataforma |
+| UC-63 | Editar nombre y apellido de un usuario | Super admin | Plataforma |
+| UC-64 | Generar un enlace de recuperación como super admin | Super admin | Plataforma |
 
 UC-47 a UC-52 (TK-19) manejan entregas, equipos, depósitos y renovaciones separados de los datos personales (RN-EQU-01 a RN-EQU-12). Solo Admin y RRHH operan; un jefe solo consulta sus unidades y un empleado solo su legajo. Finanzas no accede por tener `personal:leer`. La constancia de entrega de ropa/EPP (Resolución SRT 299/2011) puede enlazarse a un documento del legajo; el circuito formal con Higiene y Seguridad se acuerda antes de producción.
 
@@ -434,6 +438,7 @@ Las fórmulas son las reglas RN-LIQ-09 a RN-LIQ-20.
 | `/login` | UC-01 |
 | `/empresas` | UC-55, UC-58 (elección de empresa activa e invitaciones pendientes; fuera del layout de empresa) |
 | `/plataforma`, `/plataforma/empresas`, `/plataforma/empresas/nueva` | UC-53, UC-56, UC-57 (solo super admin) |
+| `/plataforma/usuarios` y `/plataforma/usuarios/[empresa]/[id]/editar` | UC-61 a UC-64 (solo super admin) |
 | `/administracion/usuarios`, `/administracion/usuarios/nuevo` y `/administracion/usuarios/[id]/editar` | UC-02, UC-03, UC-04, UC-15 |
 | `/administracion/empresa` | UC-40 |
 | `/administracion/unidades`, `/administracion/unidades/nueva` y `/administracion/unidades/[id]/editar` | UC-05 |

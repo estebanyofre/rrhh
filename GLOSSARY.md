@@ -9,7 +9,7 @@ Organización que emplea al personal. El sistema maneja varias; nunca se ven dos
 _Avoid_: Compañía, cliente, tenant.
 
 **Super admin**:
-Cuenta de plataforma que crea empresas y a su primer administrador, puede suspenderlas y ve estadísticas agregadas. No ve ni carga datos de ninguna empresa y no pertenece a ninguna.
+Cuenta de plataforma que crea empresas y a su primer administrador, puede suspenderlas, ve estadísticas agregadas y administra los usuarios y membresías de todas las empresas (activarlos, cambiarles el perfil y las unidades, editarles el nombre y generarles el enlace de recuperación de contraseña). No ve ni carga datos de negocio de ninguna empresa, no pertenece a ninguna y nunca opera sobre otra cuenta de super admin.
 _Avoid_: Administrador global, sysadmin.
 
 **Membresía**:
@@ -33,7 +33,7 @@ Persona con acceso al sistema. Puede estar vinculado o no a un empleado.
 _Avoid_: Cuenta, user, perfil (es otra cosa).
 
 **Restablecimiento de contraseña**:
-Cambio de la contraseña de un usuario que no la recuerda, mediante un enlace de un solo uso enviado a su correo (UC-59) o generado por un administrador de su empresa para compartirlo (UC-60). La contraseña es única por usuario en todo el sistema: el enlace la cambia para todas sus empresas, pero no activa membresías ni acepta invitaciones pendientes (RN-AUT-15).
+Cambio de la contraseña de un usuario que no la recuerda, mediante un enlace de un solo uso enviado a su correo (UC-59) o generado por un administrador de su empresa (UC-60) o por el super admin (UC-64) para compartirlo. La contraseña es única por usuario en todo el sistema: el enlace la cambia para todas sus empresas, pero no activa membresías ni acepta invitaciones pendientes (RN-AUT-15).
 _Avoid_: Recuperación de cuenta, resetear la cuenta, contraseña nueva (es el paso final del enlace).
 
 **Perfil**:

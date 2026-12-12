@@ -93,7 +93,7 @@ classDiagram
     UnidadNegocio "1" <-- "*" Membresia : alcance
 ```
 
-`Usuario` es la identidad global (cuenta de Auth); la autorización vive en la **membresía** de cada empresa (`empresa_usuarios`), con su perfil y alcance. `Perfil` y `Permiso` son catálogos: el código de los permisos es código fuente; la lista de permisos de cada perfil es un dato que ADMIN ajusta. El super admin es una cuenta de plataforma (`es_super_admin`): no tiene membresías ni empresa activa (ver ADR 0015).
+`Usuario` es la identidad global (cuenta de Auth); la autorización vive en la **membresía** de cada empresa (`empresa_usuarios`), con su perfil y alcance. `Perfil` y `Permiso` son catálogos: el código de los permisos es código fuente; la lista de permisos de cada perfil es un dato que ADMIN ajusta. El super admin es una cuenta de plataforma (`es_super_admin`): no tiene membresías ni empresa activa (ver ADR 0015; el alcance sobre usuarios y membresías de todas las empresas, sin datos de negocio, está en el ADR 0016).
 
 ### Reglas
 
@@ -109,11 +109,11 @@ classDiagram
 | RN-AUT-08 | Un usuario vinculado a un legajo accede a sus propios datos de esa empresa con los permisos de `EMPLEADO`. | Caso de uso, Base |
 | RN-AUT-09 | Un legajo se vincula a lo sumo a un usuario, dentro de su empresa. | Base |
 | RN-AUT-10 (TK-39) | Un usuario tiene a lo sumo una membresía por empresa y puede tener varias, con perfil y alcance distintos en cada una. | Base, Caso de uso |
-| RN-AUT-11 (TK-39) | El super admin no tiene membresías ni empresa activa: solo puede crear empresas, invitar a su primer administrador, suspenderlas/reactivarlas y ver estadísticas agregadas. Nunca lee ni carga datos de una empresa. | Base, Caso de uso |
+| RN-AUT-11 (TK-39, ampliado TK-43) | El super admin no tiene membresías ni empresa activa: puede crear empresas, invitar a su primer administrador, suspenderlas/reactivarlas, ver estadísticas agregadas y administrar los usuarios y las membresías de todas las empresas (ver, activar o desactivar, cambiar perfil y unidades, editar nombre y apellido, cancelar invitaciones pendientes y generar enlaces de recuperación, UC-61 a UC-64; ADR 0016). Nunca opera sobre otra cuenta de super admin. Nunca lee ni carga datos de negocio de una empresa (legajos, sueldos, faltas, vacaciones, planillas). | Base, Caso de uso |
 | RN-AUT-12 (TK-39) | Sin empresa activa no hay permisos de empresa (`AUT-SIN-EMPRESA`), ni siquiera para el super admin. Una sesión trabaja sobre una sola empresa por vez. | Caso de uso, Base |
 | RN-AUT-13 (TK-39) | Invitar a un usuario que ya existe crea una membresía `PENDIENTE`; sin su aceptación no hay acceso a esa empresa. Rechazarla no crea acceso ni cuenta nueva. | Caso de uso, Base |
 | RN-AUT-14 (TK-39) | Una empresa suspendida no admite sesiones de trabajo sobre ella: el contexto de esa empresa deja de armarse en la siguiente petición, sin borrar sus datos. | Caso de uso, Base |
-| RN-AUT-15 (TK-41) | La contraseña es única por usuario en todo el sistema, no por empresa. Un enlace de restablecimiento la cambia globalmente, pero no activa membresías, no acepta invitaciones pendientes ni concede acceso. Solo un ADMIN o RRHH con `usuarios:administrar` en una empresa donde el objetivo es miembro puede generar el enlace para esa persona (UC-60); el correo del objetivo lo resuelve la base desde su id, nunca desde el formulario. | Caso de uso, Base |
+| RN-AUT-15 (TK-41, ampliado TK-43) | La contraseña es única por usuario en todo el sistema, no por empresa. Un enlace de restablecimiento la cambia globalmente, pero no activa membresías, no acepta invitaciones pendientes ni concede acceso. Solo un ADMIN o RRHH con `usuarios:administrar` en una empresa donde el objetivo es miembro (UC-60), o el super admin para cualquier usuario con al menos una membresía (UC-64), puede generar el enlace para esa persona; el correo del objetivo lo resuelve la base desde su id, nunca desde el formulario. Un objetivo super admin nunca resuelve correo. | Caso de uso, Base |
 | RN-AUT-16 (TK-41) | Pedir el restablecimiento por correo (UC-59) nunca revela si el correo existe, si la cuenta está activa o si se superó el límite de envíos: la respuesta visible es siempre la misma. | Caso de uso |
 
 ### Operaciones del módulo
@@ -132,6 +132,10 @@ classDiagram
 | Aceptar o rechazar una invitación a una empresa | UC-58 | Usuario invitado | `PENDIENTE → ACTIVA` o `→ RECHAZADA`, con el perfil y alcance que cargó quien invitó. |
 | Solicitar el restablecimiento de la contraseña por correo | UC-59 | Sin sesión | Un enlace de un solo uso llega al correo declarado y abre `/auth/aceptar?type=recovery` para crear la contraseña nueva. La respuesta visible es genérica aunque el correo no exista o supere el límite de envíos (RN-AUT-16). |
 | Generar un enlace de restablecimiento para un usuario | UC-60 | `usuarios:administrar` (ADMIN, RRHH) | Solo para miembros de la empresa activa, de cualquier estado o actividad (RN-AUT-15): el correo lo resuelve la base. El enlace se muestra una sola vez a quien lo generó. `AUT-SIN-PERMISO`, `AUT-SIN-EMPRESA`, `USR-NO-MIEMBRO` |
+| Listar usuarios de todas las empresas | UC-61 | Plataforma (super admin) | Una fila por usuario y empresa (nombre, correo, empresa, perfil, unidades, activo, estado, último acceso), con filtro por empresa. Sin datos de negocio. `AUT-SIN-PERMISO` |
+| Modificar una membresía (estado, perfil y unidades) | UC-62 | Plataforma (super admin) | Activa o desactiva la membresía de una empresa y cambia su perfil y sus unidades, que deben ser de esa empresa; un jefe queda siempre con al menos una unidad. Cancelar una invitación pendiente usa la misma pantalla y devuelve `USR-SIN-INVITACION` si ya no está pendiente. `AUT-SIN-PERMISO`, `USR-NO-MIEMBRO`, `USR-JEFE-SIN-UNIDAD`, `AUT-FUERA-DE-ALCANCE`, `USR-SIN-INVITACION` |
+| Editar nombre y apellido de un usuario | UC-63 | Plataforma (super admin) | Identidad global: se ven los cambios en todas las empresas. El correo no se modifica. Nunca sobre una cuenta de super admin. `AUT-SIN-PERMISO`, `USR-NOMBRE-VACIO` |
+| Generar un enlace de recuperación como super admin | UC-64 | Plataforma (super admin) | Para cualquier usuario con al menos una membresía, de cualquier estado o actividad (RN-AUT-15): el correo lo resuelve la base. El enlace se muestra una sola vez a quien lo generó. `AUT-SIN-PERMISO`, `USR-NO-MIEMBRO` |
 
 ### Puerto
 

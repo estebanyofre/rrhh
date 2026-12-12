@@ -15,6 +15,14 @@ import {
   type DatosEmpresaPlataforma,
   type DatosPrimerAdmin,
 } from "@/application/plataforma/Plataforma";
+import {
+  crearCambiarEstadoMembresia,
+  crearEditarNombreUsuario,
+  crearGenerarRecuperacionPlataforma,
+  crearListarUnidadesEmpresa,
+  crearListarUsuariosPlataforma,
+  crearModificarMembresia,
+} from "@/application/plataforma/UsuariosPlataforma";
 import { crearListarUsuarios } from "@/application/identidad/ListarUsuarios";
 import { crearGenerarRecuperacion } from "@/application/identidad/GenerarRecuperacion";
 import { crearSolicitarRecuperacion } from "@/application/shared/SolicitarRecuperacion";
@@ -128,6 +136,7 @@ import { DrizzleCorreoRecuperacion } from "@/infrastructure/persistence/drizzle/
 import { DrizzlePerfilYAlcance } from "@/infrastructure/persistence/drizzle/DrizzlePerfilYAlcance";
 import { DrizzleMembresias } from "@/infrastructure/persistence/drizzle/DrizzleMembresias";
 import { DrizzlePlataforma } from "@/infrastructure/persistence/drizzle/DrizzlePlataforma";
+import { DrizzleUsuariosPlataforma } from "@/infrastructure/persistence/drizzle/DrizzleUsuariosPlataforma";
 import { DrizzleRegistroInvitacion } from "@/infrastructure/persistence/drizzle/DrizzleRegistroInvitacion";
 import { DrizzleEntregas } from "@/infrastructure/persistence/drizzle/DrizzleEntregas";
 import {
@@ -651,6 +660,21 @@ export function crearContenedor() {
         crearCambiarActivaEmpresa(new DrizzlePlataforma(obtenerDb()))(...args),
       cancelarInvitacion: (...args: Parameters<ReturnType<typeof crearCancelarInvitacionPlataforma>>) =>
         crearCancelarInvitacionPlataforma(new DrizzlePlataforma(obtenerDb()))(...args),
+      listarUsuarios: (...args: Parameters<ReturnType<typeof crearListarUsuariosPlataforma>>) =>
+        crearListarUsuariosPlataforma(new DrizzleUsuariosPlataforma(obtenerDb()))(...args),
+      listarUnidadesEmpresa: (...args: Parameters<ReturnType<typeof crearListarUnidadesEmpresa>>) =>
+        crearListarUnidadesEmpresa(new DrizzleUsuariosPlataforma(obtenerDb()))(...args),
+      cambiarEstadoMembresia: (...args: Parameters<ReturnType<typeof crearCambiarEstadoMembresia>>) =>
+        crearCambiarEstadoMembresia(new DrizzleUsuariosPlataforma(obtenerDb()))(...args),
+      modificarMembresia: (...args: Parameters<ReturnType<typeof crearModificarMembresia>>) =>
+        crearModificarMembresia(new DrizzleUsuariosPlataforma(obtenerDb()))(...args),
+      editarNombreUsuario: (...args: Parameters<ReturnType<typeof crearEditarNombreUsuario>>) =>
+        crearEditarNombreUsuario(new DrizzleUsuariosPlataforma(obtenerDb()))(...args),
+      generarEnlaceRecuperacion: async (actor: ContextoUsuario, objetivo: UsuarioId) =>
+        crearGenerarRecuperacionPlataforma(
+          proveedorInvitaciones(),
+          new DrizzleUsuariosPlataforma(obtenerDb()),
+        )(actor, objetivo),
     },
   };
 

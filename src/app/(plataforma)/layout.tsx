@@ -34,6 +34,10 @@ export default async function PlataformaLayout({ children }: { readonly children
             <Building2 size={18} aria-hidden="true" />
             Nueva empresa
           </a>
+          <a href="/plataforma/usuarios" className="flex min-h-11 items-center gap-2 rounded-lg px-3 text-text-2 transition-colors hover:bg-surface-2">
+            <Users size={18} aria-hidden="true" />
+            Usuarios
+          </a>
         </nav>
         <div className="mt-auto border-t border-border pt-4">
           <p className="px-2 text-sm font-medium">{usuario.nombre}</p>

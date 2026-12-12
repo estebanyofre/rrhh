@@ -278,6 +278,10 @@ Consultá estadísticas agregadas y accedé a la administración de empresas. La
 
 La dirección `/plataforma/empresas` lleva al resumen de plataforma, donde se listan empresas y estados. Para crear una, elegí la acción de alta, completá los datos de la empresa y de su primer administrador y seguí el proceso de invitación. Desde el listado, las opciones autorizadas permiten suspender o reactivar una empresa y gestionar invitaciones según su estado. Leé la confirmación antes de suspender.
 
+### Usuarios (`/plataforma/usuarios`)
+
+Listá los usuarios de todas las empresas y filtrá por empresa, nombre o correo, perfil y estado. Por membresía podés editar nombre, apellido, perfil y unidades, activar o desactivar el acceso a esa empresa, cancelar una invitación pendiente y generar un enlace de recuperación de contraseña para compartirlo con la persona (se muestra una sola vez). La plataforma no muestra legajos ni sueldos.
+
 ## Preguntas frecuentes
 
 **¿Por qué no veo un menú o un empleado?** Revisá la empresa activa; el perfil y alcance pueden limitar tanto los menús como los registros. Solicitá ayuda al administrador.
