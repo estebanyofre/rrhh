@@ -106,6 +106,21 @@ Se realizaron recorridos Playwright de **solo lectura** en una instalación demo
 
 En el listado y algunos detalles de conceptos se observó que tasas en milésimas se muestran como porcentaje sin convertir; la advertencia está en [Conceptos, tasas y presentismo](pantallas.md#conceptos-tasas-y-presentismo) y en la [galería](capturas.md#liquidación). Los resultados detallados de la pasada se generaron fuera del repositorio, en el directorio de evidencia de la demo; no contienen credenciales.
 
+### Guardados comprobados en la demo aislada
+
+Una pasada posterior sí envió operaciones con datos ficticios, usando la aplicación de demostración separada. La base local habitual se comprobó antes y después sin cambios en los registros de artículos, depósitos y movimientos.
+
+| Ruta | Operación y resultado observado | Aún pendiente |
+|---|---|---|
+| `/equipos/articulos/nuevo` | Se creó un artículo por cantidad, con renovación de 12 meses y variantes; apareció la confirmación y la fila en el catálogo. | Otras combinaciones de artículo y desactivación. |
+| `/equipos/articulos/[id]/editar` | Se cambió el nombre y se agregó una variante; el código estaba bloqueado y la grilla reflejó los cambios. | Desactivación y efectos sobre entregas históricas. |
+| `/equipos/depositos/nueva` | Se creó un depósito y apareció activo con saldo inicial cero. | Desactivación y otras validaciones. |
+| `/equipos/depositos/[id]/editar` | Se modificó el nombre y apareció la confirmación; el código era editable. | Cambio efectivo de código y desactivación. |
+| `/equipos/movimientos/nuevo` | Se ingresaron 10 unidades y se ajustaron −2 con motivo; el libro mostró ambos movimientos y el saldo quedó en 8. Un ajuste de −999 se rechazó por stock insuficiente sin agregar movimiento; campos requeridos vacíos bloquearon el envío. | Traslado y otras combinaciones de stock. |
+| `/equipos/depositos` y `/equipos/movimientos` | Se consultaron las existencias y el libro tras los movimientos; se comprobó el filtro y su limpieza. | Otros filtros y acciones. |
+
+La evidencia detallada de esta pasada está en `evidencia/guardados-equipos-resultado.json` y `evidencia/guardados-equipos-retest.json` del directorio de la demo, junto con capturas de confirmaciones. Estos archivos no son parte del repositorio; esta tabla resume los resultados sin incluir credenciales.
+
 ## Pendiente de esta auditoría
 
 Las 56 rutas tienen revisión estática registrada; esto no sustituye pruebas funcionales ni garantiza que cada caso de negocio esté cubierto. La [galería de capturas](capturas.md) incluye imágenes autenticadas con datos ficticios y sus estados; una captura acredita lo que se veía en ese momento, no que se haya ejecutado cada botón ni comprobado el resultado de cada ejemplo. Quedan pendientes los guardados y casos señalados arriba, además de contrastar los ejemplos nuevos cuando se incorporen. El índice de cobertura verifica estructura, no exactitud semántica.
