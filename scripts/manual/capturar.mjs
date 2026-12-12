@@ -1,5 +1,5 @@
 import { mkdir, readFile } from "node:fs/promises";
-import { resolve } from "node:path";
+import { isAbsolute, relative, resolve, sep } from "node:path";
 import { chromium } from "playwright";
 
 // Solo se usa una instalación local de demostración ya iniciada. Nunca modifica
@@ -8,7 +8,18 @@ const base = new URL(process.env.MANUAL_BASE_URL ?? "http://localhost:3000");
 if (!["localhost", "127.0.0.1", "::1", "[::1]"].includes(base.hostname)) {
   throw new Error("La captura solo admite una aplicación local de demostración.");
 }
-const destino = resolve("docs/manual/img");
+// MANUAL_DESTINO permite probar en una carpeta alternativa sin sobrescribir
+// las imágenes existentes; debe ser relativa y quedar dentro del proyecto.
+function resolverDestino(valor = process.env.MANUAL_DESTINO) {
+  const elegido = (valor ?? "").trim() || "docs/manual/img";
+  const destino = resolve(elegido);
+  const dentro = relative(process.cwd(), destino);
+  if (isAbsolute(elegido) || dentro === ".." || dentro.startsWith(`..${sep}`) || isAbsolute(dentro)) {
+    throw new Error("MANUAL_DESTINO debe ser una ruta relativa dentro del proyecto.");
+  }
+  return destino;
+}
+const destino = resolverDestino();
 const rutas = [
   { ruta: "/login", archivo: "acceso.png" },
   { ruta: "/auth/recuperar", archivo: "recuperar.png" },
@@ -19,6 +30,7 @@ if (process.env.MANUAL_RUTAS) {
   rutas.push(...adicionales);
 }
 await mkdir(destino, { recursive: true });
+console.log(`Destino de las capturas: ${destino}`);
 const navegador = await chromium.launch({ headless: true });
 let fallos = 0;
 try {

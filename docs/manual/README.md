@@ -6,6 +6,8 @@ Para consultar **cada campo, valores aceptados y botones**, abrí la [referencia
 
 El [índice de cobertura por pantalla](cobertura.md) indica los campos, acciones y sección de referencia para cada ruta implementada.
 
+Las [capturas de pantalla](capturas.md) muestran cada módulo sobre una instalación de demostración con datos ficticios, con la ruta y el estado de cada imagen.
+
 Las direcciones entre paréntesis identifican cada pantalla. En las rutas con `[id]`, `[lineaId]` o `[periodo]` se llega desde un registro existente; no es necesario escribir esos valores.
 
 ## Índice
@@ -291,3 +293,5 @@ La dirección `/plataforma/empresas` lleva al resumen de plataforma, donde se li
 ## Capturas de pantalla
 
 Las capturas deben generarse únicamente sobre una instalación de demostración con datos ficticios. No publiques imágenes de personas, sueldos, correos o archivos reales. El procedimiento y las limitaciones de captura están en [`scripts/manual/README.md`](../../scripts/manual/README.md).
+
+La galería completa, organizada por módulo con la ruta y el estado de cada imagen, está en [capturas.md](capturas.md).

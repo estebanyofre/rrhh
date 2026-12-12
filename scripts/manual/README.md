@@ -6,6 +6,8 @@ Este procedimiento no prepara ni reinicia la base. Usá exclusivamente una insta
 2. Instalá Chromium para Playwright: `npm exec -- playwright install chromium`.
 3. Ejecutá `node scripts/manual/capturar.mjs`. Genera las capturas públicas de acceso y recuperación en `docs/manual/img/`.
 
+Por defecto las imágenes se guardan en `docs/manual/img/`. Para probar sin sobrescribir las existentes, definí `MANUAL_DESTINO` con otra carpeta relativa al proyecto (por ejemplo `capturas-prueba`): el script la crea y escribe ahí todas las capturas, públicas y autenticadas, y muestra el destino elegido al empezar. Rechaza rutas absolutas o que salgan del proyecto; si la variable no se define o está vacía, usa el destino por defecto.
+
 Para capturas autenticadas, creá un archivo JSON **fuera del repositorio** con las rutas concretas de tu base ficticia. Los identificadores deben existir y la pantalla debe estar disponible para el perfil elegido:
 
 ```json
