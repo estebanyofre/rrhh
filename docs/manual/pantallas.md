@@ -36,6 +36,10 @@ En recuperación, el correo debe tener formato válido; la confirmación no indi
 - **Listados:** escribí una búsqueda, elegí filtros y usá la acción de buscar o aplicar cuando exista; **Limpiar filtros** restablece la consulta. El enlace del registro o **Ver detalle** abre su información. **Nuevo**, **Editar**, **Desactivar** u otras acciones aparecen solo donde están disponibles; la desactivación puede pedir confirmación.
 - **Buscador de empleado:** escribí parte del nombre, apellido o legajo y **elegí una coincidencia**. Escribir el texto sin seleccionar no equivale a elegir una persona; los resultados respetan permisos, alcance y propósito.
 
+En el Inicio de gestión, **Período** es obligatorio y acepta un mes válido con año de cuatro dígitos entre 1000 y 9999; si no es válido se usa el mes actual. En el Inicio del empleado se muestran como máximo las tres solicitudes, faltas y recibos consultados más recientes; los enlaces abren las pantallas completas.
+
+En Indicadores, **Mes de referencia** es obligatorio y usa el mismo rango de años. **Trimestre** agrupa por trimestre calendario: por ejemplo, mayo corresponde a abril–junio; **Año** abarca enero–diciembre del año elegido. Para quitar un filtro individual elegí **Todos**; **Restablecer** vuelve a la consulta inicial. Cambiar de bloque conserva los filtros aplicados. **Exportar CSV** aparece para Admin, RRHH o Finanzas con permiso del bloque activo y descarga sus datos filtrados, sin revelar importes protegidos; otros perfiles pueden ver indicadores autorizados sin poder exportarlos.
+
 ## Personal
 
 ### Empleados: alta, edición y legajo
@@ -313,6 +317,8 @@ En **Plataforma** las tarjetas muestran Empresas, Empresas activas, Membresías 
 
 En cada fila, **Suspender** abre la confirmación **Sí, suspender**: impide entrar sin borrar datos. **Reactivar** abre **Sí, reactivar**: restablece el acceso según perfil y alcance. Si el primer administrador está pendiente, **Cancelar invitación** cancela esa invitación. Mientras no haya administrador listo, ingresá **Correo del administrador**, **Nombres** y **Apellido** obligatorios y pulsá **Invitar administrador** para invitar a otra persona. La plataforma no permite operar los legajos de las empresas.
 
+El correo del primer administrador debe tener formato válido y los nombres y apellido no pueden quedar vacíos. **Crear empresa e invitar** vuelve al resumen cuando termina; si los datos son inválidos muestra un error. **Cancelar invitación** se ejecuta directamente, sin diálogo de confirmación; en cambio, suspender o reactivar exige confirmar en el diálogo. Cancelar ese diálogo conserva el estado actual.
+
 ### Mis recibos y perfil
 
-En **Mis recibos** aparecen período, fecha de pago y neto de cada línea pagada. **Ver desglose** despliega remuneración bruta, descuentos, aportes, ajustes, formas de pago y conceptos; **Descargar recibo en PDF** descarga el comprobante. No se ingresan importes ni se modifica la planilla desde esta pantalla. Si no hay recibos o legajo vinculado, consultá a RRHH. El menú de usuario ofrece las acciones de sesión y perfil disponibles.
+En **Mis recibos** aparecen período, fecha de pago y neto de cada línea pagada. **Ver desglose** abre o cierra remuneración bruta, descuento por faltas, aportes, ajustes, neto en relación de dependencia, monotributo y conceptos; dentro del desglose, **Descargar recibo en PDF** descarga el comprobante. No se ingresan importes ni se modifica la planilla desde esta pantalla. Si no hay recibos pagados se muestra un aviso; sin legajo vinculado o permiso de lectura aparece **Sin permiso**. Consultá a RRHH si necesitás acceso. El menú de usuario ofrece las acciones de sesión y perfil disponibles.

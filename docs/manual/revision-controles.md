@@ -77,6 +77,17 @@
 | `/disciplina/sanciones/nueva` | `src/app/(app)/disciplina/sanciones/nueva/page.tsx`, `src/app/(app)/disciplina/sanciones/acciones.ts`, `src/components/disciplina/FormularioRegistroSancion.tsx` | Fechas del hecho y aplicación, motivo, selección y confirmación. |
 | `/disciplina/configuracion` | `src/app/(app)/disciplina/configuracion/page.tsx`, `src/app/(app)/disciplina/configuracion/acciones.ts`, `src/components/disciplina/FormularioCatalogo.tsx` | Nombre y números válidos, edición, confirmación y conservación de condiciones anteriores. |
 
+## Inicio, indicadores, recibos y plataforma revisados
+
+| Pantalla | Evidencia consultada | Hallazgo o comprobación incorporada |
+|---|---|---|
+| `/` | `src/app/(app)/page.tsx`, `src/components/inicio/Inicio.tsx` | Filtros por perfil, enlaces, panel personal y límite de tres elementos. |
+| `/indicadores` | `src/app/(app)/indicadores/page.tsx`, `src/components/indicadores/PantallaIndicadores.tsx`, `src/application/indicadores/FiltrosIndicadores.ts`, `src/application/indicadores/ExportarIndicadores.ts` | Períodos calendario, filtros, bloques, exportación y protección de importes. |
+| `/miperfil/recibos` | `src/app/(app)/miperfil/recibos/page.tsx` | Requisito de legajo y permiso, detalle desplegable y descarga de PDF. |
+| `/plataforma` | `src/app/(plataforma)/plataforma/page.tsx`, `src/app/(plataforma)/plataforma/acciones.ts` | Resumen, invitación, cancelación directa y confirmación de estado. |
+| `/plataforma/empresas` | `src/app/(plataforma)/plataforma/empresas/page.tsx` | Redirección al resumen de plataforma. |
+| `/plataforma/empresas/nueva` | `src/app/(plataforma)/plataforma/empresas/nueva/page.tsx`, `src/app/(plataforma)/plataforma/acciones.ts` | Campos de empresa y administrador, validación, creación y cancelar. |
+
 ## Pendiente de esta auditoría
 
-Falta hacer el mismo contraste exhaustivo y registrar evidencia para Inicio, Indicadores, recibos y Plataforma. Las fichas del índice de cobertura son un punto de partida, **no una prueba de revisión exhaustiva**. También quedan pendientes las capturas autenticadas con datos ficticios y los recorridos visuales.
+Las 56 rutas tienen revisión estática registrada; esto no sustituye pruebas funcionales ni garantiza que cada caso de negocio esté cubierto. Quedan pendientes las capturas autenticadas con datos ficticios y los recorridos visuales. El índice de cobertura verifica estructura, no exactitud semántica.
