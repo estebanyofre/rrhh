@@ -54,8 +54,10 @@ SELECT e.id, t.id, '2020-01-03', '2020-01-04', t.descuenta_sueldo, t.exige_certi
 JOIN public.formas_pago f ON f.id = e.forma_pago_default_id
 JOIN public.tipos_falta t ON t.empresa_id = f.empresa_id AND t.codigo = 'ENFERMEDAD'
 WHERE e.dni = '00000003';
+-- TK-45: el ORDER BY va calificado (f.id); sin calificar se ata al id del
+-- subquery escalar de empleados (constante) y el LIMIT 1 elige cualquier fila.
 SELECT set_config('test.falta_propia',
-  (SELECT id::text FROM public.faltas WHERE empleado_id = (SELECT id FROM public.empleados WHERE dni = '00000003') ORDER BY id DESC LIMIT 1), true);
+  (SELECT f.id::text FROM public.faltas f WHERE f.empleado_id = (SELECT id FROM public.empleados WHERE dni = '00000003') ORDER BY f.id DESC LIMIT 1), true);
 SELECT is(private.justificar_falta(current_setting('test.falta_propia')::bigint, ' Motivo '),
   NULL, 'UC-18: guarda la justificación propia cuando el certificado es opcional');
 SELECT is(private.justificar_falta(current_setting('test.falta_propia')::bigint, 'Otro motivo'),

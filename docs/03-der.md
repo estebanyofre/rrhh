@@ -588,6 +588,8 @@ constraint faltas_sin_solape exclude using gist (
 - Trigger de transiciones válidas de `estado_justificacion`.
 - Índices: (`empleado_id`, `fecha_desde`) y (`estado_justificacion`).
 
+En UC-19, `private.detalle_revision_falta(bigint)` devuelve el detalle para revisión solo a quien tiene `faltas:revisar` activo sobre un legajo de la empresa activa: ADMIN y RRHH en toda la empresa, o el jefe de la unidad vigente del empleado (TK-45; antes ADMIN quedaba fuera y la pantalla respondía «No encontrado»). Resolver la justificación con `private.revisar_justificacion()` sigue exigiendo perfil RRHH o JEFE_UNIDAD (RN-FAL-06).
+
 ### `falta_adjuntos` y `sancion_adjuntos`
 
 Misma forma. La primera apunta a `faltas`, la segunda a `sanciones`.
