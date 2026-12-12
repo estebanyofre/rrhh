@@ -17,6 +17,7 @@ import { Label } from "@/components/ui/label";
 export interface EstadoHorasAdicionales {
   readonly error?: string;
   readonly guardado?: boolean;
+  readonly empleado?: number;
 }
 
 export type CargasHorasAdicionalesVista = {
@@ -54,6 +55,19 @@ export function FormularioHorasAdicionales({
       .then((vista) => setCargas(vista))
       .catch(() => setCargas(null));
   };
+
+  // Al guardar, el listado local quedó desactualizado: se reconsulta el legajo
+  // del estado. La dependencia es el objeto de estado completo para que un
+  // segundo guardado del mismo legajo también refresque (guardado/empleado
+  // no cambian entre guardados consecutivos).
+  useEffect(() => {
+    if (!estado.guardado || !estado.empleado) return;
+    let vivo = true;
+    consultar(estado.empleado)
+      .then((vista) => { if (vivo) setCargas(vista); })
+      .catch(() => { if (vivo) setCargas(null); });
+    return () => { vivo = false; };
+  }, [estado, consultar]);
   return (
     <form action={guardar} aria-labelledby="titulo-carga-horas" className="space-y-4 rounded-lg border bg-surface p-5">
       <h2 id="titulo-carga-horas" className="text-xl font-semibold">Cargar horas adicionales</h2>
