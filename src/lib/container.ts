@@ -341,7 +341,7 @@ export function crearContenedor() {
       },
       consultarFaltaParaJustificar: (actor: ContextoUsuario, falta: IdDe<"Falta">) => {
         exigirPermiso(actor, "faltas:justificar");
-        return registroJustificacion().consultarPropia(actor, falta);
+        return registroJustificacion().consultarParaJustificar(actor, falta);
       },
       justificarFalta: (...args: Parameters<ReturnType<typeof crearJustificarFalta>>) =>
         crearJustificarFalta(registroJustificacion())(...args),

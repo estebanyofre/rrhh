@@ -205,7 +205,7 @@ sequenceDiagram
     UC->>DB: INSERT de la falta en SIN_JUSTIFICAR
     E->>S: Sube el certificado y escribe la justificación
     S->>UC: Presentar justificación
-    UC->>UC: Permiso faltas:justificar y falta propia
+    UC->>UC: Permiso faltas:justificar y alcance (falta propia, o empresa activa para ADMIN/RRHH)
     UC->>UC: Valida tipo y tamaño del archivo
     UC->>ST: Sube el archivo al bucket privado
     UC->>DB: INSERT del adjunto y UPDATE a PENDIENTE_REVISION
@@ -219,6 +219,8 @@ sequenceDiagram
     UC->>DB: UPDATE a JUSTIFICADA
     S-->>J: Falta justificada
 ```
+
+UC-18 tiene dos vías con el mismo recorrido (TK-47, ADR 0018): el empleado presenta la justificación de su propia falta, y ADMIN o RRHH —con `faltas:justificar` activo en la empresa activa— puede presentarla sobre cualquier falta de esa empresa, con el mismo texto, certificado exigible (RN-FAL-05) y paso a `PENDIENTE_REVISION` (RN-FAL-07); el jefe de unidad no tiene el permiso y no presenta justificantes.
 
 ### 5.3 UC-24 y UC-25: solicitar y aprobar vacaciones
 
