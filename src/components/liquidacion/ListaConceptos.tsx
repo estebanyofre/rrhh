@@ -7,6 +7,8 @@ const ETIQUETA_TIPO: Record<string, string> = {
 };
 const ETIQUETA_ETAPA: Record<string, string> = { BRUTO: "Bruto", NETO: "Neto" };
 const ETIQUETA_FORMA: Record<string, string> = { FIJO: "Fijo", PORCENTAJE: "Porcentaje" };
+/** La tasa viene en milésimas de punto porcentual (11 % es 11000). */
+const porcentaje = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 3 });
 
 export interface FiltrosConceptos {
   readonly q: string;
@@ -104,7 +106,7 @@ export function ListaConceptos({ conceptos, filtros, rutaDetalle }: {
                       {valor === undefined ? "—"
                         : valor.forma === "FIJO"
                           ? `Monto fijo: ${((valor.montoCentavos ?? 0) / 100).toFixed(2)}`
-                          : valor.tasa !== undefined ? `${valor.tasa} %` : "—"}
+                          : valor.tasa !== undefined ? `${porcentaje.format(valor.tasa / 1000)} %` : "—"}
                     </td>
                     <td className="px-4 py-3">
                       <span className={concepto.activo ? "text-text-2" : "font-medium text-coral-strong"}>
