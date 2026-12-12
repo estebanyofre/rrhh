@@ -56,6 +56,16 @@
 | `/personal/empleados/[id]/entregas/nueva` | `src/app/(app)/personal/empleados/[id]/entregas/nueva/page.tsx`, `src/app/(app)/personal/empleados/[id]/entregas/acciones.ts`, `src/components/entregas/FormularioEntrega.tsx` | Fecha, constancia, líneas 1–50, condiciones de stock y guardado conjunto. |
 | `/personal/empleados/[id]/entregas/[lineaId]/devolucion` | `src/app/(app)/personal/empleados/[id]/entregas/[lineaId]/devolucion/page.tsx`, `src/app/(app)/personal/empleados/[id]/entregas/acciones.ts`, `src/components/entregas/FormularioDevolucion.tsx`, `src/application/entregas/GestionarEntregas.ts`, `supabase/migrations/20261212120100_entregas_equipos_funciones.sql` | Fecha posterior a entrega, depósito obligatorio para apta, estados y retorno al legajo. |
 
+## Acceso y selección revisados
+
+| Pantalla | Evidencia consultada | Hallazgo o comprobación incorporada |
+|---|---|---|
+| `/login` | `src/app/(acceso)/login/page.tsx`, `src/app/(acceso)/login/acciones.ts`, `src/components/acceso/FormularioAcceso.tsx` | Correo, contraseña, acceso, errores y enlace de recuperación. |
+| `/auth/recuperar` | `src/app/(acceso)/auth/recuperar/page.tsx`, `src/app/(acceso)/auth/recuperar/acciones.ts`, `src/components/acceso/FormularioRecuperacion.tsx` | Correo válido, respuesta genérica y retorno al acceso. |
+| `/auth/aceptar` | `src/app/(acceso)/auth/aceptar/page.tsx`, `src/app/(acceso)/auth/aceptar/acciones.ts`, `src/components/acceso/FormularioInvitacion.tsx` | Enlace, mínimo de ocho caracteres y máximo de 72 bytes; recuperación no reactiva membresías. |
+| `/empresas` | `src/app/(empresas)/empresas/page.tsx`, `src/app/(empresas)/empresas/acciones.ts` | Invitaciones, membresías, acciones y bloqueo por empresa suspendida. |
+| `/sin-permiso` | `src/app/(app)/sin-permiso/page.tsx`, `src/components/acceso/SinPermiso.tsx` | Mensaje, solicitud de habilitación y regreso al inicio. |
+
 ## Pendiente de esta auditoría
 
-Falta hacer el mismo contraste exhaustivo y registrar evidencia para Acceso, selección de empresa, Inicio, Indicadores, Disciplina, recibos, Plataforma y páginas de estado. Las fichas del índice de cobertura son un punto de partida, **no una prueba de revisión exhaustiva**. También quedan pendientes las capturas autenticadas con datos ficticios y los recorridos visuales.
+Falta hacer el mismo contraste exhaustivo y registrar evidencia para Inicio, Indicadores, Disciplina, recibos y Plataforma. Las fichas del índice de cobertura son un punto de partida, **no una prueba de revisión exhaustiva**. También quedan pendientes las capturas autenticadas con datos ficticios y los recorridos visuales.

@@ -20,9 +20,11 @@ Esta referencia describe las opciones implementadas. Las acciones pueden no apar
 ### Recuperación, invitación y selección de empresa
 
 - **Recuperación:** ingresá el correo y enviá la solicitud; la confirmación es genérica para proteger la privacidad. Abrí el enlace recibido. Si no llega, contactá a quien administra usuarios.
-- **Aceptar invitación o cambiar contraseña:** el campo **Nueva contraseña** exige al menos **8 caracteres**. El botón de aceptación o cambio guarda la contraseña para el usuario global. Necesitás un enlace válido; cambiarla no reactiva accesos suspendidos.
+- **Aceptar invitación o cambiar contraseña:** el campo **Nueva contraseña** exige al menos **8 caracteres** y como máximo **72 bytes en UTF-8**; algunos caracteres ocupan más de un byte. **Aceptar invitación** o **Restablecer contraseña** verifica el enlace y guarda la contraseña para el usuario global. Si el enlace venció o no es válido, pedí uno nuevo. Restablecer la contraseña no reactiva accesos suspendidos ni acepta invitaciones pendientes de empresa.
 - **Elegir empresa:** en una membresía activa usá **Entrar**, o **Seguir acá** si ya es la activa. En una invitación pendiente, **Aceptar y entrar** acepta la membresía y entra; **Rechazar** rechaza la invitación. Una empresa suspendida o membresía inactiva no habilita el trabajo. **Cambiar empresa** en el encabezado vuelve a la selección cuando corresponde.
 - **Sin permiso:** informa que la operación no está habilitada; volvé al inicio y consultá al administrador.
+
+En recuperación, el correo debe tener formato válido; la confirmación no indica si existe una cuenta ni garantiza que llegue un mensaje. **Volver al acceso** vuelve al inicio de sesión. En la selección de empresa se muestran invitaciones pendientes y membresías activas: **Aceptar y entrar** y **Entrar** están deshabilitados si la empresa está suspendida; **Rechazar** rechaza la invitación. Si no hay acceso ni invitaciones, pedí que te inviten con el correo mostrado. En **Sin permiso**, **Volver al inicio** abre el inicio; no cambia los permisos.
 
 ## Navegación, inicio e indicadores
 
