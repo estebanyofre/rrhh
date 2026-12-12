@@ -532,7 +532,7 @@ La sanción guarda solo `VIGENTE` o `ANULADA`. "Vencida" se deriva comparando la
 | RN-FAL-05 | Presentar una justificación exige el texto y, si la condición guardada en la falta al registrarse lo exige, al menos un certificado. | Dominio, Base |
 | RN-FAL-06 | Solo RRHH o el jefe de la unidad del empleado resuelven una justificación. La lectura del detalle de revisión alcanza también a ADMIN, que tiene `faltas:revisar` y alcance de toda la empresa (matriz de `docs/04-uml.md`; TK-45). | Caso de uso, Base |
 | RN-FAL-07 | Rechazar exige motivo. Una falta rechazada acepta una nueva justificación. Una justificada no cambia. | Dominio |
-| RN-FAL-08 | Un empleado solo justifica sus propias faltas y no cambia tipo ni fechas. | Caso de uso, Base |
+| RN-FAL-08 | Un empleado solo justifica sus propias faltas. ADMIN o RRHH, con `faltas:justificar` activo en la empresa activa, puede presentar la justificación de cualquier falta de esa empresa (UC-18, ADR 0018). Quien presenta no cambia tipo ni fechas. | Caso de uso, Base |
 | RN-FAL-09 | Las faltas con fecha en un período con planilla pagada no se modifican ni se borran. | Caso de uso |
 | RN-FAL-10 | Una falta se puede borrar mientras su período no tenga planilla pagada. Si hay un borrador, hay que regenerarlo. | Caso de uso |
 
@@ -555,7 +555,7 @@ La sanción guarda solo `VIGENTE` o `ANULADA`. "Vencida" se deriva comparando la
 |---|---|---|---|
 | Gestionar tipos de falta y niveles | UC-16 | `disciplina:administrar` | `SAN-NIVEL-EN-USO`. Los cambios de indicadores del tipo aplican a faltas nuevas; las ya registradas conservan las suyas (ADR 0011). |
 | Registrar falta | UC-17 | `faltas:registrar` | Un jefe registra solo en su unidad. `FAL-FECHAS-INVALIDAS`, `FAL-EMPLEADO-INACTIVO`, `FAL-SOLAPADA` |
-| Presentar justificación | UC-18 | `faltas:justificar` | Un empleado, solo sus faltas. `FAL-JUSTIFICACION-INCOMPLETA`, `FAL-TRANSICION-INVALIDA` |
+| Presentar justificación | UC-18 | `faltas:justificar` | Un empleado, solo sus faltas; ADMIN o RRHH, cualquier falta de la empresa activa (ADR 0018). `FAL-JUSTIFICACION-INCOMPLETA`, `FAL-TRANSICION-INVALIDA` |
 | Revisar justificación | UC-19 | `faltas:revisar` | `FAL-TRANSICION-INVALIDA`, `FAL-MOTIVO-REQUERIDO` |
 | Registrar sanción | UC-20 | `sanciones:registrar` | Calcula el vencimiento. `SAN-FECHAS-INVALIDAS`, `SAN-EMPLEADO-INACTIVO` |
 | Anular sanción | UC-21 | `sanciones:anular` | `SAN-TRANSICION-INVALIDA`, `SAN-MOTIVO-REQUERIDO` |

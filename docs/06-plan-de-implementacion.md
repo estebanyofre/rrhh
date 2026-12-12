@@ -276,7 +276,7 @@ UC-12 implementa y verifica el cambio transaccional de categoría, incluidos sol
 **Depende de:** T3.2. **Tamaño:** medio. **Cubre:** UC-18 · RN-FAL-05, 08.
 
 - [x] `RN-FAL-05`: UC-18 y PostgreSQL exigen texto y, cuando corresponde, un certificado. La integración local verifica la subida al bucket privado, los metadatos y la eliminación del archivo si PostgreSQL rechaza el guardado.
-- [x] `RN-FAL-08`: PostgreSQL permite justificar solo al titular con permiso y conserva tipo y fechas; verificado con pgTAP.
+- [x] `RN-FAL-08`: PostgreSQL permite justificar solo al titular con permiso y conserva tipo y fechas; verificado con pgTAP. (Ampliado en TK-47, ADR 0018: ADMIN y RRHH, con `faltas:justificar` en la empresa activa, también justifican faltas ajenas de su empresa; el empleado sigue solo con las propias.)
 - [x] El titular abre su falta desde el calendario y envía la justificación con certificado por el formulario. En el recorrido HTTP local, un usuario ajeno recibió `404` y su envío directo fue rechazado.
 - [x] El detalle permite abrir la vista previa en el navegador y descargar el certificado mediante enlaces firmados de 60 segundos. La integración local verifica ambos modos para RRHH y el titular, y el rechazo de un jefe ajeno.
 

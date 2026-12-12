@@ -270,7 +270,7 @@ Clasificación de una falta según su motivo. Determina si, sin justificación, 
 _Avoid_: Motivo (es el texto que escribe el empleado), categoría de falta.
 
 **Justificación**:
-Explicación y certificado que el empleado presenta para respaldar una falta.
+Explicación y certificado que respaldan una falta. La presenta el propio empleado o, con el permiso `faltas:justificar` en su empresa, ADMIN o RRHH también sobre la falta de otro empleado (UC-18, ADR 0018).
 _Avoid_: Descargo, excusa, motivo.
 
 **Certificado**:

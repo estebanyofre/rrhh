@@ -27,9 +27,9 @@ export class DrizzleJustificacionFalta {
     `);
   }
 
-  async consultarPropia(usuario: ContextoUsuario, falta: IdDe<"Falta">) {
+  async consultarParaJustificar(usuario: ContextoUsuario, falta: IdDe<"Falta">) {
     return this.consultar<{ exigeCertificado: boolean; estado: string }>(usuario, sql`
-      select * from private.falta_propia_para_justificar(${falta}::bigint)
+      select * from private.falta_para_justificar(${falta}::bigint)
     `);
   }
 

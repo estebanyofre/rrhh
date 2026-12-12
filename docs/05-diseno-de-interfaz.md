@@ -533,7 +533,7 @@ La ficha de una persona. Reúne datos, historia y todo lo que le ocurrió.
 |---|---|
 | Empleado | Presentar o ampliar la justificación y adjuntar certificados |
 | Jefe de unidad | Registrar, y aprobar o rechazar la justificación de su unidad |
-| RRHH | Todo, y borrar si el período no se pagó |
+| RRHH | Todo, incluida presentar la justificación de cualquier falta de su empresa, y borrar si el período no se pagó |
 
 Rechazar pide motivo en el mismo panel. Si la falta cae en un período ya pagado, las acciones aparecen deshabilitadas con el motivo.
 

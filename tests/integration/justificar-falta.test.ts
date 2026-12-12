@@ -71,6 +71,31 @@ it("UC-18: el titular adjunta un certificado obligatorio y se elimina si Postgre
     expect(await registro.certificados(jefe, faltaId)).toBeNull();
     expect(await registro.certificado(jefe, faltaId, String(adjunto.id))).toBeNull();
 
+    // TK-47 · UC-18: RRHH presenta la justificación de una falta de otro
+    // empleado de su empresa; un empleado no titular queda fuera de alcance
+    // ya en la consulta previa y no guarda nada.
+    const [formaAjeno] = await owner`select id from public.formas_pago where codigo = 'DEPENDENCIA_100' limit 1`;
+    if (!formaAjeno) throw new Error("Falta la forma de pago de la falta ajena de prueba");
+    const [empleadoAjeno] = await owner`insert into public.empleados (dni, nombres, apellido, fecha_ingreso, forma_pago_default_id)
+      values (${String(randomInt(10000000, 90000000))}, 'Ajeno', ${marca}, '2020-01-01', ${formaAjeno.id}) returning id`;
+    if (!empleadoAjeno) throw new Error("Falta el empleado ajeno de prueba");
+    const [faltaAjena] = await owner`insert into public.faltas (empleado_id, tipo_falta_id, fecha_desde, fecha_hasta, descuenta_sueldo, exige_certificado)
+      select ${empleadoAjeno.id}, t.id, '2020-04-01', '2020-04-01', false, true from public.tipos_falta t
+      where t.codigo = ${marca} returning id`;
+    if (!formaAjeno || !empleadoAjeno || !faltaAjena) throw new Error("Faltan los datos de la falta ajena de prueba");
+    const faltaAjenoId = idDe<"Falta">(Number(faltaAjena.id));
+    expect(await registro.consultarParaJustificar(actor, faltaAjenoId)).toBeNull();
+    expect(await registro.consultarParaJustificar(rrhh, faltaAjenoId))
+      .toEqual({ exigeCertificado: true, estado: "SIN_JUSTIFICAR" });
+    await expect(crearJustificarFalta(registro)(actor, faltaAjenoId, "Consulta", pdf))
+      .rejects.toMatchObject({ codigo: "AUT-FUERA-DE-ALCANCE" });
+    expect((await cliente.storage.from("certificados-faltas").list(String(faltaAjena.id))).data).toEqual([]);
+    await crearJustificarFalta(registro)(rrhh, faltaAjenoId, "Consulta cargada por RRHH", pdf);
+    const [adjuntoAjeno] = await owner`select nombre_archivo, subido_por from public.falta_adjuntos where falta_id = ${faltaAjena.id}`;
+    expect(adjuntoAjeno).toMatchObject({ nombre_archivo: pdf.name, subido_por: rrhh.id });
+    const [estadoAjeno] = await owner`select estado_justificacion, justificacion from public.faltas where id = ${faltaAjena.id}`;
+    expect(estadoAjeno).toEqual({ estado_justificacion: "PENDIENTE_REVISION", justificacion: "Consulta cargada por RRHH" });
+
     const registroConFallo = new DrizzleJustificacionFalta(drizzle(app), {
       subir: async (falta, archivo) => {
         const ruta = await subir(falta, archivo);

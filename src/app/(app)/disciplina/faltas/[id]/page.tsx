@@ -15,7 +15,7 @@ export default async function DetalleFaltaPage({ params }: PageProps<"/disciplin
   const actor = await sesion.actual();
   if (!actor?.permisos.has("disciplina:leer") || !/^[1-9]\d*$/.test(id) || !Number.isSafeInteger(Number(id))) notFound();
   const faltaId = idDe<"Falta">(Number(id));
-  const [detalle, propia, revision] = await Promise.all([
+  const [detalle, paraJustificar, revision] = await Promise.all([
     disciplina.listarCertificados(actor, faltaId),
     actor.permisos.has("faltas:justificar") ? disciplina.consultarFaltaParaJustificar(actor, faltaId) : null,
     actor.permisos.has("faltas:revisar") ? disciplina.detalleRevisionFalta(actor, faltaId) : null,
@@ -23,7 +23,7 @@ export default async function DetalleFaltaPage({ params }: PageProps<"/disciplin
   const estado = revision?.estado ?? detalle?.estado;
   if (!estado) notFound();
   const cruce = revision ? await disciplina.cruceDeFalta(actor, faltaId) : null;
-  const admiteJustificacion = propia && (propia.estado === "SIN_JUSTIFICAR" || propia.estado === "RECHAZADA");
+  const admiteJustificacion = paraJustificar && (paraJustificar.estado === "SIN_JUSTIFICAR" || paraJustificar.estado === "RECHAZADA");
   return (
     <section className="mx-auto max-w-5xl space-y-4">
       <Link href="/disciplina/faltas" className="text-purple underline">Volver a faltas</Link>
@@ -85,7 +85,7 @@ export default async function DetalleFaltaPage({ params }: PageProps<"/disciplin
         </section>
       )}
       {revision?.estado === "PENDIENTE_REVISION" && <FormularioRevision accion={resolverJustificacion.bind(null, id)} />}
-      {admiteJustificacion && <FormularioJustificacion exigeCertificado={propia.exigeCertificado} accion={enviarJustificacion.bind(null, id)} />}
+      {admiteJustificacion && <FormularioJustificacion exigeCertificado={paraJustificar.exigeCertificado} accion={enviarJustificacion.bind(null, id)} />}
       {detalle && <section aria-labelledby="titulo-certificados" className="space-y-3 rounded-lg border bg-surface p-5">
         <h2 id="titulo-certificados" className="text-xl font-semibold">Certificados</h2>
         {detalle.archivos.length === 0 ? <p>No hay certificados adjuntos.</p> : (

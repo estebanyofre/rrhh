@@ -58,7 +58,7 @@ SELECT results_eq(
   'RN-FAL-04/05: la falta previa conserva sus condiciones tras el cambio del tipo');
 
 SELECT set_config('app.usuario_id', '00000000-0000-4000-8000-000000000105', true);
-SELECT is((SELECT "exigeCertificado" FROM private.falta_propia_para_justificar(current_setting('test.falta1_m12')::bigint)),
+SELECT is((SELECT "exigeCertificado" FROM private.falta_para_justificar(current_setting('test.falta1_m12')::bigint)),
   true, 'RN-FAL-05: la justificación en trámite conserva la exigencia al registrarse');
 SELECT is(private.justificar_falta(current_setting('test.falta1_m12')::bigint, 'Consulta médica'),
   'FAL-JUSTIFICACION-INCOMPLETA', 'RN-FAL-05: sin certificado se rechaza cuando la falta lo exige');

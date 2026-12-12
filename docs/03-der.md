@@ -590,6 +590,8 @@ constraint faltas_sin_solape exclude using gist (
 
 En UC-19, `private.detalle_revision_falta(bigint)` devuelve el detalle para revisión solo a quien tiene `faltas:revisar` activo sobre un legajo de la empresa activa: ADMIN y RRHH en toda la empresa, o el jefe de la unidad vigente del empleado (TK-45; antes ADMIN quedaba fuera y la pantalla respondía «No encontrado»). Resolver la justificación con `private.revisar_justificacion()` sigue exigiendo perfil RRHH o JEFE_UNIDAD (RN-FAL-06).
 
+En UC-18, `private.falta_para_justificar(bigint)` devuelve la condición guardada y el estado solo a quien tiene `faltas:justificar` activo sobre un legajo de la empresa activa: el titular (`empleados.usuario_id = actor.id`, cualquier perfil), o ADMIN y RRHH sobre cualquier falta de esa empresa (TK-47, ADR 0018; reemplaza a `falta_propia_para_justificar`, que solo aceptaba al titular). `private.justificar_falta()` aplica el mismo alcance al escribir, bloquea la fila y valida estado (RN-FAL-07), texto y certificado (RN-FAL-05); el adjunto guarda al actor en `subido_por`.
+
 ### `falta_adjuntos` y `sancion_adjuntos`
 
 Misma forma. La primera apunta a `faltas`, la segunda a `sanciones`.
