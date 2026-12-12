@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { SinPermiso } from "@/components/acceso/SinPermiso";
 import { HorasPeriodo } from "@/components/liquidacion/HorasPeriodo";
 import { crearContenedor } from "@/lib/container";
@@ -19,6 +20,13 @@ export default async function HorasPage() {
           Propuesta estimada por horario, faltas, adicionales, vacaciones y feriados. Confirmá o corregí con motivo;
           cero confirmado es distinto de pendiente y el recálculo conserva la corrección.
         </p>
+        {actor.permisos.has("feriados:administrar") && (
+          <p>
+            <Link href="/liquidacion/feriados" className="text-sm text-purple underline">
+              Calendario de feriados y confirmación de trabajo en feriados
+            </Link>
+          </p>
+        )}
       </header>
       <HorasPeriodo accion={guardarHoras} consultarDetalle={detalleHoras}
         accionIncidencia={registrarIncidencia} />

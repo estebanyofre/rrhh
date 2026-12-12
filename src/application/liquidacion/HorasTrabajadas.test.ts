@@ -42,6 +42,34 @@ const lector = (filaActual: Record<string, unknown>) => ({
   datosPeriodo: vi.fn().mockResolvedValue([filaActual]),
   horariosDeEmpleado: vi.fn().mockResolvedValue([horarioLv]),
   recargosVigentes: vi.fn().mockResolvedValue(recargosVigentes),
+  franjasNocturnasVigentes: vi.fn().mockResolvedValue([]),
+  calendarioEmpresa: vi.fn().mockResolvedValue([]),
+  confirmacionFeriado: vi.fn().mockResolvedValue(null),
+});
+
+/** TK-68: horario L–V nocturno 22:00–04:00 (360 min íntegros por jornada). */
+const horarioNoche = {
+  vigenteDesde: "2026-12-01",
+  vigenteHasta: null,
+  semanasCiclo: 1,
+  reglasSemanales: [1, 2, 3, 4, 5].map((diaSemana) => ({
+    diaSemana, semanaCiclo: 1,
+    tramos: [{ desde: 1320, hasta: 240 }],
+  })),
+  reglasMensuales: [],
+  excepciones: [],
+};
+
+const horarioConTramo = (desde: number, hasta: number) => ({
+  vigenteDesde: "2026-12-01",
+  vigenteHasta: null,
+  semanasCiclo: 1,
+  reglasSemanales: [1, 2, 3, 4, 5].map((diaSemana) => ({
+    diaSemana, semanaCiclo: 1,
+    tramos: [{ desde, hasta }],
+  })),
+  reglasMensuales: [],
+  excepciones: [],
 });
 
 describe("consultar resumen de horas trabajadas (UC-29 v2)", () => {
@@ -216,6 +244,427 @@ describe("consultar detalle diario (UC-29 v2)", () => {
     const caso = crearConsultarDetalleHoras({ datosPeriodo, horariosDeEmpleado: vi.fn(), recargosVigentes: vi.fn() });
     await expect(caso(unUsuario({ perfil: "EMPLEADO" }), idDe<"Empleado">(7), 2026, 12))
       .rejects.toMatchObject({ codigo: "AUT-SIN-PERMISO" });
+  });
+});
+
+describe("jornada nocturna en el detalle (TK-68 · RN-LIQ-49 y RN-LIQ-50)", () => {
+  it("TK-68 · RN-LIQ-50: la estimación programada cuenta el horario completo y la efectiva excluye falta y vacaciones", async () => {
+    const filaNoche = {
+      ...fila, categoriaId: 42,
+      faltas: [{ fechaDesde: "2026-12-10", fechaHasta: "2026-12-10", descuentaSueldo: true, estadoJustificacion: "SIN_JUSTIFICAR" }],
+      vacaciones: [{ fechaDesde: "2026-12-14", fechaHasta: "2026-12-15" }],
+    };
+    const lectorNoche = lector(filaNoche);
+    lectorNoche.horariosDeEmpleado = vi.fn().mockResolvedValue([horarioNoche]);
+    const detalle = await crearConsultarDetalleHoras(lectorNoche)(rrhh, idDe<"Empleado">(7), 2026, 12);
+    expect(detalle).not.toBeNull();
+    const nocturna = detalle!.jornadaNocturna;
+    // Sin fichadas todo es estimación desde el horario y los datos registrados.
+    expect(nocturna.estado).toBe("OK");
+    expect(nocturna.esEstimacion).toBe(true);
+    // Diciembre 2026: 23 jornadas L–V de 360 min íntegramente nocturnos.
+    expect(nocturna.programada).toMatchObject({
+      cantidadJornadas: 23, cantidadIntegramenteNocturnas: 23, minutosNocturnos: 8280,
+    });
+    // La efectiva excluye la fecha de falta y las dos de vacaciones: 20 jornadas.
+    expect(nocturna.efectiva).toMatchObject({
+      cantidadJornadas: 20, cantidadIntegramenteNocturnas: 20, minutosNocturnos: 7200,
+    });
+    // Por fecha calendario: el 07/12 aporta 120 min (22:00–24:00) y el 08/12 suma el
+    // cruce del día anterior (00:00–04:00 = 240) más su propio tramo vespertino (120).
+    expect(detalle!.fechas.find((f) => f.fecha === "2026-12-07")).toMatchObject({
+      tipoJornadaNocturnaEfectiva: "INTEGRAMENTE_NOCTURNA", minutosNocturnosEfectivos: 120,
+    });
+    expect(detalle!.fechas.find((f) => f.fecha === "2026-12-08")).toMatchObject({
+      minutosNocturnosEfectivos: 360,
+    });
+    // La fecha de falta no inicia jornada efectiva, aunque sí programada; los
+    // 240 min que le atribuye el calendario son el cruce 00:00–04:00 de la
+    // jornada trabajada del 09/12.
+    expect(detalle!.fechas.find((f) => f.fecha === "2026-12-10")).toMatchObject({
+      tipoJornadaNocturnaEfectiva: null, minutosNocturnosEfectivos: 240,
+    });
+  });
+
+  it("TK-68 · RN-LIQ-49: la franja vigente se resuelve por fecha; antes rige la legal y después la ampliada de la categoría", async () => {
+    const filaVigencia = { ...fila, categoriaId: 42 };
+    const lectorVigencia = lector(filaVigencia);
+    lectorVigencia.horariosDeEmpleado = vi.fn().mockResolvedValue([horarioConTramo(1140, 1320)]); // 19:00–22:00
+    lectorVigencia.franjasNocturnasVigentes = vi.fn().mockImplementation(
+      async (_actor: unknown, _categoriaId: number, fechas: readonly string[]) =>
+        fechas.filter((fecha) => fecha >= "2026-12-15")
+          .map((fecha) => ({ fecha, desdeMinutos: 1200, hastaMinutos: 360 })),
+    );
+    const detalle = await crearConsultarDetalleHoras(lectorVigencia)(rrhh, idDe<"Empleado">(7), 2026, 12);
+    const nocturna = detalle!.jornadaNocturna;
+    // Lunes 14/12 con la legal 21:00–06:00: 60 min nocturnos (21:00–22:00), mixta.
+    expect(nocturna.efectiva?.jornadas.find((j) => j.fecha === "2026-12-14")).toMatchObject({
+      tipo: "MIXTA", minutosNocturnos: 60, minutosMixtaEquivalentes: 8,
+    });
+    // Martes 15/12 con la franja de la categoría 20:00–06:00: 120 min nocturnos.
+    expect(nocturna.efectiva?.jornadas.find((j) => j.fecha === "2026-12-15")).toMatchObject({
+      tipo: "MIXTA", minutosNocturnos: 120, minutosMixtaEquivalentes: 16,
+    });
+    expect(nocturna.franjasAplicadas).toEqual(expect.arrayContaining([
+      expect.objectContaining({ desdeMinutos: 1260, hastaMinutos: 360, origen: "LEGAL" }),
+      expect.objectContaining({ desdeMinutos: 1200, hastaMinutos: 360, origen: "CATEGORIA" }),
+    ]));
+    const llamada = lectorVigencia.franjasNocturnasVigentes.mock.calls[0]!;
+    expect(llamada[1]).toBe(42);
+    expect(llamada[2]).toEqual(expect.arrayContaining(["2026-12-14", "2026-12-15"]));
+  });
+
+  it("TK-68 · RN-LIQ-50: el adicional con tramo cuenta en la efectiva y no en la programada; el de minutos sin tramo queda sin clasificar", async () => {
+    const conAdicionales = {
+      ...fila, categoriaId: 42,
+      adicionales: [
+        { fecha: "2026-12-07", minutos: null, tramo: { desde: 1260, hasta: 1380 } }, // 21:00–23:00
+        { fecha: "2026-12-08", minutos: 120, tramo: null },
+      ],
+    };
+    const detalle = await crearConsultarDetalleHoras(lector(conAdicionales))(rrhh, idDe<"Empleado">(7), 2026, 12);
+    const nocturna = detalle!.jornadaNocturna;
+    expect(nocturna.programada?.jornadas.find((j) => j.fecha === "2026-12-07")).toMatchObject({
+      tipo: "DIURNA", minutosNocturnos: 0,
+    });
+    // La jornada diurna (420) más el tramo adicional nocturno (120) forman una mixta.
+    expect(nocturna.efectiva?.jornadas.find((j) => j.fecha === "2026-12-07")).toMatchObject({
+      tipo: "MIXTA", minutosTotales: 540, minutosNocturnos: 120, minutosMixtaEquivalentes: 16,
+    });
+    expect(nocturna.efectiva?.minutosAdicionalesSinTramo).toBe(120);
+    expect(detalle!.fechas.find((f) => f.fecha === "2026-12-07")).toMatchObject({
+      tipoJornadaNocturnaEfectiva: "MIXTA", minutosNocturnosEfectivos: 120,
+    });
+  });
+
+  it("TK-68 · RN-LIQ-50: sin horario ni adicionales con tramo no hay clasificación; con solo el adicional, la efectiva sale de ese tramo", async () => {
+    const sinHorario = lector({ ...fila, categoriaId: 42 });
+    sinHorario.horariosDeEmpleado = vi.fn().mockResolvedValue([]);
+    const sinDetalle = await crearConsultarDetalleHoras(sinHorario)(rrhh, idDe<"Empleado">(7), 2026, 12);
+    expect(sinDetalle!.jornadaNocturna).toMatchObject({
+      estado: "SIN_HORARIO", programada: null, efectiva: null,
+    });
+
+    const soloAdicional = lector({
+      ...fila, categoriaId: 42,
+      adicionales: [{ fecha: "2026-12-07", minutos: null, tramo: { desde: 1320, hasta: 240 } }],
+    });
+    soloAdicional.horariosDeEmpleado = vi.fn().mockResolvedValue([]);
+    const detalle = await crearConsultarDetalleHoras(soloAdicional)(rrhh, idDe<"Empleado">(7), 2026, 12);
+    expect(detalle!.jornadaNocturna).toMatchObject({ estado: "OK", programada: null });
+    expect(detalle!.jornadaNocturna.efectiva).toMatchObject({
+      cantidadJornadas: 1, cantidadIntegramenteNocturnas: 1, minutosNocturnos: 360,
+    });
+    expect(detalle!.jornadaNocturna.esEstimacion).toBe(true);
+  });
+
+  it("TK-68 · RN-LIQ-50: un adicional solapado con la jornada invalida la efectiva sin inventar otra clasificación", async () => {
+    const solapado = {
+      ...fila, categoriaId: 42,
+      adicionales: [{ fecha: "2026-12-07", minutos: null, tramo: { desde: 600, hasta: 660 } }],
+    };
+    const detalle = await crearConsultarDetalleHoras(lector(solapado))(rrhh, idDe<"Empleado">(7), 2026, 12);
+    expect(detalle!.jornadaNocturna.estado).toBe("SIN_DETALLE");
+    expect(detalle!.jornadaNocturna.efectiva).toBeNull();
+    expect(detalle!.jornadaNocturna.programada?.cantidadDiurnas).toBe(23);
+  });
+
+  it("TK-68 · RN-LIQ-49: sin categoría se aplica la franja legal sin leer configuraciones", async () => {
+    const sinCategoria = lector(fila);
+    sinCategoria.horariosDeEmpleado = vi.fn().mockResolvedValue([horarioConTramo(1200, 1320)]); // 20:00–22:00
+    const detalle = await crearConsultarDetalleHoras(sinCategoria)(rrhh, idDe<"Empleado">(7), 2026, 12);
+    expect(sinCategoria.franjasNocturnasVigentes).not.toHaveBeenCalled();
+    expect(detalle!.jornadaNocturna.franjasAplicadas).toEqual([
+      expect.objectContaining({ desdeMinutos: 1260, hastaMinutos: 360, origen: "LEGAL" }),
+    ]);
+    // 20:00–22:00 con la legal: 60 min nocturnos (21:00–22:00), jornada mixta.
+    expect(detalle!.jornadaNocturna.efectiva?.jornadas.find((j) => j.fecha === "2026-12-07")).toMatchObject({
+      tipo: "MIXTA", minutosNocturnos: 60,
+    });
+  });
+
+  it("TK-68 · RN-LIQ-50: superar el límite general de 7 h se informa sin asumir régimen rotativo ni importe alguno", async () => {
+    const lectorLimite = lector({ ...fila, categoriaId: 42 });
+    lectorLimite.horariosDeEmpleado = vi.fn().mockResolvedValue([horarioConTramo(1260, 360)]); // 21:00–06:00
+    const detalle = await crearConsultarDetalleHoras(lectorLimite)(rrhh, idDe<"Empleado">(7), 2026, 12);
+    const efectiva = detalle!.jornadaNocturna.efectiva!;
+    expect(efectiva).toMatchObject({
+      cantidadIntegramenteNocturnas: 23, cantidadQueExcedenLimiteIntegra: 23,
+      limiteIntegraMinutos: 420, limiteIntegraAplica: true,
+    });
+    expect(efectiva.jornadas.find((j) => j.fecha === "2026-12-07")).toMatchObject({
+      minutosTotales: 540, minutosSobreLimiteIntegra: 120, excedeLimiteIntegra: true,
+    });
+    // Ni equivalencia liquidada ni centavos: este detalle solo clasifica.
+    expect(JSON.stringify(detalle!.jornadaNocturna)).not.toContain("mporte");
+    expect(JSON.stringify(detalle!.jornadaNocturna)).not.toContain("entavos");
+  });
+
+  it("TK-68 · RN-AUT-03/04: sin permiso no se leen franjas y fuera de alcance el detalle es nulo sin leerlas", async () => {
+    const conPermiso = lector({ ...fila, categoriaId: 42 });
+    await expect(crearConsultarDetalleHoras(conPermiso)(unUsuario({ perfil: "EMPLEADO" }), idDe<"Empleado">(7), 2026, 12))
+      .rejects.toMatchObject({ codigo: "AUT-SIN-PERMISO" });
+    expect(conPermiso.datosPeriodo).not.toHaveBeenCalled();
+    expect(conPermiso.franjasNocturnasVigentes).not.toHaveBeenCalled();
+
+    const enAlcance = lector({ ...fila, categoriaId: 42 });
+    const detalle = await crearConsultarDetalleHoras(enAlcance)(rrhh, idDe<"Empleado">(999), 2026, 12);
+    expect(detalle).toBeNull();
+    expect(enAlcance.franjasNocturnasVigentes).not.toHaveBeenCalled();
+  });
+});
+
+describe("jornada nocturna con calendario y confirmaciones (TK-68 · RN-LIQ-47 y RN-LIQ-48)", () => {
+  const feriadoDic08 = { id: 10, fecha: "2026-12-08", nombre: "Feriado de prueba", tipo: "FERIADO_NACIONAL" };
+
+  const lectorNocheConCalendario = () => {
+    const lectorNoche = lector({ ...fila, categoriaId: 42 });
+    lectorNoche.horariosDeEmpleado = vi.fn().mockResolvedValue([horarioNoche]);
+    lectorNoche.calendarioEmpresa = vi.fn().mockResolvedValue([feriadoDic08]);
+    return lectorNoche;
+  };
+
+  it("TK-68 · RN-LIQ-48: feriado pendiente de confirmar no simula trabajo por horario en la efectiva (ni el cruce desde el día anterior)", async () => {
+    const caso = lectorNocheConCalendario();
+    caso.confirmacionFeriado = vi.fn().mockResolvedValue(null); // SIN_CONFIRMAR
+    const detalle = await crearConsultarDetalleHoras(caso)(rrhh, idDe<"Empleado">(7), 2026, 12);
+    const nocturna = detalle!.jornadaNocturna;
+    // La programada sigue siendo el horario completo; la propuesta de horas no cambia.
+    expect(nocturna.programada).toMatchObject({ cantidadJornadas: 23, minutosNocturnos: 8280 });
+    expect(detalle!.propuesta?.horasPropuestas).toBe(134); // 8040 min: la propuesta recorta al período el cruce del 31/12
+    // La efectiva excluye la jornada del feriado y trunca a medianoche la que cruza desde el 07/12.
+    expect(nocturna.efectiva).toMatchObject({
+      cantidadJornadas: 22, cantidadIntegramenteNocturnas: 22, minutosNocturnos: 7680,
+    });
+    expect(nocturna.efectiva?.jornadas.find((j) => j.fecha === "2026-12-07")).toMatchObject({
+      tipo: "INTEGRAMENTE_NOCTURNA", minutosTotales: 120,
+    });
+    expect(nocturna.efectiva?.jornadas.find((j) => j.fecha === "2026-12-08")).toBeUndefined();
+    // El 09/12 ya no recibe el cruce 00:00–04:00 de la jornada excluida: solo su tramo propio.
+    expect(nocturna.efectiva?.detallePorFecha.find((d) => d.fecha === "2026-12-09")?.minutosNocturnos).toBe(120);
+    expect(nocturna.feriadosNacionales).toEqual([
+      { fecha: "2026-12-08", nombre: "Feriado de prueba", confirmacion: "SIN_CONFIRMAR" },
+    ]);
+    // El calendario se lee hasta el día siguiente al período (cruce del 31/12).
+    expect(caso.calendarioEmpresa).toHaveBeenCalledWith(rrhh, "2026-12-01", "2027-01-01");
+    expect(caso.confirmacionFeriado.mock.calls[0]![1]).toBe(7);
+    expect(caso.confirmacionFeriado.mock.calls[0]![2]).toBe(10);
+  });
+
+  it("TK-68 · RN-LIQ-48: confirmado sin trabajo se distingue del pendiente aunque ambos dejen la efectiva en cero ese día", async () => {
+    const caso = lectorNocheConCalendario();
+    caso.confirmacionFeriado = vi.fn().mockResolvedValue([]); // CONFIRMADA_SIN_TRABAJO
+    const detalle = await crearConsultarDetalleHoras(caso)(rrhh, idDe<"Empleado">(7), 2026, 12);
+    const nocturna = detalle!.jornadaNocturna;
+    expect(nocturna.efectiva).toMatchObject({ cantidadJornadas: 22, minutosNocturnos: 7680 });
+    expect(nocturna.efectiva?.jornadas.find((j) => j.fecha === "2026-12-08")).toBeUndefined();
+    expect(nocturna.feriadosNacionales).toEqual([
+      { fecha: "2026-12-08", nombre: "Feriado de prueba", confirmacion: "CONFIRMADA_SIN_TRABAJO" },
+    ]);
+    expect(detalle!.propuesta?.horasPropuestas).toBe(134); // 8040 min: la propuesta recorta al período el cruce del 31/12
+  });
+
+  it("TK-68 · RN-LIQ-48: confirmado con trabajo reemplaza la jornada programada del feriado por los tramos confirmados", async () => {
+    const caso = lectorNocheConCalendario();
+    caso.confirmacionFeriado = vi.fn().mockResolvedValue([{ desde: 540, hasta: 1020 }]); // 09:00–17:00
+    const detalle = await crearConsultarDetalleHoras(caso)(rrhh, idDe<"Empleado">(7), 2026, 12);
+    const nocturna = detalle!.jornadaNocturna;
+    expect(nocturna.programada?.jornadas.find((j) => j.fecha === "2026-12-08")).toMatchObject({
+      tipo: "INTEGRAMENTE_NOCTURNA", minutosNocturnos: 360,
+    });
+    expect(nocturna.efectiva).toMatchObject({
+      cantidadJornadas: 23, cantidadDiurnas: 1, cantidadIntegramenteNocturnas: 22, minutosNocturnos: 7680,
+    });
+    expect(nocturna.efectiva?.jornadas.find((j) => j.fecha === "2026-12-08")).toMatchObject({
+      tipo: "DIURNA", minutosTotales: 480, minutosNocturnos: 0,
+    });
+    expect(nocturna.feriadosNacionales[0]).toMatchObject({ confirmacion: "CONFIRMADA_CON_TRABAJO" });
+  });
+
+  it("TK-68 · RN-LIQ-48: un tramo confirmado que cruza medianoche reparte sus minutos entre el feriado y el día siguiente", async () => {
+    const caso = lectorNocheConCalendario();
+    caso.confirmacionFeriado = vi.fn().mockResolvedValue([{ desde: 1320, hasta: 240 }]); // 22:00–04:00
+    const detalle = await crearConsultarDetalleHoras(caso)(rrhh, idDe<"Empleado">(7), 2026, 12);
+    const nocturna = detalle!.jornadaNocturna;
+    expect(nocturna.efectiva?.jornadas.find((j) => j.fecha === "2026-12-08")).toMatchObject({
+      tipo: "INTEGRAMENTE_NOCTURNA", minutosTotales: 360,
+    });
+    // 09/12: cruce confirmado del feriado (240) + tramo propio de su jornada (120).
+    expect(nocturna.efectiva?.detallePorFecha.find((d) => d.fecha === "2026-12-09")?.minutosNocturnos).toBe(360);
+    expect(nocturna.efectiva).toMatchObject({ cantidadJornadas: 23, minutosNocturnos: 8040 });
+  });
+
+  it("TK-68 · RN-LIQ-48 · RN-AUT-03: sin feriados:administrar no se llaman las confirmaciones y tampoco se simula el feriado", async () => {
+    const caso = lectorNocheConCalendario();
+    const jefe = unUsuario({ perfil: "JEFE_UNIDAD", unidades: [1] });
+    const detalle = await crearConsultarDetalleHoras(caso)(jefe, idDe<"Empleado">(7), 2026, 12);
+    const nocturna = detalle!.jornadaNocturna;
+    expect(caso.confirmacionFeriado).not.toHaveBeenCalled();
+    expect(caso.calendarioEmpresa).toHaveBeenCalled();
+    expect(nocturna.efectiva).toMatchObject({ cantidadJornadas: 22, minutosNocturnos: 7680 });
+    expect(nocturna.feriadosNacionales).toEqual([
+      { fecha: "2026-12-08", nombre: "Feriado de prueba", confirmacion: "SIN_ACCESO" },
+    ]);
+    expect(detalle!.propuesta?.horasPropuestas).toBe(134); // 8040 min: la propuesta recorta al período el cruce del 31/12
+  });
+
+  it("TK-68 · RN-LIQ-47: un día no laborable no pide confirmaciones ni excluye la jornada programada", async () => {
+    const caso = lectorNocheConCalendario();
+    caso.calendarioEmpresa = vi.fn().mockResolvedValue([{ ...feriadoDic08, tipo: "DIA_NO_LABORABLE" }]);
+    const detalle = await crearConsultarDetalleHoras(caso)(rrhh, idDe<"Empleado">(7), 2026, 12);
+    const nocturna = detalle!.jornadaNocturna;
+    expect(caso.confirmacionFeriado).not.toHaveBeenCalled();
+    expect(nocturna.efectiva).toMatchObject({ cantidadJornadas: 23, minutosNocturnos: 8280 });
+    expect(nocturna.efectiva?.jornadas.find((j) => j.fecha === "2026-12-08")).toMatchObject({
+      tipo: "INTEGRAMENTE_NOCTURNA", minutosTotales: 360,
+    });
+    expect(nocturna.feriadosNacionales).toEqual([]);
+  });
+
+  it("TK-68 · RN-LIQ-47: sin feriados en el calendario la efectiva conserva el comportamiento previo y el resumen no lee calendario", async () => {
+    const caso = lectorNocheConCalendario();
+    caso.calendarioEmpresa = vi.fn().mockResolvedValue([]);
+    const detalle = await crearConsultarDetalleHoras(caso)(rrhh, idDe<"Empleado">(7), 2026, 12);
+    expect(detalle!.jornadaNocturna.efectiva).toMatchObject({ cantidadJornadas: 23, minutosNocturnos: 8280 });
+    expect(detalle!.jornadaNocturna.feriadosNacionales).toEqual([]);
+    expect(caso.confirmacionFeriado).not.toHaveBeenCalled();
+
+    const resumenLector = lectorNocheConCalendario();
+    const resumen = await crearConsultarResumenHoras(resumenLector)(rrhh, 2026, 12);
+    expect(resumen[0]!.propuesta?.horasPropuestas).toBe(134);
+    expect(resumenLector.calendarioEmpresa).not.toHaveBeenCalled();
+    expect(resumenLector.confirmacionFeriado).not.toHaveBeenCalled();
+  });
+
+  it("TK-68 · RN-LIQ-48: el cruce desde el último día del período hacia un feriado del día siguiente se trunca a medianoche", async () => {
+    const caso = lector({ ...fila, categoriaId: 42 });
+    caso.horariosDeEmpleado = vi.fn().mockResolvedValue([horarioNoche]);
+    caso.calendarioEmpresa = vi.fn().mockResolvedValue([
+      { id: 11, fecha: "2027-01-01", nombre: "Año nuevo", tipo: "FERIADO_NACIONAL" },
+    ]);
+    const detalle = await crearConsultarDetalleHoras(caso)(rrhh, idDe<"Empleado">(7), 2026, 12);
+    const nocturna = detalle!.jornadaNocturna;
+    expect(nocturna.programada?.jornadas.find((j) => j.fecha === "2026-12-31")).toMatchObject({
+      minutosTotales: 360,
+    });
+    // La jornada del 31/12 queda truncada a las 24:00: no simula trabajo del feriado del 01/01.
+    expect(nocturna.efectiva?.jornadas.find((j) => j.fecha === "2026-12-31")).toMatchObject({
+      tipo: "INTEGRAMENTE_NOCTURNA", minutosTotales: 120,
+    });
+    expect(nocturna.efectiva).toMatchObject({ cantidadJornadas: 23, minutosNocturnos: 8040 });
+    // El feriado queda fuera del período consultado: no se lista ni se pide su confirmación.
+    expect(nocturna.feriadosNacionales).toEqual([]);
+    expect(caso.confirmacionFeriado).not.toHaveBeenCalled();
+  });
+
+  it("TK-68 · RN-AUT-04: fuera de alcance no se lee el calendario ni las confirmaciones", async () => {
+    const caso = lectorNocheConCalendario();
+    const detalle = await crearConsultarDetalleHoras(caso)(rrhh, idDe<"Empleado">(999), 2026, 12);
+    expect(detalle).toBeNull();
+    expect(caso.calendarioEmpresa).not.toHaveBeenCalled();
+    expect(caso.confirmacionFeriado).not.toHaveBeenCalled();
+  });
+
+  it("TK-68 · RN-LIQ-48: un adicional con tramo en fecha de feriado pendiente no acredita trabajo efectivo", async () => {
+    const caso = lector({ ...fila, categoriaId: 42, adicionales: [{ fecha: "2026-12-08", minutos: null, tramo: { desde: 1260, hasta: 1380 } }] });
+    caso.calendarioEmpresa = vi.fn().mockResolvedValue([feriadoDic08]);
+    caso.confirmacionFeriado = vi.fn().mockResolvedValue(null); // pendiente
+    const detalle = await crearConsultarDetalleHoras(caso)(rrhh, idDe<"Empleado">(7), 2026, 12);
+    const nocturna = detalle!.jornadaNocturna;
+    expect(nocturna.efectiva?.jornadas.find((j) => j.fecha === "2026-12-08")).toBeUndefined();
+    expect(nocturna.efectiva).toMatchObject({ cantidadJornadas: 22 });
+    expect(detalle!.fechas.find((f) => f.fecha === "2026-12-08")).toMatchObject({
+      tipoJornadaNocturnaEfectiva: null, minutosNocturnosEfectivos: 0,
+    });
+    // La propuesta de horas conserva el adicional como hasta ahora (sin tocar totales).
+    expect(detalle!.propuesta?.horasAdicionales).toBe(2);
+  });
+
+  it("TK-68 · RN-LIQ-48: confirmado sin trabajo tampoco admite el adicional de ese día como efectivo", async () => {
+    const caso = lector({ ...fila, categoriaId: 42, adicionales: [{ fecha: "2026-12-08", minutos: null, tramo: { desde: 1260, hasta: 1380 } }] });
+    caso.calendarioEmpresa = vi.fn().mockResolvedValue([feriadoDic08]);
+    caso.confirmacionFeriado = vi.fn().mockResolvedValue([]); // confirmado sin trabajo
+    const detalle = await crearConsultarDetalleHoras(caso)(rrhh, idDe<"Empleado">(7), 2026, 12);
+    expect(detalle!.jornadaNocturna.efectiva?.jornadas.find((j) => j.fecha === "2026-12-08")).toBeUndefined();
+    expect(detalle!.jornadaNocturna.feriadosNacionales[0]).toMatchObject({ confirmacion: "CONFIRMADA_SIN_TRABAJO" });
+  });
+
+  it("TK-68 · RN-LIQ-48: con confirmación con trabajo, en el feriado solo acreditan los tramos confirmados (no el adicional)", async () => {
+    const caso = lector({ ...fila, categoriaId: 42, adicionales: [{ fecha: "2026-12-08", minutos: null, tramo: { desde: 1260, hasta: 1380 } }] });
+    caso.calendarioEmpresa = vi.fn().mockResolvedValue([feriadoDic08]);
+    caso.confirmacionFeriado = vi.fn().mockResolvedValue([{ desde: 540, hasta: 1020 }]); // 09:00–17:00
+    const detalle = await crearConsultarDetalleHoras(caso)(rrhh, idDe<"Empleado">(7), 2026, 12);
+    expect(detalle!.jornadaNocturna.efectiva?.jornadas.find((j) => j.fecha === "2026-12-08")).toMatchObject({
+      tipo: "DIURNA", minutosTotales: 480, minutosNocturnos: 0,
+    });
+  });
+
+  it("TK-68 · RN-LIQ-48: el adicional que cruza hacia el feriado conserva solo la porción previa a medianoche; el que inicia en el feriado queda fuera entero", async () => {
+    const caso = lector({
+      ...fila, categoriaId: 42,
+      adicionales: [
+        { fecha: "2026-12-07", minutos: null, tramo: { desde: 1320, hasta: 240 } }, // cruza hacia el feriado
+        { fecha: "2026-12-08", minutos: null, tramo: { desde: 1320, hasta: 240 } }, // inicia en el feriado
+      ],
+    });
+    caso.calendarioEmpresa = vi.fn().mockResolvedValue([feriadoDic08]);
+    caso.confirmacionFeriado = vi.fn().mockResolvedValue(null); // pendiente
+    const detalle = await crearConsultarDetalleHoras(caso)(rrhh, idDe<"Empleado">(7), 2026, 12);
+    const nocturna = detalle!.jornadaNocturna;
+    // 07/12: jornada diurna del horario (420) + porción previa del adicional cruzado (22:00–24:00 = 120).
+    expect(nocturna.efectiva?.jornadas.find((j) => j.fecha === "2026-12-07")).toMatchObject({
+      minutosTotales: 540, minutosNocturnos: 120,
+    });
+    expect(nocturna.efectiva?.jornadas.find((j) => j.fecha === "2026-12-08")).toBeUndefined();
+    expect(nocturna.efectiva?.detallePorFecha.find((d) => d.fecha === "2026-12-08")?.minutosNocturnos ?? 0).toBe(0);
+    expect(nocturna.efectiva?.detallePorFecha.find((d) => d.fecha === "2026-12-09")?.minutosNocturnos ?? 0).toBe(0);
+  });
+
+  it("TK-68 · RN-LIQ-48: feriados consecutivos — el arrastre confirmado hacia el segundo se recorta y no duplica su tramo propio confirmado", async () => {
+    const caso = lectorNocheConCalendario();
+    caso.calendarioEmpresa = vi.fn().mockResolvedValue([
+      { id: 10, fecha: "2026-12-08", nombre: "Feriado uno", tipo: "FERIADO_NACIONAL" },
+      { id: 11, fecha: "2026-12-09", nombre: "Feriado dos", tipo: "FERIADO_NACIONAL" },
+    ]);
+    caso.confirmacionFeriado = vi.fn().mockImplementation(async (_a: unknown, _e: unknown, calendarioId: number) =>
+      calendarioId === 10
+        ? [{ desde: 1320, hasta: 240 }] // 08/12: 22:00–04:00, arrastra sobre el 09/12
+        : [{ desde: 0, hasta: 480 }]); // 09/12: 00:00–08:00, se solapa con el arrastre si no se recorta
+    const detalle = await crearConsultarDetalleHoras(caso)(rrhh, idDe<"Empleado">(7), 2026, 12);
+    const nocturna = detalle!.jornadaNocturna;
+    expect(nocturna.estado).toBe("OK");
+    expect(nocturna.efectiva?.jornadas.find((j) => j.fecha === "2026-12-08")).toMatchObject({
+      tipo: "INTEGRAMENTE_NOCTURNA", minutosTotales: 120,
+    });
+    expect(nocturna.efectiva?.jornadas.find((j) => j.fecha === "2026-12-09")).toMatchObject({
+      tipo: "MIXTA", minutosTotales: 480, minutosNocturnos: 360,
+    });
+    // El 09/12 cuenta solo su tramo confirmado (00:00–06:00 nocturnos), sin sumar el arrastre duplicado.
+    expect(nocturna.efectiva?.detallePorFecha.find((d) => d.fecha === "2026-12-09")?.minutosNocturnos).toBe(360);
+    expect(nocturna.feriadosNacionales.map((f) => f.confirmacion)).toEqual([
+      "CONFIRMADA_CON_TRABAJO", "CONFIRMADA_CON_TRABAJO",
+    ]);
+  });
+
+  it("TK-68 · RN-LIQ-48: feriados consecutivos con el segundo pendiente — su jornada no computa y el arrastre del primero se recorta", async () => {
+    const caso = lectorNocheConCalendario();
+    caso.calendarioEmpresa = vi.fn().mockResolvedValue([
+      { id: 10, fecha: "2026-12-08", nombre: "Feriado uno", tipo: "FERIADO_NACIONAL" },
+      { id: 11, fecha: "2026-12-09", nombre: "Feriado dos", tipo: "FERIADO_NACIONAL" },
+    ]);
+    caso.confirmacionFeriado = vi.fn().mockImplementation(async (_a: unknown, _e: unknown, calendarioId: number) =>
+      calendarioId === 10 ? [{ desde: 1320, hasta: 240 }] : null);
+    const detalle = await crearConsultarDetalleHoras(caso)(rrhh, idDe<"Empleado">(7), 2026, 12);
+    const nocturna = detalle!.jornadaNocturna;
+    expect(nocturna.estado).toBe("OK");
+    expect(nocturna.efectiva?.jornadas.find((j) => j.fecha === "2026-12-08")).toMatchObject({
+      minutosTotales: 120,
+    });
+    expect(nocturna.efectiva?.jornadas.find((j) => j.fecha === "2026-12-09")).toBeUndefined();
+    expect(nocturna.efectiva?.detallePorFecha.find((d) => d.fecha === "2026-12-09")?.minutosNocturnos ?? 0).toBe(0);
+    expect(nocturna.feriadosNacionales.map((f) => f.confirmacion)).toEqual([
+      "CONFIRMADA_CON_TRABAJO", "SIN_CONFIRMAR",
+    ]);
   });
 });
 

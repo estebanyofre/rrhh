@@ -154,6 +154,19 @@ _Avoid_: Feriado (es un motivo posible), modificación de calendario.
 Minutos de trabajo que el horario asigna a una fecha, con la vigencia y solo dentro de las fechas activas del legajo. Es la base del cálculo de horas de los hitos siguientes; sin fichadas, no acredita asistencia real.
 _Avoid_: Horas trabajadas (es la carga declarada), asistencia.
 
+**Calendario de feriados**:
+Fechas que la empresa identifica como feriado nacional o día no laborable. Los dos tipos de día tienen un tratamiento salarial distinto.
+_Avoid_: Excepción de horario (afecta a la jornada de un legajo), día no laborable como sinónimo de feriado.
+
+**Feriado trabajado**:
+Feriado nacional en el que un empleado prestó servicios en tramos confirmados por Administración o RRHH. El horario programado no acredita esa prestación.
+
+**Franja nocturna**:
+Intervalo diario que identifica las horas nocturnas. La franja legal general va de 21:00 a 06:00 del día siguiente; la categoría puede tener una cobertura más favorable.
+
+**Jornada mixta**:
+Jornada que combina tiempo diurno y nocturno. Se distingue de la jornada íntegramente nocturna aunque ambas incluyan horas nocturnas.
+
 **Días de trabajo afectados**:
 Fechas de una falta que tenían jornada programada. Las fechas de la falta sin jornada no producen horas faltadas.
 _Avoid_: Días de falta (es el total corrido), ausencias.

@@ -51,9 +51,12 @@ export default async function CategoriaPage({ params }: PageProps<"/personal/cat
             : modalidad ? (modalidad === "HORARIA" ? "Por hora" : "Mensual") : null}
         </p>
         {puedePrecios && (
-          <p>
+          <p className="flex flex-wrap gap-x-4 gap-y-1">
             <Link href={`/personal/categorias/${id}/horas-extra`} className="text-sm text-purple underline">
               Horas extra
+            </Link>
+            <Link href={`/personal/categorias/${id}/franja-nocturna`} className="text-sm text-purple underline">
+              Franja nocturna
             </Link>
           </p>
         )}

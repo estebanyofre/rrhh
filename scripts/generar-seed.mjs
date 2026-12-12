@@ -48,6 +48,7 @@ const nombresDePermiso = {
   "vacaciones:leer": "Leer vacaciones",
   "conceptos:administrar": "Administrar conceptos y tasas",
   "horas:cargar": "Cargar horas",
+  "feriados:administrar": "Administrar calendario y feriados",
   "planilla:generar": "Generar planilla",
   "planilla:enviar": "Enviar planilla",
   "planilla:devolver": "Devolver planilla",

@@ -7,8 +7,21 @@ import type { VigenciaHorario } from "@/domain/personal/Horario";
 import {
   calcularHorasExtraEmpleado,
   configuracionHorasExtraParaCalculo,
+  construirTrabajoEfectivo,
   type ConfiguracionCategoriaHorasExtra,
 } from "./HorasExtraLiquidacion";
+import {
+  LIMITE_JORNADA_INTEGRAMENTE_NOCTURNA_MINUTOS,
+  calcularJornadaNocturna,
+  type JornadaNocturnaClasificada,
+  type JornadaParaNocturnidad,
+  type TipoJornadaNocturna,
+} from "@/domain/liquidacion/JornadaNocturna";
+import { FRANJA_NOCTURNA_LEGAL } from "@/domain/liquidacion/FranjaNocturnaCategoria";
+import type { DiaCalendarioVista } from "./CalendarioFeriados";
+import {
+  estadoConfirmacionDe, esFeriadoNacionalEn, type TramoEfectivo,
+} from "@/domain/liquidacion/CalendarioFeriados";
 import type { EmpleadoId } from "@/domain/shared/Ids";
 import { idDe } from "@/domain/shared/Ids";
 import { DomainError } from "@/domain/shared/DomainError";
@@ -124,10 +137,113 @@ export interface ResumenHorasEmpleado {
   readonly horasExtra: HorasExtraVista;
 }
 
+/** TK-68 · RN-LIQ-49: franja configurada de una categoría vigente en una fecha. */
+export interface FranjaNocturnaVigenteEnFecha {
+  readonly fecha: string;
+  readonly desdeMinutos: number;
+  readonly hastaMinutos: number;
+}
+
+/**
+ * TK-68 · RN-LIQ-50: una serie clasificada (programada o efectiva). Solo
+ * clasifica y mide minutos: sin importes, sin política de pago aplicada y
+ * sin asumir el régimen rotativo (`limiteIntegraAplica` siempre refleja el
+ * límite general, porque a este cálculo nunca se le pide la salvedad).
+ * La equivalencia mixta viaja como métrica informativa del art. 200.
+ */
+export interface SerieJornadaNocturna {
+  readonly minutosTotales: number;
+  readonly minutosNocturnos: number;
+  readonly minutosDiurnos: number;
+  readonly horasNocturnas: number;
+  readonly minutosMixtaEquivalentes: number;
+  readonly cantidadJornadas: number;
+  readonly cantidadDiurnas: number;
+  readonly cantidadMixtas: number;
+  readonly cantidadIntegramenteNocturnas: number;
+  readonly cantidadQueExcedenLimiteIntegra: number;
+  readonly limiteIntegraMinutos: number;
+  readonly limiteIntegraAplica: boolean;
+  /** Minutos adicionales sin tramo horario: registrados pero no clasificables. */
+  readonly minutosAdicionalesSinTramo: number;
+  readonly jornadas: readonly JornadaNocturnaClasificada[];
+  readonly detallePorFecha: readonly {
+    readonly fecha: string;
+    readonly minutosTotales: number;
+    readonly minutosNocturnos: number;
+    readonly minutosDiurnos: number;
+  }[];
+}
+
+export interface FranjaNocturnaAplicada {
+  readonly desdeMinutos: number;
+  readonly hastaMinutos: number;
+  readonly origen: "LEGAL" | "CATEGORIA";
+  readonly primeraFecha: string;
+  readonly ultimaFecha: string;
+}
+
+/**
+ * TK-68 · RN-LIQ-49/50: clasificación nocturna del detalle. `programada`
+ * estima desde el horario completo; `efectiva` parte del trabajo efectivo
+ * del detalle (jornada sin faltas ni vacaciones, más los adicionales con
+ * tramo). Ambas siguen siendo estimación: se derivan del horario y de los
+ * datos registrados, sin fichadas que acrediten asistencia real.
+ */
+/**
+ * TK-68 · RN-LIQ-47/48: un feriado nacional del calendario de la empresa y
+ * cómo quedó su confirmación para esta vista. `SIN_ACCESO` es el actor sin
+ * `feriados:administrar`: no se leyó ninguna confirmación y la jornada
+ * programada de ese día no se cuenta como efectiva.
+ */
+export interface FeriadoNacionalNocturno {
+  readonly fecha: string;
+  readonly nombre: string;
+  readonly confirmacion: "CONFIRMADA_CON_TRABAJO" | "CONFIRMADA_SIN_TRABAJO" | "SIN_CONFIRMAR" | "SIN_ACCESO";
+}
+
+export interface JornadaNocturnaVista {
+  readonly estado: "OK" | "SIN_HORARIO" | "SIN_DETALLE";
+  readonly esEstimacion: boolean;
+  readonly programada: SerieJornadaNocturna | null;
+  readonly efectiva: SerieJornadaNocturna | null;
+  readonly franjasAplicadas: readonly FranjaNocturnaAplicada[];
+  /** TK-68 · RN-LIQ-47/48: feriados nacionales del período y su confirmación visible. */
+  readonly feriadosNacionales: readonly FeriadoNacionalNocturno[];
+}
+
 export interface LectorHorasTrabajadas {
   datosPeriodo(actor: ContextoUsuario, anio: number, mes: number): Promise<readonly FilaHorasPeriodo[]>;
   horariosDeEmpleado(actor: ContextoUsuario, empleadoId: EmpleadoId): Promise<readonly VigenciaHorario[]>;
   recargosVigentes(actor: ContextoUsuario, empresaId: number): Promise<readonly { tipo: TipoRecargo; milesimas: number }[]>;
+  /**
+   * TK-68 · RN-LIQ-49: la franja configurada de la categoría vigente en cada
+   * fecha pedida (contrato SQL `franja_nocturna_categoria_vigente`); las
+   * fechas sin fila quedan fuera de la lista y rige la legal. Opcional para
+   * lectores sin este detalle. Solo se llama con el permiso ya exigido y con
+   * el legajo ya dentro del alcance (la fila de `datosPeriodo` lo acota).
+   */
+  franjasNocturnasVigentes?: (
+    actor: ContextoUsuario, categoriaId: number, fechas: readonly string[],
+  ) => Promise<readonly FranjaNocturnaVigenteEnFecha[]>;
+  /**
+   * TK-68 · RN-LIQ-47: calendario de la empresa activa en el rango (contrato
+   * SQL `calendario_empresa_en_rango`, alcance empresa). Opcional para
+   * lectores sin este detalle; solo se llama en el detalle, con la fila ya
+   * dentro del alcance. No altera la propuesta ni las horas extra.
+   */
+  calendarioEmpresa?: (
+    actor: ContextoUsuario, desde: string, hasta: string,
+  ) => Promise<readonly DiaCalendarioVista[]>;
+  /**
+   * TK-68 · RN-LIQ-48: tramos confirmados de un empleado en un feriado
+   * nacional; `null` es «sin confirmar» y `[]` es «confirmado sin trabajo».
+   * Opcional y solo invocable con `feriados:administrar`: la función SQL
+   * devuelve `null` sin ese permiso y sería indistinguible de un pendiente.
+   */
+  confirmacionFeriado?: (
+    actor: ContextoUsuario, empleadoId: EmpleadoId, calendarioId: number,
+  ) => Promise<readonly TramoEfectivo[] | null>;
 }
 
 function rangoDeMes(anio: number, mes: number): { desde: string; hasta: string } {
@@ -194,10 +310,10 @@ function horasExtraVistaDe(
 function propuestaDeFila(
   fila: FilaHorasPeriodo, horarios: readonly VigenciaHorario[],
   recargos: readonly { tipo: TipoRecargo; milesimas: number }[], rango: { desde: string; hasta: string },
-): { vista: PropuestaVista; dominio: PropuestaHorasEmpleado; horasExtra: HorasExtraVista }
-  | { vista: null; dominio: null; horasExtra: HorasExtraVista } {
+): { vista: PropuestaVista; dominio: PropuestaHorasEmpleado; horasExtra: HorasExtraVista; jornadas: readonly JornadaFecha[] }
+  | { vista: null; dominio: null; horasExtra: HorasExtraVista; jornadas: null } {
   if (horarios.length === 0) {
-    return { vista: null, dominio: null, horasExtra: horasExtraVistaDe(fila, null, [], recargos) };
+    return { vista: null, dominio: null, horasExtra: horasExtraVistaDe(fila, null, [], recargos), jornadas: null };
   }
   const jornadas = calcularJornadasProgramadas({
     horarios,
@@ -233,6 +349,7 @@ function propuestaDeFila(
     : null;
   return {
     dominio: propuesta,
+    jornadas,
     horasExtra: horasExtraVistaDe(fila, jornadas, feriados, recargos),
     vista: {
       horasPagables: propuesta.horasPagables,
@@ -242,6 +359,312 @@ function propuestaDeFila(
       esEstimacion: true,
       importeAdicionalesCentavos,
     },
+  };
+}
+
+interface FranjaResuelta {
+  readonly desdeMinutos: number;
+  readonly hastaMinutos: number;
+  readonly origen: "LEGAL" | "CATEGORIA";
+}
+
+const MS_POR_DIA_NOCTURNO = 86_400_000;
+const MINUTOS_DIA_NOCTURNO = 1440;
+
+/**
+ * TK-68: el dominio clasifica con una sola franja por llamada, así que el
+ * detalle agrupa las jornadas por la franja vigente en su fecha (RN-LIQ-49)
+ * y suma los grupos. El solape entre jornadas de grupos distintos (un cruce
+ * de medianoche contra la jornada siguiente) se controla antes de agrupar,
+ * para que ningún minuto se cuente dos veces.
+ */
+function haySolapeEntreJornadas(jornadas: readonly JornadaParaNocturnidad[]): boolean {
+  const piezas: { inicio: number; fin: number }[] = [];
+  for (const jornada of jornadas) {
+    const [anio = 0, mes = 1, dia = 1] = jornada.fecha.split("-").map(Number);
+    const inicioDia = Math.floor(Date.UTC(anio, mes - 1, dia) / MS_POR_DIA_NOCTURNO) * MINUTOS_DIA_NOCTURNO;
+    for (const tramo of jornada.tramos) {
+      const duracion = tramo.hasta > tramo.desde
+        ? tramo.hasta - tramo.desde
+        : tramo.hasta + MINUTOS_DIA_NOCTURNO - tramo.desde;
+      piezas.push({ inicio: inicioDia + tramo.desde, fin: inicioDia + tramo.desde + duracion });
+    }
+  }
+  piezas.sort((a, b) => a.inicio - b.inicio || a.fin - b.fin);
+  return piezas.some((pieza, indice) => indice > 0 && piezas[indice - 1]!.fin > pieza.inicio);
+}
+
+function clasificarSerieNocturna(
+  jornadas: readonly JornadaParaNocturnidad[],
+  franjaPorFecha: ReadonlyMap<string, FranjaResuelta>,
+  minutosAdicionalesSinTramo: number,
+): { serie: SerieJornadaNocturna; franjasAplicadas: FranjaNocturnaAplicada[] } {
+  if (haySolapeEntreJornadas(jornadas)) {
+    throw new DomainError("LIQ-JORNADA-NOCTURNA-SOLAPADA");
+  }
+  const grupos = new Map<string, { franja: FranjaResuelta; jornadas: JornadaParaNocturnidad[] }>();
+  for (const jornada of jornadas) {
+    const franja = franjaPorFecha.get(jornada.fecha)
+      ?? { ...FRANJA_NOCTURNA_LEGAL, origen: "LEGAL" as const };
+    const clave = `${franja.origen}:${franja.desdeMinutos}:${franja.hastaMinutos}`;
+    const grupo = grupos.get(clave) ?? { franja, jornadas: [] };
+    grupo.jornadas.push(jornada);
+    grupos.set(clave, grupo);
+  }
+
+  const detalle = new Map<string, { totales: number; nocturnos: number; diurnos: number }>();
+  const todas: JornadaNocturnaClasificada[] = [];
+  const franjasAplicadas: FranjaNocturnaAplicada[] = [];
+  const suma = {
+    minutosTotales: 0, minutosNocturnos: 0, minutosDiurnos: 0, horasNocturnas: 0,
+    minutosMixtaEquivalentes: 0, cantidadDiurnas: 0, cantidadMixtas: 0,
+    cantidadIntegramenteNocturnas: 0, cantidadQueExcedenLimiteIntegra: 0,
+    limiteIntegraMinutos: LIMITE_JORNADA_INTEGRAMENTE_NOCTURNA_MINUTOS, limiteIntegraAplica: true,
+  };
+  for (const { franja, jornadas: delGrupo } of grupos.values()) {
+    // Sin `esEquipoRotativo`: no se asume ningún régimen; rige el límite general.
+    const resultado = calcularJornadaNocturna({
+      configuracion: { desdeMinutos: franja.desdeMinutos, hastaMinutos: franja.hastaMinutos },
+      jornadas: delGrupo,
+    });
+    todas.push(...resultado.jornadas);
+    suma.minutosTotales += resultado.minutosTotales;
+    suma.minutosNocturnos += resultado.minutosNocturnos;
+    suma.minutosDiurnos += resultado.minutosDiurnos;
+    suma.minutosMixtaEquivalentes += resultado.minutosMixtaEquivalentes;
+    suma.cantidadDiurnas += resultado.cantidadDiurnas;
+    suma.cantidadMixtas += resultado.cantidadMixtas;
+    suma.cantidadIntegramenteNocturnas += resultado.cantidadIntegramenteNocturnas;
+    suma.cantidadQueExcedenLimiteIntegra += resultado.cantidadQueExcedenLimiteIntegra;
+    suma.limiteIntegraMinutos = resultado.limiteIntegraMinutos;
+    // Sin pedir la salvedad, todo grupo clasifica con el límite general vigente.
+    for (const porFecha of resultado.detallePorFecha) {
+      const acumulado = detalle.get(porFecha.fecha) ?? { totales: 0, nocturnos: 0, diurnos: 0 };
+      acumulado.totales += porFecha.minutosTotales;
+      acumulado.nocturnos += porFecha.minutosNocturnos;
+      acumulado.diurnos += porFecha.minutosDiurnos;
+      detalle.set(porFecha.fecha, acumulado);
+    }
+    const fechas = delGrupo.map((jornada) => jornada.fecha).sort();
+    franjasAplicadas.push({
+      desdeMinutos: franja.desdeMinutos, hastaMinutos: franja.hastaMinutos, origen: franja.origen,
+      primeraFecha: fechas[0]!, ultimaFecha: fechas.at(-1)!,
+    });
+  }
+  todas.sort((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0));
+  return {
+    serie: {
+      ...suma,
+      horasNocturnas: suma.minutosNocturnos / 60,
+      cantidadJornadas: todas.length,
+      minutosAdicionalesSinTramo,
+      jornadas: todas,
+      detallePorFecha: [...detalle.entries()]
+        .sort(([fechaA], [fechaB]) => (fechaA < fechaB ? -1 : 1))
+        .map(([fecha, acumulado]) => ({
+          fecha, minutosTotales: acumulado.totales,
+          minutosNocturnos: acumulado.nocturnos, minutosDiurnos: acumulado.diurnos,
+        })),
+    },
+    franjasAplicadas,
+  };
+}
+
+function serieNocturnaSegura(
+  jornadas: readonly JornadaParaNocturnidad[],
+  franjaPorFecha: ReadonlyMap<string, FranjaResuelta>,
+  minutosAdicionalesSinTramo: number,
+): { serie: SerieJornadaNocturna | null; franjasAplicadas: FranjaNocturnaAplicada[]; invalida: boolean } {
+  try {
+    const { serie, franjasAplicadas } = clasificarSerieNocturna(jornadas, franjaPorFecha, minutosAdicionalesSinTramo);
+    return { serie, franjasAplicadas, invalida: false };
+  } catch (error) {
+    if (error instanceof DomainError && error.codigo.startsWith("LIQ-JORNADA-NOCTURNA")) {
+      return { serie: null, franjasAplicadas: [], invalida: true };
+    }
+    throw error;
+  }
+}
+
+function fechaSiguiente(fecha: string): string {
+  const [anio = 0, mes = 1, dia = 1] = fecha.split("-").map(Number);
+  return new Date(Date.UTC(anio, mes - 1, dia) + MS_POR_DIA_NOCTURNO).toISOString().slice(0, 10);
+}
+
+/**
+ * TK-68 · RN-LIQ-47/48: feriados nacionales del período según el calendario
+ * de la empresa, con la confirmación visible para el actor. Las
+ * confirmaciones solo se leen con `feriados:administrar` (sin ese permiso la
+ * SQL devuelve `null` y fingiría un pendiente); sin acceso, cada feriado
+ * queda `SIN_ACCESO`. Confirmado sin trabajo (`[]`) y pendiente (`null`)
+ * comparten el efecto (cero tramos) pero no el rótulo.
+ */
+async function feriadosNacionalesDe(
+  lector: LectorHorasTrabajadas,
+  actor: ContextoUsuario,
+  fila: FilaHorasPeriodo,
+  rango: { desde: string; hasta: string },
+): Promise<{
+  feriados: readonly FeriadoNacionalNocturno[];
+  porFecha: ReadonlyMap<string, DiaCalendarioVista>;
+  confirmacionPorFecha: ReadonlyMap<string, readonly TramoEfectivo[] | null>;
+}> {
+  // Se lee un día más allá del período: el cruce de medianoche del último
+  // día puede caer en un feriado del día siguiente y debe truncarse igual.
+  const calendario = lector.calendarioEmpresa
+    ? await lector.calendarioEmpresa(actor, rango.desde, fechaSiguiente(rango.hasta))
+    : [];
+  const nacionales = calendario
+    .filter((dia) => esFeriadoNacionalEn(calendario, dia.fecha))
+    .sort((a, b) => (a.fecha < b.fecha ? -1 : 1));
+  const enPeriodo = nacionales.filter((dia) => dia.fecha <= rango.hasta);
+  const puedeLeer = actor.permisos.has("feriados:administrar") && !!lector.confirmacionFeriado;
+  const confirmacionPorFecha = new Map<string, readonly TramoEfectivo[] | null>();
+  const feriados: FeriadoNacionalNocturno[] = [];
+  for (const dia of enPeriodo) {
+    if (puedeLeer) {
+      confirmacionPorFecha.set(
+        dia.fecha,
+        await lector.confirmacionFeriado!(actor, empleadoIdDe(fila.empleadoId), dia.id),
+      );
+    }
+    feriados.push({
+      fecha: dia.fecha,
+      nombre: dia.nombre,
+      confirmacion: !puedeLeer
+        ? "SIN_ACCESO"
+        : estadoConfirmacionDe(confirmacionPorFecha.get(dia.fecha) ?? null),
+    });
+  }
+  return {
+    feriados,
+    porFecha: new Map(nacionales.map((dia) => [dia.fecha, dia])),
+    confirmacionPorFecha,
+  };
+}
+
+/**
+ * TK-68 · Armado de la vista nocturna del detalle. La franja se pide una sola
+ * vez, por las fechas de inicio de jornada de ambas series, y solo cuando hay
+ * categoría y lector que la resuelva: sin configuración vigente en una fecha
+ * rige la legal (RN-LIQ-49). `programada` sale de las jornadas del horario;
+ * `efectiva`, del trabajo efectivo del detalle (misma construcción que las
+ * horas extra: sin faltas ni vacaciones, con los adicionales con tramo),
+ * salvo en feriados nacionales: ahí manda el calendario y la confirmación
+ * (RN-LIQ-47/48) —solo los tramos confirmados con `feriados:administrar`
+ * acreditan trabajo ese día: reemplazan lo programado y también dejan fuera
+ * cualquier adicional con tramo de esa fecha; pendiente, confirmado sin
+ * trabajo o sin acceso lo excluyen en vez de simular trabajo por horario—.
+ * Un tramo que cruza hacia un feriado nacional se trunca a medianoche: el
+ * día del feriado lo gobierna su confirmación, no la jornada anterior
+ * (incluye el arrastre entre feriados consecutivos, sin duplicar el tramo
+ * propio confirmado del día siguiente). La propuesta de horas y las horas
+ * extra no se ven afectadas por esta vista.
+ */
+async function jornadaNocturnaVistaDe(
+  lector: LectorHorasTrabajadas,
+  actor: ContextoUsuario,
+  fila: FilaHorasPeriodo,
+  jornadasProgramadas: readonly JornadaFecha[] | null,
+  rango: { desde: string; hasta: string },
+): Promise<JornadaNocturnaVista> {
+  const programadas: JornadaParaNocturnidad[] = (jornadasProgramadas ?? [])
+    .filter((jornada) => jornada.tramos.length > 0)
+    .map((jornada) => ({ fecha: jornada.fecha, tramos: jornada.tramos }));
+  const { feriados, porFecha: feriadoPorFecha, confirmacionPorFecha } =
+    await feriadosNacionalesDe(lector, actor, fila, rango);
+  // Trabajo efectivo de la jornada programada, sin los adicionales: en un
+  // feriado nacional lo programado se excluye o reemplaza, y el adicional con
+  // tramo de esa fecha también queda fuera (no acredita trabajo del feriado,
+  // UC-76); solo se conserva el adicional que inicia fuera del feriado.
+  const trabajoJornada = construirTrabajoEfectivo({
+    jornadas: jornadasProgramadas ?? [],
+    faltas: fila.faltas,
+    vacaciones: fila.vacaciones,
+    adicionales: [],
+  });
+  const programadosPorFecha = new Map<string, { desde: number; hasta: number }[]>();
+  for (const tramo of trabajoJornada.tramos) {
+    const lista = programadosPorFecha.get(tramo.fecha) ?? [];
+    lista.push({ desde: tramo.desde, hasta: tramo.hasta });
+    programadosPorFecha.set(tramo.fecha, lista);
+  }
+  const adicionalesPorFecha = new Map<string, { desde: number; hasta: number }[]>();
+  for (const adicional of fila.adicionales) {
+    if (!adicional.tramo) continue;
+    const lista = adicionalesPorFecha.get(adicional.fecha) ?? [];
+    lista.push({ desde: adicional.tramo.desde, hasta: adicional.tramo.hasta });
+    adicionalesPorFecha.set(adicional.fecha, lista);
+  }
+  const efectivas: JornadaParaNocturnidad[] = [];
+  for (const fecha of [...new Set([...programadosPorFecha.keys(), ...adicionalesPorFecha.keys(), ...confirmacionPorFecha.keys()])].sort()) {
+    let tramos: { desde: number; hasta: number }[] = [];
+    if (feriadoPorFecha.has(fecha)) {
+      const confirmados = confirmacionPorFecha.get(fecha);
+      if (confirmados && confirmados.length > 0) {
+        tramos = [...tramos, ...confirmados.map((t) => ({ desde: t.desde, hasta: t.hasta }))];
+      }
+    } else {
+      tramos = [...tramos, ...(programadosPorFecha.get(fecha) ?? [])];
+    }
+    // En feriado nacional, ningún adicional acredita trabajo de ese día:
+    // solo los tramos confirmados leídos con `feriados:administrar`.
+    if (!feriadoPorFecha.has(fecha)) {
+      tramos = [...tramos, ...(adicionalesPorFecha.get(fecha) ?? [])];
+    }
+    if (feriadoPorFecha.has(fechaSiguiente(fecha))) {
+      tramos = tramos
+        .map((tramo) => (tramo.hasta < tramo.desde
+          ? { desde: tramo.desde, hasta: MINUTOS_DIA_NOCTURNO }
+          : tramo))
+        .filter((tramo) => tramo.hasta > tramo.desde);
+    }
+    if (tramos.length > 0) efectivas.push({ fecha, tramos });
+  }
+  const minutosSinTramo = fila.adicionales
+    .filter((adicional) => !adicional.tramo)
+    .reduce((total, adicional) => total + (adicional.minutos ?? 0), 0);
+
+  const fechas = [...new Set([...programadas, ...efectivas].map((jornada) => jornada.fecha))].sort();
+  const franjaPorFecha = new Map<string, FranjaResuelta>();
+  if (fechas.length > 0 && fila.categoriaId != null && lector.franjasNocturnasVigentes) {
+    const vigentes = await lector.franjasNocturnasVigentes(actor, fila.categoriaId, fechas);
+    for (const vigente of vigentes) {
+      franjaPorFecha.set(vigente.fecha, {
+        desdeMinutos: vigente.desdeMinutos, hastaMinutos: vigente.hastaMinutos, origen: "CATEGORIA",
+      });
+    }
+  }
+
+  const deProgramada = jornadasProgramadas === null
+    ? { serie: null, franjasAplicadas: [] as FranjaNocturnaAplicada[], invalida: false }
+    : serieNocturnaSegura(programadas, franjaPorFecha, 0);
+  const deEfectiva = efectivas.length === 0
+    ? { serie: null, franjasAplicadas: [] as FranjaNocturnaAplicada[], invalida: false }
+    : serieNocturnaSegura(efectivas, franjaPorFecha, minutosSinTramo);
+  const sinHorario = jornadasProgramadas === null && efectivas.length === 0;
+  const estado: JornadaNocturnaVista["estado"] = deEfectiva.invalida || deProgramada.invalida
+    ? "SIN_DETALLE"
+    : sinHorario ? "SIN_HORARIO" : "OK";
+
+  const franjas = new Map<string, FranjaNocturnaAplicada>();
+  for (const aplicada of [...deProgramada.franjasAplicadas, ...deEfectiva.franjasAplicadas]) {
+    const clave = `${aplicada.origen}:${aplicada.desdeMinutos}:${aplicada.hastaMinutos}`;
+    const previa = franjas.get(clave);
+    franjas.set(clave, previa ? {
+      ...previa,
+      primeraFecha: previa.primeraFecha < aplicada.primeraFecha ? previa.primeraFecha : aplicada.primeraFecha,
+      ultimaFecha: previa.ultimaFecha > aplicada.ultimaFecha ? previa.ultimaFecha : aplicada.ultimaFecha,
+    } : aplicada);
+  }
+
+  return {
+    estado,
+    esEstimacion: true,
+    programada: deProgramada.serie,
+    efectiva: deEfectiva.serie,
+    feriadosNacionales: feriados,
+    franjasAplicadas: [...franjas.values()].sort((a, b) => (a.primeraFecha < b.primeraFecha ? -1 : 1)),
   };
 }
 
@@ -286,6 +709,8 @@ export function crearConsultarResumenHoras(lector: LectorHorasTrabajadas) {
 }
 
 export interface DetalleHorasEmpleado extends ResumenHorasEmpleado {
+  /** TK-68 · RN-LIQ-50: clasificación nocturna estimada del período. */
+  readonly jornadaNocturna: JornadaNocturnaVista;
   readonly fechas: readonly {
     readonly fecha: string;
     readonly programados: number;
@@ -297,6 +722,10 @@ export interface DetalleHorasEmpleado extends ResumenHorasEmpleado {
     readonly propuesta: number;
     /** TK-67: minutos por encima del umbral trabajados en la fecha. */
     readonly minutosExtra: number;
+    /** TK-68: minutos nocturnos efectivos atribuidos a la fecha calendario. */
+    readonly minutosNocturnosEfectivos: number;
+    /** TK-68: tipo de la jornada efectiva que inicia en la fecha; nulo si no hay. */
+    readonly tipoJornadaNocturnaEfectiva: TipoJornadaNocturna | null;
   }[];
 }
 
@@ -316,6 +745,14 @@ export function crearConsultarDetalleHoras(lector: LectorHorasTrabajadas) {
     const calculada = propuestaDeFila(fila, horarios, recargos, rango);
     const propuesta = calculada.vista;
     const extraPorFecha = new Map(calculada.horasExtra.detallePorFecha.map((dia) => [dia.fecha, dia.minutosExtra]));
+    // TK-68: la franja se lee recién acá, con la fila ya dentro del alcance.
+    const jornadaNocturna = await jornadaNocturnaVistaDe(lector, actor, fila, calculada.jornadas, rango);
+    const nocturnosPorFecha = new Map(
+      (jornadaNocturna.efectiva?.detallePorFecha ?? []).map((dia) => [dia.fecha, dia.minutosNocturnos]),
+    );
+    const tipoPorFecha = new Map(
+      (jornadaNocturna.efectiva?.jornadas ?? []).map((jornada) => [jornada.fecha, jornada.tipo]),
+    );
     return {
       empleadoId: fila.empleadoId,
       legajo: fila.legajo,
@@ -333,6 +770,7 @@ export function crearConsultarDetalleHoras(lector: LectorHorasTrabajadas) {
       pagadaCongelada: fila.pagada,
       importeAdicionalesCentavos: propuesta?.importeAdicionalesCentavos ?? null,
       horasExtra: calculada.horasExtra,
+      jornadaNocturna,
       fechas: (calculada.dominio?.fechas ?? []).map((deFecha) => ({
         fecha: deFecha.fecha,
         programados: deFecha.programados,
@@ -343,6 +781,8 @@ export function crearConsultarDetalleHoras(lector: LectorHorasTrabajadas) {
         adicionales: deFecha.adicionales,
         propuesta: deFecha.propuesta,
         minutosExtra: extraPorFecha.get(deFecha.fecha) ?? 0,
+        minutosNocturnosEfectivos: nocturnosPorFecha.get(deFecha.fecha) ?? 0,
+        tipoJornadaNocturnaEfectiva: tipoPorFecha.get(deFecha.fecha) ?? null,
       })),
     };
   };

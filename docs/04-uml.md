@@ -92,6 +92,9 @@ Admin tiene todos los permisos **de su empresa**. El perfil se asigna por membre
 | UC-71 | Restablecer el doble factor de un usuario de su empresa | Admin, RRHH | `usuarios:administrar` |
 | UC-72 | Restablecer el doble factor como super admin | Super admin | Plataforma |
 | UC-73 | Configurar horas extra por categoría | Admin, RRHH | `categorias:administrar` |
+| UC-75 | Gestionar calendario de feriados | Admin, RRHH | `feriados:administrar` |
+| UC-76 | Confirmar trabajo en un feriado | Admin, RRHH | `feriados:administrar` |
+| UC-77 | Configurar franja nocturna por categoría | Admin, RRHH | `categorias:administrar` |
 | UC-74 | Liquidar horas extra en la planilla | RRHH | `planilla:generar` |
 
 UC-47 a UC-52 (TK-19) manejan entregas, equipos, depósitos y renovaciones separados de los datos personales (RN-EQU-01 a RN-EQU-12). Solo Admin y RRHH operan; un jefe solo consulta sus unidades y un empleado solo su legajo. Finanzas no accede por tener `personal:leer`. La constancia de entrega de ropa/EPP (Resolución SRT 299/2011) puede enlazarse a un documento del legajo; el circuito formal con Higiene y Seguridad se acuerda antes de producción.
@@ -460,6 +463,8 @@ Las fórmulas son las reglas RN-LIQ-09 a RN-LIQ-20.
 | `/personal/empleados`, `/personal/empleados/[id]`, `/personal/empleados/nuevo`, `/personal/empleados/[id]/editar`, `/personal/empleados/[id]/horario` y `/personal/empleados/[id]/baja` | UC-06, UC-07, UC-08, UC-09, UC-12, UC-13, UC-14, UC-41 |
 | `/personal/categorias`, `/personal/categorias/[id]`, `/personal/categorias/nueva` y `/personal/categorias/[id]/editar` | UC-10, UC-11, UC-45 (presentismo de la categoría) |
 | `/personal/categorias/[id]/horas-extra` | UC-73 |
+| `/personal/categorias/[id]/franja-nocturna` | UC-77 |
+| `/liquidacion/feriados` | UC-75, UC-76 |
 | `/personal/empleados/[id]/entregas/nueva` y pestaña «Entregas y equipos» del legajo | UC-49, UC-50, UC-51 |
 | `/equipos/depositos`, `/equipos/depositos/nueva` y `/equipos/depositos/[id]/editar` | UC-47, UC-51 |
 | `/equipos/movimientos` y `/equipos/movimientos/nuevo` | UC-48, UC-51 |

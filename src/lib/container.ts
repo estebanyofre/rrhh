@@ -120,6 +120,14 @@ import { DrizzleConceptos } from "@/infrastructure/persistence/drizzle/DrizzleCo
 import { DrizzlePresentismo } from "@/infrastructure/persistence/drizzle/DrizzlePresentismo";
 import { crearConfigurarHorasExtraCategoria, crearConsultarHorasExtraCategoria } from "@/application/liquidacion/GestionarHorasExtraCategoria";
 import { DrizzleHorasExtraCategoria } from "@/infrastructure/persistence/drizzle/DrizzleHorasExtraCategoria";
+import {
+  crearConsultarCalendario, crearConsultarConfirmacionFeriado, crearConsultarConfirmacionesFeriado,
+  crearCorregirDiaCalendario, crearEliminarDiaCalendario, crearGuardarConfirmacionFeriado,
+  crearGuardarDiaCalendario,
+} from "@/application/liquidacion/CalendarioFeriados";
+import { DrizzleCalendarioFeriados } from "@/infrastructure/persistence/drizzle/DrizzleCalendarioFeriados";
+import { crearConfigurarFranjaNocturnaCategoria, crearConsultarFranjaNocturnaCategoria } from "@/application/liquidacion/GestionarFranjaNocturnaCategoria";
+import { DrizzleFranjaNocturnaCategoria } from "@/infrastructure/persistence/drizzle/DrizzleFranjaNocturnaCategoria";
 import { exigirPermiso } from "@/application/shared/Autorizacion";
 import type { EmpleadoId, IdDe } from "@/domain/shared/Ids";
 import { crearConsultarFiltrosEmpleados, crearListarEmpleados } from "@/application/personal/ListarEmpleados";
@@ -435,6 +443,20 @@ export function crearContenedor() {
         crearConsultarAdvertenciaCobertura(new DrizzleSolicitudesVacaciones(obtenerDb()))(...args),
     },
     liquidacion: {
+      guardarDiaCalendario: (...args: Parameters<ReturnType<typeof crearGuardarDiaCalendario>>) =>
+        crearGuardarDiaCalendario(new DrizzleCalendarioFeriados(obtenerDb()))(...args),
+      corregirDiaCalendario: (...args: Parameters<ReturnType<typeof crearCorregirDiaCalendario>>) =>
+        crearCorregirDiaCalendario(new DrizzleCalendarioFeriados(obtenerDb()))(...args),
+      eliminarDiaCalendario: (...args: Parameters<ReturnType<typeof crearEliminarDiaCalendario>>) =>
+        crearEliminarDiaCalendario(new DrizzleCalendarioFeriados(obtenerDb()))(...args),
+      consultarCalendario: (...args: Parameters<ReturnType<typeof crearConsultarCalendario>>) =>
+        crearConsultarCalendario(new DrizzleCalendarioFeriados(obtenerDb()))(...args),
+      guardarConfirmacionFeriado: (...args: Parameters<ReturnType<typeof crearGuardarConfirmacionFeriado>>) =>
+        crearGuardarConfirmacionFeriado(new DrizzleCalendarioFeriados(obtenerDb()))(...args),
+      consultarConfirmacionFeriado: (...args: Parameters<ReturnType<typeof crearConsultarConfirmacionFeriado>>) =>
+        crearConsultarConfirmacionFeriado(new DrizzleCalendarioFeriados(obtenerDb()))(...args),
+      consultarConfirmacionesFeriado: (...args: Parameters<ReturnType<typeof crearConsultarConfirmacionesFeriado>>) =>
+        crearConsultarConfirmacionesFeriado(new DrizzleCalendarioFeriados(obtenerDb()))(...args),
       consultarMisRecibos: (...args: Parameters<ReturnType<typeof crearConsultarMisRecibos>>) =>
         crearConsultarMisRecibos(new DrizzleMisRecibos(obtenerDb()))(...args),
       obtenerMiRecibo: (...args: Parameters<ReturnType<typeof crearObtenerMiRecibo>>) =>
@@ -548,6 +570,10 @@ export function crearContenedor() {
          crearConfigurarHorasExtraCategoria(new DrizzleHorasExtraCategoria(obtenerDb()))(...args),
        consultarHorasExtraCategoria: (...args: Parameters<ReturnType<typeof crearConsultarHorasExtraCategoria>>) =>
          crearConsultarHorasExtraCategoria(new DrizzleHorasExtraCategoria(obtenerDb()))(...args),
+       configurarFranjaNocturnaCategoria: (...args: Parameters<ReturnType<typeof crearConfigurarFranjaNocturnaCategoria>>) =>
+         crearConfigurarFranjaNocturnaCategoria(new DrizzleFranjaNocturnaCategoria(obtenerDb()))(...args),
+       consultarFranjaNocturnaCategoria: (...args: Parameters<ReturnType<typeof crearConsultarFranjaNocturnaCategoria>>) =>
+         crearConsultarFranjaNocturnaCategoria(new DrizzleFranjaNocturnaCategoria(obtenerDb()))(...args),
       cambiarPrecioCategoria: (...args: Parameters<ReturnType<typeof crearCambioPrecioCategoria>>) =>
         crearCambioPrecioCategoria(new DrizzleCambiosPrecio(obtenerDb()))(...args),
       listarCategorias: (actor: ContextoUsuario) =>

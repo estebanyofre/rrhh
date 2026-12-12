@@ -38,6 +38,8 @@ export default defineConfig({
     "./src/infrastructure/persistence/drizzle/schema/lineasPlanilla.ts",
     "./src/infrastructure/persistence/drizzle/schema/presentismos.ts",
     "./src/infrastructure/persistence/drizzle/schema/horasExtraCategoria.ts",
+    "./src/infrastructure/persistence/drizzle/schema/feriados.ts",
+    "./src/infrastructure/persistence/drizzle/schema/franjaNocturnaCategoria.ts",
   ],
   out: "./supabase/migrations",
   migrations: { prefix: "supabase" },

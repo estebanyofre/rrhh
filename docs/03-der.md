@@ -968,6 +968,10 @@ Restricciones de `conceptos`: único (`empresa_id`, `codigo`). De `conceptos_val
 
 **Horas extra en la planilla (TK-67):** `private.datos_horas_extra_generacion` entrega la configuración vigente y los insumos de horas del período. La generación guarda una bonificación fija de etapa `BRUTO` en `lineas_conceptos` por tipo de recargo con importe positivo, bajo códigos `__HORAS_EXTRA_<TIPO>__`. La descripción y el importe quedan congelados al pagar. El cálculo aplica RN-LIQ-42 a RN-LIQ-46 y se rehace desde los insumos al recalcular el borrador, sin acumular el importe anterior ni pagar dos veces los minutos ya remunerados.
 
+**Franja nocturna por categoría (TK-68):** `categoria_franja_nocturna` guarda la categoría, los límites de la franja en minutos del día, la vigencia desde–hasta y el motivo. La base exige cobertura de 21:00–06:00, excluye solapamientos y admite una sola vigencia abierta por categoría. Al abrir una vigencia se cierra la anterior el día previo. Si no existe una vigencia para la fecha consultada, rige la franja legal.
+
+**Calendario y confirmaciones (TK-68):** `calendario_empresa` distingue feriado nacional y día no laborable y hace única la fecha por empresa. `feriado_confirmaciones` vincula un legajo activo con un feriado nacional y registra autor, fecha y motivo; `feriado_confirmacion_tramos` conserva los límites en minutos de los tramos confirmados. La corrección reemplaza los tramos en la misma transacción y queda auditada. Las tablas tienen RLS; las operaciones de gestión se exponen a través de funciones que verifican `feriados:administrar` y empresa activa.
+
 ### `planillas`
 
 | Columna | Tipo | Nulo | Por defecto | Notas |
