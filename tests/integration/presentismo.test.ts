@@ -77,11 +77,33 @@ it("presentismo: decide RRHH en borrador, la pendiente bloquea y el aplicado ent
         where planillas.periodo_id = pe.id and pe.anio = 2099 and pe.mes = 1`;
       await owner`delete from public.periodos_liquidacion where anio = 2099 and mes = 1`;
       await owner`delete from public.faltas`;
-      await owner`delete from public.empleados`;
       await owner`delete from public.presentismos`;
     } finally {
       await owner`set session_replication_role = DEFAULT`;
     }
+    // El barrido de legajos va en modo normal, ya restaurado DEFAULT: con
+    // session_replication_role = replica el DELETE no dispara la cascada
+    // ON DELETE CASCADE y deja horarios y horas huérfanas (TK-50). Antes
+    // salen los bloqueos RESTRICT sin trigger de borrado (las faltas ya
+    // salieron en replica, por el trigger de período pagado).
+    await owner`delete from public.sanciones`;
+    await owner`delete from public.solicitudes_vacaciones`;
+    await owner`delete from public.empleados`;
+    // Huérfanas de corridas con la limpieza vieja: borrar el horario en
+    // modo normal cascada a reglas, tramos y excepciones.
+    await owner`delete from public.empleado_horarios h
+      where not exists (select 1 from public.empleados e where e.id = h.empleado_id)`;
+    await owner`delete from public.horas_adicionales h
+      where not exists (select 1 from public.empleados e where e.id = h.empleado_id)`;
+    // TK-50: tras la limpieza inicial no puede quedar ninguna huérfana.
+    const [horariosHuerfanas] = await owner`
+      select count(*)::int as cantidad from public.empleado_horarios h
+      where not exists (select 1 from public.empleados e where e.id = h.empleado_id)`;
+    expect(Number(horariosHuerfanas?.cantidad ?? -1)).toBe(0);
+    const [horasHuerfanas] = await owner`
+      select count(*)::int as cantidad from public.horas_adicionales h
+      where not exists (select 1 from public.empleados e where e.id = h.empleado_id)`;
+    expect(Number(horasHuerfanas?.cantidad ?? -1)).toBe(0);
 
     const [empresa] = await owner`select id from public.empresas order by id limit 1`;
     const [forma] = await owner`select id from public.formas_pago order by id limit 1`;
@@ -311,7 +333,6 @@ it("presentismo: decide RRHH en borrador, la pendiente bloquea y el aplicado ent
         where planillas.periodo_id = pe.id and pe.anio = 2099 and pe.mes = 1`;
       await owner`delete from public.periodos_liquidacion where anio = 2099 and mes = 1`;
       await owner`delete from public.faltas where tipo_falta_id = ${tipoFaltaId}`;
-      await owner`delete from public.empleados where apellido = 'Presentismo'`;
       await owner`delete from public.presentismos where categoria_id = ${categoriaId}`;
       await owner`delete from public.categoria_precios where categoria_id = ${categoriaId}`;
       await owner`delete from public.categorias where id = ${categoriaId}`;
@@ -320,6 +341,12 @@ it("presentismo: decide RRHH en borrador, la pendiente bloquea y el aplicado ent
     } catch { /* la limpieza no interrumpe el resultado */ } finally {
       await owner`set session_replication_role = DEFAULT`;
     }
+    // Los legajos salen en modo normal, con replica ya restaurada: en
+    // replica el DELETE no cascada y deja sus horarios huérfanos (TK-50).
+    // Las faltas y las líneas de planilla ya salieron en el bloque anterior.
+    try {
+      await owner`delete from public.empleados where apellido = 'Presentismo'`;
+    } catch { /* la limpieza no interrumpe el resultado */ }
     void ids;
     await owner.end();
     await app.end();

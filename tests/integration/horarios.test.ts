@@ -31,12 +31,20 @@ const empleadoUsuario = unUsuario({ perfil: "EMPLEADO", id: "00000000-0000-4000-
 
 /** Legajo del seed vinculado al usuario empleado, para restaurarlo al final. */
 let legajoVinculadoDelSeed: string | null = null;
+/** Legajos creados por esta prueba, para borrarlos al final (TK-50). */
+const creados: number[] = [];
 
 afterAll(async () => {
   // Libera el legajo de la prueba y deja el vínculo del seed como estaba.
   await db.execute(sql`update public.empleados set usuario_id = null where usuario_id = ${empleadoUsuario.id}`);
   if (legajoVinculadoDelSeed !== null) {
     await db.execute(sql`update public.empleados set usuario_id = ${empleadoUsuario.id} where id = ${legajoVinculadoDelSeed}::bigint`);
+  }
+  // TK-50: antes estos legajos quedaban y otra prueba los barreaba en
+  // replica, dejando sus horarios huérfanos. Salen en modo normal y la
+  // cascada limpia horarios, reglas, tramos y excepciones.
+  for (const id of creados) {
+    await db.execute(sql`delete from public.empleados where id = ${id}::bigint`);
   }
   await Promise.all([conexion.end(), app.end()]);
 });
@@ -62,7 +70,9 @@ async function crearEmpleado(vinculado: boolean): Promise<number> {
       ${vinculado ? empleadoUsuario.id : null}
     returning id::text as id`);
   if (!empleado) throw new Error("No se creó el empleado de prueba.");
-  return Number(empleado.id);
+  const id = Number(empleado.id);
+  creados.push(id);
+  return id;
 }
 
 it("UC-41: RRHH guarda el horario, la lectura respeta el alcance y el cálculo usa el horario", async () => {

@@ -53,15 +53,38 @@ it("conceptos por etapa: bruto suma antes de aportes, neto después, pagada cong
       await owner`delete from public.planillas using public.periodos_liquidacion pe
         where planillas.periodo_id = pe.id and pe.anio = 2099 and pe.mes = 1`;
       await owner`delete from public.periodos_liquidacion where anio = 2099 and mes = 1`;
-      // La generación es de toda la empresa: los legajos huérfanos de rondas
-      // previas bloquean el envío. Se limpian junto con sus asignaciones.
-      await owner`delete from public.empleados`;
-      await owner`delete from public.conceptos_asignaciones a
-        where a.empleado_id is not null
-          and not exists (select 1 from public.empleados e where e.id = a.empleado_id)`;
+      // Las faltas salen en replica (trigger de período pagado en el DELETE)
+      // y bloquean por RESTRICT el borrado de legajos de la fase normal.
+      await owner`delete from public.faltas`;
     } finally {
       await owner`set session_replication_role = DEFAULT`;
     }
+    // La generación es de toda la empresa: los legajos de rondas previas
+    // bloquean el envío. Salen en modo normal, ya restaurado DEFAULT: con
+    // session_replication_role = replica el DELETE no dispara la cascada
+    // y deja asignaciones, horarios y horas huérfanas (TK-50). Antes van
+    // los bloqueos RESTRICT sin trigger de borrado.
+    await owner`delete from public.sanciones`;
+    await owner`delete from public.solicitudes_vacaciones`;
+    await owner`delete from public.empleados`;
+    // Huérfanas de corridas con la limpieza vieja (en modo normal, borrar
+    // el horario cascada a reglas, tramos y excepciones).
+    await owner`delete from public.conceptos_asignaciones a
+      where a.empleado_id is not null
+        and not exists (select 1 from public.empleados e where e.id = a.empleado_id)`;
+    await owner`delete from public.empleado_horarios h
+      where not exists (select 1 from public.empleados e where e.id = h.empleado_id)`;
+    await owner`delete from public.horas_adicionales h
+      where not exists (select 1 from public.empleados e where e.id = h.empleado_id)`;
+    // TK-50: tras la limpieza inicial no puede quedar ninguna huérfana.
+    const [horariosHuerfanas] = await owner`
+      select count(*)::int as cantidad from public.empleado_horarios h
+      where not exists (select 1 from public.empleados e where e.id = h.empleado_id)`;
+    expect(Number(horariosHuerfanas?.cantidad ?? -1)).toBe(0);
+    const [horasHuerfanas] = await owner`
+      select count(*)::int as cantidad from public.horas_adicionales h
+      where not exists (select 1 from public.empleados e where e.id = h.empleado_id)`;
+    expect(Number(horasHuerfanas?.cantidad ?? -1)).toBe(0);
     const [empresa] = await owner`select id from public.empresas order by id limit 1`;
     const [forma] = await owner`select id from public.formas_pago order by id limit 1`;
     if (!empresa || !forma) throw new Error("Faltan los datos locales");
@@ -197,7 +220,6 @@ it("conceptos por etapa: bruto suma antes de aportes, neto después, pagada cong
     try {
       await owner`set session_replication_role = replica`;
       await owner`update public.empleados set usuario_id = null where usuario_id = ${EMPLEADO}::uuid`;
-      await owner`delete from public.empleados where apellido = 'Etapa'`;
       await owner`delete from public.lineas_conceptos d
         using public.lineas_planilla l, public.planillas p, public.periodos_liquidacion pe
         where d.linea_planilla_id = l.id and l.planilla_id = p.id and p.periodo_id = pe.id
@@ -212,6 +234,12 @@ it("conceptos por etapa: bruto suma antes de aportes, neto después, pagada cong
     } catch { /* la limpieza no interrumpe el resultado */ } finally {
       await owner`set session_replication_role = DEFAULT`;
     }
+    // El legajo sale en modo normal, con replica ya restaurada: en replica
+    // el DELETE no cascada y deja sus asignaciones huérfanas (TK-50). Las
+    // líneas de planilla ya salieron en el bloque anterior.
+    try {
+      await owner`delete from public.empleados where apellido = 'Etapa'`;
+    } catch { /* la limpieza no interrumpe el resultado */ }
     await owner.end();
     await app.end();
   }
