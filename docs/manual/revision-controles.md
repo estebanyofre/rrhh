@@ -138,6 +138,18 @@ Pasada posterior de Vacaciones y Disciplina (demo aislada, datos ficticios):
 
 Observación: el Historial mostró el período 2025 para una solicitud de septiembre de 2027; no está explicado cómo se asigna el período y no se confirmó si es un artefacto de los datos demo.
 
+Pasada posterior de Personal, Liquidación y Administración (demo aislada, datos ficticios; sin Plataforma y sin cerrar ni enviar planillas):
+
+| Ruta | Resultado observado |
+|---|---|
+| `/personal/empleados/nuevo` y legajo | Un DNI de 7 dígitos se rechazó; el alta con DNI válido creó el legajo. La edición persistió el teléfono (visible al reabrir **Editar datos**, no en la pestaña Datos). Cambiar categoría y unidad y registrar la baja guardaron y abrieron Historia. |
+| `/liquidacion/planillas/[periodo]` | En borrador, el ajuste de `1500,50` dejó «Ajustes $ 1.500,50» al recargar. El bloque «Agregar ajuste» está dentro de **Ver desglose**. |
+| `/liquidacion/horas` y `/horas-adicionales` | Se guardaron 152 h con motivo («Guardadas: 152 h · origen manual») y una carga de 90 minutos; esta última se ve al recargar o reseleccionar al empleado. |
+| `/liquidacion/conceptos` | Se creó un concepto de bonificación y se asignó por categoría; la tasa `11,75` de un aporte se guardó y el listado la mostró como `11750 %` (defecto de visualización ya advertido). |
+| `/administracion/*` | Se guardó el nombre de fantasía de la empresa, se creó y renombró una unidad (el código no se edita) y se invitó un usuario sin envío por correo y luego se editó a Jefe de unidad con una unidad. Sin envío por correo no se vio el enlace. |
+
+Pendiente: Plataforma y las transiciones de planilla (enviar, devolver, pagar) siguen sin probarse con guardado.
+
 Nota: la prueba de solicitud y aprobación se ejecutó dos veces, por lo que el período de la demo pudo quedar con una solicitud pendiente adicional de la misma persona. La evidencia de vacaciones está en `evidencia/guardados-vacaciones-resultado.json`.
 
 La evidencia detallada de esta pasada está en `evidencia/guardados-equipos-resultado.json` y `evidencia/guardados-equipos-retest.json` del directorio de la demo, junto con capturas de confirmaciones. Estos archivos no son parte del repositorio; esta tabla resume los resultados sin incluir credenciales.
