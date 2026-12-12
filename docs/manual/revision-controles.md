@@ -119,6 +119,15 @@ Una pasada posterior sí envió operaciones con datos ficticios, usando la aplic
 | `/equipos/movimientos/nuevo` | Se ingresaron 10 unidades y se ajustaron −2 con motivo; el libro mostró ambos movimientos y el saldo quedó en 8. Un ajuste de −999 se rechazó por stock insuficiente sin agregar movimiento; campos requeridos vacíos bloquearon el envío. | Traslado y otras combinaciones de stock. |
 | `/equipos/depositos` y `/equipos/movimientos` | Se consultaron las existencias y el libro tras los movimientos; se comprobó el filtro y su limpieza. | Otros filtros y acciones. |
 
+Vacaciones, en la misma demo aislada y con datos ficticios:
+
+| Ruta | Operación y resultado observado | Aún pendiente |
+|---|---|---|
+| `/vacaciones/solicitudes` (Empleado) | Con fechas `01/03/2027` a `03/03/2027` el contador mostró «3 días pedidos · quedan 11»; **Solicitar vacaciones** respondió «Solicitud enviada.». | Rechazo, cancelación y advertencia de cobertura. |
+| `/vacaciones/solicitudes` (RRHH) | La solicitud apareció en Pendientes; **Aprobar** → **Aprobar solicitud** la dejó como Aprobada con las fechas visibles. | Verificar el descuento exacto del saldo y el rechazo con motivo. |
+
+Nota: la prueba se ejecutó dos veces, por lo que el período de la demo pudo quedar con una solicitud pendiente adicional de la misma persona. La evidencia de vacaciones está en `evidencia/guardados-vacaciones-resultado.json`.
+
 La evidencia detallada de esta pasada está en `evidencia/guardados-equipos-resultado.json` y `evidencia/guardados-equipos-retest.json` del directorio de la demo, junto con capturas de confirmaciones. Estos archivos no son parte del repositorio; esta tabla resume los resultados sin incluir credenciales.
 
 ## Pendiente de esta auditoría
