@@ -64,3 +64,5 @@ La [bitácora de revisión](revision-controles.md) registra qué pantallas se co
 | `/plataforma` | Correo, nombres y apellido al invitar otro primer administrador | Nueva empresa, cancelar invitación, invitar, suspender o reactivar | [Plataforma](pantallas.md#super-admin-plataforma-y-empresas) |
 | `/plataforma/empresas` | Sin entradas; redirige a Plataforma | Consultar resumen de empresas | [Plataforma](pantallas.md#super-admin-plataforma-y-empresas) |
 | `/plataforma/empresas/nueva` | Nombre, CUIT opcional, datos comerciales y primer administrador | Crear empresa e invitar o cancelar | [Nueva empresa](pantallas.md#super-admin-plataforma-y-empresas) |
+| `/plataforma/usuarios` | Empresa, nombre o correo, perfil y estado | Filtrar, editar, activar, desactivar, restablecer contraseña o cancelar invitación | [Usuarios de plataforma](pantallas.md#super-admin-usuarios-de-todas-las-empresas) |
+| `/plataforma/usuarios/[empresa]/[id]/editar` | Nombre, apellido, perfil y unidades de la membresía | Guardar o cancelar | [Usuarios de plataforma](pantallas.md#super-admin-usuarios-de-todas-las-empresas) |

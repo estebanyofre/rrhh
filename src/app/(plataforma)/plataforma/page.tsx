@@ -58,13 +58,21 @@ export default async function PlataformaPage({
             Conteos y actividad por empresa. Los datos de cada empresa solo los ve su gente.
           </p>
         </div>
-        <a
-          href="/plataforma/empresas/nueva"
-          className="flex min-h-11 items-center gap-2 rounded-lg bg-dark px-4 text-sm font-medium text-white"
-        >
-          <Plus size={16} aria-hidden="true" />
-          Nueva empresa
-        </a>
+        <div className="flex flex-wrap gap-2">
+          <a
+            href="/plataforma/usuarios"
+            className="flex min-h-11 items-center rounded-lg border border-border-control px-4 text-sm font-medium hover:bg-surface-2"
+          >
+            Usuarios de todas las empresas
+          </a>
+          <a
+            href="/plataforma/empresas/nueva"
+            className="flex min-h-11 items-center gap-2 rounded-lg bg-dark px-4 text-sm font-medium text-white"
+          >
+            <Plus size={16} aria-hidden="true" />
+            Nueva empresa
+          </a>
+        </div>
       </div>
 
       {codigoError && <Alerta>{ERRORES[codigoError] ?? "No se pudo completar la operación."}</Alerta>}
