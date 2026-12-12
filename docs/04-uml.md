@@ -77,6 +77,8 @@ Admin tiene todos los permisos **de su empresa**. El perfil se asigna por membre
 | UC-56 | Suspender o reactivar una empresa | Super admin | Plataforma |
 | UC-57 | Ver estadísticas de plataforma | Super admin | Plataforma |
 | UC-58 | Aceptar o rechazar una invitación a una empresa | Usuario invitado | — |
+| UC-59 | Solicitar el restablecimiento de la contraseña por correo | Todos (sin sesión) | — |
+| UC-60 | Generar un enlace de restablecimiento para un usuario | Admin, RRHH | `usuarios:administrar` |
 
 UC-47 a UC-52 (TK-19) manejan entregas, equipos, depósitos y renovaciones separados de los datos personales (RN-EQU-01 a RN-EQU-12). Solo Admin y RRHH operan; un jefe solo consulta sus unidades y un empleado solo su legajo. Finanzas no accede por tener `personal:leer`. La constancia de entrega de ropa/EPP (Resolución SRT 299/2011) puede enlazarse a un documento del legajo; el circuito formal con Higiene y Seguridad se acuerda antes de producción.
 

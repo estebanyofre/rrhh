@@ -32,6 +32,10 @@ _Avoid_: Área, sector, sucursal, departamento, subgrupo.
 Persona con acceso al sistema. Puede estar vinculado o no a un empleado.
 _Avoid_: Cuenta, user, perfil (es otra cosa).
 
+**Restablecimiento de contraseña**:
+Cambio de la contraseña de un usuario que no la recuerda, mediante un enlace de un solo uso enviado a su correo (UC-59) o generado por un administrador de su empresa para compartirlo (UC-60). La contraseña es única por usuario en todo el sistema: el enlace la cambia para todas sus empresas, pero no activa membresías ni acepta invitaciones pendientes (RN-AUT-15).
+_Avoid_: Recuperación de cuenta, resetear la cuenta, contraseña nueva (es el paso final del enlace).
+
 **Perfil**:
 Conjunto de permisos de una membresía: lo que el usuario puede hacer en esa empresa. Los perfiles del sistema son Admin, RRHH, Finanzas, Jefe de unidad y Empleado.
 _Avoid_: Rol, tipo de usuario, permiso (es cada permiso individual).

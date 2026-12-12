@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Users } from "lucide-react";
 import { FormularioAcceso } from "@/components/acceso/FormularioAcceso";
@@ -77,11 +78,20 @@ export default async function LoginPage({
             {motivo === "inactivo" && (
               <Alerta>Tu usuario está inactivo. Si creés que es un error, hablá con quien administra los usuarios.</Alerta>
             )}
+            {motivo === "clave-cambiada-sin-acceso" && (
+              <Alerta>Tu contraseña se cambió, pero tu usuario no tiene acceso activo. Si creés que es un error, hablá con quien administra los usuarios.</Alerta>
+            )}
           </div>
 
           <div className="mt-6">
             <FormularioAcceso accion={iniciarSesion} next={next} />
           </div>
+
+          <p className="mt-4">
+            <Link href="/auth/recuperar" className="text-sm text-purple underline">
+              ¿Olvidaste tu contraseña?
+            </Link>
+          </p>
 
           <p className="mt-8 text-[13px] leading-relaxed text-text-3">
             Si te invitaron, abrí el enlace del correo para crear tu contraseña. Las cuentas las administra

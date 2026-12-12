@@ -38,18 +38,29 @@ export class InvitacionesSupabase implements ProveedorInvitaciones {
     // El enlace de tipo invite solo aplica a usuarios inexistentes: para el
     // usuario recién creado se genera uno de recuperación, que abre sesión
     // para crear la contraseña sin enviar correo.
+    try {
+      const enlace = await this.enlaceRecuperacion(email);
+      return { id: uuidDe<"Usuario">(data.user.id), enlace };
+    } catch (error) {
+      await this.admin.deleteUser(data.user.id).catch(() => undefined);
+      throw error;
+    }
+  }
+
+  /**
+   * UC-60 (TK-41): enlace de recuperación de un solo uso para un usuario que
+   * ya existe, generado con la clave secreta y sin enviar correo. El enlace
+   * abre sesión para crear la contraseña nueva (paso final en /auth/aceptar).
+   */
+  async enlaceRecuperacion(email: string): Promise<string> {
     const enlace = await this.admin.generateLink({
       type: "recovery", email, options: { redirectTo: this.destino },
     });
     const token = enlace.data?.properties?.hashed_token;
     if (enlace.error || !token) {
-      await this.admin.deleteUser(data.user.id).catch(() => undefined);
-      throw new Error("Supabase Auth no pudo generar el enlace de invitación", { cause: enlace.error });
+      throw new Error("Supabase Auth no pudo generar el enlace de recuperación", { cause: enlace.error });
     }
-    return {
-      id: uuidDe<"Usuario">(data.user.id),
-      enlace: `${this.destino}?token_hash=${token}&type=recovery`,
-    };
+    return `${this.destino}?token_hash=${token}&type=recovery`;
   }
 
   async eliminarInvitacion(id: UsuarioId): Promise<void> {

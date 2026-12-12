@@ -286,6 +286,10 @@
         "invite": {
           "subject": "Invitación a RRHH",
           "content_path": "./supabase/templates/invite.html"
+        },
+        "recovery": {
+          "subject": "Restablecé tu contraseña de RRHH",
+          "content_path": "./supabase/templates/recovery.html"
         }
       }
 

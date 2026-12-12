@@ -11,4 +11,9 @@ export interface Autenticacion {
   /** Consume el token del correo de invitación o recuperación. */
   verificarInvitacion(tokenHash: string, tipo: "invite" | "recovery"): Promise<boolean>;
   actualizarPassword(password: string): Promise<boolean>;
+  /**
+   * Pide el correo de recuperación (UC-59). Devuelve `false` si el proveedor
+   * no pudo enviarlo; quien llama no debe distinguir el motivo (RN-AUT-16).
+   */
+  solicitarRecuperacion(email: string): Promise<boolean>;
 }

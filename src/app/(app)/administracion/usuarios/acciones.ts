@@ -7,6 +7,7 @@ import { DomainError } from "@/domain/shared/DomainError";
 import { esUuid, idDe, uuidDe } from "@/domain/shared/Ids";
 import { crearContenedor } from "@/lib/container";
 import type { EstadoInvitacion } from "@/components/acceso/FormularioInvitarUsuario";
+import type { EstadoEnlaceRecuperacion } from "@/components/acceso/AccionRecuperacion";
 
 const unidadesValidas = z.array(z.string().regex(/^[1-9]\d*$/).transform(Number).pipe(z.number().int()));
 const esquema = z.object({
@@ -115,4 +116,36 @@ export async function enviarInvitacion(_: EstadoInvitacion, form: FormData): Pro
     return { error: "No se pudo completar la invitación. Verificá el estado del usuario antes de reintentar." };
   }
   return { enviada: true, ...(pendiente ? { pendiente: true as const } : {}), ...(enlace ? { enlace } : {}) };
+}
+
+/**
+ * UC-60 (TK-41): genera el enlace de recuperación de la persona elegida en
+ * la lista. El formulario solo manda su id; el correo lo resuelve la base
+ * (permiso y membresía en la empresa activa se vuelven a comprobar ahí).
+ */
+export async function generarEnlaceRecuperacion(
+  _estado: EstadoEnlaceRecuperacion,
+  form: FormData,
+): Promise<EstadoEnlaceRecuperacion> {
+  const { identidad, sesion } = crearContenedor();
+  const operador = await sesion.actual();
+  if (!operador) return { error: "Necesitás iniciar sesión." };
+  const id = form.get("usuario");
+  if (typeof id !== "string" || !esUuid(id)) {
+    return { error: "El usuario no es válido." };
+  }
+  try {
+    const enlace = await identidad.generarEnlaceRecuperacion(operador, uuidDe<"Usuario">(id));
+    return { enlace };
+  } catch (error) {
+    if (error instanceof DomainError) {
+      if (error.codigo === "USR-NO-MIEMBRO") {
+        return { error: "Ese usuario ya no está disponible en esta empresa." };
+      }
+      if (["AUT-SIN-PERMISO", "AUT-SIN-EMPRESA", "AUT-PERMISO-INSUFICIENTE", "AUT-FUERA-DE-ALCANCE"].includes(error.codigo)) {
+        return { error: "No tenés permiso para generar enlaces de recuperación." };
+      }
+    }
+    return { error: "No se pudo generar el enlace de recuperación. Verificá el estado del usuario antes de reintentar." };
+  }
 }

@@ -3,7 +3,7 @@ import { actualizarSesion } from "@/infrastructure/supabase/actualizarSesion";
 import { requestIdDeEncabezados } from "@/infrastructure/logging/requestId";
 
 function esPublica(pathname: string) {
-  return pathname === "/login" || pathname === "/auth/aceptar";
+  return pathname === "/login" || pathname === "/auth/aceptar" || pathname === "/auth/recuperar";
 }
 
 function redirigir(destino: URL, desde: NextResponse, requestId: string) {

@@ -42,4 +42,52 @@ describe("aceptar invitación", () => {
     expect(mocks.actualizarPassword).not.toHaveBeenCalled();
     expect(mocks.cerrarSesion).toHaveBeenCalledOnce();
   });
+
+  function datosCon(password: string) {
+    const datos = new FormData();
+    datos.set("password", password);
+    return datos;
+  }
+
+  it("UC-59 · RN-AUT-15: el enlace de recuperación cambia la clave y entra a la empresa activa", async () => {
+    mocks.verificarInvitacion.mockResolvedValue(true);
+    mocks.actualizarPassword.mockResolvedValue(true);
+    mocks.actual.mockResolvedValue({ esSuperAdmin: false, empresaId: 1 });
+    await aceptarInvitacion("token", "recovery", { error: null }, datosCon("Nueva.2026!"));
+    expect(mocks.verificarInvitacion).toHaveBeenCalledWith("token", "recovery");
+    expect(mocks.actualizarPassword).toHaveBeenCalledWith("Nueva.2026!");
+    expect(mocks.redirect).toHaveBeenCalledWith("/");
+  });
+
+  it("UC-59 · RN-AUT-15: sin acceso activo la clave cambia pero no se reactiva el acceso", async () => {
+    mocks.verificarInvitacion.mockResolvedValue(true);
+    mocks.actualizarPassword.mockResolvedValue(true);
+    mocks.actual.mockResolvedValue(null);
+    await aceptarInvitacion("token", "recovery", { error: null }, datosCon("Nueva.2026!"));
+    expect(mocks.actualizarPassword).toHaveBeenCalledOnce();
+    expect(mocks.cerrarSesion).toHaveBeenCalledOnce();
+    expect(mocks.redirect).toHaveBeenCalledWith("/login?motivo=clave-cambiada-sin-acceso");
+  });
+
+  it("UC-59: el super admin vuelve a plataforma y quien no eligió empresa, a elegirla", async () => {
+    mocks.verificarInvitacion.mockResolvedValue(true);
+    mocks.actualizarPassword.mockResolvedValue(true);
+    mocks.actual.mockResolvedValue({ esSuperAdmin: true, empresaId: null });
+    await aceptarInvitacion("token", "recovery", { error: null }, datosCon("Nueva.2026!"));
+    expect(mocks.redirect).toHaveBeenCalledWith("/plataforma");
+
+    vi.clearAllMocks();
+    mocks.verificarInvitacion.mockResolvedValue(true);
+    mocks.actualizarPassword.mockResolvedValue(true);
+    mocks.actual.mockResolvedValue({ esSuperAdmin: false, empresaId: null });
+    await aceptarInvitacion("token", "recovery", { error: null }, datosCon("Nueva.2026!"));
+    expect(mocks.redirect).toHaveBeenCalledWith("/empresas");
+  });
+
+  it("UC-59: un enlace de recuperación vencido no cambia la clave y lo dice como recuperación", async () => {
+    mocks.verificarInvitacion.mockResolvedValue(false);
+    const resultado = await aceptarInvitacion("token", "recovery", { error: null }, datosCon("Nueva.2026!"));
+    expect(resultado?.error).toMatch(/restablecer/);
+    expect(mocks.actualizarPassword).not.toHaveBeenCalled();
+  });
 });

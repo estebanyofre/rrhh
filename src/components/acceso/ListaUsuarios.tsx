@@ -1,4 +1,5 @@
 import type { UsuarioResumen } from "@/application/identidad/ListarUsuarios";
+import { AccionRecuperacion, type EstadoEnlaceRecuperacion } from "./AccionRecuperacion";
 import { AccionesFila } from "@/components/ui/acciones-fila";
 import { BotonConfirmacion } from "@/components/ui/boton-confirmacion";
 import { ESTILO_PERFIL, ETIQUETA_PERFIL, iniciales } from "@/components/layout/perfil";
@@ -8,13 +9,23 @@ const fecha = new Intl.DateTimeFormat("es-AR", {
 });
 
 type AccionEstado = (estado: { error?: string }, form: FormData) => Promise<{ error?: string }>;
+type AccionEnlace = (estado: EstadoEnlaceRecuperacion, form: FormData) => Promise<EstadoEnlaceRecuperacion>;
 
-export function ListaUsuarios({ usuarios, puedeEditar, accionEstado }: {
+export function ListaUsuarios({ usuarios, puedeEditar, accionEstado, puedeRestablecer = false, accionRecuperacion }: {
   readonly usuarios: readonly UsuarioResumen[];
   readonly puedeEditar: boolean;
   readonly accionEstado?: AccionEstado;
+  /** UC-60 (TK-41): ADMIN y RRHH con usuarios:administrar, además de editar. */
+  readonly puedeRestablecer?: boolean;
+  readonly accionRecuperacion?: AccionEnlace;
 }) {
   if (!usuarios.length) return <p className="rounded-lg border bg-surface p-5">Todavía no hay usuarios.</p>;
+
+  const mostrarAcciones = puedeEditar || (puedeRestablecer && Boolean(accionRecuperacion));
+  const acciones = (usuario: UsuarioResumen) => (
+    <AccionesUsuario usuario={usuario} puedeEditar={puedeEditar} accionEstado={accionEstado}
+      accionRecuperacion={puedeRestablecer ? accionRecuperacion : undefined} />
+  );
 
   return (
     <div className="@container">
@@ -30,7 +41,7 @@ export function ListaUsuarios({ usuarios, puedeEditar, accionEstado }: {
                 </div>
               ))}
             </dl>
-            {puedeEditar && <AccionesUsuario usuario={usuario} accionEstado={accionEstado} />}
+            {mostrarAcciones && acciones(usuario)}
           </li>
         ))}
       </ul>
@@ -43,7 +54,7 @@ export function ListaUsuarios({ usuarios, puedeEditar, accionEstado }: {
               {["Usuario", "Perfil", "Alcance", "Estado", "Último acceso"].map((titulo) => (
                 <th key={titulo} scope="col" className="px-4 py-3">{titulo}</th>
               ))}
-              {puedeEditar && <th scope="col" className="px-4 py-3">Acciones</th>}
+              {mostrarAcciones && <th scope="col" className="px-4 py-3">Acciones</th>}
             </tr>
           </thead>
           <tbody>
@@ -53,8 +64,8 @@ export function ListaUsuarios({ usuarios, puedeEditar, accionEstado }: {
                 {datosUsuario(usuario).map(([etiqueta, valor]) => (
                   <td key={etiqueta} className="px-4 py-3">{valor}</td>
                 ))}
-                {puedeEditar && (
-                  <td className="px-4 py-3"><AccionesUsuario usuario={usuario} accionEstado={accionEstado} /></td>
+                {mostrarAcciones && (
+                  <td className="px-4 py-3">{acciones(usuario)}</td>
                 )}
               </tr>
             ))}
@@ -65,13 +76,15 @@ export function ListaUsuarios({ usuarios, puedeEditar, accionEstado }: {
   );
 }
 
-function AccionesUsuario({ usuario, accionEstado }: {
+function AccionesUsuario({ usuario, puedeEditar, accionEstado, accionRecuperacion }: {
   readonly usuario: UsuarioResumen;
+  readonly puedeEditar: boolean;
   readonly accionEstado?: AccionEstado;
+  readonly accionRecuperacion?: AccionEnlace;
 }) {
   return (
     <AccionesFila
-      editarHref={`/administracion/usuarios/${usuario.id}/editar`}
+      editarHref={puedeEditar ? `/administracion/usuarios/${usuario.id}/editar` : undefined}
       etiquetaEditar={`Editar usuario: ${usuario.nombre}`}
     >
       {accionEstado && usuario.estado !== "PENDIENTE" && (
@@ -87,6 +100,9 @@ function AccionesUsuario({ usuario, accionEstado }: {
           variant={usuario.activo ? "destructive" : "outline"}
           icono={usuario.activo ? "anular" : "activar"}
         />
+      )}
+      {accionRecuperacion && (
+        <AccionRecuperacion accion={accionRecuperacion} usuarioId={usuario.id} nombre={usuario.nombre} />
       )}
     </AccionesFila>
   );

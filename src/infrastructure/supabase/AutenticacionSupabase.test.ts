@@ -6,14 +6,16 @@ function preparar(resultados: {
   cierre?: { error: unknown };
   verificacion?: { error: unknown };
   actualizacion?: { error: unknown };
-}) {
+  restablecimiento?: { data: unknown; error: unknown };
+} = {}) {
   const auth = {
     signInWithPassword: vi.fn().mockResolvedValue(resultados.inicio ?? { data: { user: null }, error: null }),
     signOut: vi.fn().mockResolvedValue(resultados.cierre ?? { error: null }),
     verifyOtp: vi.fn().mockResolvedValue(resultados.verificacion ?? { error: null }),
     updateUser: vi.fn().mockResolvedValue(resultados.actualizacion ?? { error: null }),
+    resetPasswordForEmail: vi.fn().mockResolvedValue(resultados.restablecimiento ?? { data: {}, error: null }),
   };
-  return { autenticacion: new AutenticacionSupabase(auth), auth };
+  return { autenticacion: new AutenticacionSupabase(auth, "https://app.example/auth/aceptar"), auth };
 }
 
 describe("adaptador de Supabase Auth", () => {
@@ -48,5 +50,18 @@ describe("adaptador de Supabase Auth", () => {
   it("UC-01: informa si no se pudo cambiar la contraseña", async () => {
     const { autenticacion } = preparar({ actualizacion: { error: new Error("débil") } });
     await expect(autenticacion.actualizarPassword("corta")).resolves.toBe(false);
+  });
+
+  it("UC-59: pide el correo de recuperación redirigiendo a aceptar con el enlace", async () => {
+    const { autenticacion, auth } = preparar();
+    await expect(autenticacion.solicitarRecuperacion("persona@rrhh.local")).resolves.toBe(true);
+    expect(auth.resetPasswordForEmail).toHaveBeenCalledExactlyOnceWith("persona@rrhh.local", {
+      redirectTo: "https://app.example/auth/aceptar",
+    });
+  });
+
+  it("UC-59 · RN-AUT-16: un error del proveedor devuelve falso sin filtrar el motivo", async () => {
+    const { autenticacion } = preparar({ restablecimiento: { data: null, error: { code: "user_not_found" } } });
+    await expect(autenticacion.solicitarRecuperacion("nadie@rrhh.local")).resolves.toBe(false);
   });
 });

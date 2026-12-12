@@ -29,6 +29,8 @@ rectangle "Identidad y organización" {
   usecase "UC-56 Suspender o reactivar una empresa" as UC56
   usecase "UC-57 Ver estadisticas de plataforma" as UC57
   usecase "UC-58 Aceptar o rechazar una invitacion" as UC58
+  usecase "UC-59 Solicitar restablecimiento por correo" as UC59
+  usecase "UC-60 Generar enlace de restablecimiento" as UC60
 }
 
 rectangle "Personal y categorías" {
@@ -114,6 +116,13 @@ UC58 <-- RRHH
 UC58 <-- Fin
 UC58 <-- Jefe
 UC58 <-- Emp
+UC59 <-- Admin
+UC59 <-- RRHH
+UC59 <-- Fin
+UC59 <-- Jefe
+UC59 <-- Emp
+UC60 <-- Admin
+UC60 <-- RRHH
 
 ' Personal y categorías
 UC06 <-- RRHH
