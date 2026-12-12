@@ -14,6 +14,7 @@ export class DrizzleLectorEmpleados {
   async consultar(actor: ContextoUsuario, id: EmpleadoId, historiaCompleta = false): Promise<LegajoDetalle | null> {
     return this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [legajo] = await tx.execute<Omit<LegajoDetalle, "historia">>(sql`
         select id::text, legajo, nombres, apellido, dni, unidad, categoria,
           fecha_ingreso::text as "fechaIngreso", fecha_egreso::text as "fechaEgreso"
@@ -31,6 +32,7 @@ export class DrizzleLectorEmpleados {
   async listar(actor: ContextoUsuario, busqueda: string, filtros: FiltrosEmpleados): Promise<readonly EmpleadoEnListado[]> {
     return this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       return tx.execute<EmpleadoEnListado>(sql`
         select id::text, legajo, nombres, apellido, dni, unidad, categoria,
           fecha_ingreso::text as "fechaIngreso", fecha_egreso::text as "fechaEgreso"
@@ -54,6 +56,7 @@ export class DrizzleLectorEmpleados {
   ): Promise<ResultadoBusquedaEmpleados> {
     return this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const paginaBuscada = (pagina: number) => tx.execute<{ id: string; legajo: string; apellido: string; nombres: string; total: string | number }>(sql`
         select id::text, legajo, apellido, nombres, total
         from private.buscar_empleados_para_seleccion(${busqueda}, ${proposito}, ${pagina}, ${porPagina})
@@ -77,6 +80,7 @@ export class DrizzleLectorEmpleados {
   async opciones(actor: ContextoUsuario): Promise<OpcionesListadoEmpleados> {
     return this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [opciones] = await tx.execute<OpcionesListadoEmpleados & Record<string, unknown>>(sql`
         with visibles as (select * from private.filtrar_empleados('', null, null, null))
         select

@@ -57,9 +57,9 @@ it("UC-18: el titular adjunta un certificado obligatorio y se elimina si Postgre
     const rrhh = unUsuario({ perfil: "RRHH", id: "00000000-0000-4000-8000-000000000102" });
     const jefe = unUsuario({ perfil: "JEFE_UNIDAD", id: "00000000-0000-4000-8000-000000000104" });
     for (const usuario of [actor, rrhh]) {
-      const datos = await registro.certificados(usuario.id, faltaId);
+      const datos = await registro.certificados(usuario, faltaId);
       expect(datos?.archivos).toEqual([{ id: String(adjunto.id), nombre: pdf.name }]);
-      const archivo = await registro.certificado(usuario.id, faltaId, String(adjunto.id));
+      const archivo = await registro.certificado(usuario, faltaId, String(adjunto.id));
       if (!archivo) throw new Error("No se autorizó el certificado");
       for (const descargar of [false, true]) {
         const respuesta = await fetch(await certificados.firmar(archivo.ruta, archivo.nombre, descargar));
@@ -68,8 +68,8 @@ it("UC-18: el titular adjunta un certificado obligatorio y se elimina si Postgre
         expect(await respuesta.text()).toBe("%PDF-1.7");
       }
     }
-    expect(await registro.certificados(jefe.id, faltaId)).toBeNull();
-    expect(await registro.certificado(jefe.id, faltaId, String(adjunto.id))).toBeNull();
+    expect(await registro.certificados(jefe, faltaId)).toBeNull();
+    expect(await registro.certificado(jefe, faltaId, String(adjunto.id))).toBeNull();
 
     const registroConFallo = new DrizzleJustificacionFalta(drizzle(app), {
       subir: async (falta, archivo) => {

@@ -9,7 +9,26 @@ import type { UnidadNegocioId } from "@/domain/shared/Ids";
  * leer o escribir nada (RN-AUT-03 y RN-AUT-04).
  */
 
+/**
+ * RN-AUT-12 (TK-39): los permisos de empresa solo existen con una empresa
+ * activa. El super admin (plataforma) no tiene permisos de empresa aunque
+ * su conjunto los trajera.
+ */
+export function exigirEmpresaActiva(usuario: ContextoUsuario): void {
+  if (usuario.esSuperAdmin || usuario.empresaId === null) {
+    throw new DomainError("AUT-SIN-EMPRESA", { usuarioId: usuario.id });
+  }
+}
+
+/** Barrera de plataforma: solo el super admin (TK-39). */
+export function exigirPlataforma(usuario: ContextoUsuario): void {
+  if (!usuario.esSuperAdmin) {
+    throw new DomainError("AUT-SIN-PERMISO", { usuarioId: usuario.id });
+  }
+}
+
 export function exigirPermiso(usuario: ContextoUsuario, permiso: CodigoPermiso): void {
+  exigirEmpresaActiva(usuario);
   if (!usuario.permisos.has(permiso)) {
     throw new DomainError("AUT-SIN-PERMISO", { permiso });
   }

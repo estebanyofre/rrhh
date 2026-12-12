@@ -12,6 +12,23 @@ SELECT '99142001', 'Uno', 'Presentismo', '2020-01-01', id
 FROM public.formas_pago WHERE empresa_id = current_setting('test.empresa_m42')::bigint LIMIT 1;
 SELECT set_config('test.emp_m42', (SELECT id::text FROM public.empleados WHERE dni = '99142001'), true);
 
+-- TK-39: los actores sembrados actuan en la empresa de la prueba.
+INSERT INTO public.empresa_usuarios (empresa_id, usuario_id, perfil_id, activo, estado)
+SELECT current_setting('test.empresa_m42')::bigint, u.id, p.id, true, 'ACTIVA'
+FROM public.usuarios u
+JOIN public.perfiles p ON p.codigo = CASE u.id
+  WHEN '00000000-0000-4000-8000-000000000102' THEN 'RRHH'
+  WHEN '00000000-0000-4000-8000-000000000103' THEN 'FINANZAS'
+  ELSE 'EMPLEADO' END
+WHERE u.id IN ('00000000-0000-4000-8000-000000000102', '00000000-0000-4000-8000-000000000103',
+               '00000000-0000-4000-8000-000000000105')
+ON CONFLICT (empresa_id, usuario_id) DO UPDATE
+  SET perfil_id = EXCLUDED.perfil_id, activo = true, estado = 'ACTIVA';
+DELETE FROM public.empresa_usuarios
+WHERE usuario_id IN ('00000000-0000-4000-8000-000000000102', '00000000-0000-4000-8000-000000000105',
+                     '00000000-0000-4000-8000-000000000103')
+  AND empresa_id <> current_setting('test.empresa_m42')::bigint;
+
 -- UC-45 · RN-LIQ-38: RRHH configura monto fijo por categoría y vigencia.
 SELECT set_config('app.usuario_id', '00000000-0000-4000-8000-000000000102', true);
 SELECT is(private.guardar_presentismo(current_setting('test.categoria_m42')::bigint,

@@ -36,6 +36,7 @@ export class MemoriaOrganizacionRepository implements OrganizacionRepository {
       razonSocial: datos.razonSocial,
       cuit: datos.cuit,
       nombreFantasia: datos.nombreFantasia,
+      activa: true,
       logoPath: null,
       baseDiasMes: 30,
       umbralGrupoKpi: 3,

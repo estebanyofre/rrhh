@@ -5,8 +5,20 @@ Sistema interno que administra el personal de una empresa: sus legajos, categor�
 ## Organización y acceso
 
 **Empresa**:
-Organización que emplea al personal. El sistema maneja una sola.
+Organización que emplea al personal. El sistema maneja varias; nunca se ven dos a la vez.
 _Avoid_: Compañía, cliente, tenant.
+
+**Super admin**:
+Cuenta de plataforma que crea empresas y a su primer administrador, puede suspenderlas y ve estadísticas agregadas. No ve ni carga datos de ninguna empresa y no pertenece a ninguna.
+_Avoid_: Administrador global, sysadmin.
+
+**Membresía**:
+Vínculo de un usuario con una empresa: su perfil y su alcance en esa empresa. Un usuario puede tener una membresía por empresa, con perfiles distintos.
+_Avoid_: Rol (es el perfil), alta de usuario (hay una sola cuenta global).
+
+**Empresa activa**:
+La única empresa sobre la que trabaja una sesión en un momento dado. Con una membresía se entra directo; con varias, el usuario elige.
+_Avoid_: Empresa por defecto, contexto.
 
 **Nombre de fantasía**:
 Nombre comercial con el que se presenta la empresa, cuando difiere de su razón social.
@@ -21,7 +33,7 @@ Persona con acceso al sistema. Puede estar vinculado o no a un empleado.
 _Avoid_: Cuenta, user, perfil (es otra cosa).
 
 **Perfil**:
-Conjunto de permisos asignado a un usuario. Los perfiles del sistema son Admin, RRHH, Finanzas, Jefe de unidad y Empleado.
+Conjunto de permisos de una membresía: lo que el usuario puede hacer en esa empresa. Los perfiles del sistema son Admin, RRHH, Finanzas, Jefe de unidad y Empleado.
 _Avoid_: Rol, tipo de usuario, permiso (es cada permiso individual).
 
 **Permiso**:

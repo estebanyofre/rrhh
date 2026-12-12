@@ -20,6 +20,7 @@ export class DrizzleRegistroSanciones {
     if (actor.perfil !== "RRHH") throw new DomainError("AUT-SIN-PERMISO");
     await this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [fila] = await tx.execute<{ error: string | null }>(sql`
         select private.anular_sancion(${sancion}::bigint, ${motivo}) as error
       `);
@@ -32,6 +33,7 @@ export class DrizzleRegistroSanciones {
     exigirPermiso(actor, "disciplina:leer");
     return this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [fila] = await tx.execute<{ datos: Consulta }>(sql`select private.consultar_sanciones() as datos`);
       return fila?.datos ?? { empleados: [], niveles: [], sanciones: [] };
     });
@@ -43,6 +45,7 @@ export class DrizzleRegistroSanciones {
     exigirPermiso(actor, "sanciones:registrar");
     await this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [fila] = await tx.execute<{ error: string | null }>(sql`
         select private.registrar_sancion(${datos.empleado}::bigint, ${datos.nivel}::bigint,
           ${datos.hecho}::date, ${datos.aplicacion}::date, ${datos.titulo}, ${datos.descripcion}) as error

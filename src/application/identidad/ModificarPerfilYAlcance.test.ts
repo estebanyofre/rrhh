@@ -15,5 +15,5 @@ it("UC-03 · RN-AUT-05: solo ADMIN modifica el perfil y un jefe conserva al meno
   expect(guardar).not.toHaveBeenCalled();
   const unidad = idDe<"UnidadNegocio">(1);
   await modificar(admin, id, "JEFE_UNIDAD", [unidad]);
-  expect(guardar).toHaveBeenCalledWith(admin.id, id, "JEFE_UNIDAD", [unidad]);
+  expect(guardar).toHaveBeenCalledWith(admin, id, "JEFE_UNIDAD", [unidad]);
 });

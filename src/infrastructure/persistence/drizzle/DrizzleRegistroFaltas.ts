@@ -19,6 +19,7 @@ export class DrizzleRegistroFaltas {
     exigirPermiso(actor, "personal:leer");
     return this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [fila] = await tx.execute<{ registros: {
         id: string; titulo: string; desde: string; hasta: string; estado: string; nivel?: string;
       }[] | null }>(sql`select private.disciplina_del_legajo(${empleado}::bigint, ${seccion}) as registros`);
@@ -30,6 +31,7 @@ export class DrizzleRegistroFaltas {
     exigirPermiso(actor, "faltas:revisar");
     return this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [fila] = await tx.execute<{ resultado: { rutas?: string[]; error?: string; periodos?: number[]; empleadoId?: number } }>(sql`
         select private.borrar_falta_y_preparar_regeneracion(${falta}::bigint) as resultado
       `);
@@ -50,6 +52,7 @@ export class DrizzleRegistroFaltas {
     exigirPermiso(actor, "faltas:revisar");
     return this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [fila] = await tx.execute<{
         estado: string; justificacion: string | null; motivo: string | null;
         empleado: string; tipo: string; desde: string; hasta: string;
@@ -62,6 +65,7 @@ export class DrizzleRegistroFaltas {
     exigirPermiso(actor, "faltas:revisar");
     await this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [fila] = await tx.execute<{ error: string | null }>(sql`
         select private.revisar_justificacion(${falta}::bigint, ${aprobar}::boolean, ${motivo ?? null}) as error
       `);
@@ -74,6 +78,7 @@ export class DrizzleRegistroFaltas {
     exigirPermiso(actor, "disciplina:leer");
     return this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [fila] = await tx.execute<{ faltas: FaltaDelMes[] }>(sql`
         select private.faltas_del_mes(${inicio}::date) as faltas
       `);
@@ -85,6 +90,7 @@ export class DrizzleRegistroFaltas {
     exigirPermiso(actor, "faltas:registrar");
     return this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [fila] = await tx.execute<{ opciones: { empleados: Opcion[]; tipos: Opcion[] } }>(sql`
         select private.opciones_registrar_falta() as opciones
       `);
@@ -95,6 +101,7 @@ export class DrizzleRegistroFaltas {
   async guardar(actor: ContextoUsuario, datos: DatosRegistroFalta): Promise<void> {
     await this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [fila] = await tx.execute<{ error: string | null }>(sql`
         select private.registrar_falta(${datos.empleadoId}::bigint, ${datos.tipoFaltaId}::bigint,
           ${datos.desde}::date, ${datos.hasta}::date) as error

@@ -13,6 +13,7 @@ export class DrizzleIndicadores {
   consultar(actor: ContextoUsuario, f: FiltrosIndicadores, soloBloque?: BloqueIndicador) {
     return this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [fila] = await tx.execute<{ datos: OpcionesIndicadores | null }>(sql`select private.opciones_indicadores() as datos`);
       const opciones = fila?.datos;
       if (!opciones) throw new DomainError("AUT-SIN-PERMISO");

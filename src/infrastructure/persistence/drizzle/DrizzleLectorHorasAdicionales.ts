@@ -24,6 +24,7 @@ export class DrizzleLectorHorasAdicionales {
   async consultar(actor: ContextoUsuario, empleadoId: EmpleadoId): Promise<HorasAdicionalesVista | null> {
     return this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [empleado] = await tx.execute<{ legajo: string; nombres: string; apellido: string }>(sql`
         select legajo, nombres, apellido from public.empleados where id = ${empleadoId}::bigint`);
       if (!empleado) return null;

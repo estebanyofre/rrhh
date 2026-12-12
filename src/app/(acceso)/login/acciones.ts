@@ -22,7 +22,11 @@ export async function iniciarSesion(_estado: EstadoAcceso, formData: FormData): 
         campo: "general",
         email,
       };
-    case "ok":
+    case "ok": {
+      const usuario = resultado.usuario;
+      if (usuario.esSuperAdmin) redirect("/plataforma");
+      if (usuario.empresaId === null) redirect("/empresas");
       redirect(next);
+    }
   }
 }

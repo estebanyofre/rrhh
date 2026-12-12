@@ -124,7 +124,7 @@ erDiagram
 
 ### `empresas`
 
-Una sola fila. Guarda los parámetros de la empresa.
+Muchas filas desde TK-39 (antes una sola, `RN-ORG-08` reemplazada). Guarda los parámetros de cada empresa y `activa`: suspenderla bloquea las sesiones de trabajo sin borrar datos. El alta es solo del super admin por `private.registrar_empresa_de_plataforma(...)`; un trigger carga las formas de pago y los recargos iniciales.
 
 | Columna | Tipo | Nulo | Por defecto | Notas |
 |---|---|---|---|---|
@@ -192,19 +192,38 @@ Clave primaria compuesta (`perfil_id`, `permiso_id`).
 | `id` | `uuid` | No | | PK. FK a `auth.users(id)`, `on delete cascade` |
 | `apellido` | `text` | No | `''` | El trigger lo crea vacío; el caso de uso lo completa |
 | `nombres` | `text` | No | `''` | |
-| `email` | `text` | No | | Único |
-| `perfil_id` | `bigint` | No | | FK a `perfiles`, `on delete restrict` |
-| `activo` | `boolean` | No | `true` | |
+| `email` | `text` | No | | Único global |
+| `es_super_admin` | `boolean` | No | `false` | TK-39: cuenta de plataforma, sin membresías (trigger `private.proteger_super_admin_sin_membresias`) |
+| `activo` | `boolean` | No | `true` | Global; cada membresía tiene el suyo |
 | `ultimo_acceso_en` | `timestamptz` | Sí | | |
+
+Sin `perfil_id` desde TK-39: el perfil vive en `empresa_usuarios`.
+
+### `empresa_usuarios` (TK-39)
+
+Membresía de un usuario en una empresa. PK compuesta (`empresa_id`, `usuario_id`).
+
+| Columna | Tipo | Nulo | Por defecto | Notas |
+|---|---|---|---|---|
+| `empresa_id` | `bigint` | No | | FK a `empresas`, `on delete restrict` |
+| `usuario_id` | `uuid` | No | | FK a `usuarios`, `on delete cascade` |
+| `perfil_id` | `bigint` | No | | FK a `perfiles`, `on delete restrict` |
+| `activo` | `boolean` | No | `true` | Acceso a esta empresa (UC-04) |
+| `estado` | `estado_membresia` | No | `ACTIVA` | `PENDIENTE`/`ACTIVA`/`RECHAZADA` (invitación a existente, UC-58) |
+| `ultimo_acceso_en` | `timestamptz` | Sí | | Se fija al elegir la empresa |
+| `creado_en`, `actualizado_en` | `timestamptz` | No | | Columnas comunes |
 
 ### `usuario_unidad_negocio`
 
-Alcance de un usuario. Sin filas significa toda la empresa, salvo para `JEFE_UNIDAD`, que exige al menos una.
+Alcance de una membresía. Sin filas significa toda la empresa activa, salvo para `JEFE_UNIDAD`, que exige al menos una de esa empresa.
 
 | Columna | Tipo | Nulo | Notas |
 |---|---|---|---|
+| `empresa_id` | `bigint` | No | TK-39: la empresa de la membresía; FK compuesta a `empresa_usuarios` |
 | `usuario_id` | `uuid` | No | FK a `usuarios`, `on delete cascade` |
-| `unidad_negocio_id` | `bigint` | No | FK a `unidades_negocio`, `on delete cascade` |
+| `unidad_negocio_id` | `bigint` | No | FK a `unidades_negocio`, `on delete cascade`; debe ser de `empresa_id` (FK compuesta) |
+
+PK compuesta (`empresa_id`, `usuario_id`, `unidad_negocio_id`).
 
 ## 4. Personal y categorías
 
@@ -301,6 +320,8 @@ El legajo. Nunca se borra.
 | `observaciones` | `text` | Sí | |
 
 Restricciones `check`: `dni ~ '^\d{8}$'`, `cuit_cuil IS NULL OR cuit_cuil ~ '^\d{11}$'`, `cbu IS NULL OR cbu ~ '^\d{22}$'`, `fecha_egreso IS NULL OR fecha_egreso > fecha_ingreso`.
+
+TK-39: `empleados` suma `empresa_id bigint not null` (FK a `empresas`) y las unicidades pasan a ser **por empresa**: `(empresa_id, legajo)`, `(empresa_id, dni)`, `(empresa_id, cuit_cuil)`, `(empresa_id, usuario_id)`. La unidad inicial, la categoría y la forma de pago por defecto deben ser de la misma empresa (triggers de coherencia).
 
 En UC-06, el número de legajo se genera con `empleados_legajo_seq`. La función privada `registrar_empleado()` valida el permiso y el alcance, y registra el legajo y las dos asignaciones iniciales con la fecha de ingreso en una transacción. `rrhh_app` no recibe acceso directo a las tablas de legajos y asignaciones en este tramo.
 
@@ -1129,6 +1150,8 @@ La aplicación fija el usuario al empezar cada transacción: `set_config('app.us
 
 **Implementado para organización e identidad:** la política de lectura de organización exige usuario y perfil activos mediante `private.usuario_activo()`; sin contexto niega acceso. Para armar la sesión, `private.contexto_usuario()` es `security definer`, devuelve solo la fila del usuario fijado con su perfil, permisos y unidades, y es la única vía de `rrhh_app` para leer identidad. Esa variable puede fijarla cualquier conexión SQL del rol y no verifica una sesión: el servidor la deriva de Supabase Auth antes de establecer el contexto. El rol se define sin inicio de sesión; las pruebas de integración lo habilitan temporalmente y lo revierten. El SQL que sigue es el diseño propuesto para las tablas restantes, no políticas ya implementadas.
 
+**TK-39:** la aplicación fija además `app.empresa_id` en cada transacción. `private.contexto_usuario()` resuelve la membresía de esa empresa (perfil, permisos y unidades de la membresía; sin `app.empresa_id`, la única membresía activa si hay exactamente una) y devuelve también `empresa_id`, `es_super_admin` y `membresia_activa`. `private.empresa_activa_id()` es la única fuente del predicado de empresa en políticas (`empresa_id = (select private.empresa_activa_id())`), y `private.puede_leer_empleado()` exige además `empleados.empresa_id = empresa_activa_id()`. Sin empresa activa resuelta no hay permisos de empresa: las políticas y funciones `private.*` niegan. Las funciones de plataforma (`private.registrar_empresa_de_plataforma`, `private.estadisticas_plataforma`, …) exigen `es_super_admin` y no dependen de `app.empresa_id`.
+
 **UC-02:** Supabase Auth emite la invitación. `private.registrar_invitacion()` vuelve a verificar el permiso y los perfiles que puede asignar el operador, vincula la invitación por UUID y correo, e inserta el usuario y sus unidades en una transacción. `rrhh_app` ejecuta la función sin obtener acceso directo de escritura a las tablas de identidad. El perfil nunca sale de metadatos de Auth. Ante un rechazo confirmado del registro se revierte la invitación en Auth; ante un resultado de transacción incierto se conserva el usuario de Auth para evitar borrar un registro confirmado por la clave foránea en cascada.
 
 El listado de administración se obtiene con `private.listar_usuarios()`. La función exige un usuario y perfil activos, `usuarios:administrar` y perfil ADMIN o RRHH. Devuelve datos de gestión y el último inicio de sesión sin otorgar acceso directo a las tablas de identidad.
@@ -1233,12 +1256,13 @@ Referencias: **A** = `ADMIN`, **R** = `RRHH`, **F** = `FINANZAS`, **J** = `JEFE_
 
 | Tabla | `SELECT` | `INSERT` | `UPDATE` | `DELETE` |
 |---|---|---|---|---|
-| `empresas` | T | — | A | — |
+| `empresas` | Solo la activa (T de esa empresa) | Plataforma | A de la activa | — |
 | `unidades_negocio` | T | A | A | — |
 | `perfiles`, `permisos` | T | — | — | — |
 | `perfil_permisos` | A, R | A | A | A |
-| `usuarios` | A, R y cada uno su fila | vía `private.registrar_invitacion()` | A | — |
-| `usuario_unidad_negocio` | A, R, y J las suyas | A | A | A |
+| `usuarios` | Sin lectura directa (solo funciones `private.*`) | vía `private.registrar_invitacion()` | — | — |
+| `empresa_usuarios` | Sin lectura directa (solo funciones `private.*`) | vía funciones `private.*` de identidad/plataforma | A de la activa | — |
+| `usuario_unidad_negocio` | A, R, y J las suyas, solo de la empresa activa | A | A | A |
 | `empleados` | A, R, F, J, P | R | R, y P solo sus datos de contacto | — |
 | `empleado_unidad_negocio`, `empleado_categorias` | A, R, F, J, P | R | R | — |
 | `empleado_horarios`, `empleado_horario_reglas`, `empleado_horario_excepciones`, `empleado_horario_tramos` | A, R, F, J, P | vía `private.guardar_horario_empleado()`, `private.excepcion_horario()` y `private.quitar_excepcion_horario()` | — | — |

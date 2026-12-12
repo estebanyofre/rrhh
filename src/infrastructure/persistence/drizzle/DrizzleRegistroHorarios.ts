@@ -43,6 +43,7 @@ export class DrizzleRegistroHorarios implements RegistroExcepcionesHorario {
   private async ejecutar(actor: ContextoUsuario, consulta: ReturnType<typeof sql>): Promise<void> {
     return this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [fila] = await tx.execute<{ error: string | null }>(consulta);
       if (!fila) throw new Error("No se obtuvo el resultado del horario.");
       if (fila.error) throw new DomainError(fila.error);

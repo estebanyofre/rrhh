@@ -12,6 +12,7 @@ export class DrizzleRegistroEscalasAntiguedad {
   async consultar(actor: ContextoUsuario) {
     return this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const empresa = await new DrizzleOrganizacionRepository(tx).obtenerEmpresaUnica();
       if (!empresa) return null;
       const escala = await tx.execute<{ [Campo in keyof TramoEscalaAntiguedad]: TramoEscalaAntiguedad[Campo] }>(sql`
@@ -27,6 +28,7 @@ export class DrizzleRegistroEscalasAntiguedad {
     }));
     await this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [resultado] = await tx.execute<{ error: string | null }>(sql`
         select private.reemplazar_escala_antiguedad(${empresa}::bigint, ${JSON.stringify(tramos)}::jsonb) as error
       `);

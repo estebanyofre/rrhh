@@ -12,10 +12,13 @@ import { cookieNavegacion, navegacionVisible } from "./navegacion";
 export async function AppShell({
   usuario,
   empresa,
+  puedeCambiarEmpresa = false,
   children,
 }: {
   readonly usuario: ContextoUsuario;
   readonly empresa?: string | null;
+  /** TK-39: con más de una membresía activa, el encabezado ofrece cambiar. */
+  readonly puedeCambiarEmpresa?: boolean;
   readonly children: ReactNode;
 }) {
   const grupos = navegacionVisible(usuario.permisos, usuario.perfil, usuario.empleadoId !== null);
@@ -39,7 +42,7 @@ export async function AppShell({
       <NavLateral usuario={datos} grupos={grupos} colapsadaInicial={colapsadaInicial} />
 
       <div className="flex min-h-svh min-w-0 flex-1 flex-col">
-        <Encabezado usuario={datos} grupos={grupos} empresa={empresa} />
+        <Encabezado usuario={datos} grupos={grupos} empresa={empresa} puedeCambiarEmpresa={puedeCambiarEmpresa} />
         <main
           id="contenido"
           tabIndex={-1}

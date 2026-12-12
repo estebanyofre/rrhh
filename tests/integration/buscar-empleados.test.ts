@@ -56,8 +56,8 @@ it("M1.1 · RN-AUT-03/04: el buscador respeta permiso y alcance, y guardar con u
 
     const db = drizzle(app);
     const lectorContexto = new DrizzleLectorContextoUsuario(db);
-    const jefe = await lectorContexto.cargar(jefeId);
-    const rrhh = await lectorContexto.cargar(rrhhId);
+    const jefe = await lectorContexto.cargar(jefeId, null);
+    const rrhh = await lectorContexto.cargar(rrhhId, null);
     if (!jefe || !rrhh) throw new Error("Faltan los usuarios del seed");
     const lector = new DrizzleLectorEmpleados(db);
     const buscar = crearBuscarEmpleadosParaSeleccion(lector);

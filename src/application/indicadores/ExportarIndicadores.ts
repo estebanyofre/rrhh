@@ -4,7 +4,7 @@ import type { BloqueIndicador, FiltrosIndicadores, IndicadoresVista, ValorIndica
 import { importeProtegido, metricas, valorVisible } from "./MetricasIndicadores";
 
 export function puedeExportarIndicadores(actor: ContextoUsuario, bloque: BloqueIndicador) {
-  return ["ADMIN", "RRHH", "FINANZAS"].includes(actor.perfil) && actor.permisos.has(`reportes:${bloque}`);
+  return actor.perfil !== null && ["ADMIN", "RRHH", "FINANZAS"].includes(actor.perfil) && actor.permisos.has(`reportes:${bloque}`);
 }
 
 type Celda = string | number | null | undefined;

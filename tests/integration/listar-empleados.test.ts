@@ -65,7 +65,7 @@ it("UC-13 · RN-AUT-04/08: listado, detalle e historia respetan el alcance de ca
       values (${visible.id}, ${ajeno.categoriaId}, '2019-01-01', '2019-12-31')
     `;
     const db = drizzle(app);
-    const identidad = await new DrizzleLectorContextoUsuario(db).cargar(jefe);
+    const identidad = await new DrizzleLectorContextoUsuario(db).cargar(jefe, null);
     if (!identidad) throw new Error("Falta el jefe de unidad del seed");
     const lector = new DrizzleLectorEmpleados(db);
     const listar = crearListarEmpleados(lector);
@@ -101,7 +101,7 @@ it("UC-13 · RN-AUT-04/08: listado, detalle e historia respetan el alcance de ca
 
     for (const sufijo of ["101", "102", "103"]) {
       const usuario = uuidDe<"Usuario">(`00000000-0000-4000-8000-000000000${sufijo}`);
-      const contexto = await new DrizzleLectorContextoUsuario(db).cargar(usuario);
+      const contexto = await new DrizzleLectorContextoUsuario(db).cargar(usuario, null);
       if (!contexto) throw new Error("Falta un perfil de alcance global");
       expect((await consultar(contexto.contexto, visibleId))?.historia).toContainEqual(
         expect.objectContaining({ tipo: "UNIDAD", nombre: "Ventas", desde: "2019-01-01", hasta: "2019-12-31" }),
@@ -110,7 +110,7 @@ it("UC-13 · RN-AUT-04/08: listado, detalle e historia respetan el alcance de ca
 
     const empleadoUsuario = uuidDe<"Usuario">("00000000-0000-4000-8000-000000000105");
     await owner`update public.empleados set usuario_id = ${empleadoUsuario} where id = ${ajeno.id}`;
-    const empleado = await new DrizzleLectorContextoUsuario(db).cargar(empleadoUsuario);
+    const empleado = await new DrizzleLectorContextoUsuario(db).cargar(empleadoUsuario, null);
     if (!empleado) throw new Error("Falta el usuario empleado del seed");
     expect(await consultar(empleado.contexto, ajenoId)).toMatchObject({
       dni: ajeno.dni, historia: expect.arrayContaining([expect.objectContaining({ tipo: "UNIDAD", nombre: "Ventas" })]),

@@ -122,6 +122,7 @@ export class DrizzleGeneracionPlanilla {
   consultar(actor: ContextoUsuario, periodo: IdDe<"PeriodoLiquidacion"> | null = null) {
     return this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [fila] = await tx.execute<{ datos: PlanillaVista[] }>(sql`
         select private.consultar_planillas(${periodo}::bigint) as datos
       `);
@@ -132,6 +133,7 @@ export class DrizzleGeneracionPlanilla {
   prepararPeriodo(actor: ContextoUsuario, anio: number, mes: number) {
     return this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [fila] = await tx.execute<{ id: string }>(sql`
         select private.preparar_periodo_planilla(${anio}::integer, ${mes}::integer) as id
       `);
@@ -142,6 +144,7 @@ export class DrizzleGeneracionPlanilla {
   formasPago(actor: ContextoUsuario, periodo: IdDe<"PeriodoLiquidacion">) {
     return this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [fila] = await tx.execute<{ datos: FormasPlanilla | null }>(sql`select private.formas_pago_planilla(${periodo}::bigint) as datos`);
       return fila?.datos?.activas ?? [];
     });
@@ -159,6 +162,7 @@ export class DrizzleGeneracionPlanilla {
     try {
       return await this.db.transaction(async (tx) => {
         await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+        await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
         const [fila] = await tx.execute<{ datos: DatosGeneracion }>(sql`
           select private.datos_generacion_planilla(${periodo}::bigint, ${empleado}::bigint) as datos
         `);
@@ -342,6 +346,7 @@ export class DrizzleGeneracionPlanilla {
   async transicionar(actor: ContextoUsuario, periodo: IdDe<"PeriodoLiquidacion">, accion: TransicionPlanilla, motivo?: string) {
     await this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [fila] = await tx.execute<{ error: string | null }>(sql`
         select private.transicionar_planilla(${periodo}::bigint, ${accion}, ${motivo ?? null}) as error
       `);
@@ -353,6 +358,7 @@ export class DrizzleGeneracionPlanilla {
   async confirmarPago(actor: ContextoUsuario, periodo: IdDe<"PeriodoLiquidacion">, fecha: string) {
     await this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [fila] = await tx.execute<{ error: string | null }>(sql`
         select private.confirmar_pago_planilla(${periodo}::bigint, ${fecha}::date) as error
       `);
@@ -364,6 +370,7 @@ export class DrizzleGeneracionPlanilla {
   exportar(actor: ContextoUsuario, periodo: IdDe<"PeriodoLiquidacion">) {
     return this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [fila] = await tx.execute<{ datos: ExportacionPlanilla | null }>(sql`
         select private.exportar_planilla(${periodo}::bigint) as datos
       `);

@@ -18,6 +18,15 @@ export const ESTILO_PERFIL: Record<CodigoPerfil, string> = {
   EMPLEADO: "bg-soft-pink text-text",
 };
 
+/** TK-39: sin perfil de empresa (super admin o sin empresa activa). */
+export function etiquetaPerfil(perfil: CodigoPerfil | null): string {
+  return perfil ? ETIQUETA_PERFIL[perfil] : "Super admin";
+}
+
+export function estiloPerfil(perfil: CodigoPerfil | null): string {
+  return perfil ? ESTILO_PERFIL[perfil] : ESTILO_PERFIL.ADMIN;
+}
+
 /** Iniciales para el avatar, sin depender de una imagen externa. */
 export function iniciales(nombre: string): string {
   const partes = nombre

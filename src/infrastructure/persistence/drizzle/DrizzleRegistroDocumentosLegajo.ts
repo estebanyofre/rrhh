@@ -11,6 +11,7 @@ export class DrizzleRegistroDocumentosLegajo {
   async listar(actor: ContextoUsuario, empleado: EmpleadoId) {
     return this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [fila] = await tx.execute<{ documentos: { id: string; nombre: string }[] | null }>(sql`
         select private.listar_documentos_legajo(${empleado}::bigint) as documentos
       `);
@@ -21,6 +22,7 @@ export class DrizzleRegistroDocumentosLegajo {
   async buscarParaDescarga(actor: ContextoUsuario, empleado: EmpleadoId, documento: string) {
     return this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [fila] = await tx.execute<{ ruta: string; nombre: string }>(sql`
         select * from private.documento_legajo_para_descarga(${empleado}::bigint, ${documento}::bigint)
       `);
@@ -40,6 +42,7 @@ export class DrizzleRegistroDocumentosLegajo {
   private async ejecutar(actor: ContextoUsuario, operacion: ReturnType<typeof sql>): Promise<void> {
     await this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [fila] = await tx.execute<{ error: string | null }>(sql`select ${operacion} as error`);
       if (!fila) throw new Error("No se obtuvo el resultado de la operación sobre el documento.");
       if (fila.error) throw new DomainError(fila.error);

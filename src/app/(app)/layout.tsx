@@ -18,8 +18,20 @@ export default async function AppLayout({ children }: { readonly children: React
     const identidad = await sesion.verificar();
     redirect(identidad ? "/login?motivo=inactivo" : "/login");
   }
-  // El encabezado muestra con qué empresa se trabaja; falta si todavía no se configuró.
-  const empresa = await organizacion.nombreEmpresa(usuario);
+  // TK-39: el super admin vive en /plataforma y quien no eligió empresa (o
+  // no tiene ninguna activa) pasa por la página de elección. Nunca se
+  // muestran dos empresas a la vez: este layout siempre tiene una sola.
+  if (usuario.esSuperAdmin) redirect("/plataforma");
+  if (usuario.empresaId === null) redirect("/empresas");
 
-  return <AppShell usuario={usuario} empresa={empresa}>{children}</AppShell>;
+  const resumen = await organizacion.resumenEmpresa(usuario);
+  return (
+    <AppShell
+      usuario={usuario}
+      empresa={resumen.nombre}
+      puedeCambiarEmpresa={resumen.membresiasActivas > 1}
+    >
+      {children}
+    </AppShell>
+  );
 }

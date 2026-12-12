@@ -17,6 +17,7 @@ export class DrizzleUnitOfWork implements UnitOfWork {
   async ejecutar<T>(usuario: ContextoUsuario, trabajo: (repos: Repositorios) => Promise<T>): Promise<T> {
     return this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${usuario.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${usuario.empresaId ?? ""}, true)`);
       return trabajo(this.crearRepositorios(tx));
     });
   }

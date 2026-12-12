@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { unUsuario } from "@/testing/usuario";
 import { DomainError } from "@/domain/shared/DomainError";
 import { idDe } from "@/domain/shared/Ids";
-import { exigirAlcanceSobreUnidad, exigirPermiso } from "./Autorizacion";
+import { exigirAlcanceSobreUnidad, exigirEmpresaActiva, exigirPermiso, exigirPlataforma } from "./Autorizacion";
 
 describe("RN-AUT-03: toda operación exige un permiso", () => {
   it("deja pasar cuando el perfil del usuario tiene el permiso", () => {
@@ -24,6 +24,34 @@ describe("RN-AUT-03: toda operación exige un permiso", () => {
     expect(error).toBeInstanceOf(DomainError);
     expect((error as DomainError).codigo).toBe("AUT-SIN-PERMISO");
     expect((error as DomainError).parametros).toEqual({ permiso: "organizacion:administrar" });
+  });
+});
+
+describe("RN-AUT-12 (TK-39): sin empresa activa no hay permisos de empresa", () => {
+  it("rechaza exigirPermiso al super admin aunque su conjunto trajera el permiso", () => {
+    const superAdmin = unUsuario({ esSuperAdmin: true, permisos: ["personal:leer"] });
+
+    expect(() => exigirPermiso(superAdmin, "personal:leer")).toThrowError(
+      expect.objectContaining({ codigo: "AUT-SIN-EMPRESA" }),
+    );
+    expect(() => exigirEmpresaActiva(superAdmin)).toThrowError(
+      expect.objectContaining({ codigo: "AUT-SIN-EMPRESA" }),
+    );
+  });
+
+  it("rechaza exigirPermiso sin empresa activa", () => {
+    const sinEmpresa = unUsuario({ perfil: "ADMIN", empresaId: null });
+
+    expect(() => exigirPermiso(sinEmpresa, "personal:leer")).toThrowError(
+      expect.objectContaining({ codigo: "AUT-SIN-EMPRESA" }),
+    );
+  });
+
+  it("el super admin pasa la barrera de plataforma y un usuario de empresa no", () => {
+    expect(() => exigirPlataforma(unUsuario({ esSuperAdmin: true }))).not.toThrow();
+    expect(() => exigirPlataforma(unUsuario({ perfil: "ADMIN" }))).toThrowError(
+      expect.objectContaining({ codigo: "AUT-SIN-PERMISO" }),
+    );
   });
 });
 

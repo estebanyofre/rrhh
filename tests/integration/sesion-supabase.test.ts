@@ -43,8 +43,12 @@ beforeAll(async () => {
     : await owner`SELECT id FROM public.perfiles WHERE codigo = 'ADMIN'`;
   if (!perfil) throw new Error("No se pudo preparar el perfil del usuario de prueba");
   if (creados.length) perfilCreado = perfil.id as string;
-  await owner`INSERT INTO public.usuarios (id, email, nombres, apellido, perfil_id)
-    VALUES (${id}, ${email}, 'Sesión', 'De prueba', ${perfil.id})`;
+  await owner`INSERT INTO public.usuarios (id, email, nombres, apellido)
+    VALUES (${id}, ${email}, 'Sesión', 'De prueba')`;
+  // TK-39: el perfil ADMIN vive en la membresia de la empresa demo.
+  await owner`INSERT INTO public.empresa_usuarios (empresa_id, usuario_id, perfil_id, activo, estado)
+    SELECT e.id, ${id}, ${perfil.id}, true, 'ACTIVA' FROM public.empresas e
+    WHERE e.nombre = 'RRHH Demo S.A.'`;
 });
 afterAll(async () => {
   try {
@@ -60,8 +64,8 @@ afterAll(async () => {
 
 describe("sesión SSR contra Auth local", () => {
   it("UC-04 · RN-AUT-02: solo ADMIN cambia el estado y la sesión abierta pierde acceso sin borrar al usuario", async () => {
-    const administrador = await lector.cargar(uuidDe<"Usuario">("00000000-0000-4000-8000-000000000101"));
-    const rrhh = await lector.cargar(uuidDe<"Usuario">("00000000-0000-4000-8000-000000000102"));
+    const administrador = await lector.cargar(uuidDe<"Usuario">("00000000-0000-4000-8000-000000000101"), null);
+    const rrhh = await lector.cargar(uuidDe<"Usuario">("00000000-0000-4000-8000-000000000102"), null);
     if (!administrador || !rrhh) throw new Error("Faltan los operadores de prueba");
     const destino = uuidDe<"Usuario">(id);
     const registro = new DrizzleEstadoUsuario(drizzle(app));
@@ -76,11 +80,11 @@ describe("sesión SSR contra Auth local", () => {
     const resolver = crearResolverSesion(verificador, lector);
     expect(await resolver()).toMatchObject({ id });
     await expect(cambiar(rrhh.contexto, destino, false)).rejects.toMatchObject({ codigo: "AUT-PERMISO-INSUFICIENTE" });
-    await expect(registro.guardar(rrhh.contexto.id, destino, false)).rejects.toMatchObject({ codigo: "AUT-PERMISO-INSUFICIENTE" });
+    await expect(registro.guardar(rrhh.contexto, destino, false)).rejects.toMatchObject({ codigo: "AUT-PERMISO-INSUFICIENTE" });
     await cambiar(administrador.contexto, destino, false);
     expect(await verificador.verificar()).toBe(id);
-    expect(await resolver()).toBeNull();
-    expect(await lector.cargar(destino)).toMatchObject({ activo: false, contexto: { id, email } });
+    expect(await resolver()).toMatchObject({ id, empresaId: null, perfil: null });
+    expect(await lector.cargar(destino, null)).toMatchObject({ contexto: { id, email, empresaId: null } });
     await cambiar(administrador.contexto, destino, true);
     expect(await resolver()).toMatchObject({ id });
   });

@@ -1,6 +1,6 @@
 import type { ContextoUsuario } from "./ContextoUsuario";
 import type { Autenticacion } from "./Autenticacion";
-import type { LectorContextoUsuario } from "./ResolverSesion";
+import { admiteSesion, type LectorContextoUsuario } from "./ResolverSesion";
 
 export type ResultadoInicioSesion =
   | { readonly tipo: "ok"; readonly usuario: ContextoUsuario }
@@ -21,8 +21,8 @@ export function crearIniciarSesion(autenticacion: Autenticacion, lector: LectorC
     const id = await autenticacion.iniciarSesion(correo, password);
     if (!id) return { tipo: "credenciales" };
 
-    const cargado = await lector.cargar(id);
-    if (!cargado || !cargado.activo || !cargado.perfilActivo) {
+    const cargado = await lector.cargar(id, null);
+    if (!cargado || !admiteSesion(cargado)) {
       await autenticacion.cerrarSesion();
       return { tipo: "sin-acceso" };
     }

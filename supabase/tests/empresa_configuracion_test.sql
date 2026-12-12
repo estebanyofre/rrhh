@@ -1,5 +1,5 @@
 BEGIN;
-SELECT plan(13);
+SELECT plan(14);
 
 -- Escenario autónomo: sin empresas ni catálogos, para probar el alta de la primera.
 TRUNCATE public.empresas CASCADE;
@@ -7,13 +7,11 @@ TRUNCATE public.empresas CASCADE;
 INSERT INTO auth.users (id, email) VALUES
   ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'empresa-admin@example.invalid'),
   ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 'empresa-empleado@example.invalid');
-INSERT INTO public.usuarios (id, email, perfil_id, activo)
-SELECT v.id::uuid, v.email, p.id, true
-FROM (VALUES
-  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'empresa-admin@example.invalid', 'ADMIN'),
-  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 'empresa-empleado@example.invalid', 'EMPLEADO')
-) AS v(id, email, perfil)
-JOIN public.perfiles p ON p.codigo = v.perfil;
+-- TK-39: 'aaaaaaaa' es el super admin de plataforma (sin membresia);
+-- 'bbbbbbbb' arranca sin membresia y despues recibe la de ADMIN de la empresa.
+INSERT INTO public.usuarios (id, email, es_super_admin, activo) VALUES
+  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'empresa-admin@example.invalid', true, true),
+  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 'empresa-empleado@example.invalid', false, true);
 
 SELECT ok(
   EXISTS (
@@ -28,17 +26,17 @@ SELECT ok(
   ), 'UC-40: la empresa guarda la ruta de su logo'
 );
 
--- El alta de la primera empresa exige el permiso de administración.
+-- TK-39: el alta de empresas es solo del super admin de plataforma (UC-53).
 SELECT set_config('app.usuario_id', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', true);
 SELECT is(
   (SELECT error FROM private.registrar_empresa('X', NULL, NULL, NULL)),
-  'AUT-SIN-PERMISO', 'RN-AUT: sin organizacion:administrar no se crea la empresa'
+  'AUT-SIN-PERMISO', 'TK-39: sin ser super admin no se crea la empresa'
 );
 
 SELECT set_config('app.usuario_id', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', true);
 SELECT is(
-  (SELECT error FROM private.registrar_empresa('Mi empresa S.A.', 'Mi empresa SA', '30712345678', 'Mi empresa')),
-  NULL, 'UC-40: un admin crea la primera empresa'
+  (SELECT error FROM private.registrar_empresa_de_plataforma('Mi empresa S.A.', 'Mi empresa SA', '30712345678', 'Mi empresa')),
+  NULL, 'UC-53: el super admin crea la primera empresa'
 );
 SELECT is((SELECT count(*) FROM public.empresas), 1::bigint, 'UC-40: queda exactamente una empresa');
 SELECT is(
@@ -50,11 +48,18 @@ SELECT is(
   'Mi empresa', 'UC-40: el nombre de fantasía queda guardado'
 );
 
--- Una segunda empresa no entra ni con permiso.
+-- TK-39 (reemplaza RN-ORG-08): el super admin crea una segunda empresa.
 SELECT is(
-  (SELECT error FROM private.registrar_empresa('Otra S.A.', NULL, NULL, NULL)),
-  'ORG-EMPRESA-YA-CONFIGURADA', 'UC-40: se rechaza una segunda empresa'
+  (SELECT error FROM private.registrar_empresa_de_plataforma('Otra S.A.', NULL, NULL, NULL)),
+  NULL, 'TK-39: el super admin crea una segunda empresa'
 );
+SELECT is((SELECT count(*) FROM public.empresas), 2::bigint, 'TK-39: quedan dos empresas');
+
+-- El ADMIN de la primera empresa queda como miembro suyo para UC-40.
+INSERT INTO public.empresa_usuarios (empresa_id, usuario_id, perfil_id, activo, estado)
+SELECT e.id, 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', p.id, true, 'ACTIVA'
+FROM public.empresas e JOIN public.perfiles p ON p.codigo = 'ADMIN'
+WHERE e.nombre = 'Mi empresa S.A.';
 
 -- La edición va por una política RLS con el permiso de administración.
 -- El entorno de pgTAP no puede SET ROLE, así que se verifica la política en el
@@ -67,21 +72,23 @@ SELECT ok(
       AND 'rrhh_app'::regrole = ANY (polroles)
   ), 'UC-40: la política empresas_edicion protege la edición para rrhh_app'
 );
-SELECT set_config('app.usuario_id', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', true);
+SELECT set_config('app.usuario_id', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', true);
+SELECT set_config('app.empresa_id',
+  (SELECT id::text FROM public.empresas WHERE nombre = 'Mi empresa S.A.'), true);
 SELECT ok(
   EXISTS (
     SELECT 1 FROM private.contexto_usuario() AS actor
     WHERE actor.usuario_activo AND actor.perfil_activo
       AND 'organizacion:administrar' = ANY(actor.permisos)
-  ), 'UC-40: el predicado de la política habilita al admin'
+  ), 'UC-40: el predicado de la política habilita al admin de la empresa'
 );
-SELECT set_config('app.usuario_id', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', true);
+SELECT set_config('app.usuario_id', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', true);
 SELECT ok(
   NOT EXISTS (
     SELECT 1 FROM private.contexto_usuario() AS actor
     WHERE actor.usuario_activo AND actor.perfil_activo
       AND 'organizacion:administrar' = ANY(actor.permisos)
-  ), 'RN-AUT: el predicado de la política deja afuera a un empleado'
+  ), 'TK-39: el super admin no tiene permisos de empresa (RN-AUT-12)'
 );
 SELECT set_config('app.usuario_id', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', true);
 SELECT ok(

@@ -3,12 +3,16 @@ import { bigint, check, date, pgSequence, pgTable, text, uniqueIndex, uuid } fro
 import { categorias } from "./categorias";
 import { formasPago } from "./formasPago";
 import { usuarios } from "./identidad";
-import { unidadesNegocio } from "./organizacion";
+import { empresas, unidadesNegocio } from "./organizacion";
 
 export const numeroLegajo = pgSequence("empleados_legajo_seq");
 
 export const empleados = pgTable("empleados", {
   id: bigint("id", { mode: "number" }).generatedAlwaysAsIdentity().primaryKey(),
+  // TK-39: cada legajo pertenece a una empresa; las unicidades son por empresa.
+  empresaId: bigint("empresa_id", { mode: "number" })
+    .notNull()
+    .references(() => empresas.id, { onDelete: "restrict" }),
   legajo: text("legajo").notNull().default(sql`nextval('public.empleados_legajo_seq')::text`),
   apellido: text("apellido").notNull(),
   nombres: text("nombres").notNull(),
@@ -34,10 +38,10 @@ export const empleados = pgTable("empleados", {
   usuarioId: uuid("usuario_id").references(() => usuarios.id, { onDelete: "set null" }),
   observaciones: text("observaciones"),
 }, (t) => [
-  uniqueIndex("empleados_legajo_unico").on(t.legajo),
-  uniqueIndex("empleados_dni_unico").on(t.dni),
-  uniqueIndex("empleados_cuit_cuil_unico").on(t.cuitCuil),
-  uniqueIndex("empleados_usuario_unico").on(t.usuarioId),
+  uniqueIndex("empleados_empresa_legajo_unico").on(t.empresaId, t.legajo),
+  uniqueIndex("empleados_empresa_dni_unico").on(t.empresaId, t.dni),
+  uniqueIndex("empleados_empresa_cuit_cuil_unico").on(t.empresaId, t.cuitCuil),
+  uniqueIndex("empleados_empresa_usuario_unico").on(t.empresaId, t.usuarioId),
   check("empleados_dni_formato", sql`${t.dni} ~ '^[0-9]{8}$'`),
   check("empleados_cuit_cuil_formato", sql`${t.cuitCuil} ~ '^[0-9]{11}$'`),
   check("empleados_cbu_formato", sql`${t.cbu} ~ '^[0-9]{22}$'`),

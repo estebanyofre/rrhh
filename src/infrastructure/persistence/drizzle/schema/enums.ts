@@ -38,3 +38,5 @@ export const equipoEstado = pgEnum("equipo_estado", ["DISPONIBLE", "ASIGNADO", "
 export const entregaTipo = pgEnum("entrega_tipo", ["INICIAL", "RENOVACION_PROGRAMADA", "REEMPLAZO_ANTICIPADO"]);
 export const stockMovimientoTipo = pgEnum("stock_movimiento_tipo", ["INGRESO", "AJUSTE", "TRASLADO_SALIDA", "TRASLADO_ENTRADA", "ENTREGA", "DEVOLUCION"]);
 export const devolucionEstado = pgEnum("devolucion_estado", ["APTA", "DANADA", "PERDIDA_ROBO"]);
+/** TK-39: el estado de la membresia de un usuario en una empresa. */
+export const estadoMembresia = pgEnum("estado_membresia", ["PENDIENTE", "ACTIVA", "RECHAZADA"]);

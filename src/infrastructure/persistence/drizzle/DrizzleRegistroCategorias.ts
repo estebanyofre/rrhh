@@ -17,6 +17,7 @@ export class DrizzleRegistroCategorias implements RegistroCategorias, RegistroEd
     try {
       return await this.db.transaction(async (tx) => {
         await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+        await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
         const [categoria] = await tx.execute<{ id: string }>(sql`
           update ${categorias} set activa = false where id = ${id} returning id::text
         `);
@@ -35,6 +36,7 @@ export class DrizzleRegistroCategorias implements RegistroCategorias, RegistroEd
   async registrarConPrimerPrecio(actor: ContextoUsuario, datos: AltaCategoria) {
     return this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const empresaId = datos.empresaId ?? await new DrizzleOrganizacionRepository(tx).obtenerEmpresaUnica();
       if (!empresaId) throw new DomainError("ORG-EMPRESA-NO-CONFIGURADA");
       const [categoria] = await tx.execute<{ id: string }>(sql`
@@ -62,6 +64,7 @@ export class DrizzleRegistroCategorias implements RegistroCategorias, RegistroEd
     try {
       await this.db.transaction(async (tx) => {
         await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+        await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
         const [bloqueo] = await tx.execute<{ bloqueada: boolean }>(sql`
           select private.bloquear_categoria_para_precio(${datos.categoriaId}::bigint) as bloqueada
         `);
@@ -122,6 +125,7 @@ export class DrizzleRegistroCategorias implements RegistroCategorias, RegistroEd
   async listar(actor: ContextoUsuario) {
     return this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       return tx.execute<CategoriaResumen>(sql`
         select c.id::text, c.codigo, c.nombre, c.modalidad, c.activa,
           p.importe::text, p.vigente_desde::text as "vigenteDesde"
@@ -135,6 +139,7 @@ export class DrizzleRegistroCategorias implements RegistroCategorias, RegistroEd
   async consultarHistorial(actor: ContextoUsuario, id: IdDe<"Categoria">): Promise<HistorialCategoria | null> {
     return this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [categoria] = await tx.execute<Omit<HistorialCategoria, "precios">>(sql`
         select id::text, codigo, nombre, modalidad, activa
         from ${categorias} where id = ${id}

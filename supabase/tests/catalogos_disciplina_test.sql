@@ -19,6 +19,20 @@ SELECT results_eq(
   'UC-16: carga los niveles con pesos y vigencias del DER'
 );
 
+-- TK-39: los actores sembrados actuan en la empresa de la prueba.
+INSERT INTO public.empresa_usuarios (empresa_id, usuario_id, perfil_id, activo, estado)
+SELECT current_setting('test.empresa_disciplina')::bigint, u.id, p.id, true, 'ACTIVA'
+FROM public.usuarios u
+JOIN public.perfiles p ON p.codigo = CASE u.id
+  WHEN '00000000-0000-4000-8000-000000000102' THEN 'RRHH'
+  ELSE 'JEFE_UNIDAD' END
+WHERE u.id IN ('00000000-0000-4000-8000-000000000102', '00000000-0000-4000-8000-000000000104')
+ON CONFLICT (empresa_id, usuario_id) DO UPDATE
+  SET perfil_id = EXCLUDED.perfil_id, activo = true, estado = 'ACTIVA';
+DELETE FROM public.empresa_usuarios
+WHERE usuario_id IN ('00000000-0000-4000-8000-000000000102', '00000000-0000-4000-8000-000000000104')
+  AND empresa_id <> current_setting('test.empresa_disciplina')::bigint;
+
 SELECT set_config('app.usuario_id', '00000000-0000-4000-8000-000000000102', true);
 INSERT INTO public.empleados (dni, nombres, apellido, fecha_ingreso, forma_pago_default_id)
 SELECT '00000000', 'Persona', 'UC-16 prueba', '2020-01-01', id

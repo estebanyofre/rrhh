@@ -11,6 +11,7 @@ export class DrizzleCambiosPrecio implements RegistroCambiosPrecio {
   async cambiar(actor: ContextoUsuario, datos: CambioPrecioCategoria): Promise<string | null> {
     return this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [bloqueo] = await tx.execute<{ bloqueada: boolean }>(sql`
         select private.bloquear_categoria_para_precio(${datos.categoriaId}::bigint) as bloqueada
       `);

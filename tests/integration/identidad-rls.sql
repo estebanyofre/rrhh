@@ -16,20 +16,28 @@ SELECT p.id, perm.id
 FROM public.perfiles p
 JOIN public.permisos perm ON perm.codigo = 'organizacion:administrar'
 WHERE p.codigo = 'CONTEXTO_A';
-INSERT INTO public.usuarios (id, email, perfil_id) VALUES
- ('44444444-4444-4444-8444-444444444444', 'contexto-a@example.invalid',
-  (SELECT id FROM public.perfiles WHERE codigo = 'CONTEXTO_A')),
- ('55555555-5555-4555-8555-555555555555', 'contexto-b@example.invalid',
-  (SELECT id FROM public.perfiles WHERE codigo = 'CONTEXTO_B'));
+INSERT INTO public.usuarios (id, email) VALUES
+ ('44444444-4444-4444-8444-444444444444', 'contexto-a@example.invalid'),
+ ('55555555-5555-4555-8555-555555555555', 'contexto-b@example.invalid');
 INSERT INTO public.empresas (nombre) VALUES ('Empresa contexto');
+-- TK-39: el perfil vive en la membresia de esa empresa.
+INSERT INTO public.empresa_usuarios (empresa_id, usuario_id, perfil_id, activo, estado)
+SELECT e.id, u.id, p.id, true, 'ACTIVA'
+FROM public.empresas e
+JOIN public.usuarios u ON u.id IN ('44444444-4444-4444-8444-444444444444', '55555555-5555-4555-8555-555555555555')
+JOIN public.perfiles p ON p.codigo = CASE u.id::text
+  WHEN '44444444-4444-4444-8444-444444444444' THEN 'CONTEXTO_A'
+  ELSE 'CONTEXTO_B' END
+WHERE e.nombre = 'Empresa contexto';
 INSERT INTO public.unidades_negocio (empresa_id, codigo, nombre)
 SELECT id, unido.codigo, unido.nombre
 FROM public.empresas
 CROSS JOIN (VALUES ('CTX_A', 'Unidad A'), ('CTX_B', 'Unidad B')) AS unido(codigo, nombre)
 WHERE empresas.nombre = 'Empresa contexto';
-INSERT INTO public.usuario_unidad_negocio (usuario_id, unidad_negocio_id)
-SELECT '44444444-4444-4444-8444-444444444444', u.id
+INSERT INTO public.usuario_unidad_negocio (empresa_id, usuario_id, unidad_negocio_id)
+SELECT e.id, '44444444-4444-4444-8444-444444444444', u.id
 FROM public.unidades_negocio u
+JOIN public.empresas e ON e.id = u.empresa_id AND e.nombre = 'Empresa contexto'
 WHERE u.codigo IN ('CTX_A', 'CTX_B');
 
 SET LOCAL ROLE rrhh_app;

@@ -24,7 +24,12 @@ export default async function LoginPage({
   const motivo = parametros.motivo;
 
   const usuario = await crearContenedor().sesion.actual();
-  if (usuario) redirect(next);
+  if (usuario) {
+    // TK-39: el super admin va a plataforma; sin empresa activa, a elegirla.
+    if (usuario.esSuperAdmin) redirect("/plataforma");
+    if (usuario.empresaId === null) redirect("/empresas");
+    redirect(next);
+  }
 
   return (
     <main className="grid min-h-svh lg:grid-cols-[1.05fr_1fr]">

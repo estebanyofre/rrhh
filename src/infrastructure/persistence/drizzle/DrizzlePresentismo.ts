@@ -14,6 +14,7 @@ export class DrizzlePresentismo {
   async configurar(actor: ContextoUsuario, datos: ConfiguracionPresentismo): Promise<void> {
     await this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [fila] = await tx.execute<{ error: string | null }>(sql`
         select private.guardar_presentismo(${datos.categoriaId}::bigint,
           ${datos.forma}::public.tipo_forma_concepto,
@@ -29,6 +30,7 @@ export class DrizzlePresentismo {
     exigirPermiso(actor, "conceptos:administrar");
     return this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [fila] = await tx.execute<{ datos: PresentismoPlano[] | null }>(sql`
         select private.consultar_presentismos() as datos`);
       return (fila?.datos ?? []).map((p) => ({
@@ -55,6 +57,7 @@ export class DrizzlePresentismo {
   ): Promise<void> {
     await this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [fila] = await tx.execute<{ error: string | null }>(sql`
         select private.decidir_presentismo(${datos.planillaId}::bigint,
           ${datos.empleadoId}::bigint, ${datos.accion}, ${datos.motivo}) as error`);

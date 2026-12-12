@@ -1,6 +1,6 @@
 import type { CodigoPermiso as PermisoDePerfil } from "@/domain/identidad/Permiso";
 import type { CodigoPerfil as PerfilDeSistema } from "@/domain/identidad/Perfil";
-import type { EmpleadoId, UnidadNegocioId, UsuarioId } from "@/domain/shared/Ids";
+import type { EmpleadoId, EmpresaId, UnidadNegocioId, UsuarioId } from "@/domain/shared/Ids";
 
 export type { CodigoPerfil } from "@/domain/identidad/Perfil";
 export type { CodigoPermiso } from "@/domain/identidad/Permiso";
@@ -23,9 +23,18 @@ export interface ContextoUsuario {
   readonly id: UsuarioId;
   readonly email: string;
   readonly nombre: string;
-  readonly perfil: PerfilDeSistema;
+  /**
+   * Cuenta de plataforma (TK-39): crea empresas, invita a su primer ADMIN,
+   * las suspende y ve estadísticas agregadas. Nunca tiene empresa activa ni
+   * permisos de empresa, y no puede ser miembro de ninguna (RN-AUT-12).
+   */
+  readonly esSuperAdmin: boolean;
+  /** Empresa activa de la sesión (la membresía en uso); `null` si no hay. */
+  readonly empresaId: EmpresaId | null;
+  /** Perfil **en la empresa activa**; `null` para el super admin o sin empresa. */
+  readonly perfil: PerfilDeSistema | null;
   readonly permisos: ReadonlySet<PermisoDePerfil>;
   readonly alcance: Alcance;
-  /** Legajo vinculado al usuario, si tiene uno. */
+  /** Legajo vinculado al usuario **en la empresa activa**, si tiene uno. */
   readonly empleadoId: EmpleadoId | null;
 }

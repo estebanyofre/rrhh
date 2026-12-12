@@ -41,8 +41,11 @@ beforeAll(async () => {
       VALUES (${perfilCodigo}, 'Prueba de RLS') RETURNING id`;
     perfilId = perfiles[0]?.id;
     if (!perfilId) throw new Error("No se pudo crear el perfil de prueba");
-    await tx`INSERT INTO public.usuarios (id, email, perfil_id)
-      VALUES (${usuarioId}, ${email}, ${perfilId})`;
+    await tx`INSERT INTO public.usuarios (id, email)
+      VALUES (${usuarioId}, ${email})`;
+    // TK-39: el perfil vive en la membresia de la empresa demo.
+    await tx`INSERT INTO public.empresa_usuarios (empresa_id, usuario_id, perfil_id, activo, estado)
+      VALUES (${empresa.id}, ${usuarioId}, ${perfilId}, true, 'ACTIVA')`;
   });
 });
 

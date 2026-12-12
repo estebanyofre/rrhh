@@ -14,6 +14,8 @@ import { Label } from "@/components/ui/label";
 export interface EstadoInvitacion {
   readonly error?: string;
   readonly enviada?: boolean;
+  /** TK-39: el destinatario ya tenía cuenta; la membresía quedó pendiente de su aceptación. */
+  readonly pendiente?: boolean;
   readonly enlace?: string;
 }
 
@@ -89,7 +91,13 @@ export function FormularioInvitarUsuario({ accion, perfiles, unidades }: {
           </p>
         </div>
       )}
-      {!estado.enlace && <p role="status" className="text-sm text-green">{estado.enviada ? "Invitación enviada." : ""}</p>}
+      {!estado.enlace && (
+        <p role="status" className="text-sm text-green">
+          {estado.pendiente
+            ? "Listo: ya tiene una cuenta. Al entrar va a ver esta empresa en sus invitaciones pendientes para aceptarla."
+            : estado.enviada ? "Invitación enviada." : ""}
+        </p>
+      )}
     </form>
   );
 }

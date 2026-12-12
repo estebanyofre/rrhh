@@ -20,7 +20,13 @@ export interface ProveedorInvitaciones {
 }
 
 export interface RegistroInvitacion {
-  registrar(actor: UsuarioId, id: UsuarioId, datos: DatosInvitacion): Promise<void>;
+  registrar(actor: ContextoUsuario, id: UsuarioId, datos: DatosInvitacion): Promise<void>;
+  /**
+   * TK-39 · UC-54: si el correo ya tiene usuario global, crea su membresia
+   * PENDIENTE en la empresa activa y devuelve su id, sin recrear la cuenta.
+   * Devuelve `null` si el correo no existe (flujo de alta nueva por Auth).
+   */
+  invitarExistente(actor: ContextoUsuario, datos: DatosInvitacion): Promise<UsuarioId | null>;
 }
 
 export function perfilesParaInvitar(actor: ContextoUsuario): readonly CodigoPerfil[] {
@@ -30,7 +36,10 @@ export function perfilesParaInvitar(actor: ContextoUsuario): readonly CodigoPerf
 }
 
 export function crearInvitarUsuario(auth: ProveedorInvitaciones, registro: RegistroInvitacion) {
-  return async (actor: ContextoUsuario, datos: DatosInvitacion): Promise<{ id: UsuarioId; enlace: string | undefined }> => {
+  return async (
+    actor: ContextoUsuario,
+    datos: DatosInvitacion,
+  ): Promise<{ id: UsuarioId; enlace: string | undefined; pendiente?: boolean }> => {
     exigirPermiso(actor, "usuarios:administrar");
     if (!perfilesParaInvitar(actor).includes(datos.perfil)) {
       throw new DomainError("AUT-PERMISO-INSUFICIENTE");
@@ -41,9 +50,15 @@ export function crearInvitarUsuario(auth: ProveedorInvitaciones, registro: Regis
       throw new DomainError("USR-JEFE-SIN-UNIDAD");
     }
     const email = datos.email.trim().toLowerCase();
+
+    // TK-39 · UC-54: quien ya existe no se recrea en Auth; queda PENDIENTE
+    // hasta que acepte (UC-58). El super admin nunca es invitable.
+    const existente = await registro.invitarExistente(actor, { ...datos, email, unidades });
+    if (existente !== null) return { id: existente, enlace: undefined, pendiente: true };
+
     const { id, enlace } = await auth.invitar(email, datos.enviarCorreo ?? false);
     try {
-      await registro.registrar(actor.id, id, { ...datos, email, unidades });
+      await registro.registrar(actor, id, { ...datos, email, unidades });
     } catch (error) {
       // Solo se compensa un rechazo confirmado: un fallo de conexión puede
       // ocurrir después de que PostgreSQL haya confirmado la transacción.

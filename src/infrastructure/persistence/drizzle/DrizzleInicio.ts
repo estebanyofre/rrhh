@@ -9,6 +9,7 @@ export class DrizzleInicio {
   legajosPagoIncompleto(actor: ContextoUsuario) {
     return this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [fila] = await tx.execute<{ ids: number[] | null }>(sql`
         select private.datos_inicio(
           date_trunc('month', statement_timestamp() at time zone 'America/Argentina/Buenos_Aires')::date
@@ -21,6 +22,7 @@ export class DrizzleInicio {
   consultar(actor: ContextoUsuario, mes: string, unidad: number | null) {
     return this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const inicio = `${mes}-01`;
       const [fila] = await tx.execute<{ datos: DatosInicio | null }>(sql`
         select private.datos_inicio(${inicio}::date, ${unidad}::bigint) as datos

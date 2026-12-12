@@ -19,8 +19,23 @@ SELECT set_config('test.kpi_unidad', id::text, true) FROM public.unidades_negoci
 WHERE empresa_id = current_setting('test.kpi_empresa')::bigint AND codigo = 'KPI-A';
 SELECT set_config('test.kpi_unidad_ajena', id::text, true) FROM public.unidades_negocio
 WHERE empresa_id = current_setting('test.kpi_empresa')::bigint AND codigo = 'KPI-B';
-INSERT INTO public.usuario_unidad_negocio (usuario_id, unidad_negocio_id)
-VALUES ('00000000-0000-4000-8000-000000000104', current_setting('test.kpi_unidad')::bigint);
+-- TK-39: los actores sembrados actuan en la empresa de la prueba.
+INSERT INTO public.empresa_usuarios (empresa_id, usuario_id, perfil_id, activo, estado)
+SELECT current_setting('test.kpi_empresa')::bigint, u.id, p.id, true, 'ACTIVA'
+FROM public.usuarios u
+JOIN public.perfiles p ON p.codigo = CASE u.id
+  WHEN '00000000-0000-4000-8000-000000000102' THEN 'RRHH'
+  ELSE 'JEFE_UNIDAD' END
+WHERE u.id IN ('00000000-0000-4000-8000-000000000102', '00000000-0000-4000-8000-000000000104')
+ON CONFLICT (empresa_id, usuario_id) DO UPDATE
+  SET perfil_id = EXCLUDED.perfil_id, activo = true, estado = 'ACTIVA';
+DELETE FROM public.empresa_usuarios
+WHERE usuario_id IN ('00000000-0000-4000-8000-000000000102', '00000000-0000-4000-8000-000000000104')
+  AND empresa_id <> current_setting('test.kpi_empresa')::bigint;
+
+INSERT INTO public.usuario_unidad_negocio (empresa_id, usuario_id, unidad_negocio_id)
+VALUES (current_setting('test.kpi_empresa')::bigint,
+        '00000000-0000-4000-8000-000000000104', current_setting('test.kpi_unidad')::bigint);
 INSERT INTO public.faltas (empleado_id, tipo_falta_id, fecha_desde, fecha_hasta, estado_justificacion, justificacion)
 SELECT e.id, t.id, '2024-02-12', '2024-02-13', 'PENDIENTE_REVISION', 'Demo KPI' FROM public.empleados e
 CROSS JOIN LATERAL (SELECT id FROM public.tipos_falta WHERE empresa_id = current_setting('test.kpi_empresa')::bigint ORDER BY id LIMIT 1) t

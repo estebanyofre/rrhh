@@ -13,6 +13,7 @@ actor "RRHH" as RRHH
 actor "Finanzas" as Fin
 actor "Jefe de unidad" as Jefe
 actor "Empleado" as Emp
+actor "Super admin" as SuperAdmin
 
 rectangle "Identidad y organización" {
   usecase "UC-01 Iniciar sesión" as UC01
@@ -22,6 +23,12 @@ rectangle "Identidad y organización" {
   usecase "UC-05 Gestionar unidades de negocio" as UC05
   usecase "UC-15 Invitar un empleado a la autogestión" as UC15
   usecase "UC-40 Configurar la empresa" as UC40
+  usecase "UC-53 Crear empresa y primer administrador" as UC53
+  usecase "UC-54 Invitar un usuario existente" as UC54
+  usecase "UC-55 Elegir o cambiar la empresa activa" as UC55
+  usecase "UC-56 Suspender o reactivar una empresa" as UC56
+  usecase "UC-57 Ver estadisticas de plataforma" as UC57
+  usecase "UC-58 Aceptar o rechazar una invitacion" as UC58
 }
 
 rectangle "Personal y categorías" {
@@ -92,6 +99,21 @@ UC05 <-- Admin
 UC15 <-- Admin
 UC15 <-- RRHH
 UC40 <-- Admin
+UC53 <-- SuperAdmin
+UC54 <-- Admin
+UC54 <-- RRHH
+UC55 <-- Admin
+UC55 <-- RRHH
+UC55 <-- Fin
+UC55 <-- Jefe
+UC55 <-- Emp
+UC56 <-- SuperAdmin
+UC57 <-- SuperAdmin
+UC58 <-- Admin
+UC58 <-- RRHH
+UC58 <-- Fin
+UC58 <-- Jefe
+UC58 <-- Emp
 
 ' Personal y categorías
 UC06 <-- RRHH

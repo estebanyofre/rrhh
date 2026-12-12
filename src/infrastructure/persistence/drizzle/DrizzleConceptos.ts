@@ -15,6 +15,7 @@ export class DrizzleConceptos {
     exigirPermiso(actor, "conceptos:administrar");
     return this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [fila] = await tx.execute<{ datos: ConceptoPlano[] | null }>(sql`
         select private.consultar_conceptos() as datos
       `);
@@ -25,6 +26,7 @@ export class DrizzleConceptos {
   async cargar(actor: ContextoUsuario, concepto: IdDe<"Concepto">, tasa: number, vigenteDesde: string): Promise<string | null> {
     return this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [fila] = await tx.execute<{ error: string | null }>(sql`
         select private.cargar_tasa_concepto(${concepto}::bigint, (${tasa}::numeric / 1000), ${vigenteDesde}::date) as error
       `);
@@ -38,6 +40,7 @@ export class DrizzleConceptos {
   async crear(actor: ContextoUsuario, datos: DatosNuevoConcepto): Promise<void> {
     await this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [fila] = await tx.execute<{ error: string | null }>(sql`
         select private.guardar_concepto(${datos.empresaId}::bigint, ${datos.codigo}, ${datos.nombre},
           ${datos.tipo}::public.tipo_concepto, ${datos.alcance}::public.tipo_alcance_concepto,
@@ -57,6 +60,7 @@ export class DrizzleConceptos {
     exigirPermiso(actor, "conceptos:administrar");
     return this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [fila] = await tx.execute<{ id: number | null }>(sql`
         select id from public.empresas order by id limit 1`);
       return fila?.id == null ? null : Number(fila.id);
@@ -69,6 +73,7 @@ export class DrizzleConceptos {
   ): Promise<string | null> {
     return this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [fila] = await tx.execute<{ error: string | null }>(sql`
         select private.cargar_vigencia_concepto(${concepto}::bigint,
           ${vigencia.etapa}::public.tipo_etapa_concepto,
@@ -91,6 +96,7 @@ export class DrizzleConceptos {
   ): Promise<void> {
     await this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [fila] = await tx.execute<{ error: string | null }>(sql`
         select private.asignar_concepto(${datos.conceptoId}::bigint,
           ${datos.empleadoId}::bigint, ${datos.categoriaId}::bigint,

@@ -5,7 +5,7 @@ import { exigirPermiso } from "../shared/Autorizacion";
 import type { ContextoUsuario } from "../shared/ContextoUsuario";
 
 export interface RegistroPerfilYAlcance {
-  guardar(actor: UsuarioId, usuario: UsuarioId, perfil: CodigoPerfil, unidades: readonly UnidadNegocioId[]): Promise<void>;
+  guardar(actor: ContextoUsuario, usuario: UsuarioId, perfil: CodigoPerfil, unidades: readonly UnidadNegocioId[]): Promise<void>;
 }
 
 export function exigirAdministrarPerfil(actor: ContextoUsuario): void {
@@ -18,6 +18,6 @@ export function crearModificarPerfilYAlcance(registro: RegistroPerfilYAlcance) {
     exigirAdministrarPerfil(actor);
     const alcance = perfil === "JEFE_UNIDAD" ? [...new Set(unidades)] : [];
     if (perfil === "JEFE_UNIDAD" && !alcance.length) throw new DomainError("USR-JEFE-SIN-UNIDAD");
-    await registro.guardar(actor.id, usuario, perfil, alcance);
+    await registro.guardar(actor, usuario, perfil, alcance);
   };
 }

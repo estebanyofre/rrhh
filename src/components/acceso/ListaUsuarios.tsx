@@ -74,7 +74,7 @@ function AccionesUsuario({ usuario, accionEstado }: {
       editarHref={`/administracion/usuarios/${usuario.id}/editar`}
       etiquetaEditar={`Editar usuario: ${usuario.nombre}`}
     >
-      {accionEstado && (
+      {accionEstado && usuario.estado !== "PENDIENTE" && (
         <BotonConfirmacion
           accion={accionEstado}
           etiqueta={usuario.activo ? "Desactivar" : "Activar"}
@@ -114,7 +114,7 @@ function datosUsuario(usuario: UsuarioResumen) {
   return [
     ["Perfil", ETIQUETA_PERFIL[usuario.perfil]],
     ["Alcance", alcance],
-    ["Estado", usuario.activo ? "Activo" : "Inactivo"],
+    ["Estado", usuario.estado === "PENDIENTE" ? "Invitación pendiente" : usuario.activo ? "Activo" : "Inactivo"],
     ["Último acceso", usuario.ultimoAccesoEn ? fecha.format(new Date(usuario.ultimoAccesoEn)) : "Sin acceso registrado"],
   ] as const;
 }

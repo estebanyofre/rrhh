@@ -28,7 +28,7 @@ describe("iniciar sesión", () => {
 
     await expect(iniciar("  Persona@RRHH.Local ", "secreto")).resolves.toEqual({ tipo: "ok", usuario });
     expect(autenticacion.iniciarSesion).toHaveBeenCalledWith("persona@rrhh.local", "secreto");
-    expect(lector.cargar).toHaveBeenCalledWith(id);
+    expect(lector.cargar).toHaveBeenCalledWith(id, null);
   });
 
   it("UC-01: con credenciales incorrectas no carga el contexto", async () => {

@@ -16,6 +16,7 @@ export class DrizzleRegistroHorasAdicionales implements RegistroHorasAdicionales
   async guardar(actor: ContextoUsuario, datos: HorasAdicionalesNuevas): Promise<void> {
     return this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [fila] = await tx.execute<{ error: string | null }>(sql`
         select private.guardar_horas_adicionales(${datos.empleadoId}::bigint, ${datos.fecha}::date,
           ${datos.modo}, ${datos.minutos}::smallint, ${datos.tramo?.desde ?? null}::smallint,

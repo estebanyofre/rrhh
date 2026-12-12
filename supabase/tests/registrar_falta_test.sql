@@ -6,6 +6,31 @@ SELECT d.dni, 'Prueba', 'RN-FAL-03', '2020-01-01', f.id
 FROM public.formas_pago f JOIN public.empresas e ON e.id = f.empresa_id
 CROSS JOIN (VALUES ('00000001'), ('00000002')) d(dni)
 WHERE e.nombre = 'RN-FAL-03 prueba' AND f.codigo = 'DEPENDENCIA_100';
+-- TK-39: los actores sembrados actuan en la empresa de la prueba; el jefe
+-- queda en la unidad FALU de esa empresa.
+INSERT INTO public.unidades_negocio (empresa_id, codigo, nombre)
+SELECT id, 'FALU', 'Unidad FALU' FROM public.empresas WHERE nombre = 'RN-FAL-03 prueba';
+INSERT INTO public.empresa_usuarios (empresa_id, usuario_id, perfil_id, activo, estado)
+SELECT (SELECT id FROM public.empresas WHERE nombre = 'RN-FAL-03 prueba'), u.id, p.id, true, 'ACTIVA'
+FROM public.usuarios u
+JOIN public.perfiles p ON p.codigo = CASE u.id
+  WHEN '00000000-0000-4000-8000-000000000102' THEN 'RRHH'
+  WHEN '00000000-0000-4000-8000-000000000104' THEN 'JEFE_UNIDAD'
+  ELSE 'EMPLEADO' END
+WHERE u.id IN ('00000000-0000-4000-8000-000000000102', '00000000-0000-4000-8000-000000000104',
+               '00000000-0000-4000-8000-000000000105')
+ON CONFLICT (empresa_id, usuario_id) DO UPDATE
+  SET perfil_id = EXCLUDED.perfil_id, activo = true, estado = 'ACTIVA';
+DELETE FROM public.empresa_usuarios
+WHERE usuario_id IN ('00000000-0000-4000-8000-000000000102', '00000000-0000-4000-8000-000000000104',
+                     '00000000-0000-4000-8000-000000000105')
+  AND empresa_id <> (SELECT id FROM public.empresas WHERE nombre = 'RN-FAL-03 prueba');
+INSERT INTO public.usuario_unidad_negocio (empresa_id, usuario_id, unidad_negocio_id)
+SELECT e.id, '00000000-0000-4000-8000-000000000104'::uuid, un.id
+FROM public.empresas e
+JOIN public.unidades_negocio un ON un.empresa_id = e.id AND un.codigo = 'FALU'
+WHERE e.nombre = 'RN-FAL-03 prueba';
+
 SELECT set_config('app.usuario_id', '00000000-0000-4000-8000-000000000102', true);
 SELECT set_config('test.tipo_falta', (SELECT t.id::text FROM public.tipos_falta t
   JOIN public.empresas e ON e.id = t.empresa_id WHERE e.nombre = 'RN-FAL-03 prueba' AND t.codigo = 'INJUSTIFICADA'), true);
@@ -37,8 +62,8 @@ SELECT is(private.registrar_falta(current_setting('test.empleado_falta')::bigint
   current_setting('test.tipo_falta')::bigint, '2020-02-04', '2020-02-04'), 'AUT-FUERA-DE-ALCANCE',
   'UC-17: el jefe no registra fuera de sus unidades');
 INSERT INTO public.empleado_unidad_negocio (empleado_id, unidad_negocio_id, vigente_desde)
-SELECT (SELECT id FROM public.empleados WHERE dni = '00000002'), unidad_negocio_id, '2020-01-01'
-FROM public.usuario_unidad_negocio WHERE usuario_id = current_setting('app.usuario_id')::uuid LIMIT 1;
+SELECT (SELECT id FROM public.empleados WHERE dni = '00000002'), id, '2020-01-01'
+FROM public.unidades_negocio WHERE codigo = 'FALU';
 SELECT is(jsonb_array_length(private.faltas_del_mes('2020-02-01')), 1,
   'UC-17: el jefe solo ve la falta del legajo alcanzado');
 SELECT set_config('app.usuario_id', '00000000-0000-4000-8000-000000000102', true);

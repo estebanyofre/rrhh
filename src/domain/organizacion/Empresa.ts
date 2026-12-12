@@ -1,9 +1,11 @@
 import type { EmpresaId } from "@/domain/shared/Ids";
 
-/** La única empresa del sistema. Guarda los parámetros del negocio. */
+/** Una empresa del sistema (TK-39: hay varias). Guarda los parámetros del negocio. */
 export interface Empresa {
   readonly id: EmpresaId;
   readonly nombre: string;
+  /** TK-39: suspendida no admite sesiones de trabajo, sin borrar datos. */
+  readonly activa: boolean;
   readonly razonSocial: string | null;
   readonly cuit: string | null;
   /** Nombre comercial con el que se presenta, si difiere de la razón social. */

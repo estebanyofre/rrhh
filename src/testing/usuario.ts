@@ -1,7 +1,7 @@
 import type { ContextoUsuario } from "@/application/shared/ContextoUsuario";
 import { PERMISOS_POR_PERFIL, type CodigoPermiso } from "@/domain/identidad/Permiso";
 import type { CodigoPerfil } from "@/domain/identidad/Perfil";
-import { idDe, uuidDe, type UnidadNegocioId } from "@/domain/shared/Ids";
+import { empresaId as empresaDe, idDe, uuidDe, type UnidadNegocioId } from "@/domain/shared/Ids";
 
 interface OpcionesDeUsuario {
   perfil?: CodigoPerfil;
@@ -9,6 +9,10 @@ interface OpcionesDeUsuario {
   /** Unidades del alcance. Solo se usan cuando el perfil es JEFE_UNIDAD. */
   unidades?: readonly number[];
   id?: string;
+  /** Empresa activa de la membresía. Por defecto, la 1. `null` = sin empresa activa. */
+  empresaId?: number | null;
+  /** Cuenta de plataforma: sin empresa ni permisos de empresa (TK-39). */
+  esSuperAdmin?: boolean;
 }
 
 /**
@@ -19,11 +23,14 @@ export function unUsuario(opciones: OpcionesDeUsuario = {}): ContextoUsuario {
   const perfil = opciones.perfil ?? "ADMIN";
   const unidades: UnidadNegocioId[] | undefined = opciones.unidades?.map((unidad) => idDe<"UnidadNegocio">(unidad));
 
+  const esSuperAdmin = opciones.esSuperAdmin ?? false;
   return {
     id: uuidDe<"Usuario">(opciones.id ?? "00000000-0000-4000-8000-000000000001"),
     email: "usuario@prueba.local",
     nombre: "Usuario de prueba",
-    perfil,
+    perfil: esSuperAdmin ? null : perfil,
+    esSuperAdmin,
+    empresaId: esSuperAdmin || opciones.empresaId === null ? null : empresaDe(opciones.empresaId ?? 1),
     permisos: new Set(opciones.permisos ?? PERMISOS_POR_PERFIL[perfil]),
     alcance: unidades ? { tipo: "UNIDADES", unidades } : { tipo: "TODAS" },
     empleadoId: null,
