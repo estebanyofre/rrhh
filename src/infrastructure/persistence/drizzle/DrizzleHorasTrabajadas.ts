@@ -1,7 +1,11 @@
 import { sql } from "drizzle-orm";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import type { ContextoUsuario } from "@/application/shared/ContextoUsuario";
-import type { FilaHorasPeriodo, LectorHorasTrabajadas } from "@/application/liquidacion/HorasTrabajadas";
+import type {
+  FilaHorasPeriodo, FranjaNocturnaVigenteEnFecha, LectorHorasTrabajadas,
+} from "@/application/liquidacion/HorasTrabajadas";
+import type { DiaCalendarioVista } from "@/application/liquidacion/CalendarioFeriados";
+import type { TramoEfectivo } from "@/domain/liquidacion/CalendarioFeriados";
 import type { RecargoHorasNuevo } from "@/domain/liquidacion/RecargosHoras";
 import { DomainError } from "@/domain/shared/DomainError";
 import type { EmpresaId, EmpleadoId } from "@/domain/shared/Ids";
@@ -45,6 +49,82 @@ export class DrizzleHorasTrabajadas implements LectorHorasTrabajadas {
     });
   }
 
+  /**
+   * TK-68 · RN-LIQ-49: resuelve la franja configurada vigente en cada fecha
+   * con el contrato de consumo `franja_nocturna_categoria_vigente`
+   * (NULL = sin configuración, rige la legal y la fecha no vuelve en la
+   * lista). Esa función no verifica permiso por diseño: quien calcula
+   * aporta el suyo —el caso de uso ya exigió `horas:cargar`— y el alcance,
+   * porque la categoría llega de la fila en alcance de `datosPeriodo`.
+   */
+  async franjasNocturnasVigentes(
+    actor: ContextoUsuario, categoriaId: number, fechas: readonly string[],
+  ): Promise<readonly FranjaNocturnaVigenteEnFecha[]> {
+    if (fechas.length === 0) return [];
+    return this.db.transaction(async (tx) => {
+      await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
+      const vigentes: FranjaNocturnaVigenteEnFecha[] = [];
+      for (const fecha of fechas) {
+        const [fila] = await tx.execute<{ datos: { desdeMinutos: number; hastaMinutos: number } | null }>(sql`
+          select private.franja_nocturna_categoria_vigente(${categoriaId}::bigint, ${fecha}::date) as datos`);
+        if (fila?.datos) {
+          vigentes.push({
+            fecha,
+            desdeMinutos: Number(fila.datos.desdeMinutos),
+            hastaMinutos: Number(fila.datos.hastaMinutos),
+          });
+        }
+      }
+      return vigentes;
+    });
+  }
+
+  /**
+   * TK-68 · RN-LIQ-47: calendario de la empresa activa en el rango
+   * (`private.calendario_empresa_en_rango`). La función no exige el permiso
+   * de feriados: el llamador aporta `horas:cargar` y el alcance (la fila del
+   * detalle ya está en alcance); solo resuelve la empresa activa.
+   */
+  async calendarioEmpresa(
+    actor: ContextoUsuario, desde: string, hasta: string,
+  ): Promise<readonly DiaCalendarioVista[]> {
+    return this.db.transaction(async (tx) => {
+      await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
+      const [fila] = await tx.execute<{ datos: DiaCalendarioPlano[] | null }>(sql`
+        select private.calendario_empresa_en_rango(${desde}::date, ${hasta}::date) as datos`);
+      return (fila?.datos ?? []).map((dia) => ({
+        id: Number(dia.id),
+        fecha: String(dia.fecha),
+        nombre: dia.nombre,
+        tipo: dia.tipo === "DIA_NO_LABORABLE" ? "DIA_NO_LABORABLE" as const : "FERIADO_NACIONAL" as const,
+      }));
+    });
+  }
+
+  /**
+   * TK-68 · RN-LIQ-48: tramos confirmados de un empleado en un feriado
+   * nacional (`private.consultar_confirmacion_feriado`): `null` sin fila
+   * guardada («sin confirmar») y `[]` confirmado sin trabajo. La SQL exige
+   * `feriados:administrar`; el caso de uso solo la llama con ese permiso,
+   * porque sin él el `null` sería indistinguible de un pendiente.
+   */
+  async confirmacionFeriado(
+    actor: ContextoUsuario, empleadoId: EmpleadoId, calendarioId: number,
+  ): Promise<readonly TramoEfectivo[] | null> {
+    return this.db.transaction(async (tx) => {
+      await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
+      const [fila] = await tx.execute<{ datos: { tramos: { desde: number; hasta: number }[] | null } | null }>(sql`
+        select private.consultar_confirmacion_feriado(${empleadoId}::bigint, ${calendarioId}::bigint) as datos`);
+      if (!fila?.datos) return null;
+      return (fila.datos.tramos ?? []).map((tramo) => ({
+        desde: Number(tramo.desde), hasta: Number(tramo.hasta),
+      }));
+    });
+  }
+
   async guardar(
     actor: ContextoUsuario, empleadoId: EmpleadoId, anio: number, mes: number, horas: number, motivo: string,
   ): Promise<void> {
@@ -58,6 +138,13 @@ export class DrizzleHorasTrabajadas implements LectorHorasTrabajadas {
       if (fila.error) throw new DomainError(fila.error);
     });
   }
+}
+
+interface DiaCalendarioPlano {
+  id: number;
+  fecha: string;
+  nombre: string;
+  tipo: string;
 }
 
 /** UC-43: persistencia de recargos con vigencia. */

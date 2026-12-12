@@ -29,6 +29,8 @@ export const tipoDetalle = pgEnum("tipo_detalle", ["APORTE", "CONTRIBUCION", "BO
 export const tipoReglaHorario = pgEnum("horario_regla_tipo", ["SEMANAL", "MENSUAL"]);
 export const modoHorasAdicionales = pgEnum("horas_adicionales_modo", ["MINUTOS", "TRAMO"]);
 export const tipoRecargoHoras = pgEnum("recargo_horas_tipo", ["HABIL", "SABADO", "DOMINGO", "FERIADO"]);
+/** TK-68: el tipo de día en el calendario por empresa. */
+export const tipoCalendario = pgEnum("calendario_tipo", ["FERIADO_NACIONAL", "DIA_NO_LABORABLE"]);
 /** TK-67: el criterio de horas extra por categoría, diario o mensual. */
 export const horasExtraAlcance = pgEnum("horas_extra_alcance", ["DIARIO", "MENSUAL"]);
 export const origenHoras = pgEnum("origen_horas", ["HORARIO", "MANUAL"]);

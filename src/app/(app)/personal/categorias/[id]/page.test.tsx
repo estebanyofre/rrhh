@@ -81,6 +81,8 @@ it("TK-67 · UC-45: RRHH configura el presentismo desde el detalle con su histor
   expect(screen.getByRole("button", { name: "Guardar configuración" })).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Horas extra" }))
     .toHaveAttribute("href", "/personal/categorias/7/horas-extra");
+  expect(screen.getByRole("link", { name: "Franja nocturna" }))
+    .toHaveAttribute("href", "/personal/categorias/7/franja-nocturna");
 });
 
 it("TK-67 · UC-45: Finanzas conserva el acceso al presentismo sin gestionar precios", async () => {
@@ -99,4 +101,5 @@ it("TK-67 · UC-45: Finanzas conserva el acceso al presentismo sin gestionar pre
   expect(screen.queryByRole("heading", { name: "Nuevo precio" })).not.toBeInTheDocument();
   expect(screen.queryByText(/3500/)).not.toBeInTheDocument();
   expect(screen.queryByRole("link", { name: "Horas extra" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Franja nocturna" })).not.toBeInTheDocument();
 });

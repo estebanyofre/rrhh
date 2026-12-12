@@ -1,0 +1,159 @@
+import { sql } from "drizzle-orm";
+import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
+import type { ContextoUsuario } from "@/application/shared/ContextoUsuario";
+import type {
+  ConfirmacionFeriadoNueva,
+  ConfirmacionFeriadoVista,
+  DiaCalendarioVista,
+  RegistroCalendarioFeriados,
+} from "@/application/liquidacion/CalendarioFeriados";
+import {
+  estadoConfirmacionDe,
+  minutosEfectivosTotales,
+  type CorreccionDiaCalendario,
+  type DiaCalendarioNuevo,
+  type TipoCalendario,
+} from "@/domain/liquidacion/CalendarioFeriados";
+import { DomainError } from "@/domain/shared/DomainError";
+import type { EmpleadoId } from "@/domain/shared/Ids";
+
+/**
+ * TK-68: persistencia del calendario por empresa (UC-75) y de la confirmación
+ * de tramos efectivos en feriados nacionales (UC-76). Cada operación corre en
+ * una transacción con el usuario y la empresa activa fijados, y delega en las
+ * funciones `private.*`, que vuelven a verificar permiso, empresa, reglas y
+ * devuelven el código de error estable o `NULL`. El consumo para liquidar es
+ * `private.calendario_empresa_en_rango(desde, hasta)`; el horario previsto no
+ * se lee acá porque no acredita trabajo (RN-LIQ-48).
+ */
+export class DrizzleCalendarioFeriados implements RegistroCalendarioFeriados {
+  constructor(private readonly db: Pick<PostgresJsDatabase, "transaction">) {}
+
+  async guardarDia(actor: ContextoUsuario, datos: DiaCalendarioNuevo): Promise<void> {
+    await this.ejecutar(actor, sql`
+      select private.guardar_calendario_empresa(${datos.fecha}::date, ${datos.nombre},
+        ${datos.tipo}::public.calendario_tipo) as error`);
+  }
+
+  async corregirDia(actor: ContextoUsuario, id: number, datos: CorreccionDiaCalendario): Promise<void> {
+    await this.ejecutar(actor, sql`
+      select private.corregir_calendario_empresa(${id}::bigint, ${datos.nombre},
+        ${datos.tipo}::public.calendario_tipo) as error`);
+  }
+
+  async eliminarDia(actor: ContextoUsuario, id: number): Promise<void> {
+    await this.ejecutar(actor, sql`
+      select private.eliminar_calendario_empresa(${id}::bigint) as error`);
+  }
+
+  async consultarCalendario(
+    actor: ContextoUsuario,
+    desde: string,
+    hasta: string,
+  ): Promise<readonly DiaCalendarioVista[]> {
+    return this.db.transaction(async (tx) => {
+      await this.fijarContexto(tx, actor);
+      const [fila] = await tx.execute<{ datos: DiaPlano[] | null }>(sql`
+        select private.consultar_calendario_empresa(${desde}::date, ${hasta}::date) as datos`);
+      return (fila?.datos ?? []).map((d) => ({
+        id: Number(d.id),
+        fecha: String(d.fecha),
+        nombre: d.nombre,
+        tipo: d.tipo === "DIA_NO_LABORABLE" ? "DIA_NO_LABORABLE" : "FERIADO_NACIONAL",
+      }));
+    });
+  }
+
+  async guardarConfirmacion(actor: ContextoUsuario, datos: ConfirmacionFeriadoNueva): Promise<void> {
+    await this.ejecutar(actor, sql`
+      select private.guardar_confirmacion_feriado(${datos.empleadoId}::bigint,
+        ${datos.calendarioId}::bigint, ${JSON.stringify(datos.tramos)}::text::jsonb,
+        ${datos.motivo}) as error`);
+  }
+
+  async consultarConfirmacion(
+    actor: ContextoUsuario,
+    empleadoId: EmpleadoId,
+    calendarioId: number,
+  ): Promise<ConfirmacionFeriadoVista | null> {
+    return this.db.transaction(async (tx) => {
+      await this.fijarContexto(tx, actor);
+      const [fila] = await tx.execute<{ datos: ConfirmacionPlana | null }>(sql`
+        select private.consultar_confirmacion_feriado(${empleadoId}::bigint,
+          ${calendarioId}::bigint) as datos`);
+      return fila?.datos ? vistaDeConfirmacion(fila.datos, empleadoId, calendarioId) : null;
+    });
+  }
+
+  async consultarConfirmaciones(
+    actor: ContextoUsuario,
+    calendarioId: number,
+  ): Promise<readonly ConfirmacionFeriadoVista[]> {
+    return this.db.transaction(async (tx) => {
+      await this.fijarContexto(tx, actor);
+      const [fila] = await tx.execute<{ datos: ConfirmacionPlana[] | null }>(sql`
+        select private.consultar_confirmaciones_feriado(${calendarioId}::bigint) as datos`);
+      return (fila?.datos ?? []).map((c) =>
+        vistaDeConfirmacion(c, Number(c.empleadoId) as EmpleadoId, calendarioId));
+    });
+  }
+
+  private async ejecutar(actor: ContextoUsuario, consulta: ReturnType<typeof sql>): Promise<void> {
+    await this.db.transaction(async (tx) => {
+      await this.fijarContexto(tx, actor);
+      const [fila] = await tx.execute<{ error: string | null }>(consulta);
+      if (!fila) throw new Error("No se obtuvo el resultado del calendario de feriados.");
+      if (fila.error) throw new DomainError(fila.error);
+    });
+  }
+
+  private async fijarContexto(
+    tx: Parameters<Parameters<PostgresJsDatabase["transaction"]>[0]>[0],
+    actor: ContextoUsuario,
+  ): Promise<void> {
+    await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+    await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
+  }
+}
+
+function vistaDeConfirmacion(
+  plano: ConfirmacionPlana,
+  empleadoId: EmpleadoId,
+  calendarioId: number,
+): ConfirmacionFeriadoVista {
+  const tramos = (plano.tramos ?? []).map((t) => ({ desde: Number(t.desde), hasta: Number(t.hasta) }));
+  return {
+    confirmacionId: Number(plano.confirmacionId),
+    empleadoId,
+    calendarioId,
+    fecha: String(plano.fecha),
+    tipo: plano.tipo === "DIA_NO_LABORABLE" ? ("DIA_NO_LABORABLE" as TipoCalendario) : ("FERIADO_NACIONAL" as TipoCalendario),
+    nombre: plano.nombre,
+    tramos,
+    minutosEfectivos: minutosEfectivosTotales(tramos),
+    estado: estadoConfirmacionDe(tramos) as ConfirmacionFeriadoVista["estado"],
+    motivo: plano.motivo,
+    confirmadoPor: plano.confirmadoPor as ConfirmacionFeriadoVista["confirmadoPor"],
+    confirmadoEn: String(plano.confirmadoEn),
+  };
+}
+
+interface DiaPlano {
+  id: number;
+  fecha: string;
+  nombre: string;
+  tipo: string;
+}
+
+interface ConfirmacionPlana {
+  confirmacionId: number;
+  empleadoId: number;
+  calendarioId: number;
+  fecha: string;
+  tipo: string;
+  nombre: string;
+  motivo: string;
+  confirmadoPor: string;
+  confirmadoEn: string;
+  tramos: Array<{ desde: number; hasta: number }> | null;
+}

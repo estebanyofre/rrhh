@@ -1,0 +1,179 @@
+import { exigirPermiso } from "@/application/shared/Autorizacion";
+import type { ContextoUsuario } from "@/application/shared/ContextoUsuario";
+import {
+  segmentosDeTramoEfectivo,
+  validarConfirmacionFeriado,
+  validarCorreccionDiaCalendario,
+  validarDiaCalendario,
+  validarRangoCalendario,
+  type ConfirmacionFeriadoNueva,
+  type CorreccionDiaCalendario,
+  type DiaCalendarioNuevo,
+  type EstadoConfirmacionFeriado,
+  type TipoCalendario,
+  type TramoEfectivo,
+} from "@/domain/liquidacion/CalendarioFeriados";
+import type { EmpleadoId } from "@/domain/shared/Ids";
+
+export type {
+  ConfirmacionFeriadoNueva,
+  CorreccionDiaCalendario,
+  DiaCalendarioNuevo,
+  EstadoConfirmacionFeriado,
+  TipoCalendario,
+  TramoEfectivo,
+};
+
+/**
+ * TK-68 · UC-75 (RN-LIQ-47): un día del calendario de la empresa activa.
+ * `fecha` es ISO YYYY-MM-DD; la interfaz lo muestra e ingresa como DD/MM/YYYY.
+ */
+export interface DiaCalendarioVista {
+  readonly id: number;
+  readonly fecha: string;
+  readonly nombre: string;
+  readonly tipo: TipoCalendario;
+}
+
+/**
+ * TK-68 · UC-76 (RN-LIQ-48): la confirmación de tramos efectivos de un
+ * empleado en un feriado nacional. `estado` es `CONFIRMADA_CON_TRABAJO` con
+ * tramos, o `CONFIRMADA_SIN_TRABAJO` si se confirmó que no trabajó; sin fila
+ * guardada la consulta devuelve `null` (`SIN_CONFIRMAR`). El horario previsto
+ * no forma parte de esta vista: es una sugerencia que compone quien integra
+ * la pantalla y nunca acredita trabajo por sí solo.
+ */
+export interface ConfirmacionFeriadoVista {
+  readonly confirmacionId: number;
+  readonly empleadoId: EmpleadoId;
+  readonly calendarioId: number;
+  readonly fecha: string;
+  readonly tipo: TipoCalendario;
+  readonly nombre: string;
+  readonly tramos: readonly TramoEfectivo[];
+  readonly minutosEfectivos: number;
+  readonly estado: Exclude<EstadoConfirmacionFeriado, "SIN_CONFIRMAR">;
+  readonly motivo: string;
+  /** Usuario que confirmó o corrigió por última vez. */
+  readonly confirmadoPor: ContextoUsuario["id"];
+  /** ISO 8601 de la última confirmación o corrección. */
+  readonly confirmadoEn: string;
+}
+
+/**
+ * TK-68: puerto del calendario por empresa y de la confirmación de tramos.
+ * La implementación es transaccional y vuelve a verificar permiso, empresa y
+ * reglas en la base; estos casos de uso verifican el permiso y validan el
+ * dominio antes de persistir.
+ */
+export interface RegistroCalendarioFeriados {
+  guardarDia(actor: ContextoUsuario, datos: DiaCalendarioNuevo): Promise<void>;
+  corregirDia(actor: ContextoUsuario, id: number, datos: CorreccionDiaCalendario): Promise<void>;
+  eliminarDia(actor: ContextoUsuario, id: number): Promise<void>;
+  consultarCalendario(actor: ContextoUsuario, desde: string, hasta: string): Promise<readonly DiaCalendarioVista[]>;
+  guardarConfirmacion(actor: ContextoUsuario, datos: ConfirmacionFeriadoNueva): Promise<void>;
+  consultarConfirmacion(
+    actor: ContextoUsuario,
+    empleadoId: EmpleadoId,
+    calendarioId: number,
+  ): Promise<ConfirmacionFeriadoVista | null>;
+  consultarConfirmaciones(
+    actor: ContextoUsuario,
+    calendarioId: number,
+  ): Promise<readonly ConfirmacionFeriadoVista[]>;
+}
+
+/** TK-68 · UC-75: carga un feriado nacional o día no laborable en el calendario de la empresa. */
+export function crearGuardarDiaCalendario(registro: Pick<RegistroCalendarioFeriados, "guardarDia">) {
+  return async (actor: ContextoUsuario, datos: DiaCalendarioNuevo): Promise<void> => {
+    exigirPermiso(actor, "feriados:administrar");
+    await registro.guardarDia(actor, validarDiaCalendario(datos));
+  };
+}
+
+/** TK-68 · UC-75: corrige nombre y tipo de un día cargado (la fecha no cambia). */
+export function crearCorregirDiaCalendario(registro: Pick<RegistroCalendarioFeriados, "corregirDia">) {
+  return async (actor: ContextoUsuario, id: number, datos: CorreccionDiaCalendario): Promise<void> => {
+    exigirPermiso(actor, "feriados:administrar");
+    await registro.corregirDia(actor, id, validarCorreccionDiaCalendario(datos));
+  };
+}
+
+/** TK-68 · UC-75: quita un día del calendario; la base lo bloquea si ya tiene confirmaciones. */
+export function crearEliminarDiaCalendario(registro: Pick<RegistroCalendarioFeriados, "eliminarDia">) {
+  return async (actor: ContextoUsuario, id: number): Promise<void> => {
+    exigirPermiso(actor, "feriados:administrar");
+    await registro.eliminarDia(actor, id);
+  };
+}
+
+/** TK-68 · UC-75: consulta el calendario de la empresa activa en un rango inclusivo. */
+export function crearConsultarCalendario(registro: Pick<RegistroCalendarioFeriados, "consultarCalendario">) {
+  return async (actor: ContextoUsuario, desde: string, hasta: string) => {
+    exigirPermiso(actor, "feriados:administrar");
+    const rango = validarRangoCalendario(desde, hasta);
+    return registro.consultarCalendario(actor, rango.desde, rango.hasta);
+  };
+}
+
+/**
+ * TK-68 · UC-76: confirma o corrige los tramos efectivamente trabajados en un
+ * feriado nacional. Sin tramos confirma «no trabajó»; cada guardado reemplaza
+ * los tramos anteriores en una sola transacción, con motivo y auditoría.
+ */
+export function crearGuardarConfirmacionFeriado(registro: Pick<RegistroCalendarioFeriados, "guardarConfirmacion">) {
+  return async (actor: ContextoUsuario, datos: ConfirmacionFeriadoNueva): Promise<void> => {
+    exigirPermiso(actor, "feriados:administrar");
+    await registro.guardarConfirmacion(actor, validarConfirmacionFeriado(datos));
+  };
+}
+
+/** TK-68 · UC-76: consulta la confirmación de un empleado en un feriado; `null` si aún no confirmó. */
+export function crearConsultarConfirmacionFeriado(
+  registro: Pick<RegistroCalendarioFeriados, "consultarConfirmacion">,
+) {
+  return async (actor: ContextoUsuario, empleadoId: EmpleadoId, calendarioId: number) => {
+    exigirPermiso(actor, "feriados:administrar");
+    return registro.consultarConfirmacion(actor, empleadoId, calendarioId);
+  };
+}
+
+/** TK-68 · UC-76: lista las confirmaciones guardadas de un feriado. */
+export function crearConsultarConfirmacionesFeriado(
+  registro: Pick<RegistroCalendarioFeriados, "consultarConfirmaciones">,
+) {
+  return async (actor: ContextoUsuario, calendarioId: number) => {
+    exigirPermiso(actor, "feriados:administrar");
+    return registro.consultarConfirmaciones(actor, calendarioId);
+  };
+}
+
+/** Minutos de trabajo confirmado atribuibles a una fecha calendario de feriado. */
+export interface MinutosFeriadoAtribuidos {
+  readonly empleadoId: EmpleadoId;
+  readonly fecha: string;
+  readonly minutos: number;
+}
+
+/**
+ * TK-68 · RN-LIQ-48: cada feriado toma únicamente el trabajo confirmado
+ * para esa fecha, hasta medianoche. Si el día siguiente también es
+ * feriado, su propia confirmación rige los minutos de ese día.
+ */
+export function minutosAtribuidosPorFecha(
+  confirmaciones: readonly ConfirmacionFeriadoVista[],
+): readonly MinutosFeriadoAtribuidos[] {
+  return confirmaciones
+    .filter((confirmacion) => confirmacion.estado === "CONFIRMADA_CON_TRABAJO")
+    .map(({ empleadoId, fecha, tramos }) => ({
+      empleadoId,
+      fecha,
+      minutos: tramos.reduce((total, tramo) => {
+        const [segmento] = segmentosDeTramoEfectivo(tramo);
+        return total + (segmento ? segmento.fin - segmento.inicio : 0);
+      }, 0),
+    }))
+    .filter((atribuido) => atribuido.minutos > 0)
+    .sort((a, b) => a.fecha.localeCompare(b.fecha)
+      || Number(a.empleadoId) - Number(b.empleadoId));
+}

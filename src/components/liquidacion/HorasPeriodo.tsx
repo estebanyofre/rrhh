@@ -34,6 +34,18 @@ const etiquetaEstado: Record<string, string> = {
   SIN_HORARIO_MANUAL: "Sin horario: carga manual",
 };
 
+/** TK-68: rótulos de la clasificación nocturna (RN-LIQ-50). */
+const etiquetaJornadaNocturna: Record<string, string> = {
+  DIURNA: "Diurna",
+  MIXTA: "Mixta",
+  INTEGRAMENTE_NOCTURNA: "Íntegramente nocturna",
+};
+
+const formatoHora = (minutos: number) =>
+  `${String(Math.floor(minutos / 60)).padStart(2, "0")}:${String(minutos % 60).padStart(2, "0")}`;
+
+const formatoFechaCorta = (iso: string) => iso.split("-").reverse().join("/");
+
 const hoy = () => {
   const actual = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Argentina/Buenos_Aires" }).format(new Date());
   return { anio: Number(actual.slice(0, 4)), mes: Number(actual.slice(5, 7)) };
@@ -208,6 +220,82 @@ export function HorasPeriodo({
                       : "El detalle cargado no permite clasificar las horas extra: revisá los adicionales con tramo, los solapamientos y los recargos vigentes."}
               </Alerta>
             )}
+            {detalle.jornadaNocturna?.efectiva && (
+              <section aria-label="Jornada nocturna" className="space-y-1 text-sm">
+                <p className="font-medium">
+                  Jornada nocturna (estimación desde el horario y los datos registrados)
+                </p>
+                <p>
+                  Sobre el trabajo efectivo del detalle: {detalle.jornadaNocturna.efectiva.horasNocturnas} h
+                  nocturnas en {detalle.jornadaNocturna.efectiva.cantidadDiurnas} diurnas,{" "}
+                  {detalle.jornadaNocturna.efectiva.cantidadMixtas} mixtas y{" "}
+                  {detalle.jornadaNocturna.efectiva.cantidadIntegramenteNocturnas} íntegramente nocturnas.
+                </p>
+                {detalle.jornadaNocturna.efectiva.minutosMixtaEquivalentes > 0 && (
+                  <p className="text-text-2">
+                    Equivalencia de jornada mixta (informativa, art. 200):{" "}
+                    {detalle.jornadaNocturna.efectiva.minutosMixtaEquivalentes} min. Este detalle no la descuenta
+                    ni la paga: la política la define el convenio o RRHH.
+                  </p>
+                )}
+                {detalle.jornadaNocturna.efectiva.cantidadQueExcedenLimiteIntegra > 0 && (
+                  <p className="text-text-2">
+                    Jornadas íntegramente nocturnas por encima del límite general de 7 h:{" "}
+                    {detalle.jornadaNocturna.efectiva.cantidadQueExcedenLimiteIntegra} (informativo).
+                  </p>
+                )}
+                {detalle.jornadaNocturna.efectiva.minutosAdicionalesSinTramo > 0 && (
+                  <p className="text-text-2">
+                    {detalle.jornadaNocturna.efectiva.minutosAdicionalesSinTramo} min adicionales sin tramo horario
+                    no se pudieron clasificar.
+                  </p>
+                )}
+                {detalle.jornadaNocturna.programada && (
+                  <p className="text-text-2">
+                    Desde el horario programado, sin descontar faltas ni vacaciones:{" "}
+                    {detalle.jornadaNocturna.programada.horasNocturnas} h nocturnas en{" "}
+                    {detalle.jornadaNocturna.programada.cantidadJornadas} jornadas.
+                  </p>
+                )}
+                {detalle.jornadaNocturna.feriadosNacionales?.length > 0 && (
+                  <p className="text-text-2">
+                    {detalle.jornadaNocturna.feriadosNacionales.length === 1
+                      ? "Feriado nacional"
+                      : "Feriados nacionales"}: {detalle.jornadaNocturna.feriadosNacionales.map((feriado) =>
+                      `${formatoFechaCorta(feriado.fecha)} (${feriado.nombre}): ` +
+                      (feriado.confirmacion === "CONFIRMADA_CON_TRABAJO"
+                        ? "se usan los tramos confirmados por Administración o RRHH"
+                        : feriado.confirmacion === "CONFIRMADA_SIN_TRABAJO"
+                          ? "confirmado sin trabajo, no computa como jornada efectiva"
+                          : feriado.confirmacion === "SIN_CONFIRMAR"
+                            ? "pendiente de confirmación, no se simula trabajo por horario"
+                            : "sin acceso a las confirmaciones, no se simula trabajo por horario"),
+                    ).join(" · ")}
+                  </p>
+                )}
+                {detalle.jornadaNocturna.franjasAplicadas.length > 0 && (
+                  <p className="text-text-2">
+                    Franja aplicada: {detalle.jornadaNocturna.franjasAplicadas.map((franja) =>
+                      `${formatoHora(franja.desdeMinutos)}–${formatoHora(franja.hastaMinutos)} ` +
+                      `(${franja.origen === "LEGAL" ? "legal" : "categoría"}, ` +
+                      `${formatoFechaCorta(franja.primeraFecha)} a ${formatoFechaCorta(franja.ultimaFecha)})`,
+                    ).join(" · ")}. Sin fichadas, no acredita asistencia real ni importes.
+                  </p>
+                )}
+              </section>
+            )}
+            {detalle.jornadaNocturna?.estado === "SIN_HORARIO" && (
+              <Alerta>
+                Sin horario configurado no se puede clasificar la jornada nocturna: cargá el horario del legajo o
+                adicionales con tramo.
+              </Alerta>
+            )}
+            {detalle.jornadaNocturna?.estado === "SIN_DETALLE" && !detalle.jornadaNocturna.efectiva && (
+              <Alerta>
+                El detalle horario no permite clasificar la jornada nocturna: revisá los tramos cargados y los
+                solapamientos.
+              </Alerta>
+            )}
             {detalle.fechas.length > 0 && (
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
@@ -219,6 +307,8 @@ export function HorasPeriodo({
                       <th scope="col" className="py-2">Pagables</th>
                       <th scope="col" className="py-2">Adicionales</th>
                       <th scope="col" className="py-2">Horas extra</th>
+                      <th scope="col" className="py-2">Jornada nocturna</th>
+                      <th scope="col" className="py-2">Nocturnas efectivas</th>
                       <th scope="col" className="py-2">Notas</th>
                     </tr>
                   </thead>
@@ -230,6 +320,14 @@ export function HorasPeriodo({
                         <td className="py-2">{dia.pagables / 60} h</td>
                         <td className="py-2">{dia.adicionales / 60} h</td>
                         <td className="py-2">{dia.minutosExtra > 0 ? `${dia.minutosExtra / 60} h` : "—"}</td>
+                        <td className="py-2">
+                          {dia.tipoJornadaNocturnaEfectiva
+                            ? (etiquetaJornadaNocturna[dia.tipoJornadaNocturnaEfectiva] ?? dia.tipoJornadaNocturnaEfectiva)
+                            : "—"}
+                        </td>
+                        <td className="py-2">
+                          {dia.minutosNocturnosEfectivos > 0 ? `${dia.minutosNocturnosEfectivos / 60} h` : "—"}
+                        </td>
                         <td className="py-2">
                           {(dia.motivoNoPagable ?? [dia.enVacaciones ? "Vacaciones" : null, dia.esFeriado ? "Feriado" : null]
                             .filter(Boolean).join(" · ")) || "—"}
