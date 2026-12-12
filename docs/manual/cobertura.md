@@ -4,6 +4,8 @@ Este índice relaciona cada pantalla implementada con sus entradas, acciones y l
 
 La comprobación automática verifica que cada `page.tsx` tenga una fila con columnas completas y una referencia a una sección existente. **No verifica por sí sola** que los textos reflejen fielmente la interfaz ni descubre botones nuevos: hay que contrastarlos con los componentes y probar los recorridos cuando cambien.
 
+La [bitácora de revisión](revision-controles.md) registra qué pantallas se contrastaron contra el código y cuáles siguen pendientes; la presencia de una fila aquí no implica que esté auditada.
+
 | Ruta | Entradas y valores | Acciones o resultado | Referencia |
 |---|---|---|---|
 | `/` | Período mensual y unidad disponible; empleado sin filtros | Ver resumen, enlaces de tarjetas y pendientes, desplegar evolución, autogestión | [Inicio](pantallas.md#navegación-inicio-e-indicadores) |

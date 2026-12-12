@@ -1,0 +1,27 @@
+# Bitácora de revisión de controles
+
+[Volver a cobertura](cobertura.md). Revisión estática del código en la rama local, sobre la base `d27e462`. No sustituye una prueba en navegador con datos de demostración. «Revisada» aquí significa que se contrastaron controles visibles y validaciones relevantes contra los archivos citados; **no** afirma que cada caso de negocio haya sido probado.
+
+## Revisadas en esta pasada
+
+| Pantalla | Evidencia consultada | Hallazgo o comprobación incorporada |
+|---|---|---|
+| `/vacaciones/solicitudes` | `src/components/vacaciones/FormularioSolicitud.tsx`, `ListaSolicitudes.tsx`, `ListaRevisionSolicitudes.tsx`, `src/app/(app)/vacaciones/solicitudes/acciones.ts` | Fechas inclusivas, saldo, botones de revisión, motivo de rechazo y advertencia de cobertura. |
+| `/vacaciones/calendario` | `src/app/(app)/vacaciones/calendario/page.tsx`, `src/components/vacaciones/CalendarioVacaciones.tsx` | Selector de mes/unidad, flechas, leyenda y detalle «Ausentes por día» en móvil. |
+| `/vacaciones/configuracion` | `src/app/(app)/vacaciones/configuracion/page.tsx`, `acciones.ts`, `src/components/vacaciones/FormularioEscala.tsx`, `FormularioSaldos.tsx`, `ListaSaldos.tsx`, `FormularioGrupoCobertura.tsx`, `ListaGruposCobertura.tsx` | Límites de escala, controles por pestaña, al menos un integrante y acciones de grupos. |
+| `/liquidacion/planillas` | `src/app/(app)/liquidacion/planillas/page.tsx`, `src/components/liquidacion/FormularioGenerarPlanilla.tsx` | Período, generación y apertura de detalle. |
+| `/liquidacion/planillas/[periodo]` | `src/app/(app)/liquidacion/planillas/[periodo]/page.tsx`, `../acciones.ts`, `src/components/liquidacion/VistaPlanilla.tsx`, `FormulariosLineaPlanilla.tsx`, `FormularioDecisionPresentismo.tsx`, `FormularioEstadoPlanilla.tsx`, `ConfirmacionPagoPlanilla.tsx` | Desglose, alerta, importe de ajuste distinto de cero, devolución y fecha de pago. |
+| `/liquidacion/horas` | `src/components/liquidacion/HorasPeriodo.tsx`, `src/app/(app)/liquidacion/horas/acciones.ts` | Período, selección, propuesta, horas y motivo. |
+| `/liquidacion/horas-adicionales` | `src/components/liquidacion/FormularioHorasAdicionales.tsx`, `src/app/(app)/liquidacion/horas-adicionales/acciones.ts` | Minutos, tramo con extremos distintos, solapamiento y motivo. |
+| `/liquidacion/conceptos` | `src/app/(app)/liquidacion/conceptos/page.tsx`, `acciones.ts`, `src/components/liquidacion/ListaConceptos.tsx`, `FormularioConcepto.tsx`, `DetalleConceptoConfigurable.tsx`, `FormularioTasa.tsx`, `FormularioPresentismo.tsx` | Filtros, alta, vigencia, asignación, tasas y límites de presentismo; no hay editor visual de recargos. |
+| `/administracion/empresa` | `src/components/organizacion/FormularioEmpresa.tsx`, `PanelLogoEmpresa.tsx` | Nombre, CUIT, botones y logo con tipos y tamaño. |
+| `/administracion/unidades` | `src/app/(app)/administracion/unidades/page.tsx`, `acciones.ts`, `src/components/organizacion/ListaUnidades.tsx` | Búsqueda, estado, edición y desactivación con restricciones. |
+| `/administracion/unidades/nueva` | `src/components/organizacion/FormularioAltaUnidad.tsx`, `src/app/(app)/administracion/unidades/acciones.ts` | Código, nombre, duplicados y guardar/cancelar. |
+| `/administracion/unidades/[id]/editar` | `src/components/organizacion/FormularioNombreUnidad.tsx`, `src/app/(app)/administracion/unidades/acciones.ts` | Nombre obligatorio, código fijo y guardar/cancelar. |
+| `/administracion/usuarios` | `src/app/(app)/administracion/usuarios/page.tsx`, `acciones.ts`, `src/components/acceso/ListaUsuarios.tsx`, `AccionRecuperacion.tsx` | Filtros, acciones de Admin, pendientes y enlace de recuperación de un solo uso. |
+| `/administracion/usuarios/nuevo` | `src/components/acceso/FormularioInvitarUsuario.tsx`, `src/app/(app)/administracion/usuarios/acciones.ts` | Campos obligatorios, legajo opcional, unidades y límite de envío. |
+| `/administracion/usuarios/[id]/editar` | `src/components/acceso/FormularioPerfilUsuario.tsx`, `src/app/(app)/administracion/usuarios/acciones.ts` | Perfil, al menos una unidad para jefe y botones. |
+
+## Pendiente de esta auditoría
+
+Falta hacer el mismo contraste exhaustivo y registrar evidencia para Acceso, selección de empresa, Inicio, Indicadores, Personal, Disciplina, Equipos, recibos, Plataforma y páginas de estado. Las fichas del índice de cobertura son un punto de partida, **no una prueba de revisión exhaustiva**. También quedan pendientes las capturas autenticadas con datos ficticios y los recorridos visuales.

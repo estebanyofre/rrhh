@@ -120,17 +120,47 @@ En **Configuración de disciplina**, **Editar** abre la configuración de un tip
 
 Quien opera sobre otra persona usa el buscador y **Ver empleado**. Para solicitar, seleccioná un **Período** disponible con saldo, fechas **Desde** y **Hasta**, y opcionalmente un **Comentario**. El fin debe ser igual o posterior al inicio; se cuentan días corridos, incluidos ambos extremos, y no pueden superar el saldo. Ejemplo: del `01/03/2027` al `03/03/2027` son **3 días**. **Solicitar vacaciones** envía la solicitud; permanece deshabilitado si las fechas no forman un intervalo válido o el saldo no alcanza.
 
+El período debe tener saldo calculado y estar disponible: sus días se pueden pedir desde el 1.º de enero del año siguiente. Si el empleado ya tiene vacaciones aprobadas que se solapan, el sistema puede impedir la aprobación. Si no aparece ningún período disponible, consultá a RRHH.
+
 La cobertura se consulta al elegir fechas. Un aviso no bloquea por sí mismo el envío ni la aprobación. En revisión, usá las pestañas **Pendientes**, **Aprobadas** e **Historial**. **Aprobar** abre una confirmación; **Aprobar solicitud** confirma y descuenta los días del saldo. **Rechazar** abre una confirmación con **Motivo del rechazo** obligatorio; **Rechazar solicitud** confirma y los días no se descuentan. La cancelación depende de estado, fecha y permiso.
+
+En la lista propia, **Cancelar** abre el diálogo y **Cancelar solicitud** confirma; si estaba aprobada, los días vuelven al saldo. Cerrá el diálogo sin confirmar para conservar la solicitud.
 
 En el calendario elegí **Mes** y **Unidad de negocio** (o Todas), y pulsá **Ver mes**. Las flechas **Mes anterior** y **Mes siguiente** cambian el mes conservando la unidad. Las aprobadas se muestran en verde y las solicitadas en amarillo.
 
+En escritorio, cada fila corresponde a una persona y cada columna a un día; la fila **Ausentes** muestra el total diario. En móvil se presenta la lista de períodos y, cuando hay ausencias, **Ausentes por día** despliega sus cantidades.
+
 ### Saldos, escala y cobertura
 
-En **Configuración**, las pestañas son **Saldos del período**, **Escala de antigüedad** y **Cobertura de vacaciones**. En Saldos elegí el año y pulsá **Ver período** para consultar; **Calcular saldos del período** calcula o actualiza a quienes trabajaron en él. Los saldos con solicitudes aprobadas no se modifican.
+En **Configuración**, las pestañas son **Saldos del período**, **Escala de antigüedad** y **Cobertura de vacaciones**:
 
-En **Escala de antigüedad**, cada fila indica **Hasta (años)**, inclusive, y **Días corridos**. Los topes deben ser enteros crecientes; el siguiente tramo empieza automáticamente un año después y el último queda sin tope. Los días admiten enteros de **1 a 32767**. **Agregar tramo** divide el tramo final; **Quitar** elimina uno y el siguiente cubre ese rango; **Descartar cambios** restaura la última escala guardada y **Guardar escala** la registra.
+| Pestaña o control | Valores y funcionamiento |
+|---|---|
+| **Saldos del período → Período** | Elegí un año de la lista. **Ver período** cambia la consulta; no calcula saldos. El servidor admite años de 1900 a 32767. |
+| **Calcular saldos del período** | Calcula o actualiza para quienes trabajaron en el año elegido. No modifica saldos con solicitudes aprobadas. Si la escala no cubre a todos, corregila antes de reintentar. |
+| Tabla de saldos | Muestra empleado, antigüedad, días que corresponden, trabajados, usados, pendientes y progreso. Es de consulta: sus celdas no son editables. |
+| **Escala de antigüedad → Hasta (años)** | Tope entero **inclusive**; el primer tramo empieza en 0 y cada siguiente empieza en el tope anterior más 1. El tope ingresado debe ser al menos un año mayor que el inicio del tramo y como máximo 32766; el último tramo es **Sin tope**. |
+| **Días corridos** | Entero de **1 a 32767** para cada tramo, incluso el último sin tope. |
+| **Agregar tramo** | Inserta un tramo con tope antes del tramo sin tope; completá su límite y días. Si faltan topes válidos o no queda espacio, no agrega. |
+| **Quitar** | Elimina ese tramo con tope y el siguiente cubre su rango. El tramo final sin tope no muestra esta acción. |
+| **Descartar cambios** | Devuelve el formulario a la última escala guardada; no cambia la base. Está deshabilitado si no hay cambios. |
+| **Guardar escala** | Valida todos los tramos y registra la escala completa; si hay error señala el campo correspondiente. |
 
-Para cobertura, ingresá **Nombre del grupo** (obligatorio, hasta **60 caracteres**), **Cobertura mínima** (entero de **1 a 99**) y seleccioná manualmente integrantes. **Crear grupo** o **Guardar cambios** registra la configuración. En un grupo activo, **Editar** carga sus datos en el formulario y **Desactivar** abre la confirmación **Desactivar grupo**: deja de generar advertencias, pero conserva datos e historial. Un aviso posterior puede mostrar conflictos con vacaciones ya aprobadas, sin modificarlas.
+Ejemplo de escala: primer tramo de 0 a 5 años con 14 días; agregá otro tramo hasta 10 años con 21 días; el último queda de 11 años en adelante, con los días que defina la organización. Los valores son ilustrativos, no reemplazan el convenio aplicable.
+
+En **Cobertura de vacaciones**:
+
+| Campo o acción | Valores y funcionamiento |
+|---|---|
+| **Nombre del grupo** | Obligatorio, hasta **60 caracteres**; no puede duplicar otro grupo. |
+| **Cobertura mínima** | Entero obligatorio de **1 a 99**, cantidad de integrantes que deberían tener jornada ese día. |
+| **Integrantes** | Marcá manualmente al menos **una persona** en las casillas. Las categorías no agregan integrantes automáticamente. |
+| **Crear grupo** | Guarda el grupo nuevo y activo. |
+| **Editar** | En un grupo activo, carga nombre, mínimo e integrantes existentes en el formulario. |
+| **Guardar cambios** | Guarda el grupo que se está editando. Si encuentra conflictos con vacaciones ya aprobadas en el año siguiente, los informa sin cambiar esas solicitudes. |
+| **Desactivar** → **Desactivar grupo** | Abre y confirma la desactivación. El grupo deja de generar advertencias y conserva sus datos e historial. Cancelar la confirmación no lo desactiva. |
+
+Ejemplo: seleccioná tres integrantes y un mínimo de 2; la pantalla advierte si, en las fechas consultadas, la cobertura disponible cae por debajo de 2. La advertencia no bloquea.
 
 ## Liquidación
 
@@ -138,7 +168,9 @@ Para cobertura, ingresá **Nombre del grupo** (obligatorio, hasta **60 caractere
 
 En el listado elegí **Período** (mes y año entre enero de 1900 y diciembre de 9999) y pulsá **Generar período** para crear el borrador. El nombre del período abre el detalle. Allí **Generar período** crea el borrador si aún no existe y **Recalcular**, cuando está habilitado, actualiza su cálculo. Revisá cada línea y sus advertencias. Una línea bloqueada o una decisión de presentismo pendiente puede impedir el envío.
 
-En un borrador editable, **Agregar ajuste** solicita **Descripción** y **Importe**; un importe negativo descuenta. **Guardar ajuste** aplica ese ajuste. **Cambiar forma de pago** exige elegir una de las disponibles; **Guardar forma de pago** aplica el cambio a la línea. Para presentismo, el **Motivo** es opcional: **Aplicar presentismo** suma la propuesta, **Descartar presentismo** la descarta y **Revertir presentismo** vuelve a dejar pendiente una decisión previa.
+En cada fila, **Ver desglose** abre o cierra alertas, remuneración bruta, descuentos, contribuciones, ajustes, costo y conceptos. Las alertas pueden indicar, entre otras cosas, categoría o precio faltantes, horas sin cargar, falta de CUIT/CUIL, ausencia de CBU o alias, faltas pendientes o neto negativo. El resumen superior muestra cuántas líneas están bloqueadas, con advertencia o con presentismo pendiente.
+
+En un borrador editable, **Agregar ajuste** solicita **Descripción** no vacía e **Importe** distinto de cero con hasta dos decimales; un importe negativo descuenta. Ejemplos: `1500,50` suma; `-200,00` descuenta. **Guardar ajuste** registra el cambio y recalcula la línea. **Cambiar forma de pago** exige elegir una de las disponibles; **Guardar forma de pago** aplica el cambio a la línea. Para presentismo, el **Motivo** es opcional: **Aplicar presentismo** suma la propuesta, **Descartar presentismo** la descarta y **Revertir presentismo** vuelve a dejar pendiente una decisión previa. Si cambia la propuesta después de una decisión, puede volver a pendiente y mostrar el aviso correspondiente.
 
 **Enviar a Finanzas** cambia el estado si se cumplen las condiciones. Enviada, **Devolver** solicita motivo y devuelve a borrador; **Exportar a Excel** descarga la planilla; **Confirmar pago** pide confirmación y la deja pagada e inmutable. Una planilla pagada puede exportarse, pero no editarse.
 
@@ -150,12 +182,12 @@ Elegí **Período** (mes y año entre 2000 y 2100) y seleccioná un **Empleado**
 
 ### Horas adicionales
 
-Elegí empleado y fecha. En **Modo**, seleccioná:
+Elegí empleado y fecha. Al elegir el empleado se consultan las cargas existentes de su legajo. En **Modo**, seleccioná:
 
 | Modo | Dato válido |
 |---|---|
 | Minutos | Entero entre **1 y 1440**; por ejemplo `90` equivale a una hora y media. |
-| Tramo | **Desde** y **Hasta** en `HH:MM`; si el fin es anterior al inicio, cruza medianoche. |
+| Tramo | **Desde** y **Hasta** en `HH:MM`; no pueden ser iguales. Si el fin es anterior al inicio, cruza medianoche. El sistema rechaza tramos que se solapen con otra carga de la misma fecha. |
 
 Ingresá **Motivo**, obligatorio, y elegí **Guardar carga**. Al seleccionar empleado se muestran sus cargas; quedan auditadas, sin efecto en el sueldo hasta que una regla aprobada las use.
 
@@ -177,7 +209,7 @@ En los detalles de aportes y contribuciones se muestra **Nueva tasa**, con **Tas
 
 **Recargos de horas:** la pantalla **Horas trabajadas** puede mostrar tipo de recargo, horas e importe propuesto. Aunque existe lógica interna para configurarlos, en las pantallas actuales no se encontró un formulario ni botón de configuración de recargos; no se pueden configurar desde **Conceptos y tasas** mediante esta interfaz. Consultá al administrador antes de depender de esa configuración.
 
-Para presentismo elegí **Categoría**, **Rige desde**, **Forma** (monto fijo o porcentaje), **Base** y **Valor**. El campo de ejemplo permite ver una simulación sin guardar. **Guardar configuración** registra la vigencia; RRHH debe aplicar o descartar cada propuesta en el borrador. Revisá las reglas y tasas con el responsable contable.
+Para presentismo elegí **Categoría**, **Rige desde** (mes), **Forma** (monto fijo o porcentaje), **Base** (salario básico o bruto sin faltas) y **Valor**. El monto fijo debe ser mayor que cero y tener hasta dos decimales; el porcentaje debe estar entre 0 y 100 con hasta tres decimales. **Ejemplo con una base de ($)** modifica únicamente la simulación visible, no guarda esa base como configuración. **Guardar configuración** registra la vigencia; RRHH debe aplicar o descartar cada propuesta en el borrador. La pantalla informa que una falta injustificada elimina el presentismo y las justificadas o pendientes lo prorratean. Revisá las reglas y tasas con el responsable contable.
 
 ## Equipos, depósitos y movimientos
 
@@ -230,6 +262,8 @@ En **Unidades**, el alta requiere **Código** único y **Nombre**. **Guardar** c
 El listado permite buscar por **nombre o correo** y filtrar por **Perfil** y **Estado** (Activos o Inactivos). **Invitar usuario** abre el formulario. Para invitar, completá **Nombres**, **Apellido** y **Correo del destinatario** obligatorios, elegí un **Perfil** permitido y, opcionalmente, un **Legajo** sin usuario. Para **Jefe de unidad**, marcá al menos una unidad. La casilla **Enviar la invitación por correo** solicita el envío; sin ella, cuando se genera un enlace, copialo y compartilo de forma segura. Si la persona ya tiene cuenta, la invitación puede quedar pendiente para aceptarla al entrar.
 
 **Guardar** crea o invita según corresponda; **Cancelar** vuelve. En edición, cambiá perfil y alcance permitidos y guardá. **Activar/Desactivar** modifica el acceso sin borrar historial y puede pedir confirmación. **Restablecer contraseña**, cuando se ofrece, genera un enlace para compartir de forma segura; no reactiva membresías.
+
+En el listado, **Editar** perfil y alcance y **Activar/Desactivar** están disponibles para Admin; esas últimas acciones no aparecen para una invitación pendiente. RRHH puede invitar con los perfiles que le permite el sistema y generar enlaces de recuperación. En el diálogo **Restablecer contraseña**, **Sí, generar enlace** produce un enlace de un solo uso, visible una sola vez; copialo antes de **Cerrar** y compartilo solo con su destinatario. **Cancelar** cierra el diálogo sin generarlo. Si un correo de invitación supera el límite de envío, esperá o desmarcá el envío por correo para generar un enlace, según indique el mensaje.
 
 ### Super admin: plataforma y empresas
 
