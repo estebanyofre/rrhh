@@ -88,6 +88,24 @@
 | `/plataforma/empresas` | `src/app/(plataforma)/plataforma/empresas/page.tsx` | Redirección al resumen de plataforma. |
 | `/plataforma/empresas/nueva` | `src/app/(plataforma)/plataforma/empresas/nueva/page.tsx`, `src/app/(plataforma)/plataforma/acciones.ts` | Campos de empresa y administrador, validación, creación y cancelar. |
 
+## Contraste en navegador con datos ficticios
+
+Se realizaron recorridos Playwright de **solo lectura** en una instalación demo aislada. Se abrieron formularios y diálogos, se cancelaron las acciones y se descargaron archivos de consulta; **no se enviaron guardados en esta pasada**. Las comprobaciones siguientes acreditan la presencia y el comportamiento observado de esos controles, no el resultado de registrar, borrar o pagar.
+
+| Pantallas o módulos | Comprobado en navegador | Pendiente de prueba funcional |
+|---|---|---|
+| Acceso y empresas | Campos de acceso, error de credenciales, enlace y formulario de recuperación, selección de empresa. | Envío de recuperación y aceptación o rechazo de membresías en esta pasada. |
+| Inicio e indicadores | Cambio de período, filtros y bloques; descarga CSV para perfiles habilitados y ausencia del botón para jefe. | Comprobar el cálculo de agrupación trimestral y sus resultados. |
+| Personal y categorías | Búsqueda, alta y edición visibles, pestañas, baja y cambios de asignación; vista previa de horario; formulario de categoría y nuevo precio. | Guardar legajos, bajas, asignaciones, horarios, categorías o precios. |
+| Disciplina | Listado y calendario de faltas, formularios, revisión con jornada y minutos, confirmación de borrado; formulario de sanción, anulación y edición de nivel abiertos sin confirmar. | Justificación propia, registros, aprobación, rechazo, borrado y anulación. Admin recibió «No encontrado» al intentar abrir un detalle de falta; RRHH y jefe sí pudieron consultar los casos probados. |
+| Vacaciones | Contador de tres días, formularios y diálogos de revisión, calendario y navegación mensual; vista de saldos y edición descartada de escala. | En esta pasada no se confirmó ninguna solicitud, aprobación, rechazo, cálculo de saldos ni cambio de escala o cobertura; queda por comprobar la advertencia de cobertura mínima. |
+| Liquidación | Estados de planilla, desglose, formularios de ajuste y devolución, diálogo de pago cancelado, exportación Excel, inmutabilidad visible de pagada; formularios de horas, conceptos y presentismo, y simulación sin guardar. | Transiciones y guardados de planilla, horas, conceptos y presentismo; asignación de bonificación y decisiones de presentismo en borrador. |
+| Equipos | Catálogos, búsqueda, libro de movimientos, tipos de movimiento, renovaciones y formularios de entrega y devolución. | Guardar movimientos, entregas, devoluciones, catálogos o bajas. |
+| Administración y plataforma | Formularios de empresa, unidades, usuarios y alta de empresa; confirmaciones de recuperación, suspensión y reactivación abiertas y canceladas. | Guardar cambios, generar enlaces, invitar, crear empresa o cambiar estados en esta pasada. |
+| Mis recibos | Desglose y descarga PDF de una planilla pagada. | No hay guardados en esta pantalla. |
+
+En el listado y algunos detalles de conceptos se observó que tasas en milésimas se muestran como porcentaje sin convertir; la advertencia está en [Conceptos, tasas y presentismo](pantallas.md#conceptos-tasas-y-presentismo) y en la [galería](capturas.md#liquidación). Los resultados detallados de la pasada se generaron fuera del repositorio, en el directorio de evidencia de la demo; no contienen credenciales.
+
 ## Pendiente de esta auditoría
 
-Las 56 rutas tienen revisión estática registrada; esto no sustituye pruebas funcionales ni garantiza que cada caso de negocio esté cubierto. Quedan pendientes las capturas autenticadas con datos ficticios y los recorridos visuales. El índice de cobertura verifica estructura, no exactitud semántica.
+Las 56 rutas tienen revisión estática registrada; esto no sustituye pruebas funcionales ni garantiza que cada caso de negocio esté cubierto. La [galería de capturas](capturas.md) incluye imágenes autenticadas con datos ficticios y sus estados; una captura acredita lo que se veía en ese momento, no que se haya ejecutado cada botón ni comprobado el resultado de cada ejemplo. Quedan pendientes los guardados y casos señalados arriba, además de contrastar los ejemplos nuevos cuando se incorporen. El índice de cobertura verifica estructura, no exactitud semántica.

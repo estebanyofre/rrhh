@@ -179,11 +179,15 @@ Las rutas con `[id]`, `[lineaId]` o `[periodo]` se abren desde un registro exist
 
 ![Solicitudes de vacaciones, jefe de unidad](img/jefe-vacaciones-aprobacion.png)
 
-`/vacaciones/solicitudes` · `img/jefe-vacaciones-aprobacion.png` — El jefe puede ver y revisar solicitudes, pero no pedir las suyas («Tu perfil puede ver las solicitudes, pero no pedir vacaciones»). En la demo sus pendientes están vacíos porque la solicitud pendiente pertenece a otra unidad fuera de su alcance.
+`/vacaciones/solicitudes` · `img/jefe-vacaciones-aprobacion.png` — El jefe ve una solicitud pendiente dentro de su unidad y puede abrir las acciones de aprobación o rechazo. No puede pedir sus propias vacaciones desde este perfil.
 
 ![Solicitudes de vacaciones, empleado](img/empleado-vacaciones.png)
 
 `/vacaciones/solicitudes` · `img/empleado-vacaciones.png` — El empleado ve sus solicitudes y puede cancelar la propia mientras esté pendiente. «Nueva solicitud» informa que no hay un período habilitado para pedir: estado de la demo, no un error.
+
+![Formulario de vacaciones habilitado para empleado](img/empleado-vacaciones-formulario.png)
+
+`/vacaciones/solicitudes` · `img/empleado-vacaciones-formulario.png` — Con saldo habilitado, el empleado puede elegir el período disponible y completar las fechas de una nueva solicitud.
 
 ![Calendario de vacaciones](img/vacaciones-calendario.png)
 
@@ -252,6 +256,8 @@ Las rutas con `[id]`, `[lineaId]` o `[periodo]` se abren desde un registro exist
 ![Conceptos con perfil Finanzas](img/finanzas-conceptos.png)
 
 `/liquidacion/conceptos` · `img/finanzas-conceptos.png` — La misma pantalla con perfil Finanzas.
+
+> **Atención: porcentajes mostrados incorrectamente.** En estas capturas, algunas tasas aparecen expresadas en milésimas de punto sin convertir: por ejemplo, `11000 %` corresponde a **11 %**. No uses la cifra mostrada como porcentaje real; verificá la tasa con el responsable de liquidación. Las imágenes muestran el comportamiento actual de la interfaz, pendiente de corrección.
 
 ## Equipos
 
@@ -353,13 +359,9 @@ Pantallas del super admin; la plataforma no muestra ni opera datos internos de p
 - **`/miperfil/recibos/[linea]` no es una pantalla.** Esa ruta expone directamente la descarga del PDF del recibo. El detalle se consulta en la misma pantalla de recibos con «Ver desglose» (`empleado-recibo-desglose.png`).
 - **Perfiles con alcance reducido.** Las capturas `jefe-*` y `empleado-*` muestran la misma pantalla que las generales con un perfil distinto: cambian el menú, las columnas y las acciones disponibles. Es el efecto esperado del alcance, no pantallas separadas.
 - **Detalle de falta capturado con RRHH.** En `/disciplina/faltas/[id]` la visibilidad y las acciones sobre un registro dependen del perfil y el alcance; la captura principal usa el perfil RRHH y la complementaria, el jefe de la unidad.
-- **Estados de registros visibles en la demo.** Solicitud de vacaciones Solicitada (amarillo) y Aprobada (verde) en el calendario; planilla enviada a Finanzas en el detalle; horas congeladas por planilla pagada en Horas; y «Todavía no hay un período de vacaciones disponible para pedir» para el empleado, porque la demo no tiene un período habilitado.
+- **Estados de registros visibles en la demo.** Solicitud de vacaciones Solicitada (amarillo) y Aprobada (verde) en el calendario; planilla enviada a Finanzas en el detalle; horas congeladas por planilla pagada en Horas; y capturas del empleado con y sin período de vacaciones habilitado, tomadas en momentos distintos.
 - **Valores vacíos esperados.** En el inicio de la demo el período corriente no tiene planilla pagada y el costo laboral muestra «—».
 
 ## Pendientes de captura
 
-Variantes que quedaron fuera de la demo por decisiones de datos, no por pantallas ausentes:
-
-1. Jefe de unidad con una solicitud de vacaciones pendiente **dentro de su alcance**: en la demo la única solicitud pendiente pertenece a una unidad fuera del alcance del jefe capturado.
-2. Empleado con un **período de vacaciones habilitado**, para mostrar el formulario de solicitud: la demo no tiene creado el período siguiente.
-3. Captura dedicada del listado de `/plataforma/empresas`: hoy la ruta redirige a `/plataforma` y queda cubierta por su resumen.
+La ruta `/plataforma/empresas` no tiene captura propia porque redirige a `/plataforma`, cuyo resumen sí está capturado.
