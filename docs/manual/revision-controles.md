@@ -66,6 +66,17 @@
 | `/empresas` | `src/app/(empresas)/empresas/page.tsx`, `src/app/(empresas)/empresas/acciones.ts` | Invitaciones, membresías, acciones y bloqueo por empresa suspendida. |
 | `/sin-permiso` | `src/app/(app)/sin-permiso/page.tsx`, `src/components/acceso/SinPermiso.tsx` | Mensaje, solicitud de habilitación y regreso al inicio. |
 
+## Disciplina revisada
+
+| Pantalla | Evidencia consultada | Hallazgo o comprobación incorporada |
+|---|---|---|
+| `/disciplina/faltas` | `src/app/(app)/disciplina/faltas/page.tsx`, `src/app/(app)/disciplina/faltas/acciones.ts`, `src/components/disciplina/ListaFaltas.tsx`, `src/components/disciplina/CalendarioFaltas.tsx` | Filtros, navegación mensual, detalle y confirmación de borrado. |
+| `/disciplina/faltas/nueva` | `src/app/(app)/disciplina/faltas/nueva/page.tsx`, `src/app/(app)/disciplina/faltas/acciones.ts`, `src/components/disciplina/FormularioRegistroFalta.tsx` | Selección, fechas, inicio no futuro, solapamientos y resultado al guardar. |
+| `/disciplina/faltas/[id]` | `src/app/(app)/disciplina/faltas/[id]/page.tsx`, `src/app/(app)/disciplina/faltas/[id]/acciones.ts`, `src/app/(app)/disciplina/faltas/[id]/revision.ts`, `src/app/(app)/disciplina/faltas/[id]/eliminar.ts`, `src/components/disciplina/FormularioJustificacion.tsx`, `src/components/disciplina/FormularioRevision.tsx`, `src/components/disciplina/FormularioBorrarFalta.tsx` | Estados, certificado, revisión, casilla de borrado y restricción de período pagado. |
+| `/disciplina/sanciones` | `src/app/(app)/disciplina/sanciones/page.tsx`, `src/app/(app)/disciplina/sanciones/acciones.ts`, `src/components/disciplina/ListaSanciones.tsx` | Filtros, anulación definitiva con motivo y permiso de RRHH. |
+| `/disciplina/sanciones/nueva` | `src/app/(app)/disciplina/sanciones/nueva/page.tsx`, `src/app/(app)/disciplina/sanciones/acciones.ts`, `src/components/disciplina/FormularioRegistroSancion.tsx` | Fechas del hecho y aplicación, motivo, selección y confirmación. |
+| `/disciplina/configuracion` | `src/app/(app)/disciplina/configuracion/page.tsx`, `src/app/(app)/disciplina/configuracion/acciones.ts`, `src/components/disciplina/FormularioCatalogo.tsx` | Nombre y números válidos, edición, confirmación y conservación de condiciones anteriores. |
+
 ## Pendiente de esta auditoría
 
-Falta hacer el mismo contraste exhaustivo y registrar evidencia para Inicio, Indicadores, Disciplina, recibos y Plataforma. Las fichas del índice de cobertura son un punto de partida, **no una prueba de revisión exhaustiva**. También quedan pendientes las capturas autenticadas con datos ficticios y los recorridos visuales.
+Falta hacer el mismo contraste exhaustivo y registrar evidencia para Inicio, Indicadores, recibos y Plataforma. Las fichas del índice de cobertura son un punto de partida, **no una prueba de revisión exhaustiva**. También quedan pendientes las capturas autenticadas con datos ficticios y los recorridos visuales.

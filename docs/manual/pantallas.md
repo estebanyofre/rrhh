@@ -120,7 +120,13 @@ En el listado buscá y filtrá; **Registrar falta** abre el formulario y **Ver d
 
 El listado permite elegir **Mes**, buscar por **empleado o tipo** y filtrar por **Tipo** y **Estado**; también muestra un calendario de las faltas filtradas. **Limpiar filtros** vuelve a la consulta inicial.
 
+**Mes anterior** y **Mes siguiente** cambian el mes desde el calendario y reinician los demás filtros. El nombre de una ficha abre el detalle cuando el perfil puede consultarlo. En cada fila, **Borrar** abre una confirmación: **Sí, borrar** elimina la falta y sus certificados; cancelar conserva ambos. La operación no se permite si corresponde a un período con planilla pagada.
+
+Al registrar, **Fecha desde** no puede ser futura; el intervalo debe estar dentro de las fechas laborales del empleado y no puede solaparse con otra falta. Al guardar correctamente aparece **Falta registrada** en el formulario; **Volver a faltas** y **Cancelar** regresan al listado sin enviar. Ejemplo: para una falta de un día ya transcurrido, seleccioná el empleado y el tipo disponibles e ingresá `05/04/2026` en ambas fechas.
+
 En el detalle, la justificación pide **Motivo** y, según el tipo de falta, **Certificado** obligatorio u opcional. El archivo admitido es PDF, JPG, PNG o WEBP, hasta **10 MB**. **Enviar justificación** la deja pendiente de revisión. **Ver** o **Descargar** abre o descarga cada certificado. El revisor puede consultar la jornada programada y los minutos que descuentan, ingresar **Motivo**, obligatorio para rechazar, y elegir **Aprobar justificación** o **Rechazar justificación**. La acción de borrar una falta, si está disponible, requiere confirmación y está limitada por el cierre del período.
+
+El formulario de justificación aparece para la falta propia cuando está sin justificar o rechazada; el de revisión aparece cuando está pendiente de revisión y el usuario tiene acceso. En el detalle, **Borrar esta falta** despliega la confirmación: marcá la casilla y elegí **Borrar definitivamente**. Se eliminan también los certificados y se vuelve al listado. **Volver a faltas** regresa sin enviar. Una planilla pagada impide justificar, revisar o borrar la falta correspondiente.
 
 ### Sanciones y configuración
 
@@ -128,7 +134,13 @@ En el detalle, la justificación pide **Motivo** y, según el tipo de falta, **C
 
 En el listado buscá por **empleado, motivo o nivel**; los filtros son **Nivel** y **Estado** (Vigentes, Vencidas o Anuladas). **Registrar sanción** abre el formulario; la acción de anulación solo aparece si está autorizada.
 
+La **Fecha del hecho** no puede ser posterior a la **Fecha de aplicación**, y esta última no puede ser futura; las fechas deben estar dentro del período laboral del empleado. El motivo breve no puede estar vacío. El vencimiento se calcula según el nivel elegido. **Guardar** muestra la confirmación en el formulario; **Cancelar** o **Volver a sanciones** vuelve al listado sin enviar. Ejemplo: hecho `03/04/2026` y aplicación `05/04/2026`, si ambas fechas corresponden a un período laboral válido y la aplicación ya ocurrió.
+
+Para RRHH con permiso de anulación, **Anular** abre una confirmación en cada sanción no anulada. Ingresá un **Motivo de la anulación** no vacío y elegí **Anular definitivamente**; la sanción queda marcada como anulada y conserva su historial. Cerrar o cancelar la confirmación no la anula.
+
 En **Configuración de disciplina**, **Editar** abre la configuración de un tipo o nivel; **Guardar** aplica y **Cancelar** descarta la edición. Un tipo tiene **Nombre**, **Activo**, **Descuenta sueldo si la falta no está justificada** y **Exige certificado al justificar**. Un nivel tiene **Nombre**, **Activo**, **Peso de riesgo** y **Vigencia en meses**; ambos números son enteros de **1 a 32767**.
+
+El nombre no puede quedar vacío y el código mostrado no se edita. Tras guardar, el editor se cierra y muestra **Cambios guardados**; si falla, muestra el error y conserva los datos ingresados. Los cambios de descuento y certificado se aplican a faltas nuevas: las ya registradas conservan sus condiciones.
 
 ## Vacaciones
 
