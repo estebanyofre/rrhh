@@ -32,10 +32,10 @@ export class DrizzleRegistroInvitacion implements RegistroInvitacion {
       const error = fila?.error;
       if (error === "USR-USUARIO-INEXISTENTE") return null;
       if (error) throw new DomainError(error);
-      const [usuario] = await tx.execute<{ id: string }>(sql`
-        select id::text as id from public.usuarios where lower(email) = lower(${datos.email}) limit 1
+      const [usuario] = await tx.execute<{ id: string | null }>(sql`
+        select private.id_usuario_por_email(${datos.email})::text as id
       `);
-      return usuario ? uuidDe<"Usuario">(usuario.id) : null;
+      return usuario?.id ? uuidDe<"Usuario">(usuario.id) : null;
     });
   }
 

@@ -1,5 +1,5 @@
 BEGIN;
-SELECT plan(18);
+SELECT plan(21);
 
 -- TK-39 (ADR 0015): membresias, empresa activa, super admin de plataforma.
 SELECT set_config('test.demo1',
@@ -95,6 +95,21 @@ SELECT is(
   (SELECT activa FROM private.listar_empresas_plataforma()
    WHERE id = current_setting('test.empresa_x')::bigint),
   false, 'UC-56: la empresa suspendida se ve en el listado de plataforma');
+
+-- UC-54: un ADMIN de empresa invita a un usuario existente de otra empresa.
+SELECT set_config('app.usuario_id', '00000000-0000-4000-8000-000000000101', true);
+SELECT set_config('app.empresa_id', current_setting('test.demo1'), true);
+SELECT is(
+  private.registrar_invitacion_existente('admin2@rrhh.local', 'EMPLEADO', ARRAY[]::bigint[], NULL::bigint),
+  NULL, 'UC-54: el ADMIN invita al usuario existente de la segunda empresa');
+SELECT is(
+  (SELECT estado::text FROM public.empresa_usuarios eu
+   WHERE eu.empresa_id = current_setting('test.demo1')::bigint
+     AND eu.usuario_id = '00000000-0000-4000-8000-000000000106'),
+  'PENDIENTE', 'UC-54: queda pendiente en la empresa que invita');
+SELECT is(
+  private.registrar_invitacion_existente('admin2@rrhh.local', 'EMPLEADO', ARRAY[]::bigint[], NULL::bigint),
+  'USR-YA-ES-MIEMBRO', 'UC-54: reinvitarlo devuelve membresía existente');
 
 SELECT * FROM finish();
 ROLLBACK;

@@ -36,7 +36,10 @@ export function perfilesParaInvitar(actor: ContextoUsuario): readonly CodigoPerf
 }
 
 export function crearInvitarUsuario(auth: ProveedorInvitaciones, registro: RegistroInvitacion) {
-  return async (actor: ContextoUsuario, datos: DatosInvitacion): Promise<{ id: UsuarioId; enlace: string | undefined }> => {
+  return async (
+    actor: ContextoUsuario,
+    datos: DatosInvitacion,
+  ): Promise<{ id: UsuarioId; enlace: string | undefined; pendiente?: boolean }> => {
     exigirPermiso(actor, "usuarios:administrar");
     if (!perfilesParaInvitar(actor).includes(datos.perfil)) {
       throw new DomainError("AUT-PERMISO-INSUFICIENTE");
@@ -51,7 +54,7 @@ export function crearInvitarUsuario(auth: ProveedorInvitaciones, registro: Regis
     // TK-39 · UC-54: quien ya existe no se recrea en Auth; queda PENDIENTE
     // hasta que acepte (UC-58). El super admin nunca es invitable.
     const existente = await registro.invitarExistente(actor, { ...datos, email, unidades });
-    if (existente !== null) return { id: existente, enlace: undefined };
+    if (existente !== null) return { id: existente, enlace: undefined, pendiente: true };
 
     const { id, enlace } = await auth.invitar(email, datos.enviarCorreo ?? false);
     try {

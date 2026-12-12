@@ -517,7 +517,7 @@ Depende de: todo el sistema actual (reemplaza `RN-ORG-08`). Cubre UC-53 a UC-58 
 - [x] Aislamiento por empresa en RLS y funciones `private.*`, con tests cruzados entre empresas.
 - [x] Invitaciones por membresía (existente → `PENDIENTE` → aceptar/rechazar) y CRUD de usuarios por empresa activa.
 - [x] Plataforma del super admin: estadísticas agregadas, crear empresa + primer administrador, suspender/reactivar, script de arranque del super admin.
-- [x] Interfaz de cambio de empresa; recorrido verificado en integración (RLS/contexto con `rrhh_app`) y pgTAP. Queda la demo visual autenticada con el usuario.
+- [x] Interfaz de cambio de empresa; recorrido verificado en integración (RLS/contexto con `rrhh_app`), pgTAP y recorrido autenticado con navegador contra el Supabase local (super admin crea empresa, aceptación de invitación, cambio de empresa, invitación cruzada y rechazo, suspensión/reactivación).
 
 ## 5. Lo que queda fuera de este plan
 

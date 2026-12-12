@@ -516,7 +516,7 @@ GRANT EXECUTE ON FUNCTION private.registrar_invitacion(uuid, text, text, text, t
 -- no lo expone, y recien al aceptar accede a sus propios datos.
 DROP FUNCTION IF EXISTS private.registrar_invitacion_existente(text, text, bigint[]);
 CREATE FUNCTION private.registrar_invitacion_existente(
-  correo text, perfil text, unidades bigint[], legajo bigint DEFAULT NULL
+  correo text, perfil text, unidades bigint[], legajo_id bigint DEFAULT NULL
 ) RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $$
 DECLARE
@@ -543,9 +543,9 @@ BEGIN
   FROM public.usuarios u WHERE lower(u.email) = lower(btrim(correo));
   IF NOT FOUND THEN RETURN 'USR-USUARIO-INEXISTENTE'; END IF;
   IF invitado.es_super_admin THEN RETURN 'USR-SUPERADMIN-NO-INVITABLE'; END IF;
-  IF legajo IS NOT NULL AND NOT EXISTS (
+  IF legajo_id IS NOT NULL AND NOT EXISTS (
     SELECT 1 FROM public.empleados e
-    WHERE e.id = legajo AND e.empresa_id = private.empresa_activa_id()
+    WHERE e.id = legajo_id AND e.empresa_id = private.empresa_activa_id()
       AND (e.usuario_id IS NULL OR e.usuario_id = invitado.id)
   ) THEN
     RETURN 'USR-LEGAJO-YA-VINCULADO';
@@ -571,9 +571,9 @@ BEGIN
     SELECT DISTINCT private.empresa_activa_id(), invitado.id, unidad
     FROM unnest(unidades) AS u(unidad);
   END IF;
-  IF legajo IS NOT NULL THEN
+  IF legajo_id IS NOT NULL THEN
     UPDATE public.empleados SET usuario_id = invitado.id
-    WHERE id = legajo AND empresa_id = private.empresa_activa_id();
+    WHERE id = legajo_id AND empresa_id = private.empresa_activa_id();
   END IF;
   RETURN NULL;
 EXCEPTION
@@ -583,6 +583,26 @@ $$;
 REVOKE ALL ON FUNCTION private.registrar_invitacion_existente(text, text, bigint[], bigint)
   FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION private.registrar_invitacion_existente(text, text, bigint[], bigint) TO rrhh_app;
+
+-- Busca un usuario global por correo exacto para invitarlo a una empresa.
+--rrhh_app no lee usuarios directo: solo quien administra usuarios en la
+-- empresa activa, o el super admin preparando un primer administrador.
+CREATE FUNCTION private.id_usuario_por_email(correo text)
+RETURNS uuid LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
+AS $$
+  SELECT u.id FROM public.usuarios u
+  WHERE lower(u.email) = lower(btrim(correo))
+    AND (
+      private.es_super_admin()
+      OR EXISTS (
+        SELECT 1 FROM private.contexto_usuario() actor
+        WHERE actor.usuario_activo AND actor.perfil_activo
+          AND 'usuarios:administrar' = ANY(actor.permisos)
+      )
+    )
+$$;
+REVOKE ALL ON FUNCTION private.id_usuario_por_email(text) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION private.id_usuario_por_email(text) TO rrhh_app;
 
 -- UC-58: aceptar o rechazar la invitacion propia.
 CREATE FUNCTION private.aceptar_membresia(empresa bigint)

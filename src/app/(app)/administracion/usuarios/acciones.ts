@@ -89,8 +89,9 @@ export async function enviarInvitacion(_: EstadoInvitacion, form: FormData): Pro
   }
 
   let enlace: string | undefined;
+  let pendiente: boolean | undefined = false;
   try {
-    ({ enlace } = await identidad.invitarUsuario(operador, {
+    ({ enlace, pendiente } = await identidad.invitarUsuario(operador, {
       ...datos.data, perfil, unidades: datos.data.unidades.map((unidad) => idDe<"UnidadNegocio">(unidad)),
       enviarCorreo: form.get("enviarCorreo") === "si",
       ...(empleadoId === undefined ? {} : { empleadoId: idDe<"Empleado">(empleadoId) }),
@@ -103,6 +104,8 @@ export async function enviarInvitacion(_: EstadoInvitacion, form: FormData): Pro
       }
       if (error.codigo === "USR-EMAIL-INVALIDO") return { error: "El correo no parece válido. Revisá el dominio antes de reintentar." };
       if (error.codigo === "USR-LEGAJO-YA-VINCULADO") return { error: "El legajo ya está vinculado a un usuario." };
+      if (error.codigo === "USR-YA-ES-MIEMBRO") return { error: "Ese usuario ya pertenece a esta empresa." };
+      if (error.codigo === "USR-SUPERADMIN-NO-INVITABLE") return { error: "La cuenta de super admin no puede sumarse a una empresa." };
       if (error.codigo === "AUT-FUERA-DE-ALCANCE" && empleadoId !== undefined) return { error: "El legajo ya no está disponible." };
       if (error.codigo === "USR-JEFE-SIN-UNIDAD") return { error: "Seleccioná al menos una unidad de negocio." };
       if (error.codigo === "AUT-SIN-PERMISO" || error.codigo === "AUT-PERMISO-INSUFICIENTE") {
@@ -111,5 +114,5 @@ export async function enviarInvitacion(_: EstadoInvitacion, form: FormData): Pro
     }
     return { error: "No se pudo completar la invitación. Verificá el estado del usuario antes de reintentar." };
   }
-  return { enviada: true, ...(enlace ? { enlace } : {}) };
+  return { enviada: true, ...(pendiente ? { pendiente: true as const } : {}), ...(enlace ? { enlace } : {}) };
 }

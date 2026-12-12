@@ -30,6 +30,7 @@ export function Encabezado({ usuario, grupos, empresa, puedeCambiarEmpresa = fal
           <>
             <a
               href="/empresas"
+              aria-label="Cambiar de empresa"
               title="Cambiar de empresa"
               className="hidden min-h-11 min-w-0 max-w-[16rem] items-center gap-1.5 truncate rounded-[10px] px-2 text-sm font-medium text-text-2 transition-colors hover:bg-surface-2 lg:flex"
             >
