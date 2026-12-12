@@ -530,7 +530,7 @@ La sanción guarda solo `VIGENTE` o `ANULADA`. "Vencida" se deriva comparando la
 | RN-FAL-03 | Las faltas de un empleado no se superponen. | Base |
 | RN-FAL-04 | Una falta descuenta si la condición guardada en ella al registrarse indica que descuenta y no está justificada. Las pendientes de revisión cuentan como que descuentan hasta resolverse. Cambiar el tipo no altera faltas ya registradas (ADR 0011). | Dominio, Base |
 | RN-FAL-05 | Presentar una justificación exige el texto y, si la condición guardada en la falta al registrarse lo exige, al menos un certificado. | Dominio, Base |
-| RN-FAL-06 | Solo RRHH o el jefe de la unidad del empleado revisan una justificación. | Caso de uso, Base |
+| RN-FAL-06 | Solo RRHH o el jefe de la unidad del empleado resuelven una justificación. La lectura del detalle de revisión alcanza también a ADMIN, que tiene `faltas:revisar` y alcance de toda la empresa (matriz de `docs/04-uml.md`; TK-45). | Caso de uso, Base |
 | RN-FAL-07 | Rechazar exige motivo. Una falta rechazada acepta una nueva justificación. Una justificada no cambia. | Dominio |
 | RN-FAL-08 | Un empleado solo justifica sus propias faltas y no cambia tipo ni fechas. | Caso de uso, Base |
 | RN-FAL-09 | Las faltas con fecha en un período con planilla pagada no se modifican ni se borran. | Caso de uso |
