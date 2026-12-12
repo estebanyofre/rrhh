@@ -1,13 +1,14 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { idDe } from "@/domain/shared/Ids";
 import { unUsuario } from "@/testing/usuario";
-import { cargarTasa, guardarConcepto, asignarConcepto } from "./acciones";
+import { cargarTasa, guardarConcepto, asignarConcepto, guardarPresentismo } from "./acciones";
 
 const mocks = vi.hoisted(() => ({
   actual: vi.fn(),
   cargarTasaConcepto: vi.fn(),
   crearConcepto: vi.fn(),
   asignarConcepto: vi.fn(),
+  configurarPresentismo: vi.fn(),
   empresaUnica: vi.fn(),
   revalidatePath: vi.fn(),
 }));
@@ -113,6 +114,38 @@ it("UC-28 · M4.1 · RN-LIQ-33: la asignación exige empleado o categoría", asy
     error: expect.stringContaining("Elegí el empleado"),
   });
   expect(mocks.asignarConcepto).not.toHaveBeenCalled();
+});
+
+function formularioPresentismo() {
+  const form = new FormData();
+  form.set("categoriaId", "7");
+  form.set("forma", "FIJO");
+  form.set("base", "SALARIO_BASICO");
+  form.set("valor", "1000,00");
+  form.set("vigencia", "2027-01");
+  form.set("efecto", "PRORRATEO");
+  form.set("prorrateoPor", "HORAS");
+  form.set("criterio", "CONFIRMADO");
+  return form;
+}
+
+it("UC-45 · TK-67: Finanzas guarda el presentismo con efecto y prorrateo por horas", async () => {
+  await expect(guardarPresentismo({}, formularioPresentismo())).resolves.toEqual({ guardado: true });
+  expect(mocks.configurarPresentismo).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+    categoriaId: 7, forma: "FIJO", montoCentavos: 100_000, vigenteDesde: "2027-01-01",
+    efecto: "PRORRATEO", prorrateoPor: "HORAS", criterio: "CONFIRMADO",
+  }));
+});
+
+it("UC-45 · TK-67: sin los campos nuevos se conserva el acceso y el criterio anterior", async () => {
+  const form = formularioPresentismo();
+  form.delete("efecto");
+  form.delete("prorrateoPor");
+  form.delete("criterio");
+  await expect(guardarPresentismo({}, form)).resolves.toEqual({ guardado: true });
+  expect(mocks.configurarPresentismo).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+    efecto: undefined, prorrateoPor: undefined, criterio: undefined,
+  }));
 });
 
 it("UC-28 · M4.1 · RN-LIQ-33: asigna por empleado con vigencia", async () => {

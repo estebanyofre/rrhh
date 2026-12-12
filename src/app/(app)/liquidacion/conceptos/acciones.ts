@@ -276,6 +276,16 @@ export async function guardarPresentismo(_: EstadoPresentismo, form: FormData): 
   const forma = formaTexto === "FIJO" || formaTexto === "PORCENTAJE" ? formaTexto : null;
   const baseTexto = texto(form, "base");
   const base = baseTexto === "SALARIO_BASICO" || baseTexto === "BRUTO_SIN_FALTAS" ? baseTexto : null;
+  // TK-67: sin estos campos (formularios anteriores) rige el criterio anterior.
+  const efectoTexto = texto(form, "efecto");
+  const efecto = efectoTexto === "" ? undefined
+    : efectoTexto === "PERDIDA_TOTAL" || efectoTexto === "PRORRATEO" ? efectoTexto : null;
+  const prorrateoTexto = texto(form, "prorrateoPor");
+  const prorrateoPor = prorrateoTexto === "" ? undefined
+    : prorrateoTexto === "DIAS" || prorrateoTexto === "HORAS" ? prorrateoTexto : null;
+  const criterioTexto = texto(form, "criterio");
+  const criterio = criterioTexto === "" ? undefined
+    : criterioTexto === "ANTERIOR" || criterioTexto === "CONFIRMADO" ? criterioTexto : null;
   const valorTexto = texto(form, "valor").replace(",", ".");
   const vigenciaTexto = texto(form, "vigencia");
   const vigenteDesde = /^\d{4}-\d{2}$/.test(vigenciaTexto) ? `${vigenciaTexto}-01` : vigenciaTexto;
@@ -284,6 +294,9 @@ export async function guardarPresentismo(_: EstadoPresentismo, form: FormData): 
   if (!Number.isSafeInteger(categoriaId) || categoriaId < 1) errores.categoria = "Elegí la categoría.";
   if (!forma) errores.forma = "Elegí si es monto fijo o porcentaje.";
   if (!base) errores.base = "Elegí la base: salario básico o bruto sin faltas.";
+  if (efecto === null) errores.efecto = "Elegí pérdida total o prorrateo.";
+  if (prorrateoPor === null) errores.prorrateoPor = "Elegí prorrateo por días u horas.";
+  if (criterio === null) errores.criterio = "Elegí el criterio de faltas.";
   const valorNumerico = forma === "FIJO" ? parsearMonto(valorTexto) : parsearTasa(valorTexto);
   if (forma === "FIJO" && (valorNumerico === null || valorNumerico <= 0)) {
     errores.valor = "El monto fijo tiene que ser mayor a cero, con hasta dos decimales.";
@@ -300,7 +313,8 @@ export async function guardarPresentismo(_: EstadoPresentismo, form: FormData): 
       forma: forma!, base: base!,
       tasa: forma === "PORCENTAJE" ? valorNumerico : null,
       montoCentavos: forma === "FIJO" ? valorNumerico : null,
-      vigenteDesde,
+      vigenteDesde, efecto: efecto || undefined, prorrateoPor: prorrateoPor || undefined,
+      criterio: criterio || undefined,
     });
   } catch (error) {
     if (!(error instanceof DomainError)) throw error;

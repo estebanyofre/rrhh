@@ -1,12 +1,15 @@
 import { expect, it, vi } from "vitest";
 import { DomainError } from "@/domain/shared/DomainError";
 import { unUsuario } from "@/testing/usuario";
-import { guardarEdicion, guardarPrecio } from "./acciones";
+import { guardarEdicion, guardarPrecio, guardarPresentismoCategoria } from "./acciones";
 
 const mocks = vi.hoisted(() => ({
-  actual: vi.fn(), cambiarPrecioCategoria: vi.fn(), editarCategoria: vi.fn(), revalidatePath: vi.fn(),
+  actual: vi.fn(), cambiarPrecioCategoria: vi.fn(), editarCategoria: vi.fn(),
+  configurarPresentismo: vi.fn(), revalidatePath: vi.fn(),
 }));
-vi.mock("@/lib/container", () => ({ crearContenedor: () => ({ sesion: mocks, personal: mocks }) }));
+vi.mock("@/lib/container", () => ({
+  crearContenedor: () => ({ sesion: mocks, personal: mocks, liquidacion: mocks }),
+}));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 
 it("UC-11: RRHH carga un precio desde el detalle y la acción actualiza la línea de tiempo", async () => {
@@ -85,4 +88,38 @@ it("UC-10 · ADR 0008: la vigencia llega en ISO desde el selector de fecha y se 
   expect(mocks.editarCategoria).toHaveBeenCalledWith(actor, {
     categoriaId: 1, nombre: "Técnico senior", importeCentavos: 420035, vigenteDesde: "2028-03-01",
   });
+});
+
+function formularioPresentismoCategoria() {
+  const datos = new FormData();
+  datos.set("forma", "FIJO");
+  datos.set("base", "SALARIO_BASICO");
+  datos.set("valor", "1000,00");
+  datos.set("vigencia", "2027-01");
+  datos.set("efecto", "PRORRATEO");
+  datos.set("prorrateoPor", "DIAS");
+  datos.set("criterio", "CONFIRMADO");
+  return datos;
+}
+
+it("UC-45 · TK-67: Finanzas guarda el presentismo de la categoría desde su detalle", async () => {
+  const actor = unUsuario({ perfil: "FINANZAS" });
+  mocks.actual.mockResolvedValue(actor);
+  mocks.configurarPresentismo.mockClear();
+  await expect(guardarPresentismoCategoria(7, {}, formularioPresentismoCategoria()))
+    .resolves.toEqual({ guardado: true });
+  expect(mocks.configurarPresentismo).toHaveBeenCalledWith(actor, {
+    categoriaId: 7, forma: "FIJO", base: "SALARIO_BASICO",
+    tasa: null, montoCentavos: 100_000, vigenteDesde: "2027-01-01",
+    efecto: "PRORRATEO", prorrateoPor: "DIAS", criterio: "CONFIRMADO",
+  });
+  expect(mocks.revalidatePath).toHaveBeenCalledWith("/personal/categorias/7");
+});
+
+it("UC-45 · RN-AUT-03: sin conceptos:administrar no guarda el presentismo desde Categorías", async () => {
+  mocks.actual.mockResolvedValue(unUsuario({ perfil: "EMPLEADO" }));
+  mocks.configurarPresentismo.mockClear();
+  await expect(guardarPresentismoCategoria(7, {}, formularioPresentismoCategoria()))
+    .resolves.toMatchObject({ error: expect.any(String) });
+  expect(mocks.configurarPresentismo).not.toHaveBeenCalled();
 });

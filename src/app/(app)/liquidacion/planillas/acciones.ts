@@ -110,7 +110,7 @@ export async function transicionarBorrador(_: string, form: FormData): Promise<s
   redirect(`/liquidacion/planillas/${id}`);
 }
 
-/** UC-46 · RN-LIQ-39: aplicar, descartar o revertir el presentismo en borrador. */
+/** UC-46 · RN-LIQ-39 y TK-67: aplicar la reducción, pagar el íntegro, descartar o revertir. */
 export async function decidirPresentismoPlanilla(
   _: EstadoDecisionPresentismo, form: FormData,
 ): Promise<EstadoDecisionPresentismo> {
@@ -124,7 +124,7 @@ export async function decidirPresentismoPlanilla(
   const motivo = typeof motivoTexto === "string" && motivoTexto.trim() ? motivoTexto.trim() : null;
   if (!Number.isSafeInteger(planillaId) || planillaId < 1 ||
       !Number.isSafeInteger(empleadoId) || empleadoId < 1 ||
-      (accion !== "APLICAR" && accion !== "DESCARTAR" && accion !== "REVERTIR")) {
+      (accion !== "APLICAR" && accion !== "PAGAR_INTEGRO" && accion !== "DESCARTAR" && accion !== "REVERTIR")) {
     return { error: "La decisión no es válida." };
   }
   try {

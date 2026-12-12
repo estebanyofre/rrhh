@@ -890,10 +890,20 @@ stateDiagram-v2
 | RN-LIQ-35 | La base elegida es la remuneración bruta sin faltas, la remuneración bruta con faltas o el salario básico. La base se resuelve antes de aplicar ese concepto, según el orden configurado; nunca incluye el propio concepto. | Dominio |
 | RN-LIQ-36 | La etapa bruta actúa antes de aportes y contribuciones; la etapa neta actúa después y no alimenta su base. Los aportes y contribuciones actuales preservan su semántica: solo se calculan sobre la parte en relación de dependencia (RN-LIQ-14). El tratamiento de cada parte, RD o monotributista, queda congelado con el valor y la regla en la línea. | Dominio, Base |
 | RN-LIQ-37 | El orden de aplicación es configurable por concepto. Una planilla pagada conserva importe, base, etapa, orden y vigencia usados; una tasa o regla histórica no se modifica. | Dominio, Base |
-| RN-LIQ-38 | El presentismo se configura por categoría y vigencia como monto fijo o como porcentaje sobre el salario básico o sobre el bruto, mostrando un ejemplo de cálculo antes de guardar. | Caso de uso |
-| RN-LIQ-39 | En el borrador, la propuesta de presentismo por empleado muestra regla, faltas computadas, importe y estado. Ninguna propuesta pendiente se suma sola: RRHH la aplica o la descarta, puede revertir mientras esté en borrador y la decisión queda auditada. | Caso de uso, Base |
-| RN-LIQ-40 | Una falta injustificada elimina el presentismo del período. Una falta justificada o pendiente lo prorratea por días trabajados sobre días programados. | Dominio |
-| RN-LIQ-41 | Una propuesta de presentismo pendiente bloquea el envío a Finanzas. Al recalcular, la decisión se conserva si no cambiaron sus datos relevantes; si cambia el importe o la elegibilidad, vuelve a pendiente con aviso. | Caso de uso, Base |
+| RN-LIQ-38 | El presentismo se configura por categoría y vigencia —accesible desde el detalle de la categoría— como monto fijo o como porcentaje sobre el salario básico o sobre el bruto, mostrando un ejemplo de cálculo antes de guardar. Desde TK-67 la vigencia nueva guarda además el efecto ante las faltas computables (pérdida total, o prorrateo por días o por horas) y el criterio aplicado. Las vigencias guardadas antes de TK-67 conservan el criterio anterior y no cambian de comportamiento hasta que se programe una vigencia nueva. | Caso de uso, Base |
+| RN-LIQ-39 | En el borrador, la propuesta de presentismo por empleado muestra la regla usada, el premio completo, las faltas computadas por estado (injustificadas, justificadas y pendientes), las incidencias confirmadas cuando el prorrateo es por horas, el importe sugerido y el estado. Ninguna propuesta pendiente se suma sola: la persona autorizada aplica la reducción sugerida o la rechaza y paga el premio íntegro, puede revertir mientras esté en borrador y la decisión queda auditada. | Caso de uso, Base |
+| RN-LIQ-40 | Con el criterio anterior, una falta injustificada elimina el presentismo del período y las justificadas o pendientes lo prorratean por días trabajados sobre días programados. Con el criterio confirmado (TK-67), la injustificada computa según el efecto configurado (pérdida total, o prorrateo por días u horas); la justificada no reduce; la pendiente no resta sola. Al prorratear por horas también restan las tardanzas y salidas anticipadas confirmadas del período, y si no hay minutos programados el prorrateo por horas no aplica y rige el de días. | Dominio |
+| RN-LIQ-41 | Una propuesta de presentismo pendiente bloquea el envío a Finanzas. Cuando además reduce el premio frente al completo, tiene faltas pendientes o volvió a pendiente tras un recálculo, exige revisión: la fila muestra «Revisar presentismo» sin abrir el desglose y el envío no procede hasta resolverla. Al recalcular, la decisión se conserva si no cambiaron sus datos relevantes (regla, importe, premio completo y faltas pendientes); el pago íntegro se conserva mientras el premio completo no cambie. Si cambia el importe, el premio completo o la elegibilidad, vuelve a pendiente con aviso. | Caso de uso, Base |
+
+### Reglas de horas extra (TK-67, ADR 0022)
+
+| Código | Regla | Se hace cumplir en |
+|---|---|---|
+| RN-LIQ-42 | Cada categoría tiene, por vigencia, **un solo criterio** de horas extra —diario o mensual, excluyentes— con su umbral en minutos editable (diario: 0 a 1440 por fecha; mensual: 0 a 44640 por período) e historial sin solapamientos. El divisor de horas solo existe en categorías de modalidad mensual; es propio de la categoría e independiente del umbral. Una categoría horaria no lleva divisor, porque su precio ya es por hora. | Dominio, Base, Caso de uso |
+| RN-LIQ-43 | Solo computa **trabajo efectivo**: los minutos pagables no trabajados (vacaciones aprobadas, feriados sin jornada, días de falta) no cuentan para ningún umbral, diario ni mensual. La propuesta sigue siendo una estimación desde el horario y los datos registrados; sin fichadas no acredita asistencia real. | Dominio |
+| RN-LIQ-44 | El excedente se atribuye **cronológicamente** desde que se cruza el umbral, y cada minuto excedente toma el recargo de su fecha y franja (RN-LIQ-26). El criterio diario exige el trabajo efectivo detallado por día y franja: con solo un total mensual no se clasifica ninguna extra diaria. Los minutos sin detalle de horario solo se clasifican con el criterio mensual, con la clase de su fecha, después de los tramos con reloj de ese día. | Dominio |
+| RN-LIQ-45 | Valor hora de la extra: en modalidad horaria, el precio por hora de la categoría; en mensual, el básico dividido por el divisor configurable de la categoría (RN-LIQ-42), independiente del umbral. El importe se calcula por tipo de recargo y se redondea una sola vez por rubro (RN-LIQ-18), sin redondear dos veces el valor hora mensual. | Dominio |
+| RN-LIQ-46 | Las horas extra confirmadas se pagan en la planilla como detalle separado por recargo (horas extra, valor base, recargo vigente e importe), sin pagar dos veces minutos ya remunerados en la jornada normal. Recalcular no duplica el importe y una planilla pagada conserva horas, recargos e importes usados (RN-LIQ-21 y RN-LIQ-25). El detalle físico de esa liquidación se fija en la migración de su ticket de integración, sin alterar esta regla. | Dominio, Caso de uso |
 
 **Taxonomía de tipos (TK-26, decisión de implementación):** `tipo_concepto` se amplía con `BONIFICACION` y `DESCUENTO`, que expresan el sentido suma/resta de los conceptos configurables de M4.1 en la etapa bruto o neto. La taxonomía ya existía en `tipo_detalle` (las líneas distinguen bonificaciones y descuentos de aportes y contribuciones) y los conceptos configurables necesitan ese sentido; no se crea una taxonomía nueva. `APORTE` y `CONTRIBUCION` preservan su semántica vigente (RN-LIQ-14: porcentaje sobre la parte en relación de dependencia) y no usan etapa, base ni forma. Los códigos de error nuevos de UC-28 son: `LIQ-CONCEPTO-DUPLICADO`, `LIQ-CONCEPTO-CODIGO-REQUERIDO`, `LIQ-CONCEPTO-NOMBRE-REQUERIDO`, `LIQ-CONCEPTO-ETAPA-REQUERIDA`, `LIQ-CONCEPTO-BASE-REQUERIDA`, `LIQ-CONCEPTO-FORMA-REQUERIDA`, `LIQ-CONCEPTO-MONTO-INVALIDO`, `LIQ-CONCEPTO-ORDEN-INVALIDO`, `LIQ-CONCEPTO-ALCANCE-INVALIDO`, `LIQ-ASIGNACION-INVALIDA` y `LIQ-ASIGNACION-SOLAPADA`.
 
@@ -902,10 +912,12 @@ stateDiagram-v2
 | Operación | UC | Permiso | Garantías y errores |
 |---|---|---|---|
 | Gestionar conceptos y tasas | UC-28 | `conceptos:administrar` | M4.1 amplía el alcance por empleado/categoría, la etapa, la base, la forma fija o porcentual y el orden (RN-LIQ-33 a RN-LIQ-37). `TASA-VIGENCIA-SOLAPADA`, `LIQ-TASA-VALOR-INVALIDO`, `LIQ-TASA-VIGENCIA-INVALIDA`, `LIQ-CONCEPTO-NO-ENCONTRADO`, `LIQ-CONCEPTO-DUPLICADO`, `LIQ-CONCEPTO-CODIGO-REQUERIDO`, `LIQ-CONCEPTO-NOMBRE-REQUERIDO`, `LIQ-CONCEPTO-ETAPA-REQUERIDA`, `LIQ-CONCEPTO-BASE-REQUERIDA`, `LIQ-CONCEPTO-FORMA-REQUERIDA`, `LIQ-CONCEPTO-MONTO-INVALIDO`, `LIQ-CONCEPTO-ORDEN-INVALIDO`, `LIQ-CONCEPTO-ALCANCE-INVALIDO`, `LIQ-ASIGNACION-INVALIDA`, `LIQ-ASIGNACION-SOLAPADA` |
-| Cargar horas trabajadas | UC-29 | `horas:cargar` | Propuesta estimada, confirmación y corrección con motivo y auditoría; cero confirmado ≠ pendiente y período pagado congelado (RN-LIQ-26 a RN-LIQ-32). Un jefe carga solo su unidad. `LIQ-HORAS-INVALIDAS`, `LIQ-PERIODO-INVALIDO`, `LIQ-EMPRESA-INVALIDA`, `LIQ-MOTIVO-REQUERIDO`, `LIQ-PERIODO-PAGADO` |
+| Cargar horas trabajadas | UC-29 | `horas:cargar` | Propuesta estimada, confirmación y corrección con motivo y auditoría; cero confirmado ≠ pendiente y período pagado congelado (RN-LIQ-26 a RN-LIQ-32). Cuando la categoría tiene criterio de horas extra vigente, la propuesta distingue horas normales de extra por fecha y recargo (RN-LIQ-42 a RN-LIQ-45); con criterio diario y sin detalle por día lo avisa en vez de clasificar. Un jefe carga solo su unidad. `LIQ-HORAS-INVALIDAS`, `LIQ-PERIODO-INVALIDO`, `LIQ-EMPRESA-INVALIDA`, `LIQ-MOTIVO-REQUERIDO`, `LIQ-PERIODO-PAGADO` |
 | Configurar recargos de horas | UC-43 | `conceptos:administrar` | Recargos por empresa, tipo de día y vigencia en milésimas (RN-LIQ-26). |
-| Configurar presentismo por categoría | UC-45 | `conceptos:administrar` | Monto fijo o porcentaje sobre salario básico/bruto, por categoría y vigencia, con ejemplo previo (RN-LIQ-38). |
-| Decidir presentismo en borrador | UC-46 | `planilla:generar` | Aplicar o descartar la propuesta, revertible en borrador y auditado; la pendiente bloquea el envío (RN-LIQ-39 a RN-LIQ-41). `LIQ-PRESENTISMO-PENDIENTE`, `LIQ-PRESENTISMO-NO-ENCONTRADO`, `LIQ-PRESENTISMO-ESTADO-INVALIDO`, `LIQ-PRESENTISMO-VALOR-INVALIDO`, `LIQ-PRESENTISMO-VIGENCIA-INVALIDA`, `LIQ-PRESENTISMO-VIGENCIA-SOLAPADA` |
+| Configurar presentismo por categoría | UC-45 | `conceptos:administrar` | Monto fijo o porcentaje sobre salario básico/bruto, por categoría y vigencia, con ejemplo previo. TK-67: la vigencia nueva elige efecto (pérdida total o prorrateo por días u horas) y rige con el criterio confirmado; la anterior conserva su criterio (RN-LIQ-38). Accesible desde el detalle de la categoría. |
+| Decidir presentismo en borrador | UC-46 | `planilla:generar` | «Revisar presentismo» visible en la fila cuando la propuesta pendiente reduce el premio, tiene faltas pendientes o volvió a pendiente; aplicar la reducción o rechazarla y pagar el premio íntegro, revertible en borrador y auditado; la revisión obligatoria pendiente bloquea el envío (RN-LIQ-39 a RN-LIQ-41). `LIQ-PRESENTISMO-PENDIENTE`, `LIQ-PRESENTISMO-NO-ENCONTRADO`, `LIQ-PRESENTISMO-ESTADO-INVALIDO`, `LIQ-PRESENTISMO-VALOR-INVALIDO`, `LIQ-PRESENTISMO-VIGENCIA-INVALIDA`, `LIQ-PRESENTISMO-VIGENCIA-SOLAPADA` |
+| Configurar horas extra por categoría | UC-73 | `categorias:administrar` | Un criterio por vigencia —diario o mensual, excluyentes— con umbral en minutos e historial sin solapamientos; el divisor de horas solo en modalidad mensual e independiente del umbral (RN-LIQ-42, ADR 0022). Desde el detalle de la categoría, con vigencia y motivo. `LIQ-HORAS-EXTRA-VALOR-INVALIDO`, `LIQ-HORAS-EXTRA-ALCANCE-INVALIDO`, `LIQ-HORAS-EXTRA-VIGENCIA-INVALIDA` |
+| Liquidar horas extra en la planilla | UC-74 | `planilla:generar` | Al generar o recalcular el borrador, las horas extra confirmadas entran como detalle separado por recargo (horas, valor base, recargo e importe), sin doble pago de minutos ya remunerados; recalcular no duplica y la pagada lo conserva (RN-LIQ-42 a RN-LIQ-46). Su detalle físico se fija en la migración de integración (ver DER §7). |
 | Generar o recalcular planilla | UC-30 | `planilla:generar` | Bloquea la planilla mientras calcula. `LIQ-PERIODO-DUPLICADO` |
 | Cargar ajustes | UC-31 | `planilla:generar` | Solo en borrador. |
 | Enviar planilla a Finanzas | UC-32 | `planilla:enviar` | `LIQ-LINEAS-BLOQUEADAS`, `LIQ-TRANSICION-INVALIDA` |
@@ -937,6 +949,15 @@ interface FuenteDeDatosDeLiquidacion {
   datosParaLiquidar(periodo: PeriodoLiquidacion): Promise<DatosParaLiquidar[]>;
   periodoPagadoHasta(): Promise<PeriodoLiquidacion | null>;
 }
+```
+
+Cálculo puro y lectura de configuración de horas extra (TK-67), sin base:
+
+```ts
+// Clasifica el trabajo efectivo por encima del umbral y lo valora por recargo (RN-LIQ-42 a RN-LIQ-46).
+calcularHorasExtra(entrada: EntradaHorasExtra): ResultadoHorasExtra
+// La configuración de una categoría vigente en una fecha, desde su historial ya cargado.
+configuracionHorasExtraVigenteEn(historial, fecha)
 ```
 
 ## 9. Indicadores
@@ -984,12 +1005,13 @@ No tiene agregados. Son definiciones de lectura que la base calcula. Las vistas 
 | Faltas contra jornada y horas adicionales | RN-FAL-11 a 13, RN-HOR-11 a 12 | UC-19, UC-42 |
 | Horas trabajadas y recargos | RN-LIQ-26 a 32 | UC-29, UC-43 |
 | Conceptos por etapa y base | RN-LIQ-33 a 37 | UC-28 |
-| Presentismo por categoría y decisión en borrador | RN-LIQ-38 a 41 | UC-45, UC-46 |
+| Presentismo por categoría, efecto configurable y revisión en borrador (TK-67) | RN-LIQ-38 a 41 | UC-45, UC-46 |
+| Horas extra por categoría: criterio diario o mensual, trabajo efectivo y excedente cronológico | RN-LIQ-42 a 46 | UC-73, UC-74 (y la clasificación en UC-29) |
 | Categorías con sueldo mensual o por hora e historial de importes | RN-CAT-01 a 10 | UC-10 a UC-12 |
 | Empresa y unidades de negocio | RN-ORG-01 a 05, RN-EMP-05, RN-EMP-06 | UC-05, UC-09 |
 | Vínculo del historial de precios con los pagos | RN-LIQ-07, RN-LIQ-21, RN-CAT-07 | UC-11, UC-30, UC-34 |
 | Sanciones con nivel de riesgo | RN-SAN-01 a 08 | UC-16, UC-20, UC-21 |
 | Faltas justificadas con certificado | RN-FAL-01 a 10 | UC-17 a UC-19 |
 | Vacaciones y cobertura | RN-VAC-01 a 16 | UC-22 a UC-27, UC-44 |
-| Planilla para Finanzas con formas de pago | RN-LIQ-01 a 41 | UC-28 a UC-35, UC-43, UC-45, UC-46 |
+| Planilla para Finanzas con formas de pago | RN-LIQ-01 a 46 | UC-28 a UC-35, UC-43, UC-45, UC-46, UC-73, UC-74 |
 | Indicadores generales y por subgrupo | RN-KPI-01 a 05 | UC-36, UC-37 |

@@ -2,6 +2,10 @@
 
 import { useActionState, useEffect, useState } from "react";
 import { BuscadorEmpleado } from "@/components/personal/BuscadorEmpleado";
+import {
+  FormularioIncidenciaPresentismo,
+  type AccionIncidenciaPresentismo,
+} from "@/components/liquidacion/FormularioIncidenciaPresentismo";
 import type { DetalleHorasEmpleado } from "@/application/liquidacion/HorasTrabajadas";
 import { Alerta } from "@/components/ui/alerta";
 import { Button } from "@/components/ui/button";
@@ -38,9 +42,12 @@ const hoy = () => {
 export function HorasPeriodo({
   accion,
   consultarDetalle,
+  accionIncidencia,
 }: {
   readonly accion: (estado: EstadoHorasTrabajadas, datos: FormData) => Promise<EstadoHorasTrabajadas>;
   readonly consultarDetalle: (empleado: number, anio: number, mes: number) => Promise<DetalleHorasEmpleado | null>;
+  /** TK-67: carga de tardanzas/salidas anticipadas del empleado elegido. */
+  readonly accionIncidencia?: AccionIncidenciaPresentismo;
 }) {
   const periodoActual = hoy();
   const [estado, guardar, pendiente] = useActionState(accion, {});
@@ -165,6 +172,42 @@ export function HorasPeriodo({
                 ))}
               </ul>
             ) : null}
+            {detalle.horasExtra?.estado === "OK" && (
+              <section aria-label="Horas extra" className="space-y-1 text-sm">
+                <p className="font-medium">
+                  Horas extra ({detalle.horasExtra.criterio === "DIARIO" ? "sobre el límite diario" : "sobre el límite mensual"} de{" "}
+                  {detalle.horasExtra.umbralMinutos} min): {detalle.horasExtra.horasExtra} h
+                  {detalle.horasExtra.valorHoraBaseCentavos !== null
+                    ? ` · valor hora base $ ${(detalle.horasExtra.valorHoraBaseCentavos / 100).toFixed(2)}`
+                    : ""}
+                </p>
+                <ul className="space-y-1">
+                  {detalle.horasExtra.detallePorRecargo.map((extra) => (
+                    <li key={extra.tipo}>
+                      {extra.tipo.toLowerCase()}: {extra.horasExtra} h al {extra.milesimas / 1000} % · a liquidar: $
+                      {(extra.importeBrutoCentavos / 100).toFixed(2)}
+                    </li>
+                  ))}
+                </ul>
+                <p className="text-text-2">
+                  A liquidar en la remuneración bruta: $ {(detalle.horasExtra.importeBrutoCentavos / 100).toFixed(2)}
+                  {detalle.modalidad === "HORARIA"
+                    ? " (solo el recargo: la carga confirmada ya incluye esas horas al precio por hora)"
+                    : ""}
+                </p>
+              </section>
+            )}
+            {detalle.horasExtra?.estado === "SIN_DETALLE" && (
+              <Alerta>
+                {detalle.horasExtra.motivo === "SIN_HORARIO"
+                  ? "Faltan las jornadas del horario para clasificar las horas extra: cargá el horario del legajo o los adicionales con tramo."
+                  : detalle.horasExtra.motivo === "SIN_PRECIO"
+                    ? "Falta el precio vigente de la categoría para valorar las horas extra."
+                    : detalle.horasExtra.motivo === "CARGA_INSUFICIENTE"
+                      ? "Las horas confirmadas o corregidas quedan por debajo del trabajo efectivo del detalle: corregí la carga (con motivo) o el detalle antes de liquidar el recargo."
+                      : "El detalle cargado no permite clasificar las horas extra: revisá los adicionales con tramo, los solapamientos y los recargos vigentes."}
+              </Alerta>
+            )}
             {detalle.fechas.length > 0 && (
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
@@ -175,6 +218,7 @@ export function HorasPeriodo({
                       <th scope="col" className="py-2">Programadas</th>
                       <th scope="col" className="py-2">Pagables</th>
                       <th scope="col" className="py-2">Adicionales</th>
+                      <th scope="col" className="py-2">Horas extra</th>
                       <th scope="col" className="py-2">Notas</th>
                     </tr>
                   </thead>
@@ -185,6 +229,7 @@ export function HorasPeriodo({
                         <td className="py-2">{dia.programados / 60} h</td>
                         <td className="py-2">{dia.pagables / 60} h</td>
                         <td className="py-2">{dia.adicionales / 60} h</td>
+                        <td className="py-2">{dia.minutosExtra > 0 ? `${dia.minutosExtra / 60} h` : "—"}</td>
                         <td className="py-2">
                           {(dia.motivoNoPagable ?? [dia.enVacaciones ? "Vacaciones" : null, dia.esFeriado ? "Feriado" : null]
                             .filter(Boolean).join(" · ")) || "—"}
@@ -226,6 +271,9 @@ export function HorasPeriodo({
         <input type="hidden" name="anio" value={anio} />
         <input type="hidden" name="mes" value={mes} />
       </form>
+      {empleado !== null && accionIncidencia && !congelado && (
+        <FormularioIncidenciaPresentismo empleadoId={empleado} accion={accionIncidencia} />
+      )}
     </section>
   );
 }

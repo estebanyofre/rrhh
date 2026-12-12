@@ -124,6 +124,10 @@ Elegí **Nueva categoría**, completá los datos solicitados y guardá. Revisá 
 
 Abrí una categoría para consultar su información y precios vigentes e históricos. **Editar** permite cambiar el nombre y, si está habilitado, corregir el precio vigente. Para un nuevo valor que rija desde otro mes, usá **Agregar nuevo precio** desde el historial e ingresá importe y fecha de vigencia. Una liquidación cerrada conserva los valores que utilizó.
 
+### Horas extra de la categoría (`/personal/categorias/[id]/horas-extra`)
+
+Configurá el criterio de horas extra de la categoría: uno solo por vigencia, diario o mensual, con su umbral en minutos. En modalidad mensual se carga además el divisor de horas, independiente del umbral; en modalidad por hora no lleva divisor. La configuración anterior queda en el historial. Solo el trabajo efectivo cuenta para el umbral: vacaciones, feriados sin jornada y faltas no generan excedente.
+
 ## Disciplina
 
 ### Faltas (`/disciplina/faltas`)

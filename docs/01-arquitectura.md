@@ -90,7 +90,7 @@ El navegador nunca consulta la base de datos. Todo el acceso a datos pasa por el
 | Disciplina | Faltas, justificaciones, certificados y sanciones | `Falta`, `Sancion`, `NivelSancion`, `TipoFalta` | Personal, Organización |
 | Vacaciones | Saldos, solicitudes, escala de antigüedad y grupos de cobertura | `SaldoVacaciones`, `SolicitudVacaciones`, `EscalaAntiguedad`, `GrupoCobertura` | Personal, Organización |
 | Entregas y equipos | Depósitos, catálogo, existencias, entregas al personal, equipos identificados, devoluciones y renovaciones | `Deposito`, `Articulo`, `Equipo`, `Entrega` | Personal |
-| Liquidación | Períodos, horas trabajadas y adicionales, recargos, conceptos, presentismo y planillas | `Planilla`, `Concepto`, `FormaPago`, `PeriodoLiquidacion`, `CargaHoraria`, `RecargoHoras` | Personal, Disciplina, Organización, Vacaciones |
+| Liquidación | Períodos, horas trabajadas y adicionales, recargos, conceptos, presentismo, criterio de horas extra por categoría y planillas | `Planilla`, `Concepto`, `FormaPago`, `PeriodoLiquidacion`, `CargaHoraria`, `RecargoHoras` | Personal, Disciplina, Organización, Vacaciones |
 | Indicadores | Lecturas agregadas de los demás contextos | Sin agregados, es de solo lectura | Todos |
 
 ## 6. Capas y reglas de dependencia
@@ -482,6 +482,8 @@ La operación con **varias empresas** entró con TK-39 (ADR 0015): membresías c
 - Notificaciones por correo y recibos en PDF (fase 7).
 
 La ampliación aprobada por el TK-20 (`docs/07-plan-de-mejoras-operativas.md`) agrega horarios, cruce de faltas, horas adicionales, propuesta/corrección de horas con recargos configurables, cobertura de vacaciones solo con advertencia, conceptos por etapa/base/orden y presentismo con decisión manual. Esas reglas se implementan ticket por ticket y no alteran las protecciones de planillas pagadas (ADR 0004).
+
+TK-67 agrega el criterio de horas extra por categoría (diario o mensual, excluyentes) con su liquidación separada en la planilla, y revisa el presentismo con efecto configurable y revisión visible en el borrador (ADR 0022, RN-LIQ-38 a RN-LIQ-46). Las vigencias de presentismo anteriores conservan su criterio; las planillas pagadas no cambian (ADR 0003 y ADR 0004).
 
 ## 23. Riesgos
 

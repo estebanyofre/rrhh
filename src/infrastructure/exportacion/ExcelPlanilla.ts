@@ -22,6 +22,37 @@ function sumar(columna: string, ultima: number): Cell {
   return { type: "Formula", value: ultima < 2 ? "0" : `SUM(${columna}2:${columna}${ultima})`, format: moneda, fontWeight: "bold" };
 }
 
+export interface FilaHorasExtraExcel {
+  readonly unidad: string;
+  readonly legajo: string;
+  readonly empleado: string;
+  readonly descripcion: string;
+  readonly importe: number;
+}
+
+/**
+ * TK-67 · RN-LIQ-26: filas de la hoja «Horas extra» del export, desde los
+ * detalles congelados de cada línea (etapa BRUTO con horas extra en la
+ * descripción, como las deja la generación). Los ajustes manuales con el
+ * mismo texto no entran: su etapa es nula.
+ */
+export function filasHorasExtra(planilla: PlanillaVista): FilaHorasExtraExcel[] {
+  const filas: FilaHorasExtraExcel[] = [];
+  for (const linea of planilla.lineas) {
+    for (const detalle of linea.detalles) {
+      if (detalle.etapa !== "BRUTO" || !/horas extra/i.test(detalle.descripcion)) continue;
+      filas.push({
+        unidad: linea.unidad,
+        legajo: linea.legajo,
+        empleado: linea.nombre,
+        descripcion: detalle.descripcion,
+        importe: detalle.tipo === "DESCUENTO" ? -detalle.importe : detalle.importe,
+      });
+    }
+  }
+  return filas;
+}
+
 export function crearExcelPlanilla({ planilla, pagos }: ExportacionPlanilla) {
   const unidades = new Map<number, PlanillaVista["lineas"]>();
   for (const linea of planilla.lineas) {
@@ -67,6 +98,23 @@ export function crearExcelPlanilla({ planilla, pagos }: ExportacionPlanilla) {
             l.neto === null ? null : { value: l.neto, type: Number, format: moneda }];
         }),
         ["Total", null, null, null, null, sumar("F", planilla.lineas.length + 1)],
+      ],
+    });
+  }
+  // TK-67: hoja separada solo cuando hay filas; las hojas previas quedan
+  // intactas (el export sin horas extra es el de siempre).
+  const filasExtra = filasHorasExtra(planilla);
+  if (filasExtra.length > 0) {
+    hojas.push({
+      sheet: "Horas extra", stickyRowsCount: 1,
+      columns: [22, 12, 30, 58, 18].map((width) => ({ width })),
+      data: [
+        cabecera(["Unidad de negocio", "Legajo", "Empleado", "Concepto", "Importe"]),
+        ...filasExtra.map((fila) => [
+          fila.unidad, fila.legajo, fila.empleado, fila.descripcion,
+          { value: fila.importe, type: Number, format: moneda } as Cell,
+        ]),
+        [null, null, null, "Total de horas extra", sumar("E", filasExtra.length + 1)],
       ],
     });
   }

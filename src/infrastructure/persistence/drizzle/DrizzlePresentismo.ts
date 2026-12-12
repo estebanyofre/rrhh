@@ -4,7 +4,9 @@ import { exigirPermiso } from "@/application/shared/Autorizacion";
 import type { ContextoUsuario } from "@/application/shared/ContextoUsuario";
 import { DomainError } from "@/domain/shared/DomainError";
 import type { ConfiguracionPresentismo } from "@/domain/liquidacion/Presentismo";
-import type { DecisionPresentismo, PresentismoVista } from "@/application/liquidacion/GestionarPresentismo";
+import type {
+  DecisionPresentismo, IncidenciaPresentismo, PresentismoVista,
+} from "@/application/liquidacion/GestionarPresentismo";
 import type { IdDe } from "@/domain/shared/Ids";
 
 /** UC-45/UC-46 · M4.2: configuración por categoría y decisión en el borrador. */
@@ -20,7 +22,10 @@ export class DrizzlePresentismo {
           ${datos.forma}::public.tipo_forma_concepto,
           ${datos.base}::public.tipo_base_concepto,
           ${datos.tasa === null ? null : datos.tasa / 1000}::numeric,
-          ${datos.montoCentavos}::bigint, ${datos.vigenteDesde}::date) as error`);
+          ${datos.montoCentavos}::bigint, ${datos.vigenteDesde}::date,
+          ${datos.efecto}::public.presentismo_efecto,
+          ${datos.prorrateoPor}::public.presentismo_prorrateo,
+          ${datos.criterio}::public.presentismo_criterio) as error`);
       if (!fila) throw new Error("No se obtuvo el resultado de la configuración.");
       if (fila.error) throw new DomainError(fila.error);
     });
@@ -41,6 +46,9 @@ export class DrizzlePresentismo {
         base: p.base === "BRUTO_SIN_FALTAS" ? "BRUTO_SIN_FALTAS" : "SALARIO_BASICO",
         tasa: p.tasa === null ? null : Math.round(Number(p.tasa) * 1000),
         montoCentavos: p.montoCentavos === null ? null : Number(p.montoCentavos),
+        efecto: p.efecto === "PRORRATEO" ? "PRORRATEO" : "PERDIDA_TOTAL",
+        prorrateoPor: p.prorrateoPor === "HORAS" ? "HORAS" : "DIAS",
+        criterio: p.criterio === "CONFIRMADO" ? "CONFIRMADO" : "ANTERIOR",
         vigenteDesde: String(p.vigenteDesde),
         vigenteHasta: p.vigenteHasta === null ? null : String(p.vigenteHasta),
         activo: Boolean(p.activo),
@@ -65,6 +73,21 @@ export class DrizzlePresentismo {
       if (fila.error) throw new DomainError(fila.error);
     });
   }
+
+  /** TK-67: registra una tardanza o salida anticipada (confirmada o no). */
+  async registrar(actor: ContextoUsuario, datos: IncidenciaPresentismo): Promise<void> {
+    await this.db.transaction(async (tx) => {
+      await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
+      const [fila] = await tx.execute<{ error: string | null }>(sql`
+        select private.registrar_incidencia_presentismo(${datos.empleadoId}::bigint,
+          ${datos.fecha}::date, ${datos.tipo}::public.presentismo_incidencia_tipo,
+          ${datos.minutos}::integer, ${datos.estado}::public.presentismo_incidencia_estado,
+          ${datos.motivo}) as error`);
+      if (!fila) throw new Error("No se obtuvo el resultado del registro de la incidencia.");
+      if (fila.error) throw new DomainError(fila.error);
+    });
+  }
 }
 
 interface PresentismoPlano {
@@ -76,6 +99,9 @@ interface PresentismoPlano {
   base: string;
   tasa: number | null;
   montoCentavos: number | null;
+  efecto?: string | null;
+  prorrateoPor?: string | null;
+  criterio?: string | null;
   vigenteDesde: string;
   vigenteHasta: string | null;
   activo: boolean;

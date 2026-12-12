@@ -29,6 +29,7 @@ La [bitácora de revisión](revision-controles.md) registra qué pantallas se co
 | `/personal/categorias/nueva` | Código, nombre, modalidad, importe positivo y primer día de mes | Guardar o cancelar | [Nueva categoría](pantallas.md#categorías-y-precios) |
 | `/personal/categorias/[id]` | Importe, primer día de mes y motivo opcional para nuevo precio | Consultar historial y guardar nueva vigencia | [Detalle](pantallas.md#categorías-y-precios) |
 | `/personal/categorias/[id]/editar` | Nombre; importe y vigencia solo si precio no protegido | Guardar, cancelar o agregar nuevo precio | [Edición](pantallas.md#categorías-y-precios) |
+| `/personal/categorias/[id]/horas-extra` | Criterio diario o mensual, umbral en minutos, divisor de horas solo en modalidad mensual, rige desde y motivo | Guardar o cancelar la nueva configuración de horas extra | [Horas extra de la categoría](pantallas.md#categorías-y-precios) |
 | `/disciplina/faltas` | Mes, texto, tipo y estado | Filtrar, registrar, abrir detalle o borrar cuando habilitado | [Faltas](pantallas.md#faltas) |
 | `/disciplina/faltas/nueva` | Empleado, tipo y fechas desde y hasta | Guardar o cancelar | [Registro](pantallas.md#faltas) |
 | `/disciplina/faltas/[id]` | Motivo y certificado; motivo obligatorio al rechazar | Enviar, aprobar o rechazar justificación; borrar si procede | [Detalle](pantallas.md#faltas) |
@@ -40,7 +41,7 @@ La [bitácora de revisión](revision-controles.md) registra qué pantallas se co
 | `/vacaciones/configuracion` | Año, tramos de escala y datos de grupo de cobertura | Ver período, calcular saldos, editar escala o grupo | [Configuración](pantallas.md#saldos-escala-y-cobertura) |
 | `/liquidacion/planillas` | Período mensual de 1900 a 9999 | Generar período y abrir detalle | [Planillas](pantallas.md#planillas) |
 | `/liquidacion/planillas/[periodo]` | Ajuste, forma de pago, motivo de devolución, fecha de pago y decisión de presentismo | Generar, recalcular, editar borrador, enviar, devolver, exportar o pagar | [Detalle](pantallas.md#planillas) |
-| `/liquidacion/horas` | Período 2000 a 2100, empleado, horas no negativas y motivo | Consultar propuesta y guardar horas | [Horas](pantallas.md#horas-del-período) |
+| `/liquidacion/horas` | Período 2000 a 2100, empleado, horas no negativas y motivo | Consultar propuesta —con horas normales y extra si la categoría tiene criterio— y guardar horas | [Horas](pantallas.md#horas-del-período) |
 | `/liquidacion/horas-adicionales` | Empleado, fecha, minutos 1 a 1440 o tramo, motivo | Guardar carga y consultar cargas | [Horas adicionales](pantallas.md#horas-adicionales) |
 | `/liquidacion/conceptos` | Filtros, concepto, tasas, vigencias, asignaciones y presentismo | Filtrar, crear, abrir detalle, cargar vigencia, asignar o configurar presentismo | [Conceptos](pantallas.md#conceptos-tasas-y-presentismo) |
 | `/equipos/articulos` | Búsqueda de equipo por código, serie, IMEI, patente o legajo | Nuevo artículo o equipo, editar, desactivar o baja | [Artículos](pantallas.md#artículos-y-equipos) |

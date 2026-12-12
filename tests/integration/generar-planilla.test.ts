@@ -3,12 +3,15 @@ import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import { expect, it } from "vitest";
+import { strFromU8, unzipSync } from "fflate";
 import { crearGenerarPlanilla } from "@/application/liquidacion/GenerarPlanilla";
 import { crearEditarLineaPlanilla } from "@/application/liquidacion/EditarLineaPlanilla";
 import { crearTransicionarPlanilla } from "@/application/liquidacion/TransicionarPlanilla";
+import { crearConfirmarPagoPlanilla } from "@/application/liquidacion/ConfirmarPagoPlanilla";
 import { crearExcelPlanilla } from "@/infrastructure/exportacion/ExcelPlanilla";
 import { idDe } from "@/domain/shared/Ids";
 import { DrizzleGeneracionPlanilla } from "@/infrastructure/persistence/drizzle/DrizzleGeneracionPlanilla";
+import { DrizzleMisRecibos } from "@/infrastructure/persistence/drizzle/DrizzleMisRecibos";
 import { DrizzleRegistroFaltas } from "@/infrastructure/persistence/drizzle/DrizzleRegistroFaltas";
 import { unUsuario } from "@/testing/usuario";
 
@@ -201,6 +204,263 @@ it("UC-30/UC-31 · RN-LIQ-08/15/19/21/22 · RN-FAL-10: genera, edita y regenera 
         await tx`delete from public.empresa_usuarios where empresa_id = ${empresa.id}`;
         await tx`delete from public.unidades_negocio where empresa_id = ${empresa.id}`;
         await tx`delete from public.categorias where empresa_id = ${empresa.id}`;
+        await tx`delete from public.tipos_falta where empresa_id = ${empresa.id}`;
+        await tx`delete from public.niveles_sancion where empresa_id = ${empresa.id}`;
+        await tx`delete from public.formas_pago where empresa_id = ${empresa.id}`;
+        await tx`delete from public.conceptos where empresa_id = ${empresa.id}`;
+        await tx`delete from public.escalas_antiguedad where empresa_id = ${empresa.id}`;
+        await tx`delete from public.empresas where id = ${empresa.id}`;
+      });
+    } finally {
+      await Promise.all([conexion.end(), app.end()]);
+    }
+  }
+});
+
+it("TK-67 · UC-30 · RN-LIQ-26: las horas extra entran al bruto y el detalle faltante bloquea la línea", async () => {
+  const url = process.env.DATABASE_URL_TEST;
+  const urlApp = process.env.DATABASE_URL_TEST_RRHH;
+  const esLocal = (valor: string) => ["127.0.0.1", "localhost", "[::1]"].includes(new URL(valor).hostname);
+  if (!url || !urlApp || !esLocal(url) || !esLocal(urlApp) || new URL(urlApp).username !== "rrhh_app") {
+    throw new Error("Se requiere Supabase local.");
+  }
+  const conexion = postgres(url, { max: 1 });
+  const app = postgres(urlApp, { max: 1, prepare: false });
+  const db = drizzle(conexion);
+  const dni = String(randomInt(10_000_000, 89_000_000));
+  const dni2 = String(randomInt(10_000_000, 89_000_000));
+  const dni3 = String(randomInt(10_000_000, 89_000_000));
+  const dni4 = String(randomInt(10_000_000, 89_000_000));
+  const nombreEmpresa = `Prueba TK-67 HE ${dni}`;
+  try {
+    const datos = await db.transaction(async (tx) => {
+      const [empresa] = await tx.execute(sql`
+        insert into public.empresas (nombre, base_dias_mes) values (${nombreEmpresa}, 31) returning id
+      `);
+      if (!empresa) throw new Error("No se creó la empresa HE67.");
+      const [unidad] = await tx.execute(sql`
+        insert into public.unidades_negocio (empresa_id, codigo, nombre)
+        values (${empresa.id}, 'HE67', 'Unidad HE67') returning id
+      `);
+      if (!unidad) throw new Error("No se creó la unidad HE67.");
+      const [categoria] = await tx.execute(sql`
+        insert into public.categorias (empresa_id, codigo, nombre, modalidad)
+        values (${empresa.id}, 'HE67', 'Mensual HE67', 'MENSUAL') returning id
+      `);
+      if (!categoria) throw new Error("No se creó la categoría HE67.");
+      await tx.execute(sql`
+        insert into public.categoria_precios (categoria_id, importe, vigente_desde)
+        values (${categoria.id}, 192000, '2050-05-01')
+      `);
+      // Criterio diario de 8 h con divisor propio de 200 (212000).
+      await tx.execute(sql`
+        insert into public.categoria_horas_extra (categoria_id, alcance, umbral_minutos, divisor_horas, vigente_desde)
+        values (${categoria.id}, 'DIARIO', 480, 200, '2050-05-01')
+      `);
+      const [categoriaHoraria] = await tx.execute(sql`
+        insert into public.categorias (empresa_id, codigo, nombre, modalidad)
+        values (${empresa.id}, 'HE67H', 'Horaria HE67', 'HORARIA') returning id
+      `);
+      if (!categoriaHoraria) throw new Error("No se creó la categoría horaria HE67.");
+      await tx.execute(sql`
+        insert into public.categoria_precios (categoria_id, importe, vigente_desde)
+        values (${categoriaHoraria.id}, 5000, '2050-05-01')
+      `);
+      await tx.execute(sql`
+        insert into public.categoria_horas_extra (categoria_id, alcance, umbral_minutos, divisor_horas, vigente_desde)
+        values (${categoriaHoraria.id}, 'DIARIO', 480, NULL, '2050-05-01')
+      `);
+      const crearEmpleado = async (dniEmpleado: string, apellido: string, categoriaId: number = Number(categoria.id)) => {
+        const [empleado] = await tx.execute(sql`
+          insert into public.empleados (dni, nombres, apellido, fecha_ingreso, forma_pago_default_id, cuit_cuil, alias_bancario)
+          select ${dniEmpleado}, 'Prueba', ${apellido}, '2050-05-01', f.id, ${`20${dniEmpleado}2`}, 'prueba.he67'
+          from public.formas_pago f where empresa_id = ${empresa.id} and porcentaje_rd = 100 returning id
+        `);
+        if (!empleado) throw new Error("No se creó el empleado HE67.");
+        await tx.execute(sql`
+          insert into public.empleado_unidad_negocio (empleado_id, unidad_negocio_id, vigente_desde)
+          values (${empleado.id}, ${unidad.id}, '2050-05-01')
+        `);
+        await tx.execute(sql`
+          insert into public.empleado_categorias (empleado_id, categoria_id, vigente_desde)
+          values (${empleado.id}, ${categoriaId}, '2050-05-01')
+        `);
+        const [horario] = await tx.execute(sql`
+          insert into public.empleado_horarios (empleado_id, vigente_desde, semanas_ciclo)
+          values (${empleado.id}, '2050-05-01', 1) returning id
+        `);
+        if (!horario) throw new Error("No se creó el horario HE67.");
+        for (const diaSemana of [1, 2, 3, 4, 5]) {
+          const [regla] = await tx.execute(sql`
+            insert into public.empleado_horario_reglas (horario_id, tipo, dia_semana, semana_ciclo)
+            values (${horario.id}, 'SEMANAL', ${diaSemana}, 1) returning id
+          `);
+          if (!regla) throw new Error("No se creó la regla HE67.");
+          await tx.execute(sql`
+            insert into public.empleado_horario_tramos (regla_id, minuto_desde, minuto_hasta)
+            values (${regla.id}, 540, 1020)
+          `);
+        }
+        return empleado;
+      };
+      const conTramo = await crearEmpleado(dni, "HE67");
+      const sinDetalle = await crearEmpleado(dni2, "HE67B");
+      // Lunes 2050-05-02: jornada de 8 h + 2 h con tramo exceden el límite diario.
+      await tx.execute(sql`
+        insert into public.horas_adicionales (empleado_id, fecha, modo, tramo_desde, tramo_hasta, motivo)
+        values (${conTramo.id}, '2050-05-02', 'TRAMO', 1020, 1140, 'Tarea extendida')
+      `);
+      // El segundo trae minutos sin tramo: el criterio diario pide el detalle.
+      await tx.execute(sql`
+        insert into public.horas_adicionales (empleado_id, fecha, modo, minutos, motivo)
+        values (${sinDetalle.id}, '2050-05-02', 'MINUTOS', 60, 'Minutos sin horario')
+      `);
+      // Horarios (misma jornada lun a vie): uno con la carga consistente con
+      // el detalle (22 días × 8 h + 2 h = 178 h) y otro corregido a 100 h,
+      // por debajo de los 178 h efectivos.
+      const horariaConsistente = await crearEmpleado(dni3, "HE67C", Number(categoriaHoraria.id));
+      const horariaCorregida = await crearEmpleado(dni4, "HE67D", Number(categoriaHoraria.id));
+      for (const empleadoHorario of [horariaConsistente, horariaCorregida]) {
+        await tx.execute(sql`
+          insert into public.horas_adicionales (empleado_id, fecha, modo, tramo_desde, tramo_hasta, motivo)
+          values (${empleadoHorario.id}, '2050-05-02', 'TRAMO', 1020, 1140, 'Tarea extendida')
+        `);
+      }
+      const [periodo] = await tx.execute(sql`
+        insert into public.periodos_liquidacion (empresa_id, anio, mes, fecha_desde, fecha_hasta)
+        values (${empresa.id}, 2050, 5, '2050-05-01', '2050-05-31') returning id
+      `);
+      if (!periodo) throw new Error("No se creó el período HE67.");
+      await tx.execute(sql`
+        insert into public.cargas_horarias (empleado_id, periodo_id, horas, origen)
+        values (${horariaConsistente.id}, ${periodo.id}, 178, 'HORARIO'),
+               (${horariaCorregida.id}, ${periodo.id}, 100, 'HORARIO')
+      `);
+      return { empresa, categoria, periodo, conTramo, sinDetalle, horariaConsistente, horariaCorregida };
+    });
+    const actor = unUsuario({ perfil: "RRHH", id: "00000000-0000-4000-8000-000000000102" });
+    const registro = new DrizzleGeneracionPlanilla(drizzle(app));
+    const generar = crearGenerarPlanilla(registro);
+    const periodoId = idDe<"PeriodoLiquidacion">(Number(datos.periodo.id));
+
+    const resumen = await generar(actor, periodoId);
+    const [vista] = await registro.consultar(actor, periodoId);
+    if (!vista) throw new Error("No se obtuvo la vista HE67.");
+    expect(resumen.bloqueadas).toBe(2);
+    // Valor hora: $192.000 ÷ 200 = $960. Extra: 2 h × $960 × 1,50 = $2.880.
+    // Bruto: $192.000 del mes completo + $2.880 de horas extra.
+    const lineaConExtra = vista.lineas.find((linea) => linea.empleadoId === Number(datos.conTramo.id));
+    expect(lineaConExtra).toMatchObject({ bruta: 194880, estado: "OK" });
+    expect(lineaConExtra!.detalles).toContainEqual(
+      expect.objectContaining({ descripcion: "Horas extra hábiles (2 h al 50 % · valor hora $ 960,00)", importe: 2880 }),
+    );
+    expect(lineaConExtra!.detalles.filter((d) => d.descripcion.startsWith("Horas extra"))).toHaveLength(1);
+    const lineaBloqueada = vista.lineas.find((linea) => linea.empleadoId === Number(datos.sinDetalle.id));
+    expect(lineaBloqueada).toMatchObject({ estado: "BLOQUEADA" });
+    expect(lineaBloqueada!.alertas).toContain("HORAS_EXTRA_SIN_DETALLE");
+    // Horaria consistente: bruto = 178 h × $5.000 + solo el recargo del 50 %
+    // de las 2 h extra ($5.000); la base de esas horas ya está en las 178 h.
+    const lineaHoraria = vista.lineas.find((linea) => linea.empleadoId === Number(datos.horariaConsistente.id));
+    expect(lineaHoraria).toMatchObject({ bruta: 895000, estado: "OK" });
+    expect(lineaHoraria!.detalles).toContainEqual(
+      expect.objectContaining({ descripcion: "Recargo por horas extra hábiles (2 h al 50 % · valor hora $ 5.000,00)", importe: 5000 }),
+    );
+    expect(lineaHoraria!.detalles.filter((d) => d.descripcion.includes("horas extra"))).toHaveLength(1);
+    // Horaria corregida a 100 h contra 178 h efectivos: no se convalida el
+    // recargo y la línea queda bloqueada, sin detalle de horas extra.
+    const lineaCorregida = vista.lineas.find((linea) => linea.empleadoId === Number(datos.horariaCorregida.id));
+    expect(lineaCorregida).toMatchObject({ bruta: 500000, estado: "BLOQUEADA" });
+    expect(lineaCorregida!.alertas).toContain("HORAS_EXTRA_SIN_DETALLE");
+    expect(lineaCorregida!.detalles.filter((d) => d.descripcion.includes("horas extra"))).toHaveLength(0);
+
+    // Regenerar no duplica el extra: el detalle de etapa no es un ajuste manual.
+    await generar(actor, periodoId);
+    const [vistaRegenerada] = await registro.consultar(actor, periodoId);
+    if (!vistaRegenerada) throw new Error("No se obtuvo la vista regenerada HE67.");
+    const lineaRegenerada = vistaRegenerada.lineas.find((linea) => linea.empleadoId === Number(datos.conTramo.id));
+    expect(lineaRegenerada).toMatchObject({ bruta: 194880 });
+    expect(lineaRegenerada!.detalles.filter((d) => d.descripcion.startsWith("Horas extra"))).toHaveLength(1);
+
+    // Se corrigen las dos líneas bloqueadas, se envía a Finanzas y se paga
+    // para verificar el Excel exportado y el recibo con el desglose y el
+    // valor hora congelados en la línea.
+    await db.execute(sql`
+      delete from public.horas_adicionales where empleado_id = ${datos.sinDetalle.id} and modo = 'MINUTOS'
+    `);
+    await db.execute(sql`
+      insert into public.horas_adicionales (empleado_id, fecha, modo, tramo_desde, tramo_hasta, motivo)
+      values (${datos.sinDetalle.id}, '2050-05-02', 'TRAMO', 1020, 1140, 'Tarea extendida')
+    `);
+    await db.execute(sql`
+      update public.cargas_horarias set horas = 178 where empleado_id = ${datos.horariaCorregida.id}
+    `);
+    const resumenFinal = await generar(actor, periodoId);
+    expect(resumenFinal.bloqueadas).toBe(0);
+    const [vistaFinal] = await registro.consultar(actor, periodoId);
+    if (!vistaFinal) throw new Error("No se obtuvo la vista final HE67.");
+    await crearTransicionarPlanilla(registro)(actor, periodoId, "ENVIAR");
+    const finanzas = unUsuario({ perfil: "FINANZAS", id: "00000000-0000-4000-8000-000000000103" });
+    const exportacion = await registro.exportar(finanzas, periodoId);
+    expect(exportacion).toMatchObject({ planilla: { estado: "ENVIADA_A_FINANZAS" }, pagos: expect.any(Array) });
+    if (!exportacion) throw new Error("No se obtuvo la exportación HE67.");
+    const xlsx = await crearExcelPlanilla(exportacion);
+    expect(Buffer.from(xlsx).subarray(0, 4).toString("hex")).toBe("504b0304");
+    const textoLibro = Object.values(unzipSync(new Uint8Array(xlsx))).map((contenido) => strFromU8(contenido)).join("\n");
+    // La hoja nueva convive con las previas (export previo preservado) y
+    // cada fila lleva el valor hora base en su descripción.
+    expect(textoLibro).toContain('name="Totales"');
+    expect(textoLibro).toContain('name="Lista de pago"');
+    expect(textoLibro).toContain('name="Horas extra"');
+    expect(textoLibro).toContain("Horas extra hábiles (2 h al 50 % · valor hora $ 960,00)");
+    expect(textoLibro).toContain("Recargo por horas extra hábiles (2 h al 50 % · valor hora $ 5.000,00)");
+
+    await crearConfirmarPagoPlanilla(registro)(finanzas, periodoId, "2050-06-05");
+    await db.execute(sql`
+      update public.empleados
+      set usuario_id = '00000000-0000-4000-8000-000000000105'
+      where id = ${datos.conTramo.id}
+    `);
+    // El legajo de la empresa de prueba solo es visible con la membresía
+    // activa de esa misma empresa (RLS de recibos).
+    await db.execute(sql`
+      insert into public.empresa_usuarios (empresa_id, usuario_id, perfil_id, activo, estado)
+      select ${datos.empresa.id}, u.id, p.id, true, 'ACTIVA'
+      from public.usuarios u
+      join public.perfiles p on p.codigo = 'EMPLEADO'
+      where u.id = '00000000-0000-4000-8000-000000000105'
+      on conflict (empresa_id, usuario_id) do update
+        set perfil_id = excluded.perfil_id, activo = true, estado = 'ACTIVA'
+    `);
+    const lineaPagada = vistaFinal.lineas.find((linea) => linea.empleadoId === Number(datos.conTramo.id));
+    if (!lineaPagada) throw new Error("No se encontró la línea pagada HE67.");
+    const reciboActor = unUsuario({
+      perfil: "EMPLEADO", id: "00000000-0000-4000-8000-000000000105", empresaId: Number(datos.empresa.id),
+    });
+    const recibo = await new DrizzleMisRecibos(drizzle(app)).obtener(reciboActor, lineaPagada.id);
+    expect(recibo).toMatchObject({ bruta: 194880 });
+    expect(recibo!.conceptos).toContainEqual(
+      expect.objectContaining({ descripcion: "Horas extra hábiles (2 h al 50 % · valor hora $ 960,00)", importe: 2880 }),
+    );
+  } finally {
+    try {
+      await conexion.begin(async (tx) => {
+        const [empresa] = await tx`select id from public.empresas where nombre = ${nombreEmpresa}`;
+        if (!empresa) return;
+        // Una planilla pagada es inmutable incluso para el dueño (RN-LIQ-25):
+        // el cleanup la devuelve a borrador para poder borrarla.
+        await tx`alter table public.planillas disable trigger proteger_planilla_pagada`;
+        await tx`
+          update public.planillas set estado = 'BORRADOR', pagada_en = null
+          where periodo_id in (select id from public.periodos_liquidacion where empresa_id = ${empresa.id})
+        `;
+        await tx`alter table public.planillas enable trigger proteger_planilla_pagada`;
+        await tx`delete from public.planillas where periodo_id in (select id from public.periodos_liquidacion where empresa_id = ${empresa.id})`;
+        await tx`delete from public.cargas_horarias where empleado_id in (select id from public.empleados where dni in (${dni}, ${dni2}, ${dni3}, ${dni4}))`;
+        await tx`delete from public.periodos_liquidacion where empresa_id = ${empresa.id}`;
+        await tx`delete from public.empleados where dni in (${dni}, ${dni2}, ${dni3}, ${dni4})`;
+        await tx`delete from public.empresa_usuarios where empresa_id = ${empresa.id}`;
+        await tx`delete from public.categorias where empresa_id = ${empresa.id}`;
+        await tx`delete from public.unidades_negocio where empresa_id = ${empresa.id}`;
         await tx`delete from public.tipos_falta where empresa_id = ${empresa.id}`;
         await tx`delete from public.niveles_sancion where empresa_id = ${empresa.id}`;
         await tx`delete from public.formas_pago where empresa_id = ${empresa.id}`;

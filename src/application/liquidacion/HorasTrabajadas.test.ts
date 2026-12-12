@@ -95,6 +95,83 @@ describe("consultar resumen de horas trabajadas (UC-29 v2)", () => {
     expect(resumen[0]!.importeAdicionalesCentavos).toBeNull();
   });
 
+  it("TK-67: mensual expone el desglose de horas extra con básico/divisor y el importe al bruto", async () => {
+    const mensual = {
+      ...fila, modalidad: "MENSUAL", precioHoraCentavos: null, precioMensualCentavos: 96000000,
+      horasExtraConfiguracion: { alcance: "DIARIO", umbralMinutos: 480, divisorHoras: 200, vigenteDesde: "2026-12-01" },
+      adicionales: [{ fecha: "2026-12-07", minutos: null, tramo: { desde: 1020, hasta: 1140 } }],
+    };
+    const resumen = await crearConsultarResumenHoras(lector(mensual))(rrhh, 2026, 12);
+    // El lunes 07/12 suma 420 de jornada + 120 adicionales = 540 min: 60 extra.
+    // Valor hora: 96000000 ÷ 200 = 480000; 1 h × 1,50 = 720000.
+    expect(resumen[0]!.horasExtra).toMatchObject({
+      estado: "OK", criterio: "DIARIO", umbralMinutos: 480,
+      minutosExtra: 60, horasExtra: 1, valorHoraBaseCentavos: 480000,
+      importeExtraCentavos: 720000, importeBrutoCentavos: 720000,
+      detallePorRecargo: [{ tipo: "HABIL", minutosExtra: 60, horasExtra: 1, milesimas: 50000, importeCentavos: 720000 }],
+    });
+  });
+
+  it("TK-67: horaria expone el recargo a pagar sin duplicar la base ya incluida en la carga", async () => {
+    const horaria = {
+      ...fila,
+      horasExtraConfiguracion: { alcance: "DIARIO", umbralMinutos: 480, divisorHoras: null, vigenteDesde: "2026-12-01" },
+      adicionales: [{ fecha: "2026-12-07", minutos: null, tramo: { desde: 1020, hasta: 1140 } }],
+    };
+    const resumen = await crearConsultarResumenHoras(lector(horaria))(rrhh, 2026, 12);
+    // Valor hora $5.000: extra completo 750000; al bruto solo el 50 % (250000),
+    // porque la carga confirmada ya incluye esa hora al precio por hora.
+    expect(resumen[0]!.horasExtra).toMatchObject({
+      estado: "OK", valorHoraBaseCentavos: 500000,
+      importeExtraCentavos: 750000, importeBrutoCentavos: 250000,
+      detallePorRecargo: [{ tipo: "HABIL", minutosExtra: 60, importeCentavos: 750000, importeBrutoCentavos: 250000 }],
+    });
+  });
+
+  it("TK-67: una carga corregida por debajo del trabajo efectivo no convalida el recargo", async () => {
+    const corregidaAbajo = {
+      ...fila,
+      horasExtraConfiguracion: { alcance: "DIARIO", umbralMinutos: 480, divisorHoras: null, vigenteDesde: "2026-12-01" },
+      adicionales: [{ fecha: "2026-12-07", minutos: null, tramo: { desde: 1020, hasta: 1140 } }],
+      // El detalle suma 9.780 min efectivos (163 h); la corrección dice 100 h.
+      carga: { horas: 100, origen: "HORARIO", motivo: "Corrección a la baja", corregidoPor: null, corregidoEn: null },
+    };
+    const resumen = await crearConsultarResumenHoras(lector(corregidaAbajo))(rrhh, 2026, 12);
+    expect(resumen[0]!.estado).toBe("CORREGIDA");
+    expect(resumen[0]!.horasExtra).toMatchObject({ estado: "SIN_DETALLE", motivo: "CARGA_INSUFICIENTE" });
+  });
+
+  it("TK-67: la carga consistente con el detalle sí expone el recargo a liquidar", async () => {
+    const consistente = {
+      ...fila,
+      horasExtraConfiguracion: { alcance: "DIARIO", umbralMinutos: 480, divisorHoras: null, vigenteDesde: "2026-12-01" },
+      adicionales: [{ fecha: "2026-12-07", minutos: null, tramo: { desde: 1020, hasta: 1140 } }],
+      carga: { horas: 163, origen: "HORARIO", motivo: null, corregidoPor: null, corregidoEn: null },
+    };
+    const resumen = await crearConsultarResumenHoras(lector(consistente))(rrhh, 2026, 12);
+    expect(resumen[0]!.horasExtra).toMatchObject({ estado: "OK", importeBrutoCentavos: 250000 });
+  });
+
+  it("TK-67: sin configuración de categoría no hay desglose ni pedido de detalle", async () => {
+    const resumen = await crearConsultarResumenHoras(lector(fila))(rrhh, 2026, 12);
+    expect(resumen[0]!.horasExtra).toMatchObject({
+      estado: "SIN_CONFIGURACION", minutosExtra: 0, importeBrutoCentavos: 0,
+    });
+  });
+
+  it("TK-67: con configuración pero sin horario pide el detalle para clasificar", async () => {
+    const sinHorario = {
+      ...fila, modalidad: "MENSUAL", precioHoraCentavos: null, precioMensualCentavos: 96000000,
+      horasExtraConfiguracion: { alcance: "DIARIO", umbralMinutos: 480, divisorHoras: 200, vigenteDesde: "2026-12-01" },
+      carga: { horas: 160, origen: "MANUAL", motivo: null, corregidoPor: null, corregidoEn: null },
+    };
+    const lectorSin = lector(sinHorario);
+    lectorSin.horariosDeEmpleado = vi.fn().mockResolvedValue([]);
+    const resumen = await crearConsultarResumenHoras(lectorSin)(rrhh, 2026, 12);
+    expect(resumen[0]!.propuesta).toBeNull();
+    expect(resumen[0]!.horasExtra).toMatchObject({ estado: "SIN_DETALLE", motivo: "SIN_HORARIO" });
+  });
+
   it("período con planilla pagada: queda marcado y congelado", async () => {
     const pagada = { ...fila, carga: { horas: 161, origen: "HORARIO", motivo: null, corregidoPor: null, corregidoEn: null }, pagada: true };
     const caso = crearConsultarResumenHoras(lector(pagada));
@@ -121,6 +198,17 @@ describe("consultar detalle diario (UC-29 v2)", () => {
     expect(jueves.pagables).toBe(0);
     expect(jueves.motivoNoPagable).toContain("FALTA");
     expect(detalle!.propuesta?.horasPropuestas).toBe(154); // 161 − 7
+  });
+
+  it("TK-67: el detalle diario marca los minutos extra de cada fecha", async () => {
+    const conExtra = {
+      ...fila, modalidad: "MENSUAL", precioHoraCentavos: null, precioMensualCentavos: 96000000,
+      horasExtraConfiguracion: { alcance: "DIARIO", umbralMinutos: 480, divisorHoras: 200, vigenteDesde: "2026-12-01" },
+      adicionales: [{ fecha: "2026-12-07", minutos: null, tramo: { desde: 1020, hasta: 1140 } }],
+    };
+    const detalle = await crearConsultarDetalleHoras(lector(conExtra))(rrhh, idDe<"Empleado">(7), 2026, 12);
+    expect(detalle!.fechas.find((f) => f.fecha === "2026-12-07")).toMatchObject({ minutosExtra: 60 });
+    expect(detalle!.fechas.find((f) => f.fecha === "2026-12-08")).toMatchObject({ minutosExtra: 0 });
   });
 
   it("RN-AUT-03: sin horas:cargar no consulta el detalle", async () => {

@@ -5,10 +5,21 @@ export interface PropuestaPresentismoVista {
   tasa: number | null;
   montoCentavos: number | null;
   vigenciaUsada: string;
+  /** TK-67: opcionales para las propuestas guardadas antes de ese ticket. */
+  efecto?: "PERDIDA_TOTAL" | "PRORRATEO";
+  prorrateoPor?: "DIAS" | "HORAS";
+  criterio?: "ANTERIOR" | "CONFIRMADO";
   faltasInjustificadas: number;
   faltasJustificadas: number;
+  faltasPendientes?: number;
   diasProgramados: number;
   diasTrabajados: number;
+  minutosProgramados?: number;
+  minutosTrabajados?: number;
+  incidenciasMinutos?: number;
+  datosInsuficientes?: boolean;
+  importeLlenoCentavos?: number;
+  importeAplicadoCentavos?: number | null;
   importeCentavos: number;
   avisado: boolean;
 }
