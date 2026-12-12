@@ -126,7 +126,19 @@ Vacaciones, en la misma demo aislada y con datos ficticios:
 | `/vacaciones/solicitudes` (Empleado) | Con fechas `01/03/2027` a `03/03/2027` el contador mostró «3 días pedidos · quedan 11»; **Solicitar vacaciones** respondió «Solicitud enviada.». | Rechazo, cancelación y advertencia de cobertura. |
 | `/vacaciones/solicitudes` (RRHH) | La solicitud apareció en Pendientes; **Aprobar** → **Aprobar solicitud** la dejó como Aprobada con las fechas visibles. | Verificar el descuento exacto del saldo y el rechazo con motivo. |
 
-Nota: la prueba se ejecutó dos veces, por lo que el período de la demo pudo quedar con una solicitud pendiente adicional de la misma persona. La evidencia de vacaciones está en `evidencia/guardados-vacaciones-resultado.json`.
+Pasada posterior de Vacaciones y Disciplina (demo aislada, datos ficticios):
+
+| Ruta | Resultado observado |
+|---|---|
+| `/vacaciones/solicitudes` | **Rechazar** exige motivo: sin él el diálogo no confirma (el aviso es el nativo del navegador); con motivo, la solicitud pasó a Rechazada en Historial. **Cancelar** → **Cancelar solicitud** dejó la propia en Cancelada. |
+| `/vacaciones/configuracion` | **Calcular saldos del período** mostró «Saldos calculados para 2026.»; se creó y editó un grupo de cobertura («El grupo quedó creado y activo.», «Los cambios del grupo quedaron guardados.»); un valor de 40000 días en la escala mostró «Ingresá entre 1 y 32767 días corridos.» sin guardar. |
+| `/disciplina/faltas/nueva` | Se registró una falta («Falta registrada.»); repetirla mostró «Ya hay una falta que coincide con parte del período.». |
+| `/disciplina/faltas/[id]` | **Aprobar justificación** dejó el estado en «justificada»; no se vio el aviso «Revisión guardada.» tras refrescar. |
+| `/disciplina/sanciones` y `/nueva` | Se registró una sanción («Sanción registrada.») y **Anular** → **Anular definitivamente** con motivo la dejó Anulada. |
+
+Observación: el Historial mostró el período 2025 para una solicitud de septiembre de 2027; no está explicado cómo se asigna el período y no se confirmó si es un artefacto de los datos demo.
+
+Nota: la prueba de solicitud y aprobación se ejecutó dos veces, por lo que el período de la demo pudo quedar con una solicitud pendiente adicional de la misma persona. La evidencia de vacaciones está en `evidencia/guardados-vacaciones-resultado.json`.
 
 La evidencia detallada de esta pasada está en `evidencia/guardados-equipos-resultado.json` y `evidencia/guardados-equipos-retest.json` del directorio de la demo, junto con capturas de confirmaciones. Estos archivos no son parte del repositorio; esta tabla resume los resultados sin incluir credenciales.
 
