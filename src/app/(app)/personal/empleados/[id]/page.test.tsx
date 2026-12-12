@@ -41,6 +41,16 @@ it("UC-13: las pestañas muestran solo el contenido disponible del legajo autori
   expect(screen.getByText("Historia reciente")).toBeInTheDocument();
 });
 
+it("TK-49 · UC-13: la pestaña Datos muestra el teléfono guardado del legajo", async () => {
+  mocks.actual.mockResolvedValue(unUsuario({ perfil: "RRHH" }));
+  mocks.consultarLegajo.mockResolvedValue({ ...legajoBase, telefono: "3415550199" });
+
+  render(await abrir("datos"));
+
+  expect(screen.getByText("Teléfono")).toBeInTheDocument();
+  expect(screen.getByText("3415550199")).toBeInTheDocument();
+});
+
 it.each(["resumen", "datos", "historia", "faltas", "sanciones"])("UC-13 · RN-AUT-04: %s no permite abrir un legajo fuera de alcance", async (vista) => {
   const jefe = unUsuario({ perfil: "JEFE_UNIDAD", unidades: [2] });
   mocks.actual.mockResolvedValue(jefe);

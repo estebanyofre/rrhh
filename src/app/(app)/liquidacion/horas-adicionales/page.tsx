@@ -18,7 +18,7 @@ export default async function HorasAdicionalesPage() {
         <h1 className="text-[28px] font-semibold">Horas adicionales</h1>
         <p className="text-sm text-text-2">
           Cargas por empleado y fecha, con motivo y auditoría. Sin efecto en el sueldo y sin estado de aprobación
-          hasta que una regla aprobada lo defina (M2.3/M4).
+          hasta que una regla aprobada lo defina.
         </p>
       </header>
       <FormularioHorasAdicionales accion={guardarHorasAdicionales} consultar={detalleHorasAdicionales} empleados={empleados} />

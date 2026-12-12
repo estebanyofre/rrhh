@@ -11,7 +11,11 @@ export type EventoLegajo = {
   readonly hasta: string | null;
 };
 
-export type LegajoDetalle = EmpleadoEnListado & { readonly historia: readonly EventoLegajo[] };
+export type LegajoDetalle = EmpleadoEnListado & {
+  readonly historia: readonly EventoLegajo[];
+  /** TK-49 · UC-13: contacto del legajo, para la pestaña Datos. */
+  readonly telefono: string | null;
+};
 
 export function crearConsultarLegajo(lector: {
   consultar(actor: ContextoUsuario, id: EmpleadoId, historiaCompleta?: boolean): Promise<LegajoDetalle | null>;

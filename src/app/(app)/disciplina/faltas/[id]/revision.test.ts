@@ -17,8 +17,10 @@ it("UC-19 · RN-FAL-07: no guarda un rechazo sin motivo y sí permite aprobar", 
   await expect(resolverJustificacion("3", {}, form)).resolves.toHaveProperty("error");
   expect(mocks.revisarJustificacion).not.toHaveBeenCalled();
   form.set("decision", "aprobar");
-  await expect(resolverJustificacion("3", {}, form)).resolves.toEqual({ resuelta: true });
+  await resolverJustificacion("3", {}, form);
   expect(mocks.revisarJustificacion).toHaveBeenCalledExactlyOnceWith(actor, 3, true, undefined);
+  // TK-49: la confirmación viaja en la URL para verse tras el refresco, fuera del formulario reemplazado.
+  expect(mocks.redirect).toHaveBeenCalledWith("/disciplina/faltas/3?revision=guardada");
 });
 
 it("RN-FAL-10: exige permiso y confirmación para borrar desde el detalle", async () => {

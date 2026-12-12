@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { DomainError } from "@/domain/shared/DomainError";
 import { idDe } from "@/domain/shared/Ids";
 import { crearContenedor } from "@/lib/container";
@@ -32,5 +33,7 @@ export async function resolverJustificacion(id: string, _: EstadoRevision, form:
   }
   revalidatePath("/disciplina/faltas");
   revalidatePath(`/disciplina/faltas/${id}`);
-  return { resuelta: true };
+  // TK-49: la confirmación viaja en la URL y la muestra la página, fuera del
+  // formulario que el refresco reemplaza al cambiar el estado.
+  redirect(`/disciplina/faltas/${id}?revision=guardada`);
 }

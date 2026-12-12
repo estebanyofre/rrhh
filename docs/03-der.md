@@ -335,7 +335,7 @@ En UC-12, `private.cambiar_categoria_empleado()` exige `categorias:administrar` 
 
 En UC-08, `private.registrar_baja_empleado()` exige `personal:escribir` y acceso al legajo. Comparte el bloqueo con ambos cambios de asignación y guarda el egreso junto con el cierre inclusivo de las vigencias. Si existe una asignación que empieza después del egreso solicitado, devuelve `EMP-BAJA-INVALIDA` y conserva la historia.
 
-En UC-13, la consulta de listado y la política de lectura directa aplican `private.puede_leer_empleado()`. Exigen un usuario activo con `personal:leer`; un jefe solo ve empleados con asignación vigente en sus unidades, y un empleado solo ve su legajo vinculado. El listado expone nombre, DNI, legajo, fechas laborales y unidad, sin datos de contacto ni de pago.
+En UC-13, la consulta de listado y la política de lectura directa aplican `private.puede_leer_empleado()`. Exigen un usuario activo con `personal:leer`; un jefe solo ve empleados con asignación vigente en sus unidades, y un empleado solo ve su legajo vinculado. El listado expone nombre, DNI, legajo, fechas laborales y unidad, sin datos de contacto ni de pago. `private.consultar_legajo()` suma `telefono` (TK-49): el listado no lo expone, pero la pestaña Datos del detalle sí lo muestra a quien puede leer el legajo; la edición ya lo persistía por `private.editar_datos_empleado()`.
 
 `private.filtrar_empleados()` aplica el mismo alcance antes de devolver los resultados de búsqueda o los filtros por unidad, categoría y estado. Las opciones de unidad y categoría se obtienen únicamente de los legajos visibles para ese usuario.
 

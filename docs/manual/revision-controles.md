@@ -130,10 +130,10 @@ Pasada posterior de Vacaciones y Disciplina (demo aislada, datos ficticios):
 
 | Ruta | Resultado observado |
 |---|---|
-| `/vacaciones/solicitudes` | **Rechazar** exige motivo: sin él el diálogo no confirma (el aviso es el nativo del navegador); con motivo, la solicitud pasó a Rechazada en Historial. **Cancelar** → **Cancelar solicitud** dejó la propia en Cancelada. |
+| `/vacaciones/solicitudes` | **Rechazar** exige motivo: sin él el diálogo no confirma (el aviso es el nativo del navegador; corregido en TK-49: ahora la app muestra «Ingresá el motivo del rechazo.»); con motivo, la solicitud pasó a Rechazada en Historial. **Cancelar** → **Cancelar solicitud** dejó la propia en Cancelada. |
 | `/vacaciones/configuracion` | **Calcular saldos del período** mostró «Saldos calculados para 2026.»; se creó y editó un grupo de cobertura («El grupo quedó creado y activo.», «Los cambios del grupo quedaron guardados.»); un valor de 40000 días en la escala mostró «Ingresá entre 1 y 32767 días corridos.» sin guardar. |
 | `/disciplina/faltas/nueva` | Se registró una falta («Falta registrada.»); repetirla mostró «Ya hay una falta que coincide con parte del período.». |
-| `/disciplina/faltas/[id]` | **Aprobar justificación** dejó el estado en «justificada»; no se vio el aviso «Revisión guardada.» tras refrescar. |
+| `/disciplina/faltas/[id]` | **Aprobar justificación** dejó el estado en «justificada»; no se vio el aviso «Revisión guardada.» tras refrescar (corregido en TK-49: el aviso se muestra fuera del formulario). |
 | `/disciplina/sanciones` y `/nueva` | Se registró una sanción («Sanción registrada.») y **Anular** → **Anular definitivamente** con motivo la dejó Anulada. |
 
 Observación: el Historial mostró el período 2025 para una solicitud de septiembre de 2027; no está explicado cómo se asigna el período y no se confirmó si es un artefacto de los datos demo.
@@ -142,7 +142,7 @@ Pasada posterior de Personal, Liquidación y Administración (demo aislada, dato
 
 | Ruta | Resultado observado |
 |---|---|
-| `/personal/empleados/nuevo` y legajo | Un DNI de 7 dígitos se rechazó; el alta con DNI válido creó el legajo. La edición persistió el teléfono (visible al reabrir **Editar datos**, no en la pestaña Datos). Cambiar categoría y unidad y registrar la baja guardaron y abrieron Historia. |
+| `/personal/empleados/nuevo` y legajo | Un DNI de 7 dígitos se rechazó; el alta con DNI válido creó el legajo. La edición persistió el teléfono (visible al reabrir **Editar datos**; en la pestaña Datos no se veía —corregido en TK-49: ahora se muestra allí—). Cambiar categoría y unidad y registrar la baja guardaron y abrieron Historia. |
 | `/liquidacion/planillas/[periodo]` | En borrador, el ajuste de `1500,50` dejó «Ajustes $ 1.500,50» al recargar. El bloque «Agregar ajuste» está dentro de **Ver desglose**. |
 | `/liquidacion/horas` y `/horas-adicionales` | Se guardaron 152 h con motivo («Guardadas: 152 h · origen manual») y una carga de 90 minutos; esta última se ve al recargar o reseleccionar al empleado. |
 | `/liquidacion/conceptos` | Se creó un concepto de bonificación y se asignó por categoría; la tasa `11,75` de un aporte se guardó y el listado la mostró como `11750 %` (defecto de visualización ya advertido). |

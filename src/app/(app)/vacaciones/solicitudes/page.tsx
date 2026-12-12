@@ -90,7 +90,9 @@ export default async function SolicitudesVacacionesPage({ searchParams }: Pick<P
         <p className="rounded-lg border border-border bg-surface p-10 text-center text-sm text-text-2 shadow-card">
           {esEmpleado
             ? "Todavía no tenés un legajo vinculado a tu usuario."
-            : "No se encontraron los saldos de ese empleado."}
+            : objetivo
+              ? "No se encontraron los saldos de ese empleado."
+              : "Elegí un empleado para ver sus saldos y solicitudes."}
         </p>
       )}
 

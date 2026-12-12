@@ -4,13 +4,12 @@ import { useActionState } from "react";
 import { Alerta } from "@/components/ui/alerta";
 import { Button } from "@/components/ui/button";
 
-export type EstadoRevision = { resuelta?: boolean; error?: string };
+export type EstadoRevision = { error?: string };
 
 export function FormularioRevision({ accion }: {
   readonly accion: (estado: EstadoRevision, form: FormData) => Promise<EstadoRevision>;
 }) {
   const [estado, enviar, pendiente] = useActionState(accion, {});
-  if (estado.resuelta) return <p role="status">Revisión guardada.</p>;
   return (
     <form action={enviar} className="space-y-3 rounded-lg border bg-surface p-5">
       <fieldset disabled={pendiente} className="space-y-3">
