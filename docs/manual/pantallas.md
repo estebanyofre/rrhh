@@ -231,6 +231,8 @@ Para presentismo elegí **Categoría**, **Rige desde** (mes), **Forma** (monto f
 
 En **Artículos y equipos**, **Nuevo artículo** abre el alta y **Nuevo equipo** abre el registro identificado. La búsqueda de equipos acepta código, serie, IMEI, patente o legajo. La acción de edición modifica un artículo existente; las bajas o desactivaciones disponibles piden confirmación. Los campos del artículo son:
 
+La búsqueda **Buscar equipo** filtra la lista de equipos identificados, no la grilla completa de artículos. Cada artículo muestra código, medida, seguimiento, devolución, renovación y variantes. **Modificar** abre su formulario; **Borrar** → **Sí, borrar** lo desactiva para nuevas entregas, pero conserva las anteriores. En los formularios, **Volver a artículos y equipos** regresa al listado sin enviar cambios.
+
 | Campo | Valores |
 |---|---|
 | Código interno | Obligatorio; de solo lectura al editar. |
@@ -243,9 +245,13 @@ En **Artículos y equipos**, **Nuevo artículo** abre el alta y **Nuevo equipo**
 
 **Guardar artículo** crea; **Guardar cambios** actualiza sin cambiar las entregas anteriores. Para **Nuevo equipo**, elegí un artículo con seguimiento por unidad y un depósito, e ingresá **Código interno único**. Marca, modelo, serie, IMEI, patente y chasis son campos adicionales. **Registrar equipo** lo deja disponible en el depósito seleccionado.
 
+En la lista de equipos, el estado puede indicar disponible, asignado, no apto o baja. **Dar de baja** → **Sí, dar de baja** aparece para unidades disponibles o no aptas y conserva su historial. Si está asignada, primero debe registrarse su devolución. Un código interno ya utilizado se rechaza.
+
 ### Depósitos y movimientos
 
 Para un depósito, **Código** y **Nombre** son obligatorios. **Crear depósito** lo incorpora; en edición **Guardar cambios** actualiza sus datos. En el listado **Nuevo depósito** abre el alta y **Nuevo movimiento** abre la carga de stock. Las existencias pueden filtrarse por artículo, depósito y talle o número. Las opciones de modificación y desactivación dependen del permiso.
+
+En la grilla de depósitos, **Modificar** abre el formulario con código y nombre editables; cambiar estos datos no altera movimientos ni existencias. **Borrar** → **Sí, borrar** desactiva el depósito para nuevas operaciones y conserva su historial. **Volver a depósitos** regresa sin enviar el formulario. Los filtros de existencias afectan el detalle mostrado; para consultar el saldo total quitá los filtros.
 
 En **Movimientos**, el libro muestra fecha, tipo, artículo, depósito, cantidad y motivo; no permite editar ni borrar movimientos. Para corregir un saldo se registra un ajuste nuevo con motivo. Abrí **Nuevo movimiento** y elegí **Tipo**:
 
@@ -255,13 +261,19 @@ En **Movimientos**, el libro muestra fecha, tipo, artículo, depósito, cantidad
 
 **Registrar movimiento** guarda y actualiza existencias. Comprobá el saldo y que el origen y destino sean correctos antes de guardar. Los equipos identificados se registran como equipos, no mediante el selector de artículos por cantidad.
 
+La fecha se inicia con la fecha actual; el motivo es opcional en ingreso y traslado. Si el artículo tiene variantes, **Talle o número** es obligatorio. Un ajuste negativo o traslado no puede dejar sin stock suficiente la combinación de artículo, variante y depósito. **Volver a movimientos** sale del formulario sin registrarlo. En un traslado, el registro procesa la salida y la entrada en una sola operación.
+
 ### Entrega y devolución
 
 Desde un legajo, **Nueva entrega** muestra fecha, constancia opcional elegida entre documentos del legajo y observación opcional. Cada línea pide **Artículo**, **Depósito** y, si corresponde, **Talle o número**. Para seguimiento por cantidad, ingresá una cantidad entera de al menos **1**; para una unidad identificada, elegí un **Equipo disponible**. La pantalla muestra saldo y si requiere devolución.
 
 En **Tipo de entrega** elegí **Inicial**, **Renovación programada** o **Reemplazo anticipado**. El reemplazo anticipado exige **Motivo del reemplazo**; la casilla **Reiniciar plazo** determina si se toma la fecha nueva o se conserva la renovación anterior. **Agregar línea** añade otro artículo; **Quitar línea** elimina una línea de la edición; **Registrar entrega** guarda y actualiza existencias; **Cancelar** vuelve sin guardar.
 
+La entrega admite de **1 a 50 líneas**; una unidad identificada representa una unidad por línea. La fecha no puede ser anterior al ingreso ni posterior al egreso del empleado. La constancia, si se selecciona, debe pertenecer a ese legajo. Se valida el saldo y la disponibilidad del equipo al guardar: si falla una línea, no se guarda ninguna. El formulario muestra la próxima renovación calculada cuando el artículo tiene plazo. **Volver a entregas y equipos** regresa al legajo sin enviar.
+
 Para devolver una línea pendiente, completá **Fecha**, **Cantidad** entera entre **1 y el pendiente**, **Estado** (Apta, Dañada o Pérdida o robo), **Depósito de recepción** cuando corresponda y **Motivo**. **Registrar devolución** guarda la operación y actualiza el pendiente. Las condiciones de estado y depósito se validan al guardar. En **Renovaciones**, las listas **Vencidas** y **Próximas a vencer** muestran empleado, artículo, última entrega y próxima renovación. El nombre abre el legajo; **Registrar renovación** abre una nueva entrega. Una renovación pendiente no reserva stock.
+
+La fecha de devolución debe ser igual o posterior a la entrega. Para **Apta** es obligatorio elegir un depósito activo: la cantidad vuelve a existencias o el equipo queda disponible. **Dañada** deja un equipo identificado como no apto; **Pérdida o robo** lo da de baja. En estos dos casos no se devuelve cantidad al stock disponible. El motivo es opcional y el depósito puede quedar sin seleccionar; si se selecciona, debe estar activo. Tras **Registrar devolución** se vuelve a la pestaña Entregas y equipos; **Volver a entregas y equipos** sale sin guardar.
 
 ## Administración y plataforma
 

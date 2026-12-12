@@ -39,6 +39,23 @@
 | `/personal/categorias/[id]` | `src/app/(app)/personal/categorias/[id]/page.tsx`, `src/app/(app)/personal/categorias/[id]/acciones.ts`, `src/components/personal/FormularioNuevoPrecio.tsx`, `src/components/personal/FormularioDesactivarCategoria.tsx` | Precio posterior al inicio abierto, formulario condicional y desactivación directa. |
 | `/personal/categorias/[id]/editar` | `src/app/(app)/personal/categorias/[id]/editar/page.tsx`, `src/app/(app)/personal/categorias/[id]/acciones.ts`, `src/components/personal/FormularioEditarCategoria.tsx` | Nombre editable, precio protegido y acceso a nueva vigencia. |
 
+## Equipos y entregas revisados en la siguiente pasada
+
+| Pantalla | Evidencia consultada | Hallazgo o comprobación incorporada |
+|---|---|---|
+| `/equipos/articulos` | `src/app/(app)/equipos/articulos/page.tsx`, `src/components/entregas/ListaArticulos.tsx`, `src/components/entregas/ListaEquipos.tsx` | Alcance de búsqueda, Modificar, Borrar y baja de equipo con confirmación. |
+| `/equipos/articulos/nuevo` | `src/app/(app)/equipos/articulos/nuevo/page.tsx`, `src/components/entregas/FormularioCatalogo.tsx`, `src/app/(app)/equipos/articulos/acciones.ts` | Campos de artículo, plazos y regreso al listado. |
+| `/equipos/articulos/[id]/editar` | `src/app/(app)/equipos/articulos/[id]/editar/page.tsx`, `src/components/entregas/FormularioCatalogo.tsx`, `src/app/(app)/equipos/articulos/acciones.ts` | Código de solo lectura y conservación de entregas anteriores. |
+| `/equipos/articulos/equipos/nuevo` | `src/app/(app)/equipos/articulos/equipos/nuevo/page.tsx`, `src/components/entregas/FormularioCatalogo.tsx`, `src/app/(app)/equipos/articulos/acciones.ts` | Artículo identificado, depósito, código único y datos opcionales. |
+| `/equipos/depositos` | `src/app/(app)/equipos/depositos/page.tsx`, `src/components/entregas/ListaDepositos.tsx`, `src/app/(app)/equipos/depositos/acciones.ts` | Filtros de existencias, Modificar y Borrar con confirmación. |
+| `/equipos/depositos/nueva` | `src/app/(app)/equipos/depositos/nueva/page.tsx`, `src/components/entregas/FormularioCatalogo.tsx`, `src/app/(app)/equipos/depositos/acciones.ts` | Código, nombre, crear y volver. |
+| `/equipos/depositos/[id]/editar` | `src/app/(app)/equipos/depositos/[id]/editar/page.tsx`, `src/components/entregas/FormularioCatalogo.tsx`, `src/app/(app)/equipos/depositos/acciones.ts` | Código y nombre editables sin alterar movimientos. |
+| `/equipos/movimientos` | `src/app/(app)/equipos/movimientos/page.tsx` | Libro de solo lectura y acceso a nuevo movimiento. |
+| `/equipos/movimientos/nuevo` | `src/app/(app)/equipos/movimientos/nuevo/page.tsx`, `src/components/entregas/FormularioStock.tsx`, `src/app/(app)/equipos/depositos/acciones.ts`, `src/application/entregas/GestionarEntregas.ts` | Tipo, variantes, cantidades, motivo, depósitos y guardar. |
+| `/equipos/renovaciones` | `src/app/(app)/equipos/renovaciones/page.tsx` | Listas sin filtros, enlace al legajo y registro de renovación. |
+| `/personal/empleados/[id]/entregas/nueva` | `src/app/(app)/personal/empleados/[id]/entregas/nueva/page.tsx`, `src/app/(app)/personal/empleados/[id]/entregas/acciones.ts`, `src/components/entregas/FormularioEntrega.tsx` | Fecha, constancia, líneas 1–50, condiciones de stock y guardado conjunto. |
+| `/personal/empleados/[id]/entregas/[lineaId]/devolucion` | `src/app/(app)/personal/empleados/[id]/entregas/[lineaId]/devolucion/page.tsx`, `src/app/(app)/personal/empleados/[id]/entregas/acciones.ts`, `src/components/entregas/FormularioDevolucion.tsx`, `src/application/entregas/GestionarEntregas.ts`, `supabase/migrations/20261212120100_entregas_equipos_funciones.sql` | Fecha posterior a entrega, depósito obligatorio para apta, estados y retorno al legajo. |
+
 ## Pendiente de esta auditoría
 
-Falta hacer el mismo contraste exhaustivo y registrar evidencia para Acceso, selección de empresa, Inicio, Indicadores, Disciplina, Equipos (incluidas entrega y devolución en el legajo), recibos, Plataforma y páginas de estado. Las fichas del índice de cobertura son un punto de partida, **no una prueba de revisión exhaustiva**. También quedan pendientes las capturas autenticadas con datos ficticios y los recorridos visuales.
+Falta hacer el mismo contraste exhaustivo y registrar evidencia para Acceso, selección de empresa, Inicio, Indicadores, Disciplina, recibos, Plataforma y páginas de estado. Las fichas del índice de cobertura son un punto de partida, **no una prueba de revisión exhaustiva**. También quedan pendientes las capturas autenticadas con datos ficticios y los recorridos visuales.
