@@ -79,6 +79,7 @@ export async function guardarHorasAdicionales(_: EstadoHorasAdicionales, form: F
     return { error: MENSAJES[error.codigo] ?? "No se pudo guardar la carga. Revisá los datos." };
   }
   revalidatePath("/liquidacion/horas-adicionales");
-  // El componente consulta el listado del legajo guardado al recibir el estado.
-  return { guardado: true };
+  // El componente consulta el listado del legajo guardado al recibir el estado:
+  // la lista vive en su estado local y la revalidación del servidor no la toca.
+  return { guardado: true, empleado: entrada.data.empleado };
 }
