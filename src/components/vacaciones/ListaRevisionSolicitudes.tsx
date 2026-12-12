@@ -136,7 +136,8 @@ function Acciones({ solicitud, pestania, aprobarBoton, rechazar }: {
         >
           <div className="space-y-1">
             <Label htmlFor={`motivo-rechazo-${solicitud.id}`}>Motivo del rechazo</Label>
-            <Input id={`motivo-rechazo-${solicitud.id}`} name="motivo" type="text" required className="min-h-11" />
+            {/* TK-49: sin `required` nativo; el envío llega a la acción y el error en español se anuncia con role="alert" (Alerta). */}
+            <Input id={`motivo-rechazo-${solicitud.id}`} name="motivo" type="text" aria-required="true" className="min-h-11" />
           </div>
         </BotonConfirmacion>
       )}

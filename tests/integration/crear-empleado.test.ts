@@ -3,6 +3,7 @@ import { expect, it } from "vitest";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import { crearAltaEmpleado } from "@/application/personal/CrearEmpleado";
+import { crearConsultarLegajo } from "@/application/personal/ConsultarLegajo";
 import { crearEditarEmpleado } from "@/application/personal/EditarEmpleado";
 import { crearRegistrarBajaEmpleado } from "@/application/personal/RegistrarBajaEmpleado";
 import { DrizzleLectorEmpleados } from "@/infrastructure/persistence/drizzle/DrizzleLectorEmpleados";
@@ -107,6 +108,9 @@ it("UC-06/07/08 · RN-EMP-01/03/04/05/08/09/10 · RN-ORG-03 · RN-CAT-09: conser
       unidad_desde: entrada.fechaIngreso, categoria_desde: entrada.fechaIngreso,
     });
     expect(await registro.datosEditables(actor, id)).toMatchObject({ nombres: cambios.nombres, telefono: cambios.telefono });
+    // TK-49 · UC-13: el teléfono editado también se lee en el detalle del legajo (pestaña Datos).
+    expect(await crearConsultarLegajo(new DrizzleLectorEmpleados(db))(actor, id))
+      .toMatchObject({ telefono: cambios.telefono });
     await expect(owner`
       insert into public.empleado_unidad_negocio (empleado_id, unidad_negocio_id, vigente_desde)
       values (${id}, ${unidad.id}, '2020-12-02')

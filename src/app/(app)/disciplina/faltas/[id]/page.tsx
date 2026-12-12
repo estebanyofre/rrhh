@@ -9,8 +9,9 @@ import { enviarJustificacion } from "./acciones";
 import { resolverJustificacion } from "./revision";
 import { eliminarFalta } from "./eliminar";
 
-export default async function DetalleFaltaPage({ params }: PageProps<"/disciplina/faltas/[id]">) {
+export default async function DetalleFaltaPage({ params, searchParams }: PageProps<"/disciplina/faltas/[id]">) {
   const { id } = await params;
+  const { revision: revisionGuardada } = await searchParams;
   const { sesion, disciplina } = crearContenedor();
   const actor = await sesion.actual();
   if (!actor?.permisos.has("disciplina:leer") || !/^[1-9]\d*$/.test(id) || !Number.isSafeInteger(Number(id))) notFound();
@@ -29,6 +30,9 @@ export default async function DetalleFaltaPage({ params }: PageProps<"/disciplin
       <Link href="/disciplina/faltas" className="text-purple underline">Volver a faltas</Link>
       <h1 className="text-[28px] font-semibold">{admiteJustificacion ? "Justificar falta" : "Detalle de la falta"}</h1>
       <p>Estado: {estado.toLowerCase().replaceAll("_", " ")}</p>
+      {revisionGuardada === "guardada" && (
+        <p role="status" className="rounded-lg bg-mint px-4 py-3 text-sm text-green">Revisión guardada.</p>
+      )}
       {revision && (
         <section className="space-y-2 rounded-lg border bg-surface p-5">
           <h2 className="font-semibold">{revision.empleado} · {revision.tipo}</h2>

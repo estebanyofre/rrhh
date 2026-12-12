@@ -52,7 +52,7 @@ export default async function LegajoPage({ params, searchParams }: PageProps<"/p
   const ruta = `/personal/empleados/${id}`;
 
   const campos = [
-    ...(vista === "datos" ? [["DNI", legajo.dni] as const] : []),
+    ...(vista === "datos" ? [["DNI", legajo.dni] as const, ["Teléfono", legajo.telefono || "—"] as const] : []),
     ["Ingreso", <Fecha key="ingreso" valor={legajo.fechaIngreso} />],
     ["Egreso", legajo.fechaEgreso ? <Fecha key="egreso" valor={legajo.fechaEgreso} /> : "—"],
   ] as const;
