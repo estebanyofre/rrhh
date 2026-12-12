@@ -1,0 +1,289 @@
+# Manual de usuario
+
+Esta guía explica cómo usar RRHH desde el navegador. La disponibilidad de pantallas y acciones depende de la empresa activa, el perfil, los permisos y el alcance. Si una opción no aparece, no significa necesariamente que falte: consultá a quien administra los usuarios.
+
+Las direcciones entre paréntesis identifican cada pantalla. En las rutas con `[id]`, `[lineaId]` o `[periodo]` se llega desde un registro existente; no es necesario escribir esos valores.
+
+## Índice
+
+1. [Acceso y navegación](#acceso-y-navegación)
+2. [Inicio e indicadores](#inicio-e-indicadores)
+3. [Personal](#personal)
+4. [Disciplina](#disciplina)
+5. [Vacaciones](#vacaciones)
+6. [Liquidación](#liquidación)
+7. [Equipos](#equipos)
+8. [Administración](#administración)
+9. [Mi perfil y recibos](#mi-perfil-y-recibos)
+10. [Plataforma](#plataforma)
+11. [Preguntas frecuentes](#preguntas-frecuentes)
+
+## Acceso y navegación
+
+### Quién puede hacer qué
+
+| Perfil o función | Uso habitual |
+|---|---|
+| Super admin | Administra empresas desde la plataforma; no trabaja sobre sus datos internos. |
+| Admin | Configura y administra su empresa. |
+| RRHH | Administra personal, disciplina, vacaciones y preparación de planillas. |
+| Finanzas | Consulta, devuelve o paga planillas y administra conceptos y tasas. |
+| Jefe de unidad | Gestiona disciplina, horas y vacaciones dentro de las unidades asignadas. |
+| Empleado | Consulta sus propios datos, faltas y recibos y solicita vacaciones. |
+
+Una persona con legajo vinculado puede acceder a sus propios datos además de los permisos de su perfil. Una cuenta puede tener membresías en distintas empresas; el perfil y alcance pueden cambiar entre ellas. Las acciones concretas se verifican para cada operación.
+
+### Ingresar (`/login`)
+
+![Pantalla de acceso](img/acceso.png)
+
+1. Abrí la dirección de la aplicación que te proporcionó tu organización.
+2. Completá **Correo** y **Contraseña** y elegí **Entrar**.
+3. Si te invitaron por correo, primero abrí el enlace recibido y establecé tu contraseña.
+4. Si no podés ingresar, comprobá el correo y consultá con quien administra usuarios. Una cuenta o membresía inactiva no recupera acceso por cambiar la contraseña.
+
+### Recuperar contraseña (`/auth/recuperar`) y aceptar enlace (`/auth/aceptar`)
+
+![Pantalla para solicitar el restablecimiento de contraseña](img/recuperar.png)
+
+En Acceso elegí **¿Olvidaste tu contraseña?**, ingresá tu correo y seguí el enlace recibido. El mensaje de confirmación no revela si el correo está registrado. El administrador también puede generar un enlace de recuperación desde Usuarios. El enlace sirve para establecer una contraseña nueva; seguí las instrucciones de la pantalla. La contraseña es común a todas tus empresas y cambiarla no reactiva membresías.
+
+### Elegir empresa (`/empresas`)
+
+Si tenés más de una membresía, elegí la empresa en la que vas a trabajar. Desde el encabezado podés cambiar de empresa cuando corresponda. El sistema muestra los datos de una sola empresa a la vez; si falta una empresa esperada, consultá tu invitación y membresía.
+
+### Elementos comunes
+
+- **Barra lateral:** abre las secciones disponibles para tu perfil. El menú puede variar.
+- **Encabezado:** identifica la empresa activa y permite navegar según las opciones disponibles.
+- **Listados:** buscá o filtrá para encontrar registros. Abrí el nombre o la acción de detalle para ver más información; limpiá los filtros si no aparecen resultados.
+- **Formularios:** completá los campos y revisá los mensajes junto a ellos. Guardar aplica los cambios; Cancelar vuelve sin guardarlos.
+- **Confirmaciones:** leé las consecuencias antes de confirmar una baja, anulación o pago.
+- Las fechas se muestran y se ingresan como **DD/MM/AAAA**, por ejemplo `05/04/2026`.
+
+### Sin permiso (`/sin-permiso`)
+
+La pantalla indica que no podés acceder a esa operación. Verificá la empresa activa y pedí a un administrador que revise tu perfil y alcance; no compartas contraseñas.
+
+## Inicio e indicadores
+
+### Inicio (`/`)
+
+Es el punto de partida después de ingresar. Consultá los resúmenes y pendientes disponibles y seguí los enlaces para ir al módulo correspondiente. El contenido cambia según tus permisos.
+
+### Indicadores (`/indicadores`)
+
+Permite analizar información del personal y liquidación según tu perfil y alcance. Elegí los filtros disponibles, como período o unidad, y compará los resultados. Si no hay información, revisá filtros y datos cargados; algunos indicadores no son visibles para todos los perfiles.
+
+## Personal
+
+### Empleados (`/personal/empleados`)
+
+Buscá por los filtros disponibles y abrí un empleado para consultar su legajo. Con permiso de escritura, elegí **Nuevo empleado**, completá el formulario y guardá. El listado muestra únicamente los registros dentro de tu alcance.
+
+### Alta (`/personal/empleados/nuevo`) y edición (`/personal/empleados/[id]/editar`)
+
+En el alta ingresá los datos solicitados del empleado, identificación y asignaciones; revisá los campos obligatorios antes de guardar. Para corregir un dato, abrí el legajo, elegí editar y guardá. Si una identificación ya existe, revisá el registro anterior antes de volver a crearla.
+
+### Legajo (`/personal/empleados/[id]`)
+
+Reúne los datos personales y el historial del empleado, junto con las secciones y acciones habilitadas para tu perfil. Desde aquí se accede a cambios de unidad, categoría y horario, documentos y entregas. Ejemplo: buscá un apellido en Empleados, abrí el registro y consultá su unidad actual.
+
+### Baja (`/personal/empleados/[id]/baja`)
+
+Desde el legajo elegí la baja, ingresá fecha y motivo y revisá antes de confirmar. La baja conserva el legajo y su historial; no es lo mismo que borrar al empleado. Si te equivocaste, consultá a RRHH antes de intentar otra operación.
+
+### Cambio de unidad (`/personal/empleados/[id]/cambiar-unidad`)
+
+Elegí la nueva unidad y la fecha de vigencia y guardá. Este cambio forma parte del historial: comprobá la fecha y la unidad antes de confirmar.
+
+### Cambio de categoría (`/personal/empleados/[id]/cambiar-categoria`)
+
+Seleccioná la categoría y su fecha de vigencia. Antes de guardar comprobá que correspondan al empleado y que la categoría esté disponible.
+
+### Horario (`/personal/empleados/[id]/horario`)
+
+Consultá o configurá la vigencia y las reglas de horario del empleado. Un empleado sin horario puede requerir carga manual de horas. Revisá días y fechas antes de guardar: el horario sirve para proponer horas y evaluar la jornada.
+
+### Categorías (`/personal/categorias`)
+
+El listado permite buscar y consultar categorías; con permiso de administración se pueden agregar, editar o desactivar. Una categoría inactiva conserva su historial y no se asigna a nuevos empleados.
+
+### Nueva categoría (`/personal/categorias/nueva`)
+
+Elegí **Nueva categoría**, completá los datos solicitados y guardá. Revisá modalidad y valores antes de confirmar.
+
+### Detalle (`/personal/categorias/[id]`) y edición (`/personal/categorias/[id]/editar`)
+
+Abrí una categoría para consultar su información y precios vigentes e históricos. Desde Editar registrá los cambios permitidos y su vigencia. Ejemplo: para cambiar un precio, abrí la categoría, elegí editar, ingresá el valor y la fecha, revisá el efecto informado y guardá. Una liquidación cerrada conserva los valores que utilizó.
+
+## Disciplina
+
+### Faltas (`/disciplina/faltas`)
+
+Buscá faltas y abrí su detalle para consultar o tramitar una justificación. Según permisos, podés registrar una nueva falta. Si no encontrás una, revisá los filtros y el alcance.
+
+### Registrar falta (`/disciplina/faltas/nueva`)
+
+Elegí el empleado y completá fecha, tipo y demás datos solicitados. Revisá la información de jornada antes de guardar. Ejemplo: registrá una ausencia en la fecha correspondiente y luego abrí su detalle para seguir la justificación.
+
+### Detalle de falta (`/disciplina/faltas/[id]`)
+
+Muestra la falta y su situación. Según tu permiso, presentá el justificativo o revisá la justificación. Adjuntá el archivo solicitado cuando corresponda y leé los mensajes de validación antes de enviar. El período de liquidación y el estado pueden restringir las acciones.
+
+```mermaid
+flowchart LR
+  A[Registrar falta] --> B[Consultar detalle]
+  B --> C[Presentar justificación]
+  C --> D[Revisar justificación]
+```
+
+### Sanciones (`/disciplina/sanciones`) y nueva sanción (`/disciplina/sanciones/nueva`)
+
+El listado permite consultar sanciones. Para registrar una, elegí **Nueva sanción**, seleccioná el empleado, completá los datos y guardá. La anulación, cuando está permitida, requiere motivo y conserva el historial; una sanción no se edita como si nunca hubiera existido.
+
+### Configuración de disciplina (`/disciplina/configuracion`)
+
+Los usuarios autorizados administran los tipos de falta y niveles de sanción. Revisá las opciones vigentes antes de crear o modificar una configuración que será utilizada en nuevos registros.
+
+## Vacaciones
+
+### Solicitudes (`/vacaciones/solicitudes`)
+
+El empleado consulta sus saldos y solicitudes. Un usuario autorizado puede buscar un empleado y elegir **Ver empleado**; quienes aprueban también ven las pestañas **Pendientes**, **Aprobadas** e **Historial**.
+
+Para solicitar: 1) revisá el saldo disponible; 2) completá las fechas y datos solicitados; 3) leé la advertencia de cobertura si aparece; 4) enviá la solicitud. Quien tenga permiso puede revisarla, aprobarla o rechazarla. La cancelación depende del estado, fecha y permiso. La advertencia de cobertura informa, pero no bloquea por sí sola la solicitud o aprobación.
+
+```mermaid
+flowchart LR
+  A[Consultar saldo] --> B[Solicitar]
+  B --> C[Revisar]
+  C --> D[Aprobar]
+  C --> E[Rechazar]
+  B -. Si corresponde .-> F[Cancelar]
+  D -. Si corresponde .-> F
+```
+
+### Calendario (`/vacaciones/calendario`)
+
+Consultá las vacaciones en el calendario y usá los filtros disponibles para revisar el período y las unidades dentro de tu alcance. Es útil para observar coincidencias antes de organizar una ausencia.
+
+### Configuración (`/vacaciones/configuracion`)
+
+Los usuarios autorizados administran saldos, escala de antigüedad y grupos de cobertura. Antes de calcular saldos verificá el período, los empleados y la escala aplicable; revisá el convenio con la organización.
+
+## Liquidación
+
+### Planillas (`/liquidacion/planillas`)
+
+Buscá el período y abrí su detalle. Las acciones dependen del estado y de tus permisos. RRHH prepara la planilla; Finanzas puede revisarla y confirmar el pago.
+
+### Detalle (`/liquidacion/planillas/[periodo]`)
+
+En un período sin planilla, quien tiene permiso puede generar un borrador. En borrador, revisá las líneas, resolvé datos bloqueantes y decisiones de presentismo, y aplicá ajustes permitidos. Después enviá a Finanzas. Finanzas puede devolverla con motivo para su corrección o confirmar el pago; se puede exportar a Excel cuando está enviada o pagada.
+
+**Importante:** revisá importes y destinatarios antes de confirmar. Una planilla pagada es inmutable; la planilla cerrada conserva los valores utilizados.
+
+```mermaid
+flowchart LR
+  A[Generar borrador] --> B[Revisar y corregir]
+  B --> C[Enviar a Finanzas]
+  C -->|Devolver con motivo| B
+  C -->|Confirmar pago| D[Pagada]
+```
+
+### Horas (`/liquidacion/horas`)
+
+Seleccioná el período y empleado o unidad según corresponda. Revisá las horas propuestas desde el horario, completá las faltantes y confirmá o corregí los valores con el motivo requerido. Un horario sin configurar puede exigir carga manual.
+
+### Horas adicionales (`/liquidacion/horas-adicionales`)
+
+Registrá horas adicionales indicando empleado, fecha, cantidad y motivo, según el formulario. Revisá el período antes de guardar para que la liquidación use la información correcta.
+
+### Conceptos y tasas (`/liquidacion/conceptos`)
+
+Los perfiles autorizados gestionan conceptos, tasas, recargos y configuración de presentismo. Comprobá alcance, vigencia y valores antes de guardar. Los porcentajes y reglas deben validarse con el responsable contable antes del uso real.
+
+## Equipos
+
+Los artículos, movimientos y entregas están separados del legajo personal. Admin y RRHH operan; otros usuarios pueden consultar dentro de su alcance si tienen permiso.
+
+### Artículos (`/equipos/articulos`), alta (`/equipos/articulos/nuevo`) y edición (`/equipos/articulos/[id]/editar`)
+
+Consultá el catálogo de artículos y equipos. Para agregar o modificar, abrí el formulario correspondiente, completá los datos y guardá. Revisá la identificación y variantes antes de operar stock.
+
+### Nuevo equipo (`/equipos/articulos/equipos/nuevo`)
+
+Usá este formulario para dar de alta un equipo con los datos solicitados. Guardá solo después de comprobar la identificación del bien.
+
+### Depósitos (`/equipos/depositos`), alta (`/equipos/depositos/nueva`) y edición (`/equipos/depositos/[id]/editar`)
+
+Consultá los depósitos y administrá sus datos desde las pantallas de alta o edición. Los movimientos de existencias se registran en Movimientos, no editando directamente el depósito.
+
+### Movimientos (`/equipos/movimientos`) y nuevo movimiento (`/equipos/movimientos/nuevo`)
+
+El listado es el libro de movimientos. Para un ingreso, ajuste o traslado permitido, elegí la acción de alta, completá artículo, cantidades, depósitos y demás datos solicitados. Verificá origen y destino antes de guardar.
+
+### Entrega (`/personal/empleados/[id]/entregas/nueva`)
+
+Desde el legajo, abrí la acción de entrega. Seleccioná los artículos o equipos, cantidades y demás datos; comprobá las existencias y guardá. Ejemplo: entregá un artículo de protección al empleado y verificá que aparezca en su historial.
+
+### Devolución (`/personal/empleados/[id]/entregas/[lineaId]/devolucion`)
+
+Desde la línea de entrega pendiente, abrí la devolución y completá los datos solicitados. Al guardar vuelve al legajo. Si ya no hay cantidad pendiente, la acción puede dejar de estar disponible.
+
+### Renovaciones (`/equipos/renovaciones`)
+
+Consultá las entregas próximas a renovar o vencidas. Usá los filtros disponibles y abrí el legajo correspondiente para revisar el historial antes de operar.
+
+## Administración
+
+### Empresa (`/administracion/empresa`)
+
+El administrador configura los datos y parámetros de la empresa activa. Verificá los datos identificatorios y el efecto de cada parámetro antes de guardar.
+
+### Unidades (`/administracion/unidades`), nueva (`/administracion/unidades/nueva`) y edición (`/administracion/unidades/[id]/editar`)
+
+Consultá, creá y editá unidades de negocio. Al crear, elegí un código único y nombre; el código se conserva. Desactivar una unidad mantiene su historial y puede estar impedido si tiene empleados con asignación vigente.
+
+### Usuarios (`/administracion/usuarios`), invitación (`/administracion/usuarios/nuevo`) y edición (`/administracion/usuarios/[id]/editar`)
+
+Buscá usuarios y revisá su perfil y alcance en la empresa activa. Para invitar, completá correo, perfil y alcance solicitado; el destinatario debe aceptar el enlace. Para editar, abrí el usuario y guardá los cambios permitidos. Un jefe necesita al menos una unidad asignada. Activar o desactivar no borra el historial.
+
+Si una persona olvidó su contraseña, un usuario autorizado puede generar un enlace de restablecimiento desde el listado y compartirlo de forma segura. El cambio de contraseña no reactiva una membresía.
+
+## Mi perfil y recibos
+
+### Recibos (`/miperfil/recibos`)
+
+Una persona con legajo vinculado puede consultar sus propios recibos disponibles. Abrí el recibo deseado para consultarlo o descargarlo cuando la acción esté disponible. Si falta uno, consultá a RRHH o Finanzas.
+
+Los datos de contacto propios se administran desde las opciones de perfil disponibles en la interfaz. Si no ves tus datos, pedí que revisen la vinculación entre usuario y legajo.
+
+## Plataforma
+
+Estas pantallas son para super admin; no sustituyen la administración dentro de una empresa.
+
+### Resumen (`/plataforma`)
+
+Consultá estadísticas agregadas y accedé a la administración de empresas. La plataforma no muestra ni opera datos internos de personal de las empresas.
+
+### Empresas (`/plataforma/empresas`) y nueva (`/plataforma/empresas/nueva`)
+
+Revisá las empresas y sus estados. Para crear una, elegí la acción de alta, completá los datos de la empresa y de su primer administrador y seguí el proceso de invitación. Desde el listado, las opciones autorizadas permiten suspender o reactivar una empresa y gestionar invitaciones según su estado. Leé la confirmación antes de suspender.
+
+## Preguntas frecuentes
+
+**¿Por qué no veo un menú o un empleado?** Revisá la empresa activa; el perfil y alcance pueden limitar tanto los menús como los registros. Solicitá ayuda al administrador.
+
+**¿Por qué no puedo guardar?** Comprobá los mensajes de los campos, las fechas, el estado del registro y los permisos. No repitas una operación de pago sin verificar antes si ya se confirmó.
+
+**¿Las advertencias de cobertura bloquean vacaciones?** No por sí solas: informan para ayudar a tomar una decisión.
+
+**¿Puedo modificar una planilla pagada?** No. Está cerrada y es inmutable; consultá a RRHH y Finanzas ante una diferencia.
+
+**¿Dónde encuentro las definiciones?** En el [glosario](../../GLOSSARY.md); las reglas detalladas y permisos están en la [documentación de diseño](../README.md).
+
+## Capturas de pantalla
+
+Las capturas deben generarse únicamente sobre una instalación de demostración con datos ficticios. No publiques imágenes de personas, sueldos, correos o archivos reales. El procedimiento y las limitaciones de captura están en [`scripts/manual/README.md`](../../scripts/manual/README.md).
