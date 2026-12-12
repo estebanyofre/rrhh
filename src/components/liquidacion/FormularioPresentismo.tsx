@@ -25,17 +25,21 @@ function parsearTasa(texto: string): number | null {
 }
 
 /**
- * UC-45 · RN-LIQ-38: configuración por categoría y vigencia, con el ejemplo
- * de cálculo visible antes de guardar. La propuesta no se suma sola: RRHH
- * decide en el borrador (UC-46).
+ * UC-45 · RN-LIQ-38 y TK-67: configuración por categoría y vigencia, con el
+ * ejemplo de cálculo visible antes de guardar. Las vigencias nuevas usan el
+ * criterio confirmado: efecto (pérdida total o prorrateo) y unidad de
+ * prorrateo (días u horas). En el detalle de una categoría la categoría ya
+ * viene fija (`categoriaFija`); en Conceptos se elige del listado.
  */
-export function FormularioPresentismo({ categorias, accion }: {
-  readonly categorias: readonly { readonly id: string; readonly nombre: string }[];
+export function FormularioPresentismo({ categorias, categoriaFija, accion }: {
+  readonly categorias?: readonly { readonly id: string; readonly nombre: string }[];
+  readonly categoriaFija?: { readonly id: string; readonly nombre: string };
   readonly accion: (estado: EstadoPresentismo, form: FormData) => Promise<EstadoPresentismo>;
 }) {
   const [estado, guardar, pendiente] = useActionState(accion, {});
   const errores = estado.errores ?? {};
   const [forma, setForma] = useState("FIJO");
+  const [efecto, setEfecto] = useState("PERDIDA_TOTAL");
   const [valor, setValor] = useState("");
   const [referencia, setReferencia] = useState("100000");
   const referenciaCentavos = parsearMonto(referencia);
@@ -50,19 +54,30 @@ export function FormularioPresentismo({ categorias, accion }: {
 
   return (
     <form action={guardar} className="max-w-3xl space-y-4 rounded-lg border border-border bg-surface p-5 shadow-card">
+      <input type="hidden" name="criterio" value="CONFIRMADO" />
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-1">
-          <Label htmlFor="presentismo-categoria">Categoría</Label>
-          <select id="presentismo-categoria" name="categoriaId" required defaultValue=""
-            aria-invalid={Boolean(errores.categoria)}
-            className="min-h-11 w-full rounded-sm border border-border-control bg-surface px-3 text-sm">
-            <option value="" disabled>Elegí una categoría</option>
-            {categorias.map((categoria) => (
-              <option key={categoria.id} value={categoria.id}>{categoria.nombre}</option>
-            ))}
-          </select>
-          {errores.categoria && <p role="alert" className="text-xs font-medium text-coral-strong">{errores.categoria}</p>}
-        </div>
+        {categoriaFija ? (
+          <>
+            <input type="hidden" name="categoriaId" value={categoriaFija.id} />
+            <div className="space-y-1">
+              <Label htmlFor="presentismo-categoria">Categoría</Label>
+              <Input id="presentismo-categoria" value={categoriaFija.nombre} readOnly className="min-h-11" />
+            </div>
+          </>
+        ) : (
+          <div className="space-y-1">
+            <Label htmlFor="presentismo-categoria">Categoría</Label>
+            <select id="presentismo-categoria" name="categoriaId" required defaultValue=""
+              aria-invalid={Boolean(errores.categoria)}
+              className="min-h-11 w-full rounded-sm border border-border-control bg-surface px-3 text-sm">
+              <option value="" disabled>Elegí una categoría</option>
+              {(categorias ?? []).map((categoria) => (
+                <option key={categoria.id} value={categoria.id}>{categoria.nombre}</option>
+              ))}
+            </select>
+            {errores.categoria && <p role="alert" className="text-xs font-medium text-coral-strong">{errores.categoria}</p>}
+          </div>
+        )}
         <div className="space-y-1">
           <Label htmlFor="presentismo-vigencia">Rige desde (mes)</Label>
           <Input id="presentismo-vigencia" name="vigencia" type="month" required
@@ -99,6 +114,29 @@ export function FormularioPresentismo({ categorias, accion }: {
           {errores.valor && <p role="alert" className="text-xs font-medium text-coral-strong">{errores.valor}</p>}
         </div>
       </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-1">
+          <Label htmlFor="presentismo-efecto">Ante faltas injustificadas</Label>
+          <select id="presentismo-efecto" name="efecto" required value={efecto}
+            onChange={(evento) => setEfecto(evento.target.value)}
+            aria-invalid={Boolean(errores.efecto)}
+            className="min-h-11 w-full rounded-sm border border-border-control bg-surface px-3 text-sm">
+            <option value="PERDIDA_TOTAL">Pérdida total</option>
+            <option value="PRORRATEO">Prorrateo</option>
+          </select>
+          {errores.efecto && <p role="alert" className="text-xs font-medium text-coral-strong">{errores.efecto}</p>}
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor="presentismo-prorrateo">Prorrateo por</Label>
+          <select id="presentismo-prorrateo" name="prorrateoPor" required defaultValue="DIAS"
+            aria-invalid={Boolean(errores.prorrateoPor)}
+            className="min-h-11 w-full rounded-sm border border-border-control bg-surface px-3 text-sm">
+            <option value="DIAS">Días</option>
+            <option value="HORAS">Horas</option>
+          </select>
+          {errores.prorrateoPor && <p role="alert" className="text-xs font-medium text-coral-strong">{errores.prorrateoPor}</p>}
+        </div>
+      </div>
       <div className="space-y-1">
         <Label htmlFor="presentismo-ejemplo">Ejemplo con una base de ($)</Label>
         <Input id="presentismo-ejemplo" type="text" inputMode="decimal" value={referencia}
@@ -106,12 +144,13 @@ export function FormularioPresentismo({ categorias, accion }: {
         <p role="status" className="text-sm text-text-2">
           {ejemplo === null
             ? "Completá el valor para ver cuánto saldría en el ejemplo."
-            : `Ejemplo: con esa base, el presentismo del período completo sería ${moneda.format(ejemplo / 100)} (antes del prorrateo por faltas justificadas o pendientes).`}
+            : `Ejemplo: con esa base, el presentismo del período completo sería ${moneda.format(ejemplo / 100)} (antes de la reducción por faltas computables).`}
         </p>
       </div>
       <p className="text-sm text-text-2">
-        Una falta injustificada elimina el presentismo; las justificadas o pendientes lo prorratean por días
-        trabajados sobre días programados. En el borrador RRHH aplica o descarta cada propuesta.
+        Una falta injustificada computa según el efecto elegido; la justificada no reduce y la pendiente
+        genera revisión manual en el borrador. Las tardanzas y salidas anticipadas confirmadas solo cuentan
+        en el prorrateo por horas. En el borrador se aplica la reducción o se paga el premio íntegro.
       </p>
       <Button type="submit" disabled={pendiente} className="min-h-11">
         {pendiente ? "Guardando…" : "Guardar configuración"}

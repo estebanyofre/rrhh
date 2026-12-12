@@ -2,8 +2,13 @@ import { exigirPermiso } from "@/application/shared/Autorizacion";
 import type { ContextoUsuario } from "@/application/shared/ContextoUsuario";
 import { validarHorasTrabajadas } from "@/domain/liquidacion/HorasTrabajadas";
 import { calcularPropuestaHoras, type PropuestaHorasEmpleado, type TipoRecargo } from "@/domain/liquidacion/PropuestaHoras";
-import { calcularJornadasProgramadas } from "@/domain/personal/JornadasProgramadas";
+import { calcularJornadasProgramadas, type JornadaFecha } from "@/domain/personal/JornadasProgramadas";
 import type { VigenciaHorario } from "@/domain/personal/Horario";
+import {
+  calcularHorasExtraEmpleado,
+  configuracionHorasExtraParaCalculo,
+  type ConfiguracionCategoriaHorasExtra,
+} from "./HorasExtraLiquidacion";
 import type { EmpleadoId } from "@/domain/shared/Ids";
 import { idDe } from "@/domain/shared/Ids";
 import { DomainError } from "@/domain/shared/DomainError";
@@ -42,6 +47,41 @@ export interface FilaHorasPeriodo {
   readonly carga: { readonly horas: number; readonly origen: "HORARIO" | "MANUAL"; readonly motivo: string | null;
     readonly corregidoPor: string | null; readonly corregidoEn: string | null } | null;
   readonly pagada: boolean;
+  /** TK-67: categoría vigente y precio mensual para la base de las horas extra. */
+  readonly categoriaId?: number | null;
+  readonly precioMensualCentavos?: number | null;
+  readonly horasExtraConfiguracion?: (ConfiguracionCategoriaHorasExtra & {
+    readonly modalidadCategoria?: "MENSUAL" | "HORARIA";
+  }) | null;
+}
+
+/**
+ * TK-67 · RN-LIQ-26: desglose de horas extra del período sobre el trabajo
+ * efectivo (jornadas trabajadas + adicionales). `importeBrutoCentavos` es
+ * lo que entra a la planilla: completo en mensual, solo el recargo en
+ * horaria (la carga ya incluye esas horas). SIN_DETALLE pide el detalle
+ * que falta (horario, tramo o recargo) en vez de estimar.
+ */
+export interface HorasExtraVista {
+  readonly estado: "OK" | "SIN_CONFIGURACION" | "SIN_DETALLE";
+  readonly motivo: "SIN_HORARIO" | "DETALLE_INVALIDO" | "SIN_PRECIO" | "CARGA_INSUFICIENTE" | null;
+  readonly criterio: "DIARIO" | "MENSUAL" | null;
+  readonly umbralMinutos: number | null;
+  readonly minutosEfectivos: number;
+  readonly minutosExtra: number;
+  readonly horasExtra: number;
+  readonly valorHoraBaseCentavos: number | null;
+  readonly detallePorRecargo: readonly {
+    readonly tipo: TipoRecargo; readonly minutosExtra: number; readonly horasExtra: number;
+    readonly milesimas: number; readonly importeCentavos: number;
+    /** Porción que entra al bruto por este tipo (en horaria, solo el recargo). */
+    readonly importeBrutoCentavos: number;
+  }[];
+  readonly detallePorFecha: readonly {
+    readonly fecha: string; readonly minutosEfectivos: number; readonly minutosExtra: number;
+  }[];
+  readonly importeExtraCentavos: number;
+  readonly importeBrutoCentavos: number;
 }
 
 export interface RecargoConImporte {
@@ -80,6 +120,8 @@ export interface ResumenHorasEmpleado {
   /** El período tiene planilla pagada: horas congeladas (RN-LIQ-32). */
   readonly pagadaCongelada: boolean;
   readonly importeAdicionalesCentavos: number | null;
+  /** TK-67: desglose de horas extra por criterio y recargo (RN-LIQ-26). */
+  readonly horasExtra: HorasExtraVista;
 }
 
 export interface LectorHorasTrabajadas {
@@ -94,11 +136,69 @@ function rangoDeMes(anio: number, mes: number): { desde: string; hasta: string }
   return { desde, hasta: `${anio}-${String(mes).padStart(2, "0")}-${String(ultimo).padStart(2, "0")}` };
 }
 
+function horasExtraVistaDe(
+  fila: FilaHorasPeriodo, jornadas: readonly JornadaFecha[] | null,
+  feriados: readonly string[], recargos: readonly { tipo: TipoRecargo; milesimas: number }[],
+): HorasExtraVista {
+  const configuracionSql = fila.horasExtraConfiguracion ?? null;
+  const vacia = (
+    estado: HorasExtraVista["estado"], motivo: HorasExtraVista["motivo"],
+  ): HorasExtraVista => ({
+    estado, motivo,
+    criterio: configuracionSql?.alcance ?? null,
+    umbralMinutos: configuracionSql?.umbralMinutos ?? null,
+    minutosEfectivos: 0, minutosExtra: 0, horasExtra: 0,
+    valorHoraBaseCentavos: null, detallePorRecargo: [], detallePorFecha: [],
+    importeExtraCentavos: 0, importeBrutoCentavos: 0,
+  });
+  if (!configuracionSql || !fila.modalidad) return vacia("SIN_CONFIGURACION", null);
+  const precioCentavos = fila.modalidad === "HORARIA"
+    ? fila.precioHoraCentavos
+    : (fila.precioMensualCentavos ?? fila.precioHoraCentavos);
+  const configuracion = configuracionHorasExtraParaCalculo({
+    configuracion: configuracionSql,
+    modalidadCategoria: configuracionSql.modalidadCategoria ?? fila.modalidad,
+    precioCentavos,
+  });
+  if (!configuracion) return vacia("SIN_DETALLE", "SIN_PRECIO");
+  const calculo = calcularHorasExtraEmpleado({
+    configuracion, modalidad: fila.modalidad, tieneHorario: jornadas !== null,
+    jornadas: jornadas ?? [], faltas: fila.faltas, vacaciones: fila.vacaciones,
+    adicionales: fila.adicionales, feriados, recargos,
+    // La carga confirmada/corregida no puede quedar por debajo del trabajo
+    // efectivo del detalle en modalidad horaria (ver HorasExtraLiquidacion).
+    cargaConfirmadaMinutos: fila.modalidad === "HORARIA" && fila.carga
+      ? Math.round(fila.carga.horas * 60)
+      : null,
+  });
+  if (calculo.estado === "SIN_CONFIGURACION") return vacia("SIN_CONFIGURACION", null);
+  if (calculo.estado === "SIN_DETALLE") return vacia("SIN_DETALLE", calculo.motivo);
+  const { resultado } = calculo;
+  return {
+    estado: "OK", motivo: null,
+    criterio: resultado.criterio, umbralMinutos: resultado.umbralMinutos,
+    minutosEfectivos: resultado.minutosEfectivos,
+    minutosExtra: resultado.minutosExtra, horasExtra: resultado.horasExtra,
+    valorHoraBaseCentavos: resultado.valorHoraBaseCentavos,
+    detallePorRecargo: resultado.detallePorRecargo.map((detalle) => ({
+      ...detalle,
+      importeBrutoCentavos: calculo.detalleBrutoPorRecargo
+        .find((porTipo) => porTipo.tipo === detalle.tipo)?.importeBrutoCentavos ?? detalle.importeCentavos,
+    })),
+    detallePorFecha: resultado.detallePorFecha,
+    importeExtraCentavos: resultado.importeExtraCentavos,
+    importeBrutoCentavos: calculo.importeBrutoCentavos,
+  };
+}
+
 function propuestaDeFila(
   fila: FilaHorasPeriodo, horarios: readonly VigenciaHorario[],
   recargos: readonly { tipo: TipoRecargo; milesimas: number }[], rango: { desde: string; hasta: string },
-): { vista: PropuestaVista; dominio: PropuestaHorasEmpleado } | null {
-  if (horarios.length === 0) return null;
+): { vista: PropuestaVista; dominio: PropuestaHorasEmpleado; horasExtra: HorasExtraVista }
+  | { vista: null; dominio: null; horasExtra: HorasExtraVista } {
+  if (horarios.length === 0) {
+    return { vista: null, dominio: null, horasExtra: horasExtraVistaDe(fila, null, [], recargos) };
+  }
   const jornadas = calcularJornadasProgramadas({
     horarios,
     fechaIngreso: fila.fechaIngreso,
@@ -133,6 +233,7 @@ function propuestaDeFila(
     : null;
   return {
     dominio: propuesta,
+    horasExtra: horasExtraVistaDe(fila, jornadas, feriados, recargos),
     vista: {
       horasPagables: propuesta.horasPagables,
       horasAdicionales: propuesta.horasAdicionales,
@@ -161,7 +262,7 @@ export function crearConsultarResumenHoras(lector: LectorHorasTrabajadas) {
         lector.horariosDeEmpleado(actor, empleadoIdDe(fila.empleadoId)),
       ]);
       const calculada = propuestaDeFila(fila, horarios, recargos, rango);
-      const propuesta = calculada?.vista ?? null;
+      const propuesta = calculada.vista;
       return {
         empleadoId: fila.empleadoId,
         legajo: fila.legajo,
@@ -178,6 +279,7 @@ export function crearConsultarResumenHoras(lector: LectorHorasTrabajadas) {
           && fila.carga.horas !== propuesta.horasPropuestas,
         pagadaCongelada: fila.pagada,
         importeAdicionalesCentavos: propuesta?.importeAdicionalesCentavos ?? null,
+        horasExtra: calculada.horasExtra,
       };
     }));
   };
@@ -193,6 +295,8 @@ export interface DetalleHorasEmpleado extends ResumenHorasEmpleado {
     readonly esFeriado: boolean;
     readonly adicionales: number;
     readonly propuesta: number;
+    /** TK-67: minutos por encima del umbral trabajados en la fecha. */
+    readonly minutosExtra: number;
   }[];
 }
 
@@ -210,7 +314,8 @@ export function crearConsultarDetalleHoras(lector: LectorHorasTrabajadas) {
     ]);
     const rango = rangoDeMes(anio, mes);
     const calculada = propuestaDeFila(fila, horarios, recargos, rango);
-    const propuesta = calculada?.vista ?? null;
+    const propuesta = calculada.vista;
+    const extraPorFecha = new Map(calculada.horasExtra.detallePorFecha.map((dia) => [dia.fecha, dia.minutosExtra]));
     return {
       empleadoId: fila.empleadoId,
       legajo: fila.legajo,
@@ -227,7 +332,8 @@ export function crearConsultarDetalleHoras(lector: LectorHorasTrabajadas) {
         && fila.carga.horas !== propuesta.horasPropuestas,
       pagadaCongelada: fila.pagada,
       importeAdicionalesCentavos: propuesta?.importeAdicionalesCentavos ?? null,
-      fechas: (calculada?.dominio.fechas ?? []).map((deFecha) => ({
+      horasExtra: calculada.horasExtra,
+      fechas: (calculada.dominio?.fechas ?? []).map((deFecha) => ({
         fecha: deFecha.fecha,
         programados: deFecha.programados,
         pagables: deFecha.pagables,
@@ -236,6 +342,7 @@ export function crearConsultarDetalleHoras(lector: LectorHorasTrabajadas) {
         esFeriado: deFecha.esFeriado,
         adicionales: deFecha.adicionales,
         propuesta: deFecha.propuesta,
+        minutosExtra: extraPorFecha.get(deFecha.fecha) ?? 0,
       })),
     };
   };

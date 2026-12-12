@@ -78,6 +78,8 @@ rectangle "Liquidación" {
   usecase "UC-43 Configurar recargos de horas" as UC43
   usecase "UC-45 Configurar presentismo por categoría" as UC45
   usecase "UC-46 Decidir presentismo en el borrador" as UC46
+  usecase "UC-73 Configurar horas extra por categoría" as UC73
+  usecase "UC-74 Liquidar horas extra en la planilla" as UC74
 }
 
 rectangle "Indicadores y autogestión" {
@@ -186,6 +188,9 @@ UC43 <-- RRHH
 UC45 <-- Fin
 UC45 <-- RRHH
 UC46 <-- RRHH
+UC73 <-- Admin
+UC73 <-- RRHH
+UC74 <-- RRHH
 
 ' Indicadores y autogestión
 UC36 <-- Admin

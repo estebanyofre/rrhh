@@ -15,18 +15,30 @@ export type AccionDecisionPresentismo = (
 ) => Promise<EstadoDecisionPresentismo>;
 
 /**
- * UC-46 · RN-LIQ-39: RRHH aplica, descarta o revierte la propuesta en el
+ * UC-46 · RN-LIQ-39 y TK-67: RRHH aplica la reducción sugerida, paga el
+ * premio íntegro rechazándola, descarta o revierte la propuesta en el
  * borrador, con motivo opcional. La decisión queda auditada en la base.
  */
-export function FormularioDecisionPresentismo({ planillaId, periodoId, empleadoId, estado, accion }: {
+export function FormularioDecisionPresentismo({ planillaId, periodoId, empleadoId, estado, accion,
+  sugeridoCentavos, llenoCentavos, faltasPendientes, datosInsuficientes }: {
   readonly planillaId: number;
   readonly periodoId: number;
   readonly empleadoId: number;
   readonly estado: "PENDIENTE" | "APLICADO" | "DESCARTADO";
   readonly accion: AccionDecisionPresentismo;
+  /** Importe sugerido tras la reducción del presentismo. */
+  readonly sugeridoCentavos?: number;
+  /** Premio completo del período, sin reducción. */
+  readonly llenoCentavos?: number;
+  readonly faltasPendientes?: number;
+  /** Sin datos de jornada para prorratear por horas: se revisa y se paga íntegro. */
+  readonly datosInsuficientes?: boolean;
 }) {
   const [resultado, decidir, pendiente] = useActionState(accion, {});
   const id = useId();
+  const reduccion = sugeridoCentavos !== undefined && llenoCentavos !== undefined &&
+    sugeridoCentavos < llenoCentavos;
+  const mostrarIntegro = reduccion || (faltasPendientes ?? 0) > 0 || datosInsuficientes === true;
   return (
     <form action={decidir} className="mt-3 flex flex-wrap items-end gap-2">
       <input type="hidden" name="planillaId" value={planillaId} />
@@ -40,8 +52,14 @@ export function FormularioDecisionPresentismo({ planillaId, periodoId, empleadoI
         <>
           <Button type="submit" name="accion" value="APLICAR" size="sm" variant="outline"
             className="min-h-11" disabled={pendiente}>
-            Aplicar presentismo
+            {reduccion ? "Aplicar reducción" : "Aplicar presentismo"}
           </Button>
+          {mostrarIntegro && (
+            <Button type="submit" name="accion" value="PAGAR_INTEGRO" size="sm" variant="outline"
+              className="min-h-11" disabled={pendiente}>
+              Pagar íntegro
+            </Button>
+          )}
           <Button type="submit" name="accion" value="DESCARTAR" size="sm" variant="outline"
             className="min-h-11" disabled={pendiente}>
             Descartar presentismo

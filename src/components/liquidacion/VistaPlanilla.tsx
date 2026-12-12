@@ -1,6 +1,27 @@
-import type { PlanillaVista } from "@/application/liquidacion/PlanillaVista";
+import type { PlanillaVista, PropuestaPresentismoVista } from "@/application/liquidacion/PlanillaVista";
 import { FormularioDecisionPresentismo, type AccionDecisionPresentismo } from "./FormularioDecisionPresentismo";
 import { FormulariosLineaPlanilla, type AccionLinea } from "./FormulariosLineaPlanilla";
+
+/** TK-67: premio completo; en el legado fijo es el monto configurado. */
+function premioCompleto(presentismo: PropuestaPresentismoVista): number {
+  return presentismo.importeLlenoCentavos ??
+    (presentismo.forma === "FIJO"
+      ? (presentismo.montoCentavos ?? presentismo.importeCentavos)
+      : presentismo.importeCentavos);
+}
+
+/**
+ * TK-67: la fila avisa cuando la propuesta pendiente trae reducción
+ * sugerida, faltas pendientes de revisión o un cambio avisado. La interfaz
+ * deriva el aviso de la vista; la regla canónica vive en el dominio.
+ */
+function revisionPendiente(presentismo: PropuestaPresentismoVista): boolean {
+  return presentismo.estado === "PENDIENTE" &&
+    (presentismo.avisado ||
+      presentismo.datosInsuficientes === true ||
+      (presentismo.faltasPendientes ?? 0) > 0 ||
+      presentismo.importeCentavos < premioCompleto(presentismo));
+}
 
 const moneda = new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS" });
 export const importePlanilla = (valor: number | null) => valor === null ? "—" : moneda.format(valor);
@@ -15,6 +36,7 @@ const alertas: Readonly<Record<string, string>> = {
   SIN_CUIT_CUIL: "Falta el CUIT/CUIL", SIN_DATOS_PAGO: "Falta el CBU o alias",
   FALTAS_PENDIENTES: "Faltas pendientes de revisión", NETO_NEGATIVO: "Neto a pagar negativo",
   BAJA_EN_PERIODO: "Baja en el período", PRECIO_CAMBIO_EN_PERIODO: "Cambio de precio en el período",
+  HORAS_EXTRA_SIN_DETALLE: "Horas extra sin detalle",
 };
 
 export function PasosPlanilla({ estado }: { estado: PlanillaVista["estado"] }) {
@@ -84,7 +106,10 @@ export function VistaPlanilla({ planilla, edicion, decisionPresentismo, soloBloq
                   <td role="cell" className="min-w-56 p-3 max-md:block md:border-b md:border-border">
                     <details>
                       <summary className="min-h-11 cursor-pointer py-2 font-medium">
-                        {linea.estado === "BLOQUEADA" ? "Bloqueada" : linea.estado === "ADVERTENCIA" ? "Con advertencia" : "Sin alertas"} · Ver desglose
+                        {linea.estado === "BLOQUEADA" ? "Bloqueada" : linea.estado === "ADVERTENCIA" ? "Con advertencia" : "Sin alertas"}
+                        {linea.presentismo && revisionPendiente(linea.presentismo) && (
+                          <> · <span className="font-semibold text-destructive">Revisar presentismo</span></>
+                        )} · Ver desglose
                       </summary>
                       {linea.alertas.length > 0 && <ul className="my-2 list-disc pl-4">{linea.alertas.map((codigo) =>
                         <li key={codigo}>{alertas[codigo] ?? codigo}</li>)}</ul>}
@@ -98,25 +123,65 @@ export function VistaPlanilla({ planilla, edicion, decisionPresentismo, soloBloq
                       {linea.detalles.length > 0 && <ul className="mt-2 list-disc pl-4">{linea.detalles.map((detalle) => (
                         <li key={detalle.id}>{detalle.descripcion}: {importePlanilla(detalle.tipo === "DESCUENTO" ? -detalle.importe : detalle.importe)}</li>
                       ))}</ul>}
-                      {linea.presentismo && (
+                      {linea.presentismo && (() => {
+                        const presentismo = linea.presentismo;
+                        const completo = premioCompleto(presentismo);
+                        const pagadoIntegro = presentismo.estado === "APLICADO" &&
+                          presentismo.importeAplicadoCentavos != null &&
+                          presentismo.importeAplicadoCentavos > presentismo.importeCentavos;
+                        const porHoras = presentismo.prorrateoPor === "HORAS" &&
+                          (presentismo.minutosProgramados ?? 0) > 0;
+                        return (
                         <section aria-label="Propuesta de presentismo" className="mt-3 space-y-1 rounded border border-border p-3">
-                          <p className="font-medium">Presentismo: {linea.presentismo.estado === "APLICADO" ? "Aplicado"
-                            : linea.presentismo.estado === "DESCARTADO" ? "Descartado" : "Pendiente de decisión"}</p>
+                          <p className="font-medium">Presentismo: {pagadoIntegro ? "Pagado íntegro"
+                            : presentismo.estado === "APLICADO" ? "Aplicado"
+                            : presentismo.estado === "DESCARTADO" ? "Descartado" : "Pendiente de decisión"}</p>
                           <dl className="space-y-1 text-sm">
                             <div className="flex justify-between gap-2"><dt>Regla</dt>
-                              <dd>{linea.presentismo.forma === "FIJO"
-                                ? `Monto fijo ${importePlanilla((linea.presentismo.montoCentavos ?? 0) / 100)}`
-                                : `${(linea.presentismo.tasa ?? 0) / 1000} %`}
-                                {" · "}{linea.presentismo.base === "SALARIO_BASICO" ? "Salario básico" : "Bruto sin faltas"}
-                                {` · desde ${linea.presentismo.vigenciaUsada.split("-").reverse().join("/")}`}</dd></div>
+                              <dd>{presentismo.forma === "FIJO"
+                                ? `Monto fijo ${importePlanilla((presentismo.montoCentavos ?? 0) / 100)}`
+                                : `${(presentismo.tasa ?? 0) / 1000} %`}
+                                {" · "}{presentismo.base === "SALARIO_BASICO" ? "Salario básico" : "Bruto sin faltas"}
+                                {presentismo.criterio === "CONFIRMADO" && (
+                                  presentismo.efecto === "PRORRATEO"
+                                    ? ` · Prorrateo por ${presentismo.prorrateoPor === "HORAS" ? "horas" : "días"}`
+                                    : " · Pérdida total"
+                                )}
+                                {` · desde ${presentismo.vigenciaUsada.split("-").reverse().join("/")}`}</dd></div>
                             <div className="flex justify-between gap-2"><dt>Faltas computadas</dt>
-                              <dd>{linea.presentismo.faltasInjustificadas} injustificadas · {linea.presentismo.faltasJustificadas} justificadas o pendientes</dd></div>
-                            <div className="flex justify-between gap-2"><dt>Días</dt>
-                              <dd>{linea.presentismo.diasTrabajados} trabajados de {linea.presentismo.diasProgramados} programados</dd></div>
+                              <dd>{presentismo.faltasInjustificadas} injustificadas · {presentismo.faltasJustificadas} justificadas · {presentismo.faltasPendientes ?? 0} pendientes de revisión</dd></div>
+                            {porHoras ? (
+                              <div className="flex justify-between gap-2"><dt>Minutos</dt>
+                                <dd>{(presentismo.minutosTrabajados ?? 0).toLocaleString("es-AR")} trabajados de {(presentismo.minutosProgramados ?? 0).toLocaleString("es-AR")} programados</dd></div>
+                            ) : (
+                              <div className="flex justify-between gap-2"><dt>Días</dt>
+                                <dd>{presentismo.diasTrabajados} trabajados de {presentismo.diasProgramados} programados</dd></div>
+                            )}
+                            {(presentismo.incidenciasMinutos ?? 0) > 0 && (
+                              <div className="flex justify-between gap-2"><dt>Incidencias confirmadas</dt>
+                                <dd>{presentismo.incidenciasMinutos} minutos (tardanzas o salidas anticipadas)</dd></div>
+                            )}
+                            <div className="flex justify-between gap-2"><dt>Premio completo</dt>
+                              <dd>{importePlanilla(completo / 100)}</dd></div>
                             <div className="flex justify-between gap-2"><dt>Importe sugerido</dt>
-                              <dd>{importePlanilla(linea.presentismo.importeCentavos / 100)}</dd></div>
+                              <dd>{importePlanilla(presentismo.importeCentavos / 100)}</dd></div>
+                            {presentismo.importeAplicadoCentavos != null && presentismo.estado === "APLICADO" && (
+                              <div className="flex justify-between gap-2"><dt>Importe a pagar</dt>
+                                <dd>{importePlanilla(presentismo.importeAplicadoCentavos / 100)}</dd></div>
+                            )}
                           </dl>
-                          {linea.presentismo.avisado && (
+                          {presentismo.datosInsuficientes && (
+                            <p role="alert" className="text-sm font-semibold text-destructive">
+                              Sin datos de jornada para prorratear por horas: no se aplicó ningún
+                              descuento. Revisá el presentismo antes de pagarlo.
+                            </p>
+                          )}
+                          {revisionPendiente(presentismo) && !presentismo.datosInsuficientes && (
+                            <p role="alert" className="text-sm font-semibold text-destructive">
+                              Revisar presentismo: aplicá la reducción o pagá el premio íntegro.
+                            </p>
+                          )}
+                          {presentismo.avisado && (
                             <p role="status" className="text-sm font-medium text-amber-800 dark:text-amber-200">
                               La propuesta cambió desde la decisión anterior: volvió a pendiente.
                             </p>
@@ -124,11 +189,16 @@ export function VistaPlanilla({ planilla, edicion, decisionPresentismo, soloBloq
                           {edicion && decisionPresentismo && planilla.planillaId !== null && (
                             <FormularioDecisionPresentismo
                               planillaId={planilla.planillaId} periodoId={planilla.periodoId}
-                              empleadoId={linea.empleadoId} estado={linea.presentismo.estado}
-                              accion={decisionPresentismo} />
+                              empleadoId={linea.empleadoId} estado={presentismo.estado}
+                              accion={decisionPresentismo}
+                              sugeridoCentavos={presentismo.importeCentavos}
+                              llenoCentavos={completo}
+                              faltasPendientes={presentismo.faltasPendientes ?? 0}
+                              datosInsuficientes={presentismo.datosInsuficientes ?? false} />
                           )}
                         </section>
-                      )}
+                        );
+                      })()}
                       {edicion && <FormulariosLineaPlanilla accion={edicion.accion} periodoId={planilla.periodoId}
                         empleadoId={linea.empleadoId} formas={edicion.formas} />}
                     </details>

@@ -37,6 +37,7 @@ export default defineConfig({
     "./src/infrastructure/persistence/drizzle/schema/liquidacion.ts",
     "./src/infrastructure/persistence/drizzle/schema/lineasPlanilla.ts",
     "./src/infrastructure/persistence/drizzle/schema/presentismos.ts",
+    "./src/infrastructure/persistence/drizzle/schema/horasExtraCategoria.ts",
   ],
   out: "./supabase/migrations",
   migrations: { prefix: "supabase" },

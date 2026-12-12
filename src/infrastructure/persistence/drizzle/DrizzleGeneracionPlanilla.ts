@@ -4,7 +4,15 @@ import type { ContextoUsuario } from "@/application/shared/ContextoUsuario";
 import type { CambioLineaPlanilla } from "@/application/liquidacion/EditarLineaPlanilla";
 import type { ExportacionPlanilla, PlanillaVista } from "@/application/liquidacion/PlanillaVista";
 import type { TransicionPlanilla } from "@/application/liquidacion/TransicionarPlanilla";
+import {
+  calcularHorasExtraEmpleado,
+  conceptosHorasExtraEtapa,
+  configuracionHorasExtraParaCalculo,
+  type AdicionalParaHorasExtra,
+  type ConfiguracionCategoriaHorasExtra,
+} from "@/application/liquidacion/HorasExtraLiquidacion";
 import type { FormaPagoLinea } from "@/domain/liquidacion/FormaPagoLinea";
+import type { RecargoVigente } from "@/domain/liquidacion/PropuestaHoras";
 import { regenerarLineas } from "@/domain/liquidacion/RegenerarLineas";
 import { resumirGeneracion } from "@/domain/liquidacion/ResumenGeneracion";
 import {
@@ -40,15 +48,22 @@ interface EmpleadoLiquidable {
   presentismo: {
     forma: string; base: string; tasa: number | null;
     montoCentavos: number | null; vigenteDesde: string;
+    efecto?: string; prorrateoPor?: string; criterio?: string;
   } | null;
   presentismoFaltas: readonly {
     fechaDesde: string; fechaHasta: string; estadoJustificacion: string;
   }[];
+  /** TK-67: minutos de tardanzas y salidas anticipadas confirmadas (prorrateo por horas). */
+  presentismoIncidenciasMinutos?: number;
   presentismoPrevio: {
     estado: string; importeCentavos: number; forma: string; base: string;
     tasa: number | null; montoCentavos: number | null; vigenciaUsada: string;
-    faltasInjustificadas: number; faltasJustificadas: number;
+    efecto?: string; prorrateoPor?: string; criterio?: string;
+    faltasInjustificadas: number; faltasJustificadas: number; faltasPendientes?: number;
     diasProgramados: number; diasTrabajados: number; avisado: boolean;
+    importeLlenoCentavos?: number;
+    importeAplicadoCentavos?: number | null;
+    datosInsuficientes?: boolean;
   } | null;
   horarios: readonly VigenciaHorario[];
 }
@@ -57,6 +72,22 @@ interface DatosGeneracion {
   planillaId: number;
   empleados: EmpleadoLiquidable[];
   anteriores: Parameters<typeof regenerarLineas>[0];
+}
+
+/** TK-67: fila de private.datos_horas_extra_generacion (migración 213000). */
+interface DatosHorasExtraEmpleado {
+  empleadoId: number;
+  configuracion: (ConfiguracionCategoriaHorasExtra & {
+    modalidadCategoria?: "MENSUAL" | "HORARIA";
+  }) | null;
+  adicionales: readonly AdicionalParaHorasExtra[];
+  vacaciones: readonly { fechaDesde: string; fechaHasta: string }[];
+  carga: { horas: number; origen: string } | null;
+}
+
+interface DatosHorasExtraGeneracion {
+  empleados: DatosHorasExtraEmpleado[];
+  recargos: readonly RecargoVigente[];
 }
 
 const dinero = (centavos: number | null | undefined) => centavos == null ? null : (centavos / 100).toFixed(2);
@@ -69,6 +100,8 @@ interface FormasPlanilla {
 type PropuestaConDecision = PropuestaPresentismo & {
   readonly estado: "PENDIENTE" | "APLICADO" | "DESCARTADO";
   readonly avisado: boolean;
+  /** TK-67: importe a pagar si la decisión es aplicar (sugerido o completo). */
+  readonly importeAplicadoCentavos: number | null;
 };
 
 /** Fechas ISO inclusivas entre dos extremos (para el fallback sin horario). */
@@ -81,39 +114,66 @@ function fechasEntre(desde: string, hasta: string): string[] {
   return fechas;
 }
 
-/** M4.2 · RN-LIQ-40: días programados desde el horario (M2.1); sin horario, los de actividad. */
-function fechasProgramadas(empleado: EmpleadoLiquidable): ReadonlySet<string> {
+/**
+ * TK-67: jornadas programadas con sus minutos (para el prorrateo por horas).
+ * Sin horario no se conocen los minutos: las fechas de actividad van con
+ * cero y el dominio vuelve al prorrateo por días.
+ */
+function jornadasPresentismo(
+  empleado: EmpleadoLiquidable,
+): readonly { readonly fecha: string; readonly minutos: number }[] {
   const { datos } = empleado;
   if ((empleado.horarios ?? []).length > 0) {
-    return new Set(calcularJornadasProgramadas({
+    return calcularJornadasProgramadas({
       horarios: empleado.horarios,
       fechaIngreso: datos.ingreso, fechaEgreso: datos.egreso,
       desde: datos.periodoDesde, hasta: datos.periodoHasta,
-    }).filter((jornada) => jornada.minutos > 0).map((jornada) => jornada.fecha));
+    }).filter((jornada) => jornada.minutos > 0)
+      .map((jornada) => ({ fecha: jornada.fecha, minutos: jornada.minutos }));
   }
   const desde = datos.ingreso > datos.periodoDesde ? datos.ingreso : datos.periodoDesde;
   const hastaCrudo = datos.egreso !== null && datos.egreso < datos.periodoHasta ? datos.egreso : datos.periodoHasta;
-  return new Set(fechasEntre(desde, hastaCrudo));
+  return fechasEntre(desde, hastaCrudo).map((fecha) => ({ fecha, minutos: 0 }));
 }
 
-/** RN-LIQ-40: injustificadas = sin justificar o rechazadas; el resto prorratea. */
+/**
+ * RN-LIQ-40 y TK-67: días afectados separados por estado. Con el criterio
+ * anterior, justificadas y pendientes prorratean juntas; con el confirmado,
+ * la justificada no reduce y la pendiente genera revisión manual. Una
+ * fecha con varias faltas cuenta una sola vez, con precedencia
+ * injustificada > pendiente > justificada.
+ */
 function conteoFaltasPresentismo(
   empleado: EmpleadoLiquidable, programadas: ReadonlySet<string>,
-): { injustificadas: number; otras: number } {
+  minutosPorFecha?: ReadonlyMap<string, number>,
+): {
+  injustificadas: number; justificadas: number; pendientes: number;
+  minutosInjustificados: number;
+} {
   const injustificadas = new Set<string>();
-  const otras = new Set<string>();
+  const justificadas = new Set<string>();
+  const pendientes = new Set<string>();
   for (const falta of empleado.presentismoFaltas ?? []) {
     const estado = falta.estadoJustificacion;
     const destino = estado === "SIN_JUSTIFICAR" || estado === "RECHAZADA"
       ? injustificadas
-      : estado === "JUSTIFICADA" || estado === "PENDIENTE_REVISION" ? otras : null;
+      : estado === "PENDIENTE_REVISION" ? pendientes
+      : estado === "JUSTIFICADA" ? justificadas : null;
     if (!destino) continue;
     for (const fecha of fechasEntre(falta.fechaDesde, falta.fechaHasta)) {
       if (programadas.has(fecha)) destino.add(fecha);
     }
   }
-  for (const fecha of injustificadas) otras.delete(fecha);
-  return { injustificadas: injustificadas.size, otras: otras.size };
+  for (const fecha of injustificadas) { justificadas.delete(fecha); pendientes.delete(fecha); }
+  for (const fecha of pendientes) justificadas.delete(fecha);
+  let minutosInjustificados = 0;
+  for (const fecha of injustificadas) minutosInjustificados += minutosPorFecha?.get(fecha) ?? 0;
+  return {
+    injustificadas: injustificadas.size,
+    justificadas: justificadas.size,
+    pendientes: pendientes.size,
+    minutosInjustificados,
+  };
 }
 
 export class DrizzleGeneracionPlanilla {
@@ -205,7 +265,12 @@ export class DrizzleGeneracionPlanilla {
         for (const empleado of conForma) {
           if (!empleado.presentismo) continue;
           const calculoPreliminar = preliminarPorEmpleado.get(empleado.empleadoId)?.linea.calculo ?? null;
-          const programadas = fechasProgramadas(empleado);
+          const jornadas = jornadasPresentismo(empleado);
+          const programadas = new Set(jornadas.map((jornada) => jornada.fecha));
+          const conteo = conteoFaltasPresentismo(
+            empleado, programadas,
+            new Map(jornadas.map((jornada) => [jornada.fecha, jornada.minutos])),
+          );
           const propuesta = calcularPresentismo({
             configuracion: {
               categoriaId: empleado.datos.categorias[0]?.categoriaId ?? 0,
@@ -214,22 +279,34 @@ export class DrizzleGeneracionPlanilla {
               tasa: empleado.presentismo.tasa,
               montoCentavos: empleado.presentismo.montoCentavos,
               vigenteDesde: empleado.presentismo.vigenteDesde,
+              efecto: empleado.presentismo.efecto === "PRORRATEO" ? "PRORRATEO" : "PERDIDA_TOTAL",
+              prorrateoPor: empleado.presentismo.prorrateoPor === "HORAS" ? "HORAS" : "DIAS",
+              criterio: empleado.presentismo.criterio === "CONFIRMADO" ? "CONFIRMADO" : "ANTERIOR",
             },
-            faltas: conteoFaltasPresentismo(empleado, programadas),
+            faltas: {
+              injustificadas: conteo.injustificadas,
+              justificadas: conteo.justificadas,
+              pendientes: conteo.pendientes,
+            },
             diasProgramados: programadas.size,
+            minutosProgramados: jornadas.reduce((total, jornada) => total + jornada.minutos, 0),
+            minutosInjustificados: conteo.minutosInjustificados,
+            incidenciasMinutos: empleado.presentismoIncidenciasMinutos ?? 0,
             salarioBasicoCentavos: calculoPreliminar?.remuneracionBrutaBasica ?? 0,
             brutoSinFaltasCentavos: calculoPreliminar?.remuneracionBruta ?? 0,
           });
           const previa = empleado.presentismoPrevio;
           const decision = previa
             ? decisionConservada(previa, propuesta)
-            : { estado: "PENDIENTE" as const, avisado: false };
+            : { estado: "PENDIENTE" as const, avisado: false, importeAplicadoCentavos: null };
           propuestas.set(empleado.empleadoId, { ...propuesta, ...decision });
         }
         const resultados = new Map(preliminares.map((resultado) => [resultado.empleadoId, resultado]));
         const aplicados = conForma.filter((empleado) => {
           const propuesta = propuestas.get(empleado.empleadoId);
-          return propuesta?.estado === "APLICADO" && propuesta.importeCentavos > 0;
+          // TK-67: lo aplicado puede ser la reducción o el premio íntegro.
+          const aplicado = propuesta?.importeAplicadoCentavos ?? propuesta?.importeCentavos ?? 0;
+          return propuesta?.estado === "APLICADO" && aplicado > 0;
         });
         if (aplicados.length > 0) {
           // El aplicado entra al final de la etapa bruto, como bonificación
@@ -245,7 +322,8 @@ export class DrizzleGeneracionPlanilla {
                   codigo: "__PRESENTISMO__", tipo: "BONIFICACION" as const, tasa: 0,
                   desde: propuesta.vigenciaUsada, hasta: null,
                   etapa: "BRUTO" as const, base: propuesta.base, forma: "FIJO" as const,
-                  montoCentavos: propuesta.importeCentavos, ordenAplicacion: 32767,
+                  montoCentavos: propuesta.importeAplicadoCentavos ?? propuesta.importeCentavos,
+                  ordenAplicacion: 32767,
                   conceptoId: 0, valorId: 0, nombre: "Presentismo", orden: 32767,
                 }],
               },
@@ -254,6 +332,98 @@ export class DrizzleGeneracionPlanilla {
           for (const resultado of regenerarLineas(anteriores, conPresentismo)) {
             resultados.set(resultado.empleadoId, resultado);
           }
+        }
+        // TK-67 · RN-LIQ-26: horas extra sobre el trabajo efectivo (jornadas
+        // trabajadas + adicionales), con la configuración vigente al primer
+        // día y los recargos por fecha/franja. El importe entra al bruto como
+        // conceptos fijos de etapa, una fila por tipo de recargo cuya suma es
+        // el bruto calculado (sin duplicar las horas que la carga ya pagó en
+        // modalidad horaria). Si falta el detalle para clasificar
+        // (sin horario, minutos sin tramo en el criterio diario, recargo
+        // faltante o carga corregida por debajo del trabajo efectivo), la
+        // línea queda bloqueada en vez de pagar de más o de menos en
+        // silencio. Sin configuración de categoría no se bloquea:
+        // la planilla funciona como antes de este ticket.
+        const [filaHorasExtra] = await tx.execute<{ datos: DatosHorasExtraGeneracion }>(sql`
+          select private.datos_horas_extra_generacion(${periodo}::bigint) as datos
+        `);
+        const datosExtraPorEmpleado = new Map(
+          (filaHorasExtra?.datos.empleados ?? []).map((dato) => [dato.empleadoId, dato]),
+        );
+        const recargosExtra = filaHorasExtra?.datos.recargos ?? [];
+        const horasExtraPorEmpleado = new Map<number, Map<string, { nombre: string; vigenciaUsada: string }>>();
+        const sinDetalleHorasExtra = new Set<number>();
+        const empleadosConExtra = conForma.flatMap((empleado) => {
+          const datosExtra = datosExtraPorEmpleado.get(empleado.empleadoId);
+          if (!datosExtra?.configuracion) return [];
+          const preliminar = preliminarPorEmpleado.get(empleado.empleadoId)?.linea;
+          const modalidad = preliminar?.datosCongelados?.modalidad;
+          if (!preliminar?.calculo || !modalidad) return [];
+          const configuracion = configuracionHorasExtraParaCalculo({
+            configuracion: datosExtra.configuracion,
+            modalidadCategoria: datosExtra.configuracion.modalidadCategoria === "HORARIA" ? "HORARIA" : "MENSUAL",
+            precioCentavos: preliminar.datosCongelados?.importeCentavos ?? null,
+          });
+          if (!configuracion) {
+            sinDetalleHorasExtra.add(empleado.empleadoId);
+            return [];
+          }
+          const jornadas = calcularJornadasProgramadas({
+            horarios: empleado.horarios,
+            fechaIngreso: empleado.datos.ingreso, fechaEgreso: empleado.datos.egreso,
+            desde: empleado.datos.periodoDesde, hasta: empleado.datos.periodoHasta,
+          });
+          const feriados = empleado.horarios.flatMap((horario) =>
+            horario.excepciones
+              .filter((excepcion) => excepcion.sinJornada
+                && excepcion.fecha >= empleado.datos.periodoDesde
+                && excepcion.fecha <= empleado.datos.periodoHasta)
+              .map((excepcion) => excepcion.fecha));
+          const calculo = calcularHorasExtraEmpleado({
+            configuracion, modalidad, tieneHorario: empleado.horarios.length > 0,
+            jornadas, faltas: empleado.presentismoFaltas ?? [],
+            vacaciones: datosExtra.vacaciones, adicionales: datosExtra.adicionales,
+            feriados, recargos: recargosExtra,
+            // En horaria, una carga corregida por debajo del trabajo
+            // efectivo no convalida el recargo (queda bloqueada).
+            cargaConfirmadaMinutos: modalidad === "HORARIA" && datosExtra.carga
+              ? Math.round(Number(datosExtra.carga.horas) * 60)
+              : null,
+          });
+          if (calculo.estado === "SIN_DETALLE") {
+            sinDetalleHorasExtra.add(empleado.empleadoId);
+            return [];
+          }
+          if (calculo.estado !== "OK" || calculo.importeBrutoCentavos <= 0) return [];
+          // Una fila congelada por tipo de recargo; la suma de las filas es
+          // el bruto ya calculado (sin doble conteo).
+          const vigenciaDesde = datosExtra.configuracion.vigenteDesde;
+          const conceptosExtras = conceptosHorasExtraEtapa(calculo, vigenciaDesde);
+          if (conceptosExtras.length === 0) return [];
+          horasExtraPorEmpleado.set(empleado.empleadoId, new Map(conceptosExtras.map((concepto) => [
+            concepto.codigo,
+            { nombre: concepto.nombre, vigenciaUsada: vigenciaDesde },
+          ])));
+          const conceptos = [...empleado.datos.conceptos];
+          const propuestaPresentismo = propuestas.get(empleado.empleadoId);
+          const aplicadoPresentismo = propuestaPresentismo?.importeAplicadoCentavos
+            ?? propuestaPresentismo?.importeCentavos ?? 0;
+          if (propuestaPresentismo?.estado === "APLICADO" && aplicadoPresentismo > 0) {
+            // Mismo concepto que el pase de presentismo: esta pasada no debe
+            // perderlo al recalcular con el extra.
+            conceptos.push({
+              codigo: "__PRESENTISMO__", tipo: "BONIFICACION" as const, tasa: 0,
+              desde: propuestaPresentismo.vigenciaUsada, hasta: null,
+              etapa: "BRUTO" as const, base: propuestaPresentismo.base, forma: "FIJO" as const,
+              montoCentavos: aplicadoPresentismo, ordenAplicacion: 32767,
+              conceptoId: 0, valorId: 0, nombre: "Presentismo", orden: 32767,
+            });
+          }
+          conceptos.push(...conceptosExtras);
+          return [{ ...empleado, datos: { ...empleado.datos, conceptos } }];
+        });
+        for (const resultado of regenerarLineas(anteriores, empleadosConExtra)) {
+          resultados.set(resultado.empleadoId, resultado);
         }
         const resultadosFinales = conForma.flatMap((empleado) => {
           const resultado = resultados.get(empleado.empleadoId);
@@ -280,6 +450,16 @@ export class DrizzleGeneracionPlanilla {
           // M4.1 · RN-LIQ-37: la línea congela etapa, base, forma y vigencia.
           const detallesEtapaCalculados = (calculo?.detallesEtapa ?? []).filter((detalle) => detalle.importe > 0)
             .map((detalle) => {
+              if (detalle.codigo.startsWith("__HORAS_EXTRA_")) {
+                const extra = horasExtraPorEmpleado.get(empleadoId)?.get(detalle.codigo);
+                return {
+                  concepto_id: null, concepto_valor_id: null, tipo: detalle.tipo,
+                  descripcion: extra?.nombre ?? "Horas extra", base: dinero(detalle.baseImporte), tasa: null,
+                  importe: dinero(detalle.importe), orden: detalle.orden,
+                  etapa: detalle.etapa, regla_base: detalle.base,
+                  forma: detalle.forma, vigencia_usada: extra?.vigenciaUsada ?? empleado.datos.periodoDesde,
+                };
+              }
               if (detalle.codigo === "__PRESENTISMO__") {
                 const propuesta = propuestas.get(empleadoId);
                 return {
@@ -321,7 +501,10 @@ export class DrizzleGeneracionPlanilla {
             total_ajustes: dinero(calculo?.totalAjustes ?? ajustes.reduce((total, ajuste) => total + ajuste.importeCentavos, 0)),
             neto_relacion_dependencia: dinero(calculo?.netoRd), monto_monotributo: dinero(calculo?.parteMonotributo),
             neto_pagar: dinero(calculo?.netoPagar), costo_laboral: dinero(calculo?.costoLaboral),
-            estado: alertas.estado, alertas: [...alertas.bloqueos, ...alertas.advertencias],
+            estado: sinDetalleHorasExtra.has(empleadoId) ? "BLOQUEADA" : alertas.estado,
+            alertas: [...alertas.bloqueos,
+              ...(sinDetalleHorasExtra.has(empleadoId) ? ["HORAS_EXTRA_SIN_DETALLE"] : []),
+              ...alertas.advertencias],
             detalles: [...detallesCalculados, ...detallesEtapaCalculados, ...ajustes.map((ajuste, orden) => ({
               tipo: ajuste.importeCentavos < 0 ? "DESCUENTO" : "BONIFICACION",
               descripcion: ajuste.descripcion, importe: dinero(Math.abs(ajuste.importeCentavos)), orden,

@@ -2,6 +2,7 @@ import { SinPermiso } from "@/components/acceso/SinPermiso";
 import { HorasPeriodo } from "@/components/liquidacion/HorasPeriodo";
 import { crearContenedor } from "@/lib/container";
 import { detalleHoras, guardarHoras } from "./acciones";
+import { registrarIncidencia } from "./acciones-incidencia";
 
 export const metadata = { title: "Horas trabajadas" };
 
@@ -19,7 +20,8 @@ export default async function HorasPage() {
           cero confirmado es distinto de pendiente y el recálculo conserva la corrección.
         </p>
       </header>
-      <HorasPeriodo accion={guardarHoras} consultarDetalle={detalleHoras} />
+      <HorasPeriodo accion={guardarHoras} consultarDetalle={detalleHoras}
+        accionIncidencia={registrarIncidencia} />
     </section>
   );
 }

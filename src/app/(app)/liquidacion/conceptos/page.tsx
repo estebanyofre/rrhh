@@ -148,6 +148,12 @@ export default async function ConceptosPage({ searchParams }: Pick<PageProps<"/l
                     : `Porcentaje: ${porcentaje.format((config.tasa ?? 0) / 1000)} %`}
                   {" · "}
                   {config.base === "SALARIO_BASICO" ? "Salario básico" : "Bruto sin faltas"}
+                  {" · "}
+                  {config.criterio !== "CONFIRMADO"
+                    ? "Criterio anterior"
+                    : config.efecto === "PRORRATEO"
+                      ? `Prorrateo por ${config.prorrateoPor === "HORAS" ? "horas" : "días"}`
+                      : "Pérdida total"}
                   {" · desde "}
                   {fechaCorta(config.vigenteDesde)}
                   {config.vigenteHasta === null ? "" : ` al ${fechaCorta(config.vigenteHasta)}`}

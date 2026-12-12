@@ -1,11 +1,12 @@
 import { expect, it, vi } from "vitest";
 import { DomainError } from "@/domain/shared/DomainError";
 import { unUsuario } from "@/testing/usuario";
-import { generarBorrador } from "./acciones";
+import { decidirPresentismoPlanilla, generarBorrador } from "./acciones";
 
 const mocks = vi.hoisted(() => ({
   actual: vi.fn(),
   prepararPeriodo: vi.fn(),
+  decidirPresentismo: vi.fn(),
   usarGenerarPlanilla: vi.fn(),
   registrar: vi.fn(async (_registro: { operacion: string; error: unknown; entrada?: unknown; actor?: unknown }) => undefined),
   revalidatePath: vi.fn(),
@@ -19,6 +20,7 @@ vi.mock("@/lib/container", async (importOriginal) => {
       sesion: { actual: mocks.actual },
       liquidacion: {
         prepararPeriodo: mocks.prepararPeriodo,
+        decidirPresentismo: mocks.decidirPresentismo,
         generarPlanilla: actual.conRegistro(
           { registrar: mocks.registrar },
           "liquidacion.generarPlanilla",
@@ -54,6 +56,22 @@ it("LOG-02 · acción real: un DomainError mapeado sigue devolviendo el mensaje 
   expect(registro.actor).toMatchObject({ perfil: "RRHH", alcance: "TODAS" });
   expect(registro.actor).not.toHaveProperty("email");
   expect(registro.entrada).toBe(4);
+});
+
+it("UC-46 · TK-67: pagar el premio íntegro llega al registro con su motivo", async () => {
+  const actor = unUsuario({ perfil: "RRHH" });
+  mocks.actual.mockResolvedValue(actor);
+  mocks.decidirPresentismo.mockResolvedValue(undefined);
+  const form = new FormData();
+  form.set("planillaId", "4");
+  form.set("periodoId", "9");
+  form.set("empleadoId", "7");
+  form.set("accion", "PAGAR_INTEGRO");
+  form.set("motivo", "Licencia aprobada");
+  await expect(decidirPresentismoPlanilla({}, form)).resolves.toEqual({ decidida: true });
+  expect(mocks.decidirPresentismo).toHaveBeenCalledWith(actor, expect.objectContaining({
+    empleadoId: 7, accion: "PAGAR_INTEGRO", motivo: "Licencia aprobada",
+  }));
 });
 
 it("LOG-01 · acción real: un error inesperado queda registrado con operación y entrada, y la acción lo relanza", async () => {

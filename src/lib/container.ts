@@ -101,6 +101,7 @@ import { crearGuardarRecargo, crearConsultarRecargos } from "@/application/liqui
 import { DrizzleHorasTrabajadas, DrizzleRecargosHoras } from "@/infrastructure/persistence/drizzle/DrizzleHorasTrabajadas";
 import {
   crearConfigurarPresentismo, crearConsultarPresentismos, crearDecidirPresentismo,
+  crearRegistrarIncidenciaPresentismo,
 } from "@/application/liquidacion/GestionarPresentismo";
 import { crearGenerarPlanilla } from "@/application/liquidacion/GenerarPlanilla";
 import { crearEditarLineaPlanilla } from "@/application/liquidacion/EditarLineaPlanilla";
@@ -117,6 +118,8 @@ import { DrizzleIndicadores } from "@/infrastructure/persistence/drizzle/Drizzle
 import { DrizzleGeneracionPlanilla } from "@/infrastructure/persistence/drizzle/DrizzleGeneracionPlanilla";
 import { DrizzleConceptos } from "@/infrastructure/persistence/drizzle/DrizzleConceptos";
 import { DrizzlePresentismo } from "@/infrastructure/persistence/drizzle/DrizzlePresentismo";
+import { crearConfigurarHorasExtraCategoria, crearConsultarHorasExtraCategoria } from "@/application/liquidacion/GestionarHorasExtraCategoria";
+import { DrizzleHorasExtraCategoria } from "@/infrastructure/persistence/drizzle/DrizzleHorasExtraCategoria";
 import { exigirPermiso } from "@/application/shared/Autorizacion";
 import type { EmpleadoId, IdDe } from "@/domain/shared/Ids";
 import { crearConsultarFiltrosEmpleados, crearListarEmpleados } from "@/application/personal/ListarEmpleados";
@@ -475,6 +478,8 @@ export function crearContenedor() {
         crearConsultarPresentismos(new DrizzlePresentismo(obtenerDb()))(...args),
       decidirPresentismo: (...args: Parameters<ReturnType<typeof crearDecidirPresentismo>>) =>
         crearDecidirPresentismo(new DrizzlePresentismo(obtenerDb()))(...args),
+      registrarIncidenciaPresentismo: (...args: Parameters<ReturnType<typeof crearRegistrarIncidenciaPresentismo>>) =>
+        crearRegistrarIncidenciaPresentismo(new DrizzlePresentismo(obtenerDb()))(...args),
       cargarHoras: (...args: Parameters<ReturnType<typeof crearGuardarHoras>>) =>
         crearGuardarHoras(new DrizzleHorasTrabajadas(obtenerDb()))(...args),
       consultarResumenHoras: (...args: Parameters<ReturnType<typeof crearConsultarResumenHoras>>) =>
@@ -537,8 +542,12 @@ export function crearContenedor() {
         crearConsultarOpcionesAlta(new DrizzleRegistroEmpleados(obtenerDb()))(actor),
       crearEmpleado: (...args: Parameters<ReturnType<typeof crearAltaEmpleado>>) =>
         crearAltaEmpleado(new DrizzleRegistroEmpleados(obtenerDb()))(...args),
-      consultarHistorialCategoria: (...args: Parameters<ReturnType<typeof crearConsultarHistorialCategoria>>) =>
-        crearConsultarHistorialCategoria(new DrizzleRegistroCategorias(obtenerDb()))(...args),
+       consultarHistorialCategoria: (...args: Parameters<ReturnType<typeof crearConsultarHistorialCategoria>>) =>
+         crearConsultarHistorialCategoria(new DrizzleRegistroCategorias(obtenerDb()))(...args),
+       configurarHorasExtraCategoria: (...args: Parameters<ReturnType<typeof crearConfigurarHorasExtraCategoria>>) =>
+         crearConfigurarHorasExtraCategoria(new DrizzleHorasExtraCategoria(obtenerDb()))(...args),
+       consultarHorasExtraCategoria: (...args: Parameters<ReturnType<typeof crearConsultarHorasExtraCategoria>>) =>
+         crearConsultarHorasExtraCategoria(new DrizzleHorasExtraCategoria(obtenerDb()))(...args),
       cambiarPrecioCategoria: (...args: Parameters<ReturnType<typeof crearCambioPrecioCategoria>>) =>
         crearCambioPrecioCategoria(new DrizzleCambiosPrecio(obtenerDb()))(...args),
       listarCategorias: (actor: ContextoUsuario) =>

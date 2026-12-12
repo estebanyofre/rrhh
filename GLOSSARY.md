@@ -164,7 +164,19 @@ _Avoid_: Horas perdidas, faltado en horas.
 
 **Horas adicionales**:
 Minutos o tramo trabajado que se carga por empleado y fecha, con motivo y auditoría. La propuesta de horas los clasifica por tipo de día y recargo vigente y puede estimar su importe para una categoría horaria con precio; ese importe todavía no entra en la planilla.
-_Avoid_: Horas extras (es la denominación laboral del régimen de recargos), sobretiempo.
+_Avoid_: Horas extras (es la clasificación del excedente sobre el umbral, ver «Horas extra»), sobretiempo.
+
+**Horas extra**:
+Minutos de trabajo efectivo por encima del umbral del criterio vigente de la categoría, atribuidos cronológicamente desde que se cruza el límite y con el recargo de su fecha y franja. Se distinguen de las horas normales en Horas trabajadas y se pagan como detalle separado en la planilla, sin pagar dos veces minutos ya remunerados.
+_Avoid_: Horas adicionales (es la carga registrada), excedente a secas.
+
+**Criterio de horas extra**:
+Regla única por categoría y vigencia —diaria o mensual, excluyentes— que fija desde qué minuto de trabajo efectivo el excedente cuenta como hora extra: por fecha en el diario (p. ej., 8 h por día) o por período en el mensual (p. ej., 192 h por mes). El divisor del valor hora mensual es propio de la categoría e independiente de este criterio.
+_Avoid_: Alcance (es del usuario), tipo de hora extra, umbral (es el límite concreto dentro del criterio).
+
+**Trabajo efectivo**:
+Minutos realmente trabajados que computan para el umbral de horas extra. Excluye los minutos pagables no trabajados —vacaciones aprobadas, feriados sin jornada y días de falta—, que se pagan según su regla pero no generan excedente.
+_Avoid_: Horas pagables (incluyen lo no trabajado pagado), asistencia (no hay fichadas).
 
 **Recargo de horas**:
 Porcentaje adicional que se aplica a un importe por hora según el tipo de día o la franja: día hábil, sábado, domingo o feriado. Cada recargo tiene vigencia y puede configurarse; no es un importe fijo.
@@ -248,12 +260,16 @@ Secuencia configurable en que se aplican los conceptos de una línea. Determina 
 _Avoid_: Orden del detalle (es solo la presentación), prioridad.
 
 **Presentismo**:
-Monto adicional por categoría y vigencia —fijo o porcentual sobre el salario básico o sobre el bruto— que RRHH puede aplicar o descartar en el borrador de la planilla. Una falta injustificada lo elimina; una justificada o pendiente lo prorratea. Una propuesta pendiente no se suma sola y bloquea el envío.
+Monto adicional por categoría y vigencia —fijo o porcentual sobre el salario básico o sobre el bruto— cuyo efecto ante las faltas computables se configura por vigencia: pérdida total, o prorrateo por días o por horas. Con el criterio confirmado (TK-67), la justificada no reduce y la pendiente no resta sola sino que exige revisión en el borrador; las vigencias anteriores conservan el criterio con el que fueron guardadas. Ninguna propuesta se suma sola.
 _Avoid_: Bono de asistencia (nombre informal), premio por presentismo automático.
 
 **Propuesta de presentismo**:
-Importe sugerido para un empleado en un borrador, con la regla aplicada, las faltas computadas y su estado pendiente, aplicado o descartado. La decisión queda auditada y puede revertirse mientras la planilla esté en borrador.
+Importe sugerido para un empleado en un borrador, con la regla aplicada, el premio completo, las faltas computadas por estado —y las incidencias confirmadas si el prorrateo es por horas— y su estado pendiente, aplicado o resuelto pagando el premio íntegro. La decisión queda auditada y puede revertirse mientras la planilla esté en borrador.
 _Avoid_: Presentismo aplicado (solo lo es tras la decisión), monto automático.
+
+**Revisión de presentismo**:
+Aviso visible en la fila de la planilla —«Revisar presentismo», en rojo— cuando una propuesta pendiente reduce el premio, tiene faltas pendientes de revisión o volvió a pendiente tras un recálculo. La persona autorizada la resuelve aplicando la reducción o pagando el premio íntegro; mientras quede una revisión obligatoria sin resolver, el envío a Finanzas no procede.
+_Avoid_: Alerta de presentismo a secas, decisión dentro del desglose (la revisión se ve en la fila).
 
 **Neto a pagar**:
 Lo que finalmente recibe un empleado en un período: la parte en relación de dependencia menos aportes más ajustes, más la parte monotributista.
