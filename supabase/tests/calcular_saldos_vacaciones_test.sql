@@ -1,13 +1,8 @@
 BEGIN;
 SELECT plan(24);
 
--- Una única empresa (la de la semilla) con una escala conocida.
-INSERT INTO public.escalas_antiguedad (empresa_id, anios_desde, anios_hasta, dias)
-SELECT e.id, v.desde, v.hasta, v.dias
-FROM (SELECT id FROM public.empresas ORDER BY id LIMIT 1) e
-CROSS JOIN (VALUES (0::smallint, 4::smallint, 14::smallint),
-                   (5::smallint, 9::smallint, 21::smallint),
-                   (10::smallint, NULL::smallint, 28::smallint)) v(desde, hasta, dias);
+-- La empresa de la semilla ya nace con la escala inicial (TK-46):
+-- 0-4 años: 14 días; 5-9: 21; 10-19: 28; 20 o más: 35.
 
 INSERT INTO public.empleados (dni, nombres, apellido, fecha_ingreso, fecha_egreso, forma_pago_default_id)
 SELECT v.dni, v.nombres, v.apellido, v.ingreso::date, v.egreso::date, f.id

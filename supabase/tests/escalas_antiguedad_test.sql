@@ -1,7 +1,35 @@
 BEGIN;
-SELECT plan(13);
+SELECT plan(16);
 
 INSERT INTO public.empresas (nombre) VALUES ('RN-VAC-01 A'), ('RN-VAC-01 B');
+
+-- TK-46: la empresa del seed y una empresa nueva nacen con la escala inicial
+-- (docs/03, sección 6), sin que nadie la cargue a mano.
+SELECT results_eq(
+  $$ SELECT s.anios_desde, s.anios_hasta, s.dias FROM public.escalas_antiguedad s
+     JOIN public.empresas e ON e.id = s.empresa_id
+     WHERE e.nombre = 'RRHH Demo S.A.' ORDER BY s.anios_desde $$,
+  $$ VALUES (0::smallint, 4::smallint, 14::smallint), (5::smallint, 9::smallint, 21::smallint), (10::smallint, 19::smallint, 28::smallint), (20::smallint, NULL::smallint, 35::smallint) $$,
+  'TK-46: la empresa del seed nace con la escala de antigüedad inicial'
+);
+SELECT results_eq(
+  $$ SELECT s.anios_desde, s.anios_hasta, s.dias FROM public.escalas_antiguedad s
+     JOIN public.empresas e ON e.id = s.empresa_id
+     WHERE e.nombre = 'RN-VAC-01 A' ORDER BY s.anios_desde $$,
+  $$ VALUES (0::smallint, 4::smallint, 14::smallint), (5::smallint, 9::smallint, 21::smallint), (10::smallint, 19::smallint, 28::smallint), (20::smallint, NULL::smallint, 35::smallint) $$,
+  'TK-46: una empresa nueva nace con la escala de antigüedad inicial'
+);
+SELECT private.cargar_escala_antiguedad_inicial(
+  (SELECT id FROM public.empresas WHERE nombre = 'RN-VAC-01 A'));
+SELECT is(
+  (SELECT count(*) FROM public.escalas_antiguedad s JOIN public.empresas e ON e.id = s.empresa_id
+   WHERE e.nombre = 'RN-VAC-01 A'), 4::bigint,
+  'TK-46: la carga inicial es idempotente y no duplica tramos'
+);
+
+-- El resto de la prueba carga sus propias escalas.
+DELETE FROM public.escalas_antiguedad
+WHERE empresa_id IN (SELECT id FROM public.empresas WHERE nombre IN ('RN-VAC-01 A', 'RN-VAC-01 B'));
 
 SELECT lives_ok(
   $$ INSERT INTO public.escalas_antiguedad (empresa_id, anios_desde, anios_hasta, dias)

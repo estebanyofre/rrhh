@@ -187,7 +187,7 @@ Hay varias `Empresa` (TK-39, ADR 0015). Sus parámetros son datos, no constantes
 | RN-ORG-05 | `umbralGrupoKpi` va de 1 a 100 (por defecto 3) y `umbralSancionesRiesgo` de 1 a 100 (por defecto 3). | Base |
 | RN-ORG-06 | La empresa tiene nombre; no se da de alta ni se edita sin él. | Caso de uso |
 | RN-ORG-07 | Si se carga, el CUIT son once dígitos. | Caso de uso y base |
-| RN-ORG-08 (reemplazada por TK-39) | Hay muchas empresas. El alta solo la hace el super admin con `private.registrar_empresa_de_plataforma`; una empresa nace con sus formas de pago y recargos iniciales. | Base, Caso de uso |
+| RN-ORG-08 (reemplazada por TK-39) | Hay muchas empresas. El alta solo la hace el super admin con `private.registrar_empresa_de_plataforma`; una empresa nace con sus formas de pago, recargos y escala de antigüedad iniciales (TK-46, ADR 0017). | Base, Caso de uso |
 | RN-ORG-09 (TK-39) | El super admin puede suspender y reactivar una empresa. Suspenderla no borra nada y no la mezcla con otras. | Caso de uso, Base |
 
 ### Operaciones del módulo
