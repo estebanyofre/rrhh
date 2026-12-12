@@ -27,7 +27,9 @@ Esta referencia describe las opciones implementadas. Las acciones pueden no apar
 ## Navegación, inicio e indicadores
 
 - **Menú lateral:** abre cada módulo visible para el perfil. En móvil se abre desde el menú. El nombre de la empresa indica el contexto activo.
-- **Inicio:** las tarjetas y accesos a pendientes llevan a la información disponible para ese usuario. No todas las personas ven los mismos datos.
+- **Inicio (perfiles de gestión):** elegí **Período** (mes y año) y, salvo Jefe de unidad, **Unidad de negocio** o Todas; **Ver resumen** actualiza el tablero. Las tarjetas, según permisos, muestran empleados activos, costo laboral, ausentismo, faltas por revisar y estado de la planilla. **Costo laboral del período** y **Ausentismo** abren el bloque correspondiente de Indicadores; **Faltas por revisar** abre las faltas pendientes del mes; **Planilla del período** abre su detalle o el listado si no existe. La tarjeta de empleados activos muestra la cifra, pero no es un enlace.
+- **Inicio: gráficos y pendientes.** **Activos, incorporaciones y bajas · 12 meses** despliega o cierra los valores mensuales del gráfico; Distribución por unidad y Masa salarial por unidad muestran sus datos sin formularios. Los enlaces de **Pendientes de acción** llevan a faltas por revisar, solicitudes de vacaciones, líneas bloqueadas del borrador, empleados con datos de pago incompletos o saldos sin calcular. **Próximos** muestra comienzos de vacaciones, cumpleaños y aniversarios. **Unidades de negocio**, si aparece, abre su administración.
+- **Inicio del empleado:** **Mis vacaciones** muestra saldo y solicitudes recientes; **Solicitar vacaciones** abre el formulario. **Mis últimas faltas** ofrece **Justificar** solo para faltas sin justificar o rechazadas, con permiso. **Mis últimos recibos** muestra períodos y netos; **Mis recibos** abre el listado.
 - **Indicadores:** en **Período** elegí Mes, Trimestre o Año y completá **Mes de referencia**. Podés seleccionar Unidad de negocio y, cuando se ofrecen, Categoría, Forma de pago, Nivel de sanción y Tipo de falta. **Aplicar filtros** actualiza los resultados; **Restablecer** vuelve a los filtros iniciales. Los botones **Sueldos**, **Disciplina** y **Vacaciones** cambian el bloque visible según permisos. **Exportar CSV** descarga el bloque cuando está habilitado. Las tarjetas comparan con el período anterior; los gráficos acompañan tablas de evolución y comparación. Si aparece un aviso de grupo demasiado chico, se ocultan importes para proteger la privacidad.
 - **Listados:** escribí una búsqueda, elegí filtros y usá la acción de buscar o aplicar cuando exista; **Limpiar filtros** restablece la consulta. El enlace del registro o **Ver detalle** abre su información. **Nuevo**, **Editar**, **Desactivar** u otras acciones aparecen solo donde están disponibles; la desactivación puede pedir confirmación.
 - **Buscador de empleado:** escribí parte del nombre, apellido o legajo y **elegí una coincidencia**. Escribir el texto sin seleccionar no equivale a elegir una persona; los resultados respetan permisos, alcance y propósito.
@@ -81,7 +83,7 @@ Ejemplo: ciclo 1, lunes a viernes con tramo `09:00–17:00`, y excepción sin jo
 
 En el listado, la acción de alta abre **Nueva categoría**; el detalle muestra la información y las vigencias. Los controles de edición o desactivación dependen del permiso y estado.
 
-Buscá por **código o nombre** y filtrá por **Modalidad** (Mensual o Por hora) y **Estado** (Activas o Inactivas). **Nueva categoría** abre el alta; el detalle permite consultar el historial. **Desactivar** exige confirmar y conserva los registros.
+Buscá por **código o nombre** y filtrá por **Modalidad** (Mensual o Por hora) y **Estado** (Activas o Inactivas). **Nueva categoría** abre el alta; el detalle permite consultar el historial. En el listado, **Desactivar** pide confirmación; en el detalle, **Desactivar categoría** envía directamente la operación. En ambos casos se conservan los registros y se rechaza si tiene empleados con asignación vigente.
 
 | Campo | Valor |
 |---|---|
@@ -102,7 +104,7 @@ En el listado buscá y filtrá; **Registrar falta** abre el formulario y **Ver d
 
 El listado permite elegir **Mes**, buscar por **empleado o tipo** y filtrar por **Tipo** y **Estado**; también muestra un calendario de las faltas filtradas. **Limpiar filtros** vuelve a la consulta inicial.
 
-En el detalle, la justificación pide **Motivo** y, según el tipo de falta, **Certificado** obligatorio u opcional. El archivo admitido es PDF, JPG, PNG o WEBP, hasta **10 MB**. **Enviar justificación** la deja pendiente de revisión. El revisor puede ingresar **Motivo**, obligatorio para rechazar, y elegir **Aprobar justificación** o **Rechazar justificación**. La acción de borrar una falta, si está disponible, requiere confirmación y está limitada por el cierre del período.
+En el detalle, la justificación pide **Motivo** y, según el tipo de falta, **Certificado** obligatorio u opcional. El archivo admitido es PDF, JPG, PNG o WEBP, hasta **10 MB**. **Enviar justificación** la deja pendiente de revisión. **Ver** o **Descargar** abre o descarga cada certificado. El revisor puede consultar la jornada programada y los minutos que descuentan, ingresar **Motivo**, obligatorio para rechazar, y elegir **Aprobar justificación** o **Rechazar justificación**. La acción de borrar una falta, si está disponible, requiere confirmación y está limitada por el cierre del período.
 
 ### Sanciones y configuración
 
@@ -128,7 +130,7 @@ En **Configuración**, las pestañas son **Saldos del período**, **Escala de an
 
 En **Escala de antigüedad**, cada fila indica **Hasta (años)**, inclusive, y **Días corridos**. Los topes deben ser enteros crecientes; el siguiente tramo empieza automáticamente un año después y el último queda sin tope. Los días admiten enteros de **1 a 32767**. **Agregar tramo** divide el tramo final; **Quitar** elimina uno y el siguiente cubre ese rango; **Descartar cambios** restaura la última escala guardada y **Guardar escala** la registra.
 
-Para cobertura, ingresá **Nombre del grupo** (obligatorio, hasta **60 caracteres**), **Cobertura mínima** (entero de **1 a 99**) y seleccioná manualmente integrantes. **Crear grupo** o **Guardar cambios** registra la configuración. Un aviso posterior puede mostrar conflictos con vacaciones ya aprobadas, sin modificarlas.
+Para cobertura, ingresá **Nombre del grupo** (obligatorio, hasta **60 caracteres**), **Cobertura mínima** (entero de **1 a 99**) y seleccioná manualmente integrantes. **Crear grupo** o **Guardar cambios** registra la configuración. En un grupo activo, **Editar** carga sus datos en el formulario y **Desactivar** abre la confirmación **Desactivar grupo**: deja de generar advertencias, pero conserva datos e historial. Un aviso posterior puede mostrar conflictos con vacaciones ya aprobadas, sin modificarlas.
 
 ## Liquidación
 
@@ -139,6 +141,8 @@ En el listado elegí **Período** (mes y año entre enero de 1900 y diciembre de
 En un borrador editable, **Agregar ajuste** solicita **Descripción** y **Importe**; un importe negativo descuenta. **Guardar ajuste** aplica ese ajuste. **Cambiar forma de pago** exige elegir una de las disponibles; **Guardar forma de pago** aplica el cambio a la línea. Para presentismo, el **Motivo** es opcional: **Aplicar presentismo** suma la propuesta, **Descartar presentismo** la descarta y **Revertir presentismo** vuelve a dejar pendiente una decisión previa.
 
 **Enviar a Finanzas** cambia el estado si se cumplen las condiciones. Enviada, **Devolver** solicita motivo y devuelve a borrador; **Exportar a Excel** descarga la planilla; **Confirmar pago** pide confirmación y la deja pagada e inmutable. Una planilla pagada puede exportarse, pero no editarse.
+
+Para pagar, **Confirmar pago** abre un diálogo con **Fecha de pago** obligatoria. **Confirmar cierre** registra el pago y cierra definitivamente la planilla; **Cancelar** cierra el diálogo sin pagar. La devolución usa el campo **Motivo de devolución** obligatorio y el botón **Devolver a borrador**.
 
 ### Horas del período
 
@@ -160,6 +164,18 @@ Ingresá **Motivo**, obligatorio, y elegí **Guardar carga**. Al seleccionar emp
 Al crear un concepto completá **Código único** (hasta 40 caracteres), **Nombre** (hasta 60), **Tipo** (bonificación, descuento, aporte o contribución), **Alcance** (por empleado o categoría) y **Orden de aplicación** (entero de 0 a 999). En primera vigencia elegí **Etapa** (bruto o neto), **Base** (bruto sin faltas, bruto con faltas o salario básico), **Forma** (porcentaje de 0 a 100 o monto fijo), **Valor** y **Rige desde** (mes). El porcentaje admite hasta tres decimales y el monto fijo hasta dos, por ejemplo `10,5` o `5025,25`.
 
 **Crear concepto** lo crea pero aún no lo asigna; usá las opciones de asignación a empleado o categoría. Los aportes y contribuciones conservan su cálculo sobre la parte en relación de dependencia; etapa, base y forma no cambian ese cálculo. En una tasa existente ingresá **Tasa (%)** y **Vigente desde** (mes), y elegí **Cargar tasa**. Una vigencia retroactiva no cambia planillas pagadas.
+
+En el listado, **Buscar** acepta código o nombre; **Tipo**, **Etapa** y **Estado** filtran por las opciones visibles. **Aplicar filtros** ejecuta la búsqueda; **Nuevo concepto** abre el formulario y **Ver detalle** abre el concepto de la fila. **Volver al listado** regresa sin agregar datos.
+
+En el detalle de una bonificación o descuento:
+
+1. **Vigencias** muestra valores actuales e históricos. Para incorporar una nueva, elegí **Etapa** (Bruto/Neto), **Base** (Bruto sin faltas, Bruto con faltas o Salario básico), **Forma** (Porcentaje o Monto fijo), **Valor** y **Rige desde (mes)**. **Nueva tasa** registra la vigencia y cierra la anterior el día previo; un aviso informa si es retroactiva.
+2. En **Asignaciones**, **Asignar por** ofrece Empleado o Categoría. Seleccioná el empleado o la categoría correspondiente, completá **Rige desde** y, opcionalmente, **Rige hasta**; la fecha final debe ser válida y no anterior a la inicial. Revisá que la asignación corresponda al alcance y objetivo que necesitás. **Asignar concepto** registra la asignación; el listado muestra su intervalo. Sin asignación vigente, el concepto no se aplica.
+3. Ejemplo: creá una bonificación con alcance por categoría y vigencia desde marzo; en su detalle elegí **Categoría**, seleccioná una categoría disponible, cargá `01/03/2027` como inicio, dejá vacío el fin y pulsá **Asignar concepto**.
+
+En los detalles de aportes y contribuciones se muestra **Nueva tasa**, con **Tasa (%)**, **Vigente desde** (mes) y **Cargar tasa**; el porcentaje debe estar entre 0 y 100, con hasta tres decimales. No aparece el formulario de asignación de bonificaciones y descuentos.
+
+**Recargos de horas:** la pantalla **Horas trabajadas** puede mostrar tipo de recargo, horas e importe propuesto. Aunque existe lógica interna para configurarlos, en las pantallas actuales no se encontró un formulario ni botón de configuración de recargos; no se pueden configurar desde **Conceptos y tasas** mediante esta interfaz. Consultá al administrador antes de depender de esa configuración.
 
 Para presentismo elegí **Categoría**, **Rige desde**, **Forma** (monto fijo o porcentaje), **Base** y **Valor**. El campo de ejemplo permite ver una simulación sin guardar. **Guardar configuración** registra la vigencia; RRHH debe aplicar o descartar cada propuesta en el borrador. Revisá las reglas y tasas con el responsable contable.
 
@@ -217,9 +233,11 @@ El listado permite buscar por **nombre o correo** y filtrar por **Perfil** y **E
 
 ### Super admin: plataforma y empresas
 
-En **Plataforma** se ven estadísticas agregadas y el listado de empresas; la dirección de Empresas redirige a ese resumen. Para **Nueva empresa**, ingresá **Nombre** obligatorio; nombre de fantasía y razón social son opcionales; el **CUIT** opcional tiene 11 dígitos. Del primer administrador se requieren **Correo**, **Nombres** y **Apellido**. **Crear empresa e invitar** crea la empresa con catálogos iniciales y genera la invitación; **Cancelar** vuelve a plataforma sin enviar. Si el correo ya corresponde a un usuario, puede recibir una invitación para sumarse al entrar.
+En **Plataforma** las tarjetas muestran Empresas, Empresas activas, Membresías activas y Legajos cargados. La tabla muestra empresa, estado, usuarios activos, legajos, último acceso y situación del primer administrador: **Administrador listo**, **Invitación pendiente** o **Sin administrador**. Son datos agregados, no los legajos. La dirección de Empresas redirige a ese resumen.
 
-En el listado, **Suspender** o **Reactivar** cambia la disponibilidad de la empresa tras la confirmación que corresponda. Las acciones de cancelar o reenviar invitación dependen de su estado. La plataforma no permite operar los legajos de las empresas.
+**Nueva empresa** abre el alta: ingresá **Nombre** obligatorio; nombre de fantasía y razón social son opcionales; el **CUIT** opcional tiene 11 dígitos. Del primer administrador se requieren **Correo**, **Nombres** y **Apellido**. **Crear empresa e invitar** crea la empresa con catálogos iniciales y genera la invitación; **Cancelar** vuelve a plataforma sin enviar. Si el correo ya corresponde a un usuario, puede recibir una invitación para sumarse al entrar.
+
+En cada fila, **Suspender** abre la confirmación **Sí, suspender**: impide entrar sin borrar datos. **Reactivar** abre **Sí, reactivar**: restablece el acceso según perfil y alcance. Si el primer administrador está pendiente, **Cancelar invitación** cancela esa invitación. Mientras no haya administrador listo, ingresá **Correo del administrador**, **Nombres** y **Apellido** obligatorios y pulsá **Invitar administrador** para invitar a otra persona. La plataforma no permite operar los legajos de las empresas.
 
 ### Mis recibos y perfil
 

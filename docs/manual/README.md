@@ -4,6 +4,8 @@ Esta guía explica cómo usar RRHH desde el navegador. La disponibilidad de pant
 
 Para consultar **cada campo, valores aceptados y botones**, abrí la [referencia detallada de pantallas](pantallas.md). Esta guía explica los recorridos; la referencia complementa cada módulo.
 
+El [índice de cobertura por pantalla](cobertura.md) indica los campos, acciones y sección de referencia para cada ruta implementada.
+
 Las direcciones entre paréntesis identifican cada pantalla. En las rutas con `[id]`, `[lineaId]` o `[periodo]` se llega desde un registro existente; no es necesario escribir esos valores.
 
 ## Índice
