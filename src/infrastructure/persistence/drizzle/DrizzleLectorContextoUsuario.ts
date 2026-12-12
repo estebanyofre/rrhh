@@ -19,6 +19,8 @@ interface FilaContexto {
   legajo_recibos: string | null;
   empresa_resuelta: string | null;
   super_usuario: boolean;
+  tiene_doble_factor: boolean;
+  sesion_registrada: boolean;
 }
 
 /**
@@ -31,15 +33,22 @@ interface FilaContexto {
 export class DrizzleLectorContextoUsuario implements LectorContextoUsuario {
   constructor(private readonly db: PostgresJsDatabase) {}
 
-  async cargar(id: ContextoUsuario["id"], empresaId: EmpresaId | null) {
+  async cargar(id: ContextoUsuario["id"], empresaId: EmpresaId | null, sessionId?: string | null) {
     return this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${id}, true)`);
       await tx.execute(sql`select set_config('app.empresa_id', ${empresaId ?? ""}, true)`);
+      // TK-56: el estado del doble factor de esta sesión (RN-AUT-22) sale de
+      // la misma transacción; sin session_id no consta registro alguno.
+      const estado = sessionId
+        ? sql`private.estado_doble_factor(${sessionId}::uuid)`
+        : sql`private.estado_doble_factor(null::uuid)`;
       const resultado = (await tx.execute(
         sql`select a.*, private.legajo_para_recibos()::text as legajo_recibos,
           private.empresa_activa_id()::text as empresa_resuelta,
-          private.es_super_admin() as super_usuario
-          from private.contexto_usuario() a`,
+          private.es_super_admin() as super_usuario,
+          estado.tiene_doble_factor, estado.sesion_registrada
+          from private.contexto_usuario() a
+          cross join ${estado} estado`,
       )) as unknown as FilaContexto[];
       const fila = resultado[0];
       if (!fila || fila.id !== id) return null;
@@ -77,9 +86,13 @@ export class DrizzleLectorContextoUsuario implements LectorContextoUsuario {
               ? { tipo: "UNIDADES" as const, unidades }
               : { tipo: "TODAS" as const },
           empleadoId,
+          tieneDobleFactor: fila.tiene_doble_factor === true,
+          sesionVerificada: fila.tiene_doble_factor !== true || fila.sesion_registrada === true,
         },
         activo: fila.usuario_activo,
         perfilActivo: fila.perfil_activo,
+        tieneDobleFactor: fila.tiene_doble_factor === true,
+        sesionRegistrada: fila.sesion_registrada === true,
       };
     });
   }

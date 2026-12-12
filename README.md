@@ -53,6 +53,10 @@ La lista y los valores de ejemplo están en [`.env.example`](.env.example).
 | `SMTP_*` | Correo saliente; para pruebas locales se puede usar Mailpit. |
 | `LOG_*` | Destino y nivel de los logs de servidor. |
 
+### Doble factor en producción (TK-56)
+
+En local, `supabase/config.jsonc` ya enciende el enrolamiento y la verificación de la app autenticadora (`auth.mfa.totp`). En el proyecto alojado de Supabase hay que activarlo también a mano, una vez: en el panel del proyecto, **Authentication → Multi-Factor Authentication**, habilitá el factor de la app autenticadora (enrolamiento y verificación). Sin eso, la pantalla de Seguridad no puede activar el doble factor; el resto del sistema sigue entrando solo con la contraseña.
+
 ## Comandos
 
 | Comando | Qué hace |

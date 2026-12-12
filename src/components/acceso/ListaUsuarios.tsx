@@ -11,20 +11,24 @@ const fecha = new Intl.DateTimeFormat("es-AR", {
 type AccionEstado = (estado: { error?: string }, form: FormData) => Promise<{ error?: string }>;
 type AccionEnlace = (estado: EstadoEnlaceRecuperacion, form: FormData) => Promise<EstadoEnlaceRecuperacion>;
 
-export function ListaUsuarios({ usuarios, puedeEditar, accionEstado, puedeRestablecer = false, accionRecuperacion }: {
+export function ListaUsuarios({ usuarios, puedeEditar, accionEstado, puedeRestablecer = false, accionRecuperacion, accionRestablecerDobleFactor }: {
   readonly usuarios: readonly UsuarioResumen[];
   readonly puedeEditar: boolean;
   readonly accionEstado?: AccionEstado;
   /** UC-60 (TK-41): ADMIN y RRHH con usuarios:administrar, además de editar. */
   readonly puedeRestablecer?: boolean;
   readonly accionRecuperacion?: AccionEnlace;
+  /** UC-71 (TK-56): restablece el doble factor de quien lo tiene activo. */
+  readonly accionRestablecerDobleFactor?: AccionEstado;
 }) {
   if (!usuarios.length) return <p className="rounded-lg border bg-surface p-5">Todavía no hay usuarios.</p>;
 
-  const mostrarAcciones = puedeEditar || (puedeRestablecer && Boolean(accionRecuperacion));
+  const mostrarAcciones = puedeEditar
+    || (puedeRestablecer && (Boolean(accionRecuperacion) || Boolean(accionRestablecerDobleFactor)));
   const acciones = (usuario: UsuarioResumen) => (
     <AccionesUsuario usuario={usuario} puedeEditar={puedeEditar} accionEstado={accionEstado}
-      accionRecuperacion={puedeRestablecer ? accionRecuperacion : undefined} />
+      accionRecuperacion={puedeRestablecer ? accionRecuperacion : undefined}
+      accionRestablecerDobleFactor={puedeRestablecer ? accionRestablecerDobleFactor : undefined} />
   );
 
   return (
@@ -51,7 +55,7 @@ export function ListaUsuarios({ usuarios, puedeEditar, accionEstado, puedeRestab
           <caption className="sr-only">Usuarios registrados</caption>
           <thead className="bg-surface-2">
             <tr>
-              {["Usuario", "Perfil", "Alcance", "Estado", "Último acceso"].map((titulo) => (
+              {["Usuario", "Perfil", "Alcance", "Estado", "Doble factor", "Último acceso"].map((titulo) => (
                 <th key={titulo} scope="col" className="px-4 py-3">{titulo}</th>
               ))}
               {mostrarAcciones && <th scope="col" className="px-4 py-3">Acciones</th>}
@@ -76,11 +80,12 @@ export function ListaUsuarios({ usuarios, puedeEditar, accionEstado, puedeRestab
   );
 }
 
-function AccionesUsuario({ usuario, puedeEditar, accionEstado, accionRecuperacion }: {
+function AccionesUsuario({ usuario, puedeEditar, accionEstado, accionRecuperacion, accionRestablecerDobleFactor }: {
   readonly usuario: UsuarioResumen;
   readonly puedeEditar: boolean;
   readonly accionEstado?: AccionEstado;
   readonly accionRecuperacion?: AccionEnlace;
+  readonly accionRestablecerDobleFactor?: AccionEstado;
 }) {
   return (
     <AccionesFila
@@ -103,6 +108,18 @@ function AccionesUsuario({ usuario, puedeEditar, accionEstado, accionRecuperacio
       )}
       {accionRecuperacion && (
         <AccionRecuperacion accion={accionRecuperacion} usuarioId={usuario.id} nombre={usuario.nombre} />
+      )}
+      {accionRestablecerDobleFactor && usuario.dobleFactorActivo && (
+        <BotonConfirmacion
+          accion={accionRestablecerDobleFactor}
+          etiqueta="Restablecer doble factor"
+          titulo={`Restablecer el doble factor de ${usuario.nombre}`}
+          descripcion="La persona deberá activar de nuevo su app autenticadora para volver a usar el doble factor, y sus dispositivos recordados dejan de servir. Su contraseña no cambia."
+          etiquetaConfirmar="Sí, restablecer"
+          camposOcultos={{ usuario: usuario.id }}
+          variant="destructive"
+          icono="anular"
+        />
       )}
     </AccionesFila>
   );
@@ -131,6 +148,7 @@ function datosUsuario(usuario: UsuarioResumen) {
     ["Perfil", ETIQUETA_PERFIL[usuario.perfil]],
     ["Alcance", alcance],
     ["Estado", usuario.estado === "PENDIENTE" ? "Invitación pendiente" : usuario.activo ? "Activo" : "Inactivo"],
+    ["Doble factor", usuario.dobleFactorActivo ? "Activo" : "Sin activar"],
     ["Último acceso", usuario.ultimoAccesoEn ? fecha.format(new Date(usuario.ultimoAccesoEn)) : "Sin acceso registrado"],
   ] as const;
 }

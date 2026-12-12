@@ -27,6 +27,8 @@ export interface UsuarioPlataformaResumen {
   readonly activo: boolean;
   readonly estado: string;
   readonly ultimoAcceso: string | null;
+  /** TK-56: tiene el doble factor activo («Doble factor» en el listado). */
+  readonly dobleFactorActivo: boolean;
 }
 
 export interface RegistroUsuariosPlataforma {

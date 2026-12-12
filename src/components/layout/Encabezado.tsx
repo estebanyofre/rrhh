@@ -1,4 +1,4 @@
-import { Building2, ChevronDown, ChevronRight, LogOut } from "lucide-react";
+import { Building2, ChevronDown, ChevronRight, LogOut, ShieldCheck } from "lucide-react";
 import { cerrarSesion } from "@/app/(app)/acciones";
 import { cn } from "cn";
 import { MenuMovil } from "./MenuMovil";
@@ -87,6 +87,15 @@ export function Encabezado({ usuario, grupos, empresa, puedeCambiarEmpresa = fal
             >
               {etiquetaPerfil(usuario.perfil)}
             </span>
+          </div>
+          <div className="p-1">
+            <a
+              href="/miperfil/seguridad"
+              className="flex min-h-11 w-full items-center gap-2 rounded-[8px] px-3 text-left text-sm text-text-2 transition-colors hover:bg-surface-2 hover:text-text"
+            >
+              <ShieldCheck size={16} aria-hidden="true" />
+              Seguridad
+            </a>
           </div>
           <form action={cerrarSesion} className="p-1">
             <button

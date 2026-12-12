@@ -23,7 +23,8 @@ export type IconoNavegacion =
   | "recibos"
   | "empresa"
   | "unidades"
-  | "usuarios";
+  | "usuarios"
+  | "seguridad";
 
 export interface EntradaNavegacion {
   readonly href: string;
@@ -55,6 +56,8 @@ const MENU: readonly GrupoNavegacion[] = [
     entradas: [
       { href: "/", etiqueta: "Inicio", icono: "inicio" },
       { href: "/indicadores", etiqueta: "Indicadores", icono: "indicadores", permiso: ["reportes:sueldos", "reportes:disciplina", "reportes:vacaciones"] },
+      // TK-56 (UC-65 a UC-70): la seguridad es propia de cada usuario, sin permiso de empresa.
+      { href: "/miperfil/seguridad", etiqueta: "Seguridad", icono: "seguridad" },
     ],
   },
   {

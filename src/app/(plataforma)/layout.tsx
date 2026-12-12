@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
-import { Building2, LayoutDashboard, LogOut, Users } from "lucide-react";
+import { Building2, LayoutDashboard, LogOut, ShieldCheck, Users } from "lucide-react";
 import { crearContenedor } from "@/lib/container";
 import { cerrarSesion } from "@/app/(app)/acciones";
 
@@ -14,6 +14,8 @@ export default async function PlataformaLayout({ children }: { readonly children
     const identidad = await sesion.verificar();
     redirect(identidad ? "/login?motivo=inactivo" : "/login");
   }
+  // TK-56 (RN-AUT-22): el super admin también verifica su doble factor.
+  if (!usuario.sesionVerificada) redirect("/login/verificar");
   if (!usuario.esSuperAdmin) redirect("/");
 
   return (
@@ -37,6 +39,10 @@ export default async function PlataformaLayout({ children }: { readonly children
           <a href="/plataforma/usuarios" className="flex min-h-11 items-center gap-2 rounded-lg px-3 text-text-2 transition-colors hover:bg-surface-2">
             <Users size={18} aria-hidden="true" />
             Usuarios
+          </a>
+          <a href="/plataforma/seguridad" className="flex min-h-11 items-center gap-2 rounded-lg px-3 text-text-2 transition-colors hover:bg-surface-2">
+            <ShieldCheck size={18} aria-hidden="true" />
+            Seguridad
           </a>
         </nav>
         <div className="mt-auto border-t border-border pt-4">

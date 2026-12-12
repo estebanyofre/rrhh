@@ -15,6 +15,8 @@ export interface UsuarioResumen {
   /** TK-39: PENDIENTE hasta que el invitado existente acepta. */
   readonly estado: string;
   readonly ultimoAccesoEn: string | null;
+  /** TK-56: tiene el doble factor activo («Doble factor» en el listado). */
+  readonly dobleFactorActivo: boolean;
 }
 
 export function crearListarUsuarios(lector: { listar(actor: ContextoUsuario): Promise<readonly UsuarioResumen[]> }) {

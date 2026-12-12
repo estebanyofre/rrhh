@@ -18,6 +18,9 @@ export default async function AppLayout({ children }: { readonly children: React
     const identidad = await sesion.verificar();
     redirect(identidad ? "/login?motivo=inactivo" : "/login");
   }
+  // TK-56 (RN-AUT-22): con el doble factor activo y la sesión pendiente, lo
+  // único accesible es completar la verificación o cerrar sesión.
+  if (!usuario.sesionVerificada) redirect("/login/verificar");
   // TK-39: el super admin vive en /plataforma y quien no eligió empresa (o
   // no tiene ninguna activa) pasa por la página de elección. Nunca se
   // muestran dos empresas a la vez: este layout siempre tiene una sola.

@@ -15,6 +15,8 @@ export default async function EmpresasLayout({ children }: { readonly children: 
     const identidad = await sesion.verificar();
     redirect(identidad ? "/login?motivo=inactivo" : "/login");
   }
+  // TK-56 (RN-AUT-22): antes de elegir empresa, la sesión debe verificar.
+  if (!usuario.sesionVerificada) redirect("/login/verificar");
   if (usuario.esSuperAdmin) redirect("/plataforma");
 
   return (
