@@ -34,7 +34,20 @@ beforeAll(async () => {
   const [sesion] = await app`SELECT current_user AS rol`;
   expect(sesion).toMatchObject({ rol: "rrhh_app" });
 });
+/** Legajos creados por esta prueba, para borrarlos al final (TK-50). */
+const creados: number[] = [];
+
 afterAll(async () => {
+  // TK-50: antes estos legajos quedaban y otra prueba los barreaba en
+  // replica, dejando sus horas y horarios huérfanos. Primero sale la
+  // falta del cruce (FK RESTRICT) y después los legajos en modo normal,
+  // para que la cascada limpie horas adicionales y horarios.
+  for (const id of creados) {
+    await db.execute(sql`delete from public.faltas where empleado_id = ${id}::bigint`);
+  }
+  for (const id of creados) {
+    await db.execute(sql`delete from public.empleados where id = ${id}::bigint`);
+  }
   await Promise.all([conexion.end(), app.end()]);
 });
 
@@ -46,7 +59,9 @@ async function crearEmpleado(): Promise<number> {
       (select id from public.formas_pago order by id limit 1)
     returning id::text as id`);
   if (!empleado) throw new Error("No se creó el empleado de prueba.");
-  return Number(empleado.id);
+  const id = Number(empleado.id);
+  creados.push(id);
+  return id;
 }
 
 it("UC-42: RRHH carga horas adicionales, el listado las expone y la duplicada se rechaza", async () => {
