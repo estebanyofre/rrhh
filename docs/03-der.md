@@ -273,6 +273,8 @@ Las tablas `private.conexiones_mcp`, `private.conexion_mcp_permisos` y `private.
 
 `private.resolver_conexion_mcp_clave` busca la huella exacta y `private.resolver_conexion_mcp_oauth` contrasta usuario, cliente y sesión OAuth con la conexión. Ambas devuelven solo conexiones elegibles con sus permisos concedidos. El servidor verifica primero el JWT para OAuth y después intersecta los permisos de la conexión con los actuales del actor de su empresa.
 
+Las operaciones privadas de gestión listan las conexiones activas propias sin huellas, crean y rotan claves propias y revocan una conexión propia o, con perfil ADMIN, ajena de la empresa activa exacta. La emisión o rotación de una credencial exige evidencia de sesión web del titular. Volver a autorizar una conexión OAuth existente solo conserva o reduce sus permisos, escritura y vigencia.
+
 ## 4. Personal y categorías
 
 ```mermaid

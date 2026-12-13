@@ -3,9 +3,10 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import { expect, it } from "vitest";
 import { crearAutenticarPeticionMcp } from "@/infrastructure/mcp/autenticarPeticionMcp";
-import { emitirClaveMcp } from "@/infrastructure/mcp/claveMcp";
 import { DrizzleLectorConexionMcp } from "@/infrastructure/persistence/drizzle/DrizzleLectorConexionMcp";
 import { DrizzleLectorContextoUsuario } from "@/infrastructure/persistence/drizzle/DrizzleLectorContextoUsuario";
+import { DrizzleGestionConexionesMcp } from "@/infrastructure/persistence/drizzle/DrizzleGestionConexionesMcp";
+import { unUsuario } from "@/testing/usuario";
 
 it("RN-MCP-01/02: autentica con evidencia vigente y corta la misma credencial al revocarla", async () => {
   const { DATABASE_URL_TEST: ownerUrl, DATABASE_URL_TEST_RRHH: appUrl } = process.env;
@@ -17,7 +18,7 @@ it("RN-MCP-01/02: autentica con evidencia vigente y corta la misma credencial al
   const app = postgres(appUrl, { max: 1, prepare: false });
   const usuario = "00000000-0000-4000-8000-000000000102";
   const sesion = randomUUID();
-  const clave = emitirClaveMcp();
+  let conexionId: string | undefined;
   try {
     const [membresia] = await owner`
       select empresa_id from public.empresa_usuarios
@@ -25,24 +26,22 @@ it("RN-MCP-01/02: autentica con evidencia vigente y corta la misma credencial al
     `;
     if (!membresia) throw new Error("Falta la membresía de prueba");
     await owner`insert into auth.sessions (id, user_id, aal) values (${sesion}, ${usuario}, 'aal1')`;
-    const [conexion] = await owner`
-      insert into private.conexiones_mcp (usuario_id, empresa_id, nombre, integracion, tipo, puede_conectar, huella_clave)
-      values (${usuario}, ${membresia.empresa_id}, 'Prueba integración', 'prueba', 'CLAVE', true, ${clave.huella}) returning id
-    `;
-    if (!conexion) throw new Error("Falta la conexión de prueba");
-    await owner`
-      insert into private.conexion_mcp_permisos (conexion_id, permiso_id)
-      select ${conexion.id}, id from public.permisos where codigo = 'personal:leer'
-    `;
-
-    await app.begin(async (tx) => {
-      await tx`select set_config('app.usuario_id', ${usuario}, true)`;
-      await tx`select set_config('app.empresa_id', ${String(membresia.empresa_id)}, true)`;
-      const [resultado] = await tx`select private.registrar_evidencia_sesion_web_mcp(${conexion.id}, ${sesion}) as error`;
-      expect(resultado?.error).toBeNull();
-    });
-    await owner`delete from auth.sessions where id = ${sesion}`;
     const db = drizzle(app);
+    const actor = unUsuario({ perfil: "RRHH", id: usuario, empresaId: Number(membresia.empresa_id) });
+    const gestor = new DrizzleGestionConexionesMcp(db);
+    const clave = await gestor.crearClave(actor, sesion, {
+      nombre: "Prueba integración", integracion: "prueba", permisos: ["personal:leer"],
+      escritura: false, expiraEn: null,
+    });
+    conexionId = clave.id;
+    const [vista] = (await gestor.listarPropias(actor)).filter(({ id }) => id === conexionId);
+    expect(vista).toMatchObject({ id: clave.id, permisos: ["personal:leer"] });
+    expect(vista).not.toHaveProperty("secreto");
+    expect(vista).not.toHaveProperty("huella_clave");
+    const rotada = await gestor.rotarClave(actor, sesion, clave.id);
+    expect(rotada.id).toBe(clave.id);
+    expect(rotada.secreto).not.toBe(clave.secreto);
+    await owner`delete from auth.sessions where id = ${sesion}`;
     const lector = new DrizzleLectorConexionMcp(db);
     const contexto = new DrizzleLectorContextoUsuario(db);
     const autenticar = crearAutenticarPeticionMcp({
@@ -51,17 +50,18 @@ it("RN-MCP-01/02: autentica con evidencia vigente y corta la misma credencial al
       buscarOAuth: (claims) => lector.buscarOAuth(claims),
       cargarIdentidad: (id, empresa) => contexto.cargar(id, empresa),
     });
-    const bearer = `Bearer ${clave.secreto}`;
+    expect(await autenticar(`Bearer ${clave.secreto}`, "LECTURA")).toBeNull();
+    const bearer = `Bearer ${rotada.secreto}`;
     expect(await autenticar(bearer, "LECTURA")).toMatchObject({
-      conexionId: String(conexion.id),
+      conexionId: clave.id,
       actor: { id: usuario, empresaId: Number(membresia.empresa_id), permisos: new Set(["personal:leer"]) },
     });
     await expect(autenticar(bearer, "ESCRITURA")).rejects.toMatchObject({ codigo: "MCP-ESCRITURA-NO-AUTORIZADA" });
-    await owner`update private.conexiones_mcp set estado = 'REVOCADA', revocado_en = now() where id = ${conexion.id}`;
+    await gestor.revocar(actor, clave.id);
     expect(await autenticar(bearer, "LECTURA")).toBeNull();
   } finally {
     try {
-      await owner`delete from private.conexiones_mcp where huella_clave = ${clave.huella}`;
+      if (conexionId) await owner`delete from private.conexiones_mcp where id = ${conexionId}`;
       await owner`delete from auth.sessions where id = ${sesion}`;
     } finally {
       await Promise.all([owner.end(), app.end()]);
