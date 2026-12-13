@@ -15,6 +15,8 @@ Casos de uso, permisos y flujos del sistema. El vocabulario es el de [`GLOSSARY.
 
 Admin tiene todos los permisos **de su empresa**. El perfil se asigna por membresía: en la empresa activa (RN-AUT-10 a RN-AUT-14). En el catálogo figura como actor quien suele ejecutar el caso de uso.
 
+**Acceso MCP (TK-85, ADR 0025).** MCP no es un actor ni un perfil nuevo: el actor sigue siendo el usuario titular de la conexión, con su membresía en la **empresa exacta** de esa conexión (RN-MCP-01). El super admin, sin membresía, no opera datos de empresa por MCP, y un ADMIN solo gestiona las conexiones ajenas de su misma empresa (RN-MCP-03).
+
 ## 2. Catálogo de casos de uso
 
 | UC | Caso de uso | Actores | Permiso |
@@ -153,6 +155,8 @@ UC-38 y UC-39 aplican a todo usuario vinculado a un legajo, sea cual sea su perf
 Un "Sí" en la columna de `JEFE_UNIDAD` o `EMPLEADO` siempre queda acotado por el alcance del perfil.
 
 **Excepción para documentos sensibles (TK-72, ADR 0024, RN-FAL-14):** un "Sí" en la matriz no basta para ver el archivo. Listar, ver y descargar un documento sensible exige además perfil `ADMIN` o `RRHH` con el permiso correspondiente activo en la **empresa activa**. Así, aunque `disciplina:leer` lo tienen también `JEFE_UNIDAD` y `EMPLEADO`, ninguno de los dos accede a los certificados de faltas; tampoco Finanzas ni el super admin (sin membresía). Subir un certificado sigue la vía de UC-18 (`faltas:justificar`) y no se altera en esta entrega: adjuntar no habilita a leer el archivo.
+
+**Excepción MCP (TK-85, ADR 0025, RN-MCP-01 a RN-MCP-03):** un "Sí" en la matriz tampoco basta por MCP. Los permisos efectivos por operación son la **intersección** de los permisos actuales del titular en la empresa exacta de la conexión con los concedidos a la conexión, dentro de su alcance habitual. La lectura requiere concesión de lectura y la escritura, **concesión explícita de escritura**: que un permiso web sirva para escribir en la web no convierte una concesión de lectura MCP en escritura. Un PAT de escritura solo se crea con expiración —sin duración máxima definida en esta decisión— y solo un `ADMIN` de la misma empresa gestiona conexiones ajenas.
 
 ### 3.3 Caso de uso y permiso de los indicadores
 
@@ -374,6 +378,15 @@ sequenceDiagram
         A-->>S: Permitido o DomainError AUT-SIN-PERMISO o AUT-FUERA-DE-ALCANCE
     end
 ```
+
+### 5.7 Acceso MCP: flujo lógico del core (TK-85, ADR 0025)
+
+Esta entrega inicial es solo el core de aplicación: no hay endpoint MCP ni despliegue, y el cliente nunca declara la empresa ni los permisos. El flujo lógico, previo a reutilizar el caso de uso existente, es:
+
+1. Se exige el **recurso único MCP** con su audiencia canónica fija, establecida vía el hook de Supabase; un token de otro recurso se rechaza (las pruebas locales del hook constan en los comentarios del TK-85 y no se afirma cumplimiento de RFC 8707).
+2. El servidor resuelve el actor desde la conexión: empresa exacta y activa, usuario y membresía activos en esa empresa, conexión no revocada ni vencida. Sin membresía activa en esa empresa no hay operación, tampoco para el super admin (RN-MCP-01).
+3. Con el doble factor activo del titular, se exige una **sesión verificada y vigente** (RN-AUT-22). Un PAT no equivale por sí solo a esa sesión: el mecanismo para probarla en un acceso no interactivo es un pendiente técnico y esta decisión no crea bypass alguno.
+4. Se autoriza con la misma autorización de la web, acotada por la intersección entre los permisos actuales y los concedidos a la conexión; la escritura exige además concesión explícita de escritura, distinguida de la lectura aunque el permiso web sirva para escribir (RN-MCP-02). Recién entonces se ejecuta el caso de uso existente, con su alcance habitual.
 
 ## 6. Estados
 

@@ -156,6 +156,17 @@ import { DrizzleCambiosPrecio } from "@/infrastructure/persistence/drizzle/Drizz
 import { crearListarCategorias } from "@/application/personal/ListarCategorias";
 import { DrizzleRegistroCategorias } from "@/infrastructure/persistence/drizzle/DrizzleRegistroCategorias";
 import { DrizzleLectorContextoUsuario } from "@/infrastructure/persistence/drizzle/DrizzleLectorContextoUsuario";
+import { crearAutenticarPeticionMcp } from "@/infrastructure/mcp/autenticarPeticionMcp";
+import { resolverConfiguracionMcp } from "@/infrastructure/mcp/configuracionMcp";
+import {
+  crearManejadorMetadataMcp,
+  crearManejadorMcp,
+  type DependenciasManejadorMcp,
+} from "@/infrastructure/mcp/manejadorMcp";
+import { VerificadorTokenOAuthMcp } from "@/infrastructure/mcp/tokenOAuthMcp";
+import { DrizzleLectorConexionMcp } from "@/infrastructure/persistence/drizzle/DrizzleLectorConexionMcp";
+import { DrizzleActividadMcp } from "@/infrastructure/persistence/drizzle/DrizzleActividadMcp";
+import { DrizzleGestionConexionesMcp } from "@/infrastructure/persistence/drizzle/DrizzleGestionConexionesMcp";
 import { DrizzleLectorUsuarios } from "@/infrastructure/persistence/drizzle/DrizzleLectorUsuarios";
 import { DrizzleEstadoUsuario } from "@/infrastructure/persistence/drizzle/DrizzleEstadoUsuario";
 import { DrizzleCorreoRecuperacion } from "@/infrastructure/persistence/drizzle/DrizzleCorreoRecuperacion";
@@ -184,6 +195,7 @@ import { generarCodigosRespaldo, generarTokenDispositivo } from "@/infrastructur
 import { InvitacionesSupabase } from "@/infrastructure/supabase/InvitacionesSupabase";
 import { VerificadorSesionSupabase } from "@/infrastructure/supabase/VerificadorSesionSupabase";
 import { obtenerClienteSesion } from "@/infrastructure/supabase/clienteServidor";
+import { crearConsentimientoOAuthSupabase } from "@/infrastructure/supabase/ConsentimientoOAuthSupabase";
 import { obtenerContextoUsuario } from "@/infrastructure/supabase/contextoServidor";
 import { resumenSiEsContexto, type Logger } from "@/application/shared/Logger";
 import { crearLoggerDesdeEntorno } from "@/infrastructure/logging/destino";
@@ -649,6 +661,7 @@ export function crearContenedor() {
         crearRegistrarDevolucion(new DrizzleEntregas(obtenerDb()))(...args),
     },
     sesion: {
+      detalle: async () => (await dobleFactorProveedor()).detalleSesion(),
       actual: obtenerContextoUsuario,
       verificar: async () => {
         const supabase = await obtenerClienteSesion();
@@ -807,6 +820,73 @@ export function crearContenedor() {
     },
   };
 
+  /**
+   * TK-85: transporte MCP de solo lectura. Queda fuera de `superficie` a
+   * propósito: el registro de operaciones grabaría la petición completa,
+   * con su encabezado `Authorization`, y acá el token nunca se registra.
+   * La herramienta lee por el mismo caso de uso que la pantalla (UC-75),
+   * que vuelve a exigir `feriados:administrar` (RN-MCP-02); sin
+   * configuración válida o sin base el endpoint no se expone (404).
+   */
+  const dependenciasMcp = (): DependenciasManejadorMcp | null => {
+    const configuracion = resolverConfiguracionMcp(process.env);
+    if (!configuracion) return null;
+    try {
+      const db = obtenerDb();
+      const lectorConexion = new DrizzleLectorConexionMcp(db);
+      const actividad = new DrizzleActividadMcp(db);
+      const lectorContexto = new DrizzleLectorContextoUsuario(db);
+      const verificador = new VerificadorTokenOAuthMcp({
+        emisorSupabase: configuracion.emisorSupabase,
+        audienciaCanonico: configuracion.urlPublica,
+      });
+      const autenticarPeticion = crearAutenticarPeticionMcp({
+        verificar: (token) => verificador.verificar(token),
+        buscarClave: (huella) => lectorConexion.buscarClave(huella),
+        buscarOAuth: (credencial) => lectorConexion.buscarOAuth(credencial),
+        cargarIdentidad: (usuarioId, empresaId) => lectorContexto.cargar(usuarioId, empresaId),
+      });
+      return {
+        obtenerConfiguracion: () => configuracion,
+        autenticar: (authorization) => autenticarPeticion(authorization, "LECTURA"),
+        admitir: (conexion) => actividad.admitir(conexion),
+        auditar: (...args) => actividad.auditar(...args),
+        consultarCalendarioFeriados: (actor, desde, hasta) =>
+          crearConsultarCalendario(new DrizzleCalendarioFeriados(obtenerDb()))(actor, desde, hasta),
+      };
+    } catch {
+      return null;
+    }
+  };
+  const mcp = {
+    manejarPeticion: async (peticion: Request): Promise<Response> => {
+      const dependencias = dependenciasMcp();
+      if (!dependencias) {
+        return new Response(null, { status: 404, headers: { "Cache-Control": "private, no-store" } });
+      }
+      return crearManejadorMcp(dependencias)(peticion);
+    },
+    manejarMetadata: (peticion: Request) =>
+      crearManejadorMetadataMcp(() => resolverConfiguracionMcp(process.env))(peticion),
+  };
+  const conexionesMcp = {
+    configuracion: () => resolverConfiguracionMcp(process.env),
+    consentimientoOAuth: async () => {
+      const cliente = await obtenerClienteSesion();
+      return cliente ? crearConsentimientoOAuthSupabase(cliente.auth.oauth) : null;
+    },
+    listarPropias: (...args: Parameters<DrizzleGestionConexionesMcp["listarPropias"]>) =>
+      new DrizzleGestionConexionesMcp(obtenerDb()).listarPropias(...args),
+    crearClave: (...args: Parameters<DrizzleGestionConexionesMcp["crearClave"]>) =>
+      new DrizzleGestionConexionesMcp(obtenerDb()).crearClave(...args),
+    rotarClave: (...args: Parameters<DrizzleGestionConexionesMcp["rotarClave"]>) =>
+      new DrizzleGestionConexionesMcp(obtenerDb()).rotarClave(...args),
+    revocar: (...args: Parameters<DrizzleGestionConexionesMcp["revocar"]>) =>
+      new DrizzleGestionConexionesMcp(obtenerDb()).revocar(...args),
+    autorizarOAuth: (...args: Parameters<DrizzleGestionConexionesMcp["autorizarOAuth"]>) =>
+      new DrizzleGestionConexionesMcp(obtenerDb()).autorizarOAuth(...args),
+  };
+
   const logger = crearLoggerDesdeEntorno();
-  return { ...conRegistroEnSuperficie(logger, "", superficie), logger };
+  return { ...conRegistroEnSuperficie(logger, "", superficie), logger, mcp, conexionesMcp };
 }

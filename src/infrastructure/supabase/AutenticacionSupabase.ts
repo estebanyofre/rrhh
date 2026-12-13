@@ -6,7 +6,7 @@ interface AuthSupabase {
     data: { user: { id: string } | null };
     error: unknown;
   }>;
-  signOut(): Promise<{ error: unknown }>;
+  signOut(opciones: { scope: "local" }): Promise<{ error: unknown }>;
   verifyOtp(parametros: { token_hash: string; type: "invite" | "recovery" }): Promise<{ error: unknown }>;
   updateUser(atributos: { password: string }): Promise<{ error: unknown }>;
   getUser(): Promise<{ data: { user: { id: string } | null }; error: unknown }>;
@@ -34,7 +34,7 @@ export class AutenticacionSupabase implements Autenticacion {
   }
 
   async cerrarSesion(): Promise<void> {
-    await this.auth.signOut();
+    await this.auth.signOut({ scope: "local" });
   }
 
   async verificarInvitacion(tokenHash: string, tipo: "invite" | "recovery"): Promise<boolean> {

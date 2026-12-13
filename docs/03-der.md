@@ -263,6 +263,20 @@ Sesiones ya verificadas por dispositivo recordado o por código de respaldo (RN-
 | `motivo` | `text` | No | `dispositivo` o `respaldo` |
 | `creado_en` | `timestamptz` | No | |
 
+### Conexiones MCP (TK-85, ADR 0025)
+
+Las tablas `private.conexiones_mcp`, `private.conexion_mcp_permisos` y `private.configuracion_mcp` tienen RLS activa y no ofrecen acceso directo a `rrhh_app` ni a la API. La conexión exige una membresía por `(empresa_id, usuario_id)`. OAuth identifica al cliente con `client_id`, único por usuario entre sus conexiones OAuth activas; una clave personal guarda solo su huella SHA-256. Una clave de escritura exige vencimiento.
+
+`private.conexion_mcp_permisos` vincula la conexión con los permisos concedidos; una conexión sin filas no tiene permisos de operación. `private.configuracion_mcp` admite una única audiencia canónica y empieza vacía. El hook, aún desactivado, solo añade esa audiencia a emisiones con conexión OAuth vigente y membresía activa; emite las demás con su audiencia original. El servidor de recursos deberá rechazar audiencias ajenas y revalidar la conexión en cada llamada.
+
+`private.evidencia_sesion_web_mcp` guarda la prueba de origen por conexión. La emisión exige una sesión web vigente del titular, con el doble factor verificado cuando corresponda; una sesión OAuth no sirve como origen. Luego se revalidan la conexión, la membresía y las anclas de doble factor sin exigir que la sesión web de origen siga abierta. Enrolar un factor invalida la evidencia emitida sin doble factor hasta una nueva autorización.
+
+`private.resolver_conexion_mcp_clave` busca la huella exacta y `private.resolver_conexion_mcp_oauth` contrasta usuario, cliente y sesión OAuth con la conexión. Ambas devuelven solo conexiones elegibles con sus permisos concedidos. El servidor verifica primero el JWT para OAuth y después intersecta los permisos de la conexión con los actuales del actor de su empresa.
+
+Las operaciones privadas de gestión listan las conexiones activas propias sin huellas, crean y rotan claves propias y revocan una conexión propia o, con perfil ADMIN, ajena de la empresa activa exacta. La emisión o rotación de una credencial exige evidencia de sesión web del titular. Volver a autorizar una conexión OAuth existente solo conserva o reduce sus permisos, escritura y vigencia.
+
+La admisión de peticiones mantiene una única ventana activa de 60 segundos por conexión en `private.conexion_mcp_limite`. Solo una petición admitida actualiza el último uso. La auditoría de operaciones usa `auditoria_eventos`: conserva la conexión, el actor, la empresa, la operación, el resultado, una correlación y, cuando corresponde, un identificador del registro. No guarda credenciales, parámetros ni contenido de los documentos.
+
 ## 4. Personal y categorías
 
 ```mermaid

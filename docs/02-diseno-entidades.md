@@ -91,9 +91,21 @@ classDiagram
     Membresia "1" --> "1" Perfil
     Perfil "1" *-- "*" Permiso
     UnidadNegocio "1" <-- "*" Membresia : alcance
+    class ConexionMcp {
+        +UsuarioId titular
+        +EmpresaId empresa
+        +Set permisosConcedidos
+        +boolean escrituraExplicita
+        +string vencimiento
+        +boolean revocada
+    }
+    Usuario "1" --> "*" ConexionMcp : titular
+    Empresa "1" --> "*" ConexionMcp : empresa exacta
 ```
 
 `Usuario` es la identidad global (cuenta de Auth); la autorización vive en la **membresía** de cada empresa (`empresa_usuarios`), con su perfil y alcance. `Perfil` y `Permiso` son catálogos: el código de los permisos es código fuente; la lista de permisos de cada perfil es un dato que ADMIN ajusta. El super admin es una cuenta de plataforma (`es_super_admin`): no tiene membresías ni empresa activa (ver ADR 0015; el alcance sobre usuarios y membresías de todas las empresas, sin datos de negocio, está en el ADR 0016).
+
+Una **conexión MCP** (TK-85, ADR 0025) es el vínculo que el core de aplicación resuelve en el servidor entre un titular, una **empresa exacta** y un conjunto de permisos concedidos, con indicación expresa de si concede escritura, su vencimiento cuando corresponde y su estado de revocación. Es un concepto de esta sección y no una tabla definida: esta entrega inicial es solo el core de aplicación, sin endpoint, despliegue ni esquema documentados.
 
 ### Reglas
 
@@ -121,6 +133,11 @@ classDiagram
 | RN-AUT-20 (TK-56) | **Desactivar** el doble factor (UC-70) exige una sesión verificada. Una sesión pendiente no puede desactivarlo ni cambiar la configuración de seguridad. | Caso de uso |
 | RN-AUT-21 (TK-56) | Desactivar el doble factor o restablecer el de otro usuario (UC-71/UC-72) **revoca todos los dispositivos recordados y las sesiones verificadas** del usuario, y descarta sus códigos de respaldo. Cambiar la contraseña por recuperación (UC-59/UC-60/UC-64) revoca dispositivos y sesiones verificadas, pero conserva los códigos de respaldo: son el secreto que la persona guarda fuera del sistema y el factor sigue activo tras recuperar la clave. | Caso de uso, Base |
 | RN-AUT-22 (TK-56) | Con doble factor activo, la sesión está **verificada** solo si se presentó el código de la app, si este dispositivo está recordado y vigente, o si se usó un código de respaldo. Mientras está **pendiente**, solo puede completar la verificación (UC-66/UC-67) o cerrar sesión; todo otro caso de uso la rechaza antes de leer o escribir datos. | Caso de uso |
+| RN-MCP-01 (TK-85, ADR 0025) | Toda operación MCP exige un actor resuelto en el servidor para el **recurso único MCP** con su **audiencia canónica fija** vía el hook de Supabase (un token de otro recurso se rechaza), vinculado a una conexión vigente de una **empresa exacta y activa**: usuario activo, membresía activa en esa empresa y empresa no suspendida, sin que la empresa activa de la web cambie la de la conexión. Una conexión **revocada** o vencida se rechaza antes de leer o escribir. Si el titular tiene el doble factor activo, exige además una **sesión con el doble factor verificada y vigente** (RN-AUT-22); un PAT o una credencial MCP no equivalen por sí solos a una sesión verificada, sin bypass alguno (pendiente técnico en el ADR 0025). | Caso de uso |
+| RN-MCP-02 (TK-85, ADR 0025) | Los permisos efectivos son, en cada operación, la **intersección** de los permisos **actuales** del titular en la empresa exacta de la conexión —con su alcance— con los **permisos concedidos** a la conexión: la concesión nunca otorga un permiso que el perfil ya no tiene. La lectura exige concesión de lectura y la **escritura, concesión explícita de escritura** para la operación, clasificada según el caso de uso invocado; un permiso que en la web sirve para escribir no habilita escritura MCP por sí mismo, y una concesión de lectura no se convierte en escritura aunque use ese permiso web. | Caso de uso |
+| RN-MCP-03 (TK-85, ADR 0025) | Un **PAT de escritura** solo se crea con **fecha de expiración (caducidad obligatoria)**; esta decisión no fija una duración máxima, porque ninguna fue acordada. Cada titular gestiona sus conexiones y **solo un ADMIN de la misma empresa exacta** gestiona las conexiones ajenas de esa empresa (ni RRHH con `usuarios:administrar` ni el super admin sin esa membresía). | Caso de uso |
+
+**Alcance MCP (TK-85, ADR 0025).** Las reglas RN-MCP-01 a RN-MCP-03 se aplican en el core de aplicación sobre los casos de uso existentes, que conservan su permiso y su alcance. Esta entrega inicial no agrega un caso de uso nuevo ni un endpoint: sin endpoint, transporte ni despliegue, y con el mecanismo de prueba de la sesión verificada para el acceso no interactivo como pendiente técnico, ningún acceso MCP queda expuesto por esta decisión.
 
 ### Operaciones del módulo
 
@@ -162,6 +179,8 @@ interface UsuarioRepository {
 ```
 
 El doble factor (UC-65 a UC-72) usa el puerto `DobleFactor` de `application/shared` sobre el proveedor de identidad (enrolar, verificar un código, listar factores, desenrolar y eliminar los factores de otra persona para el restablecimiento), más un registro propio para los códigos de respaldo, los dispositivos recordados y las sesiones verificadas, que nunca guarda códigos ni tokens en claro (RN-AUT-18, RN-AUT-19).
+
+El acceso MCP (TK-85, ADR 0025) no define un puerto nuevo en esta entrega inicial: el core recibe un actor MCP ya resuelto en el servidor —empresa exacta de la conexión, permisos concedidos, escritura explícita, vigencia, revocación y estado de la sesión verificada— y lo somete a la misma autorización que la web. El cliente MCP nunca declara la empresa ni los permisos que pretende ejercer.
 
 ## 4. Organización
 

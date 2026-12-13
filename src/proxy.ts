@@ -32,6 +32,12 @@ export async function proxy(request: NextRequest) {
   } catch {
     // El identificador igual sale en la respuesta; el log usa el de la respuesta si el reenvío no prospera.
   }
+  const { pathname, search } = request.nextUrl;
+  // Estas rutas tienen su propia barrera Bearer y no usan sesiones de navegador.
+  if (pathname === "/mcp" || pathname === "/.well-known/oauth-protected-resource" ||
+    pathname === "/.well-known/oauth-protected-resource/mcp") {
+    return NextResponse.next({ headers: { "x-request-id": requestId } });
+  }
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const clave = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!url || !clave) {
@@ -43,7 +49,6 @@ export async function proxy(request: NextRequest) {
 
   const { respuesta, autenticado } = await actualizarSesion(request, url, clave);
   respuesta.headers.set("x-request-id", requestId);
-  const { pathname, search } = request.nextUrl;
   if (autenticado || esPublica(pathname)) return respuesta;
 
   const destino = request.nextUrl.clone();
