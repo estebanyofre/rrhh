@@ -1,5 +1,5 @@
 BEGIN;
-SELECT plan(42);
+SELECT plan(44);
 SELECT has_table('private', 'conexion_mcp_permisos', 'RN-MCP-02: permisos concedidos por conexión');
 SELECT ok(NOT has_table_privilege('rrhh_app', 'private.conexion_mcp_permisos', 'SELECT'),
   'RN-MCP-02: el rol de aplicación no lee las concesiones directamente');
@@ -34,6 +34,10 @@ SELECT ok(
   AND NOT has_table_privilege('rrhh_app', 'private.configuracion_mcp', 'SELECT')
   AND NOT has_table_privilege('anon', 'private.conexiones_mcp', 'SELECT')
   AND NOT has_table_privilege('authenticated', 'private.conexiones_mcp', 'SELECT')
+  AND NOT has_table_privilege('rrhh_app', 'private.evidencia_sesion_web_mcp', 'SELECT')
+  AND has_function_privilege('rrhh_app', 'private.registrar_evidencia_sesion_web_mcp(bigint, uuid)', 'EXECUTE')
+  AND has_function_privilege('rrhh_app', 'private.evidencia_sesion_web_mcp_vigente(bigint)', 'EXECUTE')
+  AND has_function_privilege('supabase_auth_admin', 'private.evidencia_sesion_web_mcp_vigente(bigint)', 'EXECUTE')
   AND has_function_privilege('supabase_auth_admin', 'private.custom_access_token_hook(jsonb)', 'EXECUTE')
   AND NOT has_function_privilege('rrhh_app', 'private.custom_access_token_hook(jsonb)', 'EXECUTE')
   AND NOT has_function_privilege('anon', 'private.custom_access_token_hook(jsonb)', 'EXECUTE')
@@ -118,6 +122,23 @@ INSERT INTO private.conexiones_mcp
 VALUES
   (current_setting('test.demo1')::bigint, current_setting('test.empleado')::uuid,
    'opencode', 'OpenCode del empleado', 'OAUTH', true, 'cliente-mcp-uno');
+SELECT is(
+  (private.custom_access_token_hook(jsonb_build_object(
+    'user_id', current_setting('test.empleado'),
+    'authentication_method', 'oauth',
+    'claims', jsonb_build_object(
+      'aud', 'authenticated', 'sub', current_setting('test.empleado'),
+      'role', 'authenticated', 'client_id', 'cliente-mcp-uno')))->'claims'->>'aud'),
+  'authenticated',
+  'TK-85: sin evidencia de sesion web el par activo todavia no recibe audiencia MCP'
+);
+INSERT INTO private.evidencia_sesion_web_mcp
+  (conexion_id, empresa_id, usuario_id, sesion_origen_id, tenia_doble_factor)
+SELECT id, empresa_id, usuario_id,
+       'd1111111-1111-4111-8111-111111111111'::uuid, false
+FROM private.conexiones_mcp
+WHERE usuario_id = current_setting('test.empleado')::uuid
+  AND client_id = 'cliente-mcp-uno';
 SELECT is(
   private.custom_access_token_hook(jsonb_build_object(
     'user_id', current_setting('test.empleado'),
@@ -249,7 +270,8 @@ SELECT is(
   'TK-85: client_id nulo sigue siendo web, sin cambios'
 );
 
--- 9. Hook OAuth valido: cambia SOLO aud por el valor de DB; refresh tambien.
+-- 9. Hook OAuth valido: con evidencia de sesion web vigente cambia SOLO aud
+--    por el valor de DB; refresh tambien. Sin evidencia, no hay audiencia.
 SELECT set_config('test.mcp', jsonb_build_object(
   'user_id', current_setting('test.admin'),
   'authentication_method', 'oauth',
@@ -261,6 +283,17 @@ SELECT set_config('test.mcp', jsonb_build_object(
     'dato', 'no-tocar'
   )
 )::text, true);
+SELECT is(
+  (private.custom_access_token_hook(current_setting('test.mcp')::jsonb)->'claims'->>'aud'),
+  'authenticated',
+  'TK-85: sin evidencia de sesion web vigente, el par del ADMIN tampoco recibe audiencia'
+);
+INSERT INTO private.evidencia_sesion_web_mcp
+  (conexion_id, empresa_id, usuario_id, sesion_origen_id, tenia_doble_factor)
+SELECT id, empresa_id, usuario_id,
+       'd2222222-2222-4222-8222-222222222222'::uuid, false
+FROM private.conexiones_mcp
+WHERE id = current_setting('test.conexion1')::bigint;
 SELECT is(
   private.custom_access_token_hook(current_setting('test.mcp')::jsonb),
   jsonb_set(current_setting('test.mcp')::jsonb, '{claims,aud}',

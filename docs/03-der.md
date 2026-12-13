@@ -269,6 +269,8 @@ Las tablas `private.conexiones_mcp`, `private.conexion_mcp_permisos` y `private.
 
 `private.conexion_mcp_permisos` vincula la conexión con los permisos concedidos; una conexión sin filas no tiene permisos de operación. `private.configuracion_mcp` admite una única audiencia canónica y empieza vacía. El hook, aún desactivado, solo añade esa audiencia a emisiones con conexión OAuth vigente y membresía activa; emite las demás con su audiencia original. El servidor de recursos deberá rechazar audiencias ajenas y revalidar la conexión en cada llamada.
 
+`private.evidencia_sesion_web_mcp` guarda la prueba de origen por conexión. La emisión exige una sesión web vigente del titular, con el doble factor verificado cuando corresponda; una sesión OAuth no sirve como origen. Luego se revalidan la conexión, la membresía y las anclas de doble factor sin exigir que la sesión web de origen siga abierta. Enrolar un factor invalida la evidencia emitida sin doble factor hasta una nueva autorización.
+
 ## 4. Personal y categorías
 
 ```mermaid

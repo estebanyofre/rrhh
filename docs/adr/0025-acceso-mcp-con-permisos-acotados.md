@@ -54,7 +54,7 @@ Las pruebas locales reales del hook constan en los comentarios del ticket TK-85.
 
 ## Pendientes técnicos
 
-- **Prueba de la sesión verificada para el acceso MCP.** Cómo demuestra un acceso no interactivo una sesión con el doble factor verificada y vigente (RN-AUT-22) sin tratar al PAT como esa sesión. Hasta resolverlo no puede exponerse un endpoint que lo eluda; el core solo puede exigir el estado de sesión verificada resuelto en el servidor.
+- **Integración de la prueba de origen.** La base emite evidencia solo a partir de la sesión web vigente y verificada del titular y comprueba sus anclas al renovar OAuth. El adaptador aún debe registrar la evidencia al autorizar o emitir, y verificarla en cada llamada junto con la vigencia de la credencial.
 - **Endpoint, transporte y despliegue MCP.** Fuera de la entrega inicial: no se definen ruta, publicación del recurso único ni configuración productiva del hook de Supabase en esta decisión.
 - **Evidencia del hook.** Las pruebas locales reales del hook constan en los comentarios del ticket TK-85; este ADR registra la decisión y no afirma cumplimiento de RFC 8707 ni resultados de entornos que no son el local.
 - **Duración máxima de los PAT.** No acordada: solo se impone la caducidad obligatoria cuando el PAT concede escritura.
