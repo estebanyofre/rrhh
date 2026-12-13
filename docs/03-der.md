@@ -1333,7 +1333,7 @@ Referencias: **A** = `ADMIN`, **R** = `RRHH`, **F** = `FINANZAS`, **J** = `JEFE_
 | `categoria_precios` | A, R, F | R | R | R |
 | `tipos_falta` | A, R, J, P | R | R | — |
 | `faltas` | A, R, J, P | R, J | R, J y P según el estado | R, J |
-| `falta_adjuntos` | A, R | R, J, P | — | R |
+| `falta_adjuntos` | A, R (vía función) | A, R, P (vía UC-18) | — | Sin acceso directo |
 | `niveles_sancion` | A, R, J, P | R | R | — |
 | `sanciones` | A, R, J, P | R, J | R | — |
 | `sancion_adjuntos` | A, R, J, P | R, J | — | R |
@@ -1357,7 +1357,7 @@ Las celdas R, F y J de escritura llevan además una condición de estado, que RL
 - `lineas_planilla` y `lineas_conceptos`: solo si la planilla padre está en `BORRADOR` (en `WITH CHECK`).
 - `lineas_planilla`, lectura de P: solo si la planilla está `PAGADA`. Un empleado ve su recibo cuando se pagó, no el borrador.
 - `planillas`, escritura de F: solo `ENVIADA_A_FINANZAS → BORRADOR` y `ENVIADA_A_FINANZAS → PAGADA`.
-- `falta_adjuntos`, lectura de documentos sensibles (TK-72, RN-FAL-14, ADR 0024): solo A y R de la empresa activa, con `disciplina:leer`. La columna de escritura (`INSERT` R, J, P) no cambia en esta entrega: subir por UC-18 no implica poder listar, ver ni descargar el certificado.
+- `falta_adjuntos` tiene RLS activa y no concede acceso directo a `rrhh_app`. Las funciones de lectura (TK-72, RN-FAL-14, ADR 0024) autorizan solo a A y R de la empresa activa con `disciplina:leer`. La escritura por UC-18 conserva sus permisos: A/R en su empresa o el titular sobre su propia falta, con `faltas:justificar`.
 - `empleado_documentos`: sin cambios en esta entrega parcial. Sin clasificación de sensibilidad ni política de conservación, su fila (SELECT R, P) es interim y no se afirma que cumpla la regla de documentos sensibles.
 
 RLS filtra filas, no columnas. "P solo sus datos de contacto" lo hace cumplir el caso de uso, que arma el `UPDATE` solo con esas columnas.
