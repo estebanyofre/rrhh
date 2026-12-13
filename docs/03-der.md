@@ -271,6 +271,8 @@ Las tablas `private.conexiones_mcp`, `private.conexion_mcp_permisos` y `private.
 
 `private.evidencia_sesion_web_mcp` guarda la prueba de origen por conexión. La emisión exige una sesión web vigente del titular, con el doble factor verificado cuando corresponda; una sesión OAuth no sirve como origen. Luego se revalidan la conexión, la membresía y las anclas de doble factor sin exigir que la sesión web de origen siga abierta. Enrolar un factor invalida la evidencia emitida sin doble factor hasta una nueva autorización.
 
+`private.resolver_conexion_mcp_clave` busca la huella exacta y `private.resolver_conexion_mcp_oauth` contrasta usuario, cliente y sesión OAuth con la conexión. Ambas devuelven solo conexiones elegibles con sus permisos concedidos. El servidor verifica primero el JWT para OAuth y después intersecta los permisos de la conexión con los actuales del actor de su empresa.
+
 ## 4. Personal y categorías
 
 ```mermaid
