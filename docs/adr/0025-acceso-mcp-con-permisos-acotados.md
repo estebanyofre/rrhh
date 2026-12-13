@@ -1,6 +1,6 @@
 # ADR 0025 · Acceso MCP: recurso único, audiencia fija y permisos acotados por conexión
 
-**Estado:** aceptado. TK-85 fija las reglas del core de aplicación para el acceso MCP; la entrega inicial no incluye endpoint ni despliegue.
+**Estado:** aceptado. TK-85 fija las reglas de autorización para MCP. El piloto de lectura está disponible en la rama del ticket, sin despliegue productivo.
 
 ## Contexto
 
@@ -40,8 +40,8 @@ Las pruebas locales reales del hook constan en los comentarios del ticket TK-85.
 
 ### Alcance de esta entrega
 
-- La entrega inicial de TK-85 es **solo el core de aplicación**: el actor MCP resuelto en el servidor y las reglas RN-MCP-01 a RN-MCP-03 sobre los casos de uso existentes. **No incluye endpoint MCP, transporte, interfaz ni despliegue**, y este ADR no documenta configuración productiva alguna.
-- No se definen aquí tablas ni pantallas: al no haber endpoint ni persistencia definida en esta entrega, `docs/03-der.md` y `docs/05-diseno-de-interfaz.md` no se actualizan por TK-85.
+- El piloto incorpora Streamable HTTP sin estado en `/mcp`, metadatos RFC 9728 y la consulta del calendario de feriados (UC-75), con `feriados:administrar`. La conexión no usa cookies y se autentica en cada petición. El rango máximo por petición es de 366 días; las respuestas autenticadas no se almacenan en caché.
+- `MCP_PUBLIC_URL` es la URL canónica terminada en `/mcp`, con HTTPS salvo loopback local, y debe coincidir con la audiencia configurada para OAuth en la base. Si falta esa configuración o la del emisor, la ruta y sus metadatos están deshabilitados. El hook no se activa al aplicar las migraciones.
 
 ## Opciones consideradas
 
@@ -55,7 +55,7 @@ Las pruebas locales reales del hook constan en los comentarios del ticket TK-85.
 ## Pendientes técnicos
 
 - **Integración de la prueba de origen.** La base emite evidencia solo a partir de la sesión web vigente y verificada del titular y comprueba sus anclas al renovar OAuth. El adaptador aún debe registrar la evidencia al autorizar o emitir, y verificarla en cada llamada junto con la vigencia de la credencial.
-- **Endpoint, transporte y despliegue MCP.** Fuera de la entrega inicial: no se definen ruta, publicación del recurso único ni configuración productiva del hook de Supabase en esta decisión.
+- **Ampliación y despliegue.** Faltan el resto de herramientas, el consentimiento OAuth integrado, la operación y la verificación del flujo completo antes de habilitar el hook o publicar el endpoint en producción.
 - **Evidencia del hook.** Las pruebas locales reales del hook constan en los comentarios del ticket TK-85; este ADR registra la decisión y no afirma cumplimiento de RFC 8707 ni resultados de entornos que no son el local.
 - **Duración máxima de los PAT.** No acordada: solo se impone la caducidad obligatoria cuando el PAT concede escritura.
 - **Mapa por operación.** La clasificación lectura/escritura y la concesión explícita se definen por caso de uso al exponer cada operación; no se publica aquí un catálogo de herramientas MCP.
