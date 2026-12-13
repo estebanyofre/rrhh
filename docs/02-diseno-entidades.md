@@ -299,6 +299,7 @@ Dos agregados:
 | RN-EMP-10 | DNI tiene 8 dígitos; el CUIT/CUIL, si se completa, 11; CBU, si se completa, 22. | Dominio, Base |
 | RN-EMP-11 | Cambiar la forma de pago por defecto no altera planillas ya generadas. | Caso de uso |
 | RN-EMP-12 | Con baja registrada, el empleado no recibe nuevas faltas ni sanciones con fecha posterior al egreso. | Caso de uso |
+| RN-EMP-13 | Los adjuntos del legajo nuevos e históricos son sensibles mientras estén pendientes de clasificación. Solo ADMIN y RRHH de la empresa activa con `personal:escribir` pueden clasificarlos o corregir su clasificación. El titular solo puede listar y descargar documentos propios clasificados como no sensibles. Se auditan las clasificaciones efectivas y las solicitudes de descarga autorizadas sin incluir el contenido. | Caso de uso, Base |
 
 ### Reglas de categorías y precios
 
@@ -343,7 +344,9 @@ Dos agregados:
 | Editar nombre y corregir precio vigente | UC-10 | `categorias:administrar` | Corrige el nombre y el importe/la fecha desde del precio abierto en una transacción, con bloqueo de la categoría. Un precio cerrado o en uso en una línea no se corrige (RN-CAT-07): se muestra protegido, el nombre se guarda por separado y se ofrece agregar un nuevo precio (UC-11) en la misma categoría. `CAT-NOMBRE-VACIO`, `CAT-VIGENCIA-SOLAPADA`, `CAT-PRECIO-EN-USO`, `CAT-SIN-PRECIO-VIGENTE`, `CAT-NO-ENCONTRADA` |
 | Cambiar precio de categoría | UC-11 | `categorias:administrar` | Cierra el precio vigente y abre el nuevo en una transacción, con bloqueo de la categoría. Si la vigencia es anterior al último período pagado, avisa el carácter retroactivo sin impedirlo (RN-CAT-08). `CAT-FECHA-NO-PRIMER-DIA`, `CAT-VIGENCIA-SOLAPADA`, `CAT-PRECIO-EN-USO` |
 | Consultar legajo e historial | UC-13 | `personal:leer` | Un jefe ve solo su unidad; un empleado, solo su legajo. |
-| Adjuntar documento al legajo | UC-14 | `personal:escribir` | Valida tipo y tamaño antes de subir. |
+| Adjuntar documento al legajo | UC-14 | `personal:escribir` | Valida tipo y tamaño antes de subir. El documento queda pendiente de clasificación (RN-EMP-13). |
+| Clasificar documento del legajo | UC-78 | `personal:escribir` (ADMIN y RRHH) | Cambia la clasificación a sensible o no sensible dentro de la empresa activa y audita el cambio efectivo (RN-EMP-13). |
+| Eliminar documentación laboral | UC-79 | `personal:escribir` para legajo; `faltas:justificar` para certificados (ADMIN y RRHH) | RN-DOC-01. |
 | RN-FAL-13 | El cruce de una falta muestra días y minutos con efecto en el sueldo separados del total faltado, según la condición guardada al registrarla (RN-FAL-04, ADR 0011) mientras no esté justificada; justificar o borrar la falta actualiza el cruce. | Dominio |
 
 ### Reglas de faltas contra la jornada y horas adicionales (M2.2)
@@ -551,6 +554,11 @@ La sanción guarda solo `VIGENTE` o `ANULADA`. "Vencida" se deriva comparando la
 | RN-FAL-08 | Un empleado solo justifica sus propias faltas. ADMIN o RRHH, con `faltas:justificar` activo en la empresa activa, puede presentar la justificación de cualquier falta de esa empresa (UC-18, ADR 0018). Quien presenta no cambia tipo ni fechas. | Caso de uso, Base |
 | RN-FAL-09 | Las faltas con fecha en un período con planilla pagada no se modifican ni se borran. | Caso de uso |
 | RN-FAL-10 | Una falta se puede borrar mientras su período no tenga planilla pagada. Si hay un borrador, hay que regenerarlo. | Caso de uso |
+| RN-FAL-14 | Los certificados de una falta (documentos sensibles, ADR 0024) solo se pueden listar, ver y descargar con perfil `ADMIN` o `RRHH`, membresía y permiso de lectura correspondiente activos (`disciplina:leer`) sobre la empresa activa a la que pertenece la falta. Se conservan los permisos de carga de UC-18; adjuntar no habilita a listar, ver ni descargar, ni siquiera al titular sobre su propio adjunto. | Caso de uso, Base |
+
+### Borrado de documentación laboral
+
+**RN-DOC-01 (TK-72, ADR 0024).** Solo ADMIN o RRHH, con el permiso correspondiente en la empresa activa, puede iniciar manualmente el borrado de un documento del legajo o un certificado de falta. La solicitud requiere motivo. El adjunto deja de poder descargarse mientras se elimina su objeto privado; si la operación falla, se puede reintentar. Se auditan la solicitud y la confirmación, sin nombre, ruta ni contenido del archivo. El borrado de un certificado no altera la falta ni el resultado de la justificación. Para borrar una falta con certificados, primero hay que eliminar esos adjuntos por UC-79. No se admite eliminar una constancia vinculada a una entrega. Los archivos no vencen automáticamente.
 
 ### Reglas de sanciones
 
@@ -573,6 +581,7 @@ La sanción guarda solo `VIGENTE` o `ANULADA`. "Vencida" se deriva comparando la
 | Registrar falta | UC-17 | `faltas:registrar` | Un jefe registra solo en su unidad. `FAL-FECHAS-INVALIDAS`, `FAL-EMPLEADO-INACTIVO`, `FAL-SOLAPADA` |
 | Presentar justificación | UC-18 | `faltas:justificar` | Un empleado, solo sus faltas; ADMIN o RRHH, cualquier falta de la empresa activa (ADR 0018). `FAL-JUSTIFICACION-INCOMPLETA`, `FAL-TRANSICION-INVALIDA` |
 | Revisar justificación | UC-19 | `faltas:revisar` | `FAL-TRANSICION-INVALIDA`, `FAL-MOTIVO-REQUERIDO` |
+| Listar, ver y descargar certificados | UC-18, UC-19 (detalle) | `disciplina:leer` + perfil `ADMIN`/`RRHH` en la empresa activa | Entrega parcial (TK-72; RN-FAL-14, ADR 0024): solo Admin y RRHH de la empresa de la falta, con el permiso activo, reciben el listado y la URL firmada de vista previa o descarga. Sin acceso no se devuelve listado ni enlace, aunque se haya adjuntado el certificado por UC-18. |
 | Registrar sanción | UC-20 | `sanciones:registrar` | Calcula el vencimiento. `SAN-FECHAS-INVALIDAS`, `SAN-EMPLEADO-INACTIVO` |
 | Anular sanción | UC-21 | `sanciones:anular` | `SAN-TRANSICION-INVALIDA`, `SAN-MOTIVO-REQUERIDO` |
 
@@ -1025,7 +1034,7 @@ No tiene agregados. Son definiciones de lectura que la base calcula. Las vistas 
 | Empresa y unidades de negocio | RN-ORG-01 a 05, RN-EMP-05, RN-EMP-06 | UC-05, UC-09 |
 | Vínculo del historial de precios con los pagos | RN-LIQ-07, RN-LIQ-21, RN-CAT-07 | UC-11, UC-30, UC-34 |
 | Sanciones con nivel de riesgo | RN-SAN-01 a 08 | UC-16, UC-20, UC-21 |
-| Faltas justificadas con certificado | RN-FAL-01 a 10 | UC-17 a UC-19 |
+| Faltas justificadas con certificado | RN-FAL-01 a 10 y RN-FAL-14 (lectura restringida de certificados, TK-72) | UC-17 a UC-19 |
 | Vacaciones y cobertura | RN-VAC-01 a 16 | UC-22 a UC-27, UC-44 |
 | Planilla para Finanzas con formas de pago | RN-LIQ-01 a 46 | UC-28 a UC-35, UC-43, UC-45, UC-46, UC-73, UC-74 |
 | Indicadores generales y por subgrupo | RN-KPI-01 a 05 | UC-36, UC-37 |

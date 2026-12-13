@@ -48,6 +48,9 @@ export async function borrarFaltaDesdeListado(_: { error?: string }, form: FormD
   try {
     await disciplina.borrarFalta(actor, idDe<"Falta">(falta.data));
   } catch (error) {
+    if (error instanceof DomainError && error.codigo === "FAL-CON-CERTIFICADOS") {
+      return { error: "La falta tiene certificados. Admin o RRHH debe eliminarlos antes de borrar la falta." };
+    }
     if (error instanceof DomainError && ["AUT-SIN-PERMISO", "AUT-FUERA-DE-ALCANCE"].includes(error.codigo)) {
       return { error: "La falta no está disponible para borrar." };
     }

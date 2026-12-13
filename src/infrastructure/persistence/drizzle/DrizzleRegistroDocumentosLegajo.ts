@@ -12,10 +12,23 @@ export class DrizzleRegistroDocumentosLegajo {
     return this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
       await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
-      const [fila] = await tx.execute<{ documentos: { id: string; nombre: string }[] | null }>(sql`
+      const [fila] = await tx.execute<{ documentos: {
+        id: string; nombre: string; clasificacion: "PENDIENTE" | "SENSIBLE" | "NO_SENSIBLE"; borradoPendiente?: boolean;
+      }[] | null }>(sql`
         select private.listar_documentos_legajo(${empleado}::bigint) as documentos
       `);
       return fila?.documentos ?? null;
+    });
+  }
+
+  async clasificar(actor: ContextoUsuario, empleado: EmpleadoId, documento: string, sensible: boolean) {
+    return this.db.transaction(async (tx) => {
+      await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
+      const [fila] = await tx.execute<{ guardado: boolean }>(sql`
+        select private.clasificar_documento_legajo(${empleado}::bigint, ${documento}::bigint, ${sensible}::boolean) as guardado
+      `);
+      return fila?.guardado === true;
     });
   }
 

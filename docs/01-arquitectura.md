@@ -316,6 +316,8 @@ Cada caso de uso ejecuta, antes de cualquier operación:
 
 La verificación vive en `application/shared/Autorizacion.ts`. Es una función pura que recibe el usuario, el permiso y el recurso, y se prueba sin base de datos.
 
+**Excepción: documentos sensibles (TK-72, ADR 0024).** Para listar, ver y descargar un documento sensible se exige perfil `ADMIN` o `RRHH` en la empresa activa, con el permiso de lectura correspondiente, y que el documento pertenezca a esa empresa. La URL firmada solo se genera en el servidor tras verificar esos requisitos. La regla alcanza a los certificados de faltas (RN-FAL-14) y a los documentos del legajo pendientes de clasificación o sensibles (RN-EMP-13).
+
 ### 12.3 RLS como segunda barrera
 
 Las mismas reglas están escritas como políticas RLS. Si un caso de uso tiene un error, la base sigue filtrando. Dos diferencias con la capa de aplicación:
@@ -337,17 +339,17 @@ En la fase 0 se hace un spike de una hora para confirmar que la versión vigente
 
 Tres buckets privados en Supabase Storage:
 
-| Bucket | Qué guarda | Quién sube |
+| Bucket | Qué guarda | Quién sube y quién lee |
 |---|---|---|
-| `certificados-faltas` | Certificados de justificación | RRHH y el propio empleado |
+| `certificados-faltas` | Certificados de justificación | Sube: el titular y ADMIN/RRHH con `faltas:justificar` (UC-18, sin cambios). Lista, ver y descargar: solo ADMIN/RRHH con `disciplina:leer` en la empresa activa (RN-FAL-14, ADR 0024; TK-72) |
 | `sancion-adjuntos` | Evidencias de una sanción | RRHH y jefe de unidad |
-| `legajo-documentos` | Documentos del legajo (DNI, contrato, título) | RRHH; el empleado solo descarga los suyos |
+| `legajo-documentos` | Documentos del legajo (DNI, contrato, título) | ADMIN y RRHH de la empresa activa; el titular solo puede acceder a los propios clasificados como no sensibles (TK-72, RN-EMP-13). |
 
 Reglas:
 
 - Tipos permitidos: PDF, JPG, JPEG, PNG y WEBP. Tamaño máximo: 10 MB. Ambos límites se validan en el caso de uso.
 - Las tablas guardan la ruta en Storage (`storage_path`) y metadatos (`nombre_archivo`, `mime_type`, `tamano_bytes`), no el archivo.
-- La descarga es siempre por URL firmada, generada en el servidor. Los buckets no son públicos.
+- La descarga es siempre por URL firmada, generada en el servidor. Los buckets no son públicos. Para un documento sensible la URL firmada (vista previa o descarga) solo se genera tras verificar perfil `ADMIN`/`RRHH`, empresa activa y permiso correspondiente (RN-FAL-14); adjuntar el archivo no habilita a leerlo.
 - Un archivo se sube a Storage recién cuando la validación de dominio pasó. Si la transacción falla, el caso de uso borra el archivo subido.
 
 ## 15. Dinero, tasas, fechas y redondeo

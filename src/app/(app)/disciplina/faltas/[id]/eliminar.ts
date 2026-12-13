@@ -15,6 +15,9 @@ export async function eliminarFalta(id: string, _: { error?: string }, form: For
   try {
     await disciplina.borrarFalta(actor, idDe<"Falta">(Number(id)));
   } catch (error) {
+    if (error instanceof DomainError && error.codigo === "FAL-CON-CERTIFICADOS") {
+      return { error: "La falta tiene certificados. Admin o RRHH debe eliminarlos antes de borrar la falta." };
+    }
     if (error instanceof DomainError && error.codigo === "FAL-PERIODO-PAGADO") {
       return { error: "La falta pertenece a un período con planilla pagada y no se puede borrar." };
     }

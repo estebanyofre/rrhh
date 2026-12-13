@@ -2,10 +2,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FormularioJustificacion } from "@/components/disciplina/FormularioJustificacion";
 import { FormularioRevision } from "@/components/disciplina/FormularioRevision";
+import { FormularioBorrarCertificado } from "@/components/disciplina/FormularioBorrarCertificado";
 import { FormularioBorrarFalta } from "@/components/disciplina/FormularioBorrarFalta";
 import { idDe } from "@/domain/shared/Ids";
 import { crearContenedor } from "@/lib/container";
 import { enviarJustificacion } from "./acciones";
+import { borrarCertificado } from "./borrar-certificado";
 import { resolverJustificacion } from "./revision";
 import { eliminarFalta } from "./eliminar";
 
@@ -21,6 +23,7 @@ export default async function DetalleFaltaPage({ params, searchParams }: PagePro
     actor.permisos.has("faltas:justificar") ? disciplina.consultarFaltaParaJustificar(actor, faltaId) : null,
     actor.permisos.has("faltas:revisar") ? disciplina.detalleRevisionFalta(actor, faltaId) : null,
   ]);
+  const puedeBorrarCertificado = actor.permisos.has("faltas:justificar") && (actor.perfil === "ADMIN" || actor.perfil === "RRHH");
   const estado = revision?.estado ?? detalle?.estado;
   if (!estado) notFound();
   const cruce = revision ? await disciplina.cruceDeFalta(actor, faltaId) : null;
@@ -94,12 +97,29 @@ export default async function DetalleFaltaPage({ params, searchParams }: PagePro
         <h2 id="titulo-certificados" className="text-xl font-semibold">Certificados</h2>
         {detalle.archivos.length === 0 ? <p>No hay certificados adjuntos.</p> : (
           <ul className="space-y-3">
-            {detalle.archivos.map(({ id: adjunto, nombre }) => {
+            {detalle.archivos.map(({ id: adjunto, nombre, borradoPendiente }) => {
               const ruta = `/disciplina/faltas/${id}/certificados/${adjunto}`;
               return (
-                <li key={adjunto} className="flex flex-wrap gap-3">
-                  <a href={ruta} className="text-purple underline">{`Ver ${nombre}`}</a>
-                  <a href={`${ruta}?descargar=1`} className="text-purple underline">{`Descargar ${nombre}`}</a>
+                <li key={adjunto} className="flex flex-wrap items-center gap-3">
+                  {borradoPendiente ? (
+                    <span>
+                      <span className="font-medium">{nombre}</span>{" "}
+                      <span className="text-sm text-text-2">Borrado pendiente: ya no está disponible para ver ni descargar.</span>
+                    </span>
+                  ) : (
+                    <>
+                      <a href={ruta} className="text-purple underline">{`Ver ${nombre}`}</a>
+                      <a href={`${ruta}?descargar=1`} className="text-purple underline">{`Descargar ${nombre}`}</a>
+                    </>
+                  )}
+                  {puedeBorrarCertificado && (
+                    <FormularioBorrarCertificado
+                      accion={borrarCertificado.bind(null, id, adjunto)}
+                      documento={adjunto}
+                      nombre={nombre}
+                      borradoPendiente={borradoPendiente}
+                    />
+                  )}
                 </li>
               );
             })}

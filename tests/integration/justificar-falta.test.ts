@@ -4,13 +4,15 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import { expect, it } from "vitest";
 import { crearJustificarFalta } from "@/application/disciplina/JustificarFalta";
+import { crearBorrarDocumento } from "@/application/shared/BorrarDocumento";
 import { idDe } from "@/domain/shared/Ids";
+import { DrizzleBorradoDocumento } from "@/infrastructure/persistence/drizzle/DrizzleBorradoDocumento";
 import { DrizzleJustificacionFalta } from "@/infrastructure/persistence/drizzle/DrizzleJustificacionFalta";
 import { DrizzleRegistroFaltas } from "@/infrastructure/persistence/drizzle/DrizzleRegistroFaltas";
 import { CertificadosFaltasSupabase } from "@/infrastructure/storage/CertificadosFaltasSupabase";
 import { unUsuario } from "@/testing/usuario";
 
-it("UC-18: el titular adjunta un certificado obligatorio y se elimina si PostgreSQL rechaza el guardado", async () => {
+it("UC-18 · RN-FAL-14: el titular puede adjuntar; solo Admin y RRHH acceden al certificado de su empresa", async () => {
   const { DATABASE_URL_TEST: ownerUrl, DATABASE_URL_TEST_RRHH: appUrl, SUPABASE_TEST_URL: url,
     SUPABASE_TEST_ADMIN_KEY: clave } = process.env;
   if (!ownerUrl || !appUrl || !url || !clave || ![ownerUrl, appUrl, url].every(
@@ -55,21 +57,34 @@ it("UC-18: el titular adjunta un certificado obligatorio y se elimina si Postgre
     const [adjunto] = await owner`select id from public.falta_adjuntos where falta_id = ${primera.id}`;
     if (!adjunto) throw new Error("Falta el adjunto de prueba");
     const rrhh = unUsuario({ perfil: "RRHH", id: "00000000-0000-4000-8000-000000000102" });
+    const admin = unUsuario({ perfil: "ADMIN", id: "00000000-0000-4000-8000-000000000101" });
     const jefe = unUsuario({ perfil: "JEFE_UNIDAD", id: "00000000-0000-4000-8000-000000000104" });
-    for (const usuario of [actor, rrhh]) {
+    for (const usuario of [actor, jefe]) {
+      expect(await registro.certificados(usuario, faltaId)).toBeNull();
+      expect(await registro.certificado(usuario, faltaId, String(adjunto.id))).toBeNull();
+    }
+    for (const usuario of [admin, rrhh]) {
       const datos = await registro.certificados(usuario, faltaId);
       expect(datos?.archivos).toEqual([{ id: String(adjunto.id), nombre: pdf.name }]);
-      const archivo = await registro.certificado(usuario, faltaId, String(adjunto.id));
-      if (!archivo) throw new Error("No se autorizó el certificado");
       for (const descargar of [false, true]) {
+        const archivo = await registro.certificado(usuario, faltaId, String(adjunto.id), descargar);
+        if (!archivo) throw new Error("No se autorizó el certificado");
         const respuesta = await fetch(await certificados.firmar(archivo.ruta, archivo.nombre, descargar));
         expect(respuesta.ok).toBe(true);
         expect(respuesta.headers.get("content-disposition")?.startsWith("attachment") ?? false).toBe(descargar);
         expect(await respuesta.text()).toBe("%PDF-1.7");
       }
     }
-    expect(await registro.certificados(jefe, faltaId)).toBeNull();
-    expect(await registro.certificado(jefe, faltaId, String(adjunto.id))).toBeNull();
+    const accesos = await owner`
+      select usuario_id, datos_nuevos from public.auditoria_eventos
+      where entidad = 'falta_adjuntos' and entidad_id = ${adjunto.id} and accion = 'SOLICITAR_ACCESO'
+      order by id`;
+    expect([...accesos]).toEqual([admin, rrhh].flatMap((usuario) =>
+      ["VISTA_PREVIA", "DESCARGA"].map((modo) => ({
+        usuario_id: usuario.id,
+        datos_nuevos: { modo, empresa_id: usuario.empresaId },
+      })),
+    ));
 
     // TK-47 · UC-18: RRHH presenta la justificación de una falta de otro
     // empleado de su empresa; un empleado no titular queda fuera de alcance
@@ -91,8 +106,15 @@ it("UC-18: el titular adjunta un certificado obligatorio y se elimina si Postgre
       .rejects.toMatchObject({ codigo: "AUT-FUERA-DE-ALCANCE" });
     expect((await cliente.storage.from("certificados-faltas").list(String(faltaAjena.id))).data).toEqual([]);
     await crearJustificarFalta(registro)(rrhh, faltaAjenoId, "Consulta cargada por RRHH", pdf);
-    const [adjuntoAjeno] = await owner`select nombre_archivo, subido_por from public.falta_adjuntos where falta_id = ${faltaAjena.id}`;
+    const [adjuntoAjeno] = await owner`select id, storage_path, nombre_archivo, subido_por from public.falta_adjuntos where falta_id = ${faltaAjena.id}`;
     expect(adjuntoAjeno).toMatchObject({ nombre_archivo: pdf.name, subido_por: rrhh.id });
+    if (!adjuntoAjeno) throw new Error("Falta el certificado de la falta ajena");
+    rutas.push(adjuntoAjeno.storage_path);
+    await crearBorrarDocumento(new DrizzleBorradoDocumento(drizzle(app)), borrar)(
+      rrhh, { tipo: "CERTIFICADO", objetivo: faltaAjenoId, documento: String(adjuntoAjeno.id) }, "Duplicado",
+    );
+    expect(await owner`select id from public.falta_adjuntos where id = ${adjuntoAjeno.id}`).toHaveLength(0);
+    expect((await cliente.storage.from("certificados-faltas").list(String(faltaAjena.id))).data).toEqual([]);
     const [estadoAjeno] = await owner`select estado_justificacion, justificacion from public.faltas where id = ${faltaAjena.id}`;
     expect(estadoAjeno).toEqual({ estado_justificacion: "PENDIENTE_REVISION", justificacion: "Consulta cargada por RRHH" });
 
@@ -111,9 +133,12 @@ it("UC-18: el titular adjunta un certificado obligatorio y se elimina si Postgre
     expect(resultado.error).toBeNull();
     expect(resultado.data).toEqual([]);
     expect(await owner`select id from public.falta_adjuntos where falta_id = ${segunda.id}`).toHaveLength(0);
-    const rutasBorradas = await new DrizzleRegistroFaltas(drizzle(app)).borrar(rrhh, faltaId);
-    expect(rutasBorradas).toEqual([rutas[0]]);
-    await Promise.all(rutasBorradas.map(borrar));
+    const registroFaltas = new DrizzleRegistroFaltas(drizzle(app));
+    await expect(registroFaltas.borrar(rrhh, faltaId)).rejects.toMatchObject({ codigo: "FAL-CON-CERTIFICADOS" });
+    await crearBorrarDocumento(new DrizzleBorradoDocumento(drizzle(app)), borrar)(
+      rrhh, { tipo: "CERTIFICADO", objetivo: faltaId, documento: String(adjunto.id) }, "Duplicado",
+    );
+    expect(await registroFaltas.borrar(rrhh, faltaId)).toEqual([]);
     expect(await owner`select id from public.falta_adjuntos where falta_id = ${primera.id}`).toHaveLength(0);
     const carpetaBorrada = await cliente.storage.from("certificados-faltas").list(String(primera.id));
     expect(carpetaBorrada.error).toBeNull();

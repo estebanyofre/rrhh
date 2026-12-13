@@ -1,5 +1,5 @@
 BEGIN;
-SELECT plan(28);
+SELECT plan(29);
 INSERT INTO public.empresas (nombre) VALUES ('UC-18 prueba');
 INSERT INTO public.empleados (dni, nombres, apellido, fecha_ingreso, forma_pago_default_id, usuario_id)
 SELECT '00000003', 'Titular', 'UC-18 prueba', '2020-01-01', f.id, '00000000-0000-4000-8000-000000000105'
@@ -177,5 +177,7 @@ SELECT set_config('app.empresa_id', (SELECT id::text FROM public.empresas WHERE 
 SELECT set_config('app.usuario_id', '00000000-0000-4000-8000-000000000102', true);
 SELECT is(private.justificar_falta(current_setting('test.falta_ajena_admin')::bigint, 'Motivo'),
   'AUT-FUERA-DE-ALCANCE', 'UC-18 (TK-47 · RN-AUT-04): RRHH de otra empresa no justifica una falta de esta empresa');
+SELECT is(private.certificados_de_falta(current_setting('test.falta_propia')::bigint),
+  NULL::jsonb, 'TK-72 · RN-AUT-04: RRHH no consulta certificados de otra empresa activa');
 SELECT * FROM finish();
 ROLLBACK;

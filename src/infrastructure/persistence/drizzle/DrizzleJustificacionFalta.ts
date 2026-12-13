@@ -15,15 +15,17 @@ export class DrizzleJustificacionFalta {
   ) {}
 
   async certificados(usuario: ContextoUsuario, falta: IdDe<"Falta">) {
-    const fila = await this.consultar<{ detalle: { estado: string; archivos: { id: string; nombre: string }[] } | null }>(
+    const fila = await this.consultar<{
+      detalle: { estado: string; archivos: { id: string; nombre: string; borradoPendiente?: boolean }[] } | null;
+    }>(
       usuario, sql`select private.certificados_de_falta(${falta}::bigint) as detalle`,
     );
     return fila?.detalle ?? null;
   }
 
-  certificado(usuario: ContextoUsuario, falta: IdDe<"Falta">, adjunto: string) {
+  certificado(usuario: ContextoUsuario, falta: IdDe<"Falta">, adjunto: string, descargar = false) {
     return this.consultar<{ ruta: string; nombre: string }>(usuario, sql`
-      select * from private.certificado_falta_para_enlace(${falta}::bigint, ${adjunto}::bigint)
+      select * from private.certificado_falta_para_enlace(${falta}::bigint, ${adjunto}::bigint, ${descargar}::boolean)
     `);
   }
 
@@ -36,6 +38,7 @@ export class DrizzleJustificacionFalta {
   private async consultar<Fila extends Record<string, unknown>>(usuario: ContextoUsuario, consulta: SQL) {
     return this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${usuario.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${usuario.empresaId ?? ""}, true)`);
       const [fila] = await tx.execute<Fila>(consulta);
       return fila ?? null;
     });

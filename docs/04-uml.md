@@ -95,6 +95,8 @@ Admin tiene todos los permisos **de su empresa**. El perfil se asigna por membre
 | UC-75 | Gestionar calendario de feriados | Admin, RRHH | `feriados:administrar` |
 | UC-76 | Confirmar trabajo en un feriado | Admin, RRHH | `feriados:administrar` |
 | UC-77 | Configurar franja nocturna por categoría | Admin, RRHH | `categorias:administrar` |
+| UC-78 | Clasificar documento del legajo | Admin, RRHH | `personal:escribir` |
+| UC-79 | Eliminar documentación laboral | Admin, RRHH | `personal:escribir` (legajo) o `faltas:justificar` (certificado) |
 | UC-74 | Liquidar horas extra en la planilla | RRHH | `planilla:generar` |
 
 UC-47 a UC-52 (TK-19) manejan entregas, equipos, depósitos y renovaciones separados de los datos personales (RN-EQU-01 a RN-EQU-12). Solo Admin y RRHH operan; un jefe solo consulta sus unidades y un empleado solo su legajo. Finanzas no accede por tener `personal:leer`. La constancia de entrega de ropa/EPP (Resolución SRT 299/2011) puede enlazarse a un documento del legajo; el circuito formal con Higiene y Seguridad se acuerda antes de producción.
@@ -149,6 +151,8 @@ UC-38 y UC-39 aplican a todo usuario vinculado a un legajo, sea cual sea su perf
 | `equipos:leer` | Sí | Sí | | Sí | Sí |
 
 Un "Sí" en la columna de `JEFE_UNIDAD` o `EMPLEADO` siempre queda acotado por el alcance del perfil.
+
+**Excepción para documentos sensibles (TK-72, ADR 0024, RN-FAL-14):** un "Sí" en la matriz no basta para ver el archivo. Listar, ver y descargar un documento sensible exige además perfil `ADMIN` o `RRHH` con el permiso correspondiente activo en la **empresa activa**. Así, aunque `disciplina:leer` lo tienen también `JEFE_UNIDAD` y `EMPLEADO`, ninguno de los dos accede a los certificados de faltas; tampoco Finanzas ni el super admin (sin membresía). Subir un certificado sigue la vía de UC-18 (`faltas:justificar`) y no se altera en esta entrega: adjuntar no habilita a leer el archivo.
 
 ### 3.3 Caso de uso y permiso de los indicadores
 
@@ -234,6 +238,8 @@ sequenceDiagram
 ```
 
 UC-18 tiene dos vías con el mismo recorrido (TK-47, ADR 0018): el empleado presenta la justificación de su propia falta, y ADMIN o RRHH —con `faltas:justificar` activo en la empresa activa— puede presentarla sobre cualquier falta de esa empresa, con el mismo texto, certificado exigible (RN-FAL-05) y paso a `PENDIENTE_REVISION` (RN-FAL-07); el jefe de unidad no tiene el permiso y no presenta justificantes.
+
+Leer el certificado es una operación distinta de adjuntarlo (TK-72, ADR 0024, RN-FAL-14): el listado, la vista previa y la descarga de los certificados de una falta solo están disponibles para `ADMIN` o `RRHH` con `disciplina:leer` activo sobre la empresa activa de esa falta. El titular que adjuntó su certificado, el jefe que revisa la justificación (UC-19) y cualquier otro perfil no reciben el listado ni la URL firmada; resolver la justificación no cambia (RN-FAL-06). Los documentos del legajo siguen su propia clasificación (UC-78, RN-EMP-13).
 
 ### 5.3 UC-24 y UC-25: solicitar y aprobar vacaciones
 

@@ -235,7 +235,8 @@ export class DrizzleEntregas implements RegistroEntregas, LectorEntregas {
         order by eq.codigo_interno`);
       const documentos = await tx.execute<{ id: number; titulo: string }>(sql`
         select (elem->>'id')::int as id, elem->>'nombre' as titulo
-        from jsonb_array_elements(coalesce(private.listar_documentos_legajo(${empleadoId}::bigint), '[]'::jsonb)) as elem`);
+         from jsonb_array_elements(coalesce(private.listar_documentos_legajo(${empleadoId}::bigint), '[]'::jsonb)) as elem
+         where elem->>'borradoPendiente' is distinct from 'true'`);
       return {
         empleadoId,
         nombreCompleto: `${empleado.nombres} ${empleado.apellido}`,
