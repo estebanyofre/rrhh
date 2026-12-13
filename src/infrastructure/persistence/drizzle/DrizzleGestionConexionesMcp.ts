@@ -29,11 +29,12 @@ type ConexionListada = {
 export class DrizzleGestionConexionesMcp {
   constructor(private readonly db: Pick<PostgresJsDatabase, "transaction">) {}
 
-  listarPropias(actor: ContextoUsuario) {
-    return this.ejecutar<ConexionListada>(actor, sql`
+  async listarPropias(actor: ContextoUsuario): Promise<ConexionListada[]> {
+    const filas = await this.ejecutar<ConexionListada>(actor, sql`
       select id::text, nombre, integracion, tipo, permite_escritura, permisos, expira_en, ultimo_uso_en, creado_en
       from private.listar_conexiones_mcp_propias()
     `);
+    return [...filas];
   }
 
   async crearClave(actor: ContextoUsuario, sesionWeb: string, datos: DatosConexion) {

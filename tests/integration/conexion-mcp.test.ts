@@ -12,6 +12,7 @@ import { DrizzleCalendarioFeriados } from "@/infrastructure/persistence/drizzle/
 import { DrizzleLectorConexionMcp } from "@/infrastructure/persistence/drizzle/DrizzleLectorConexionMcp";
 import { DrizzleLectorContextoUsuario } from "@/infrastructure/persistence/drizzle/DrizzleLectorContextoUsuario";
 import { DrizzleGestionConexionesMcp } from "@/infrastructure/persistence/drizzle/DrizzleGestionConexionesMcp";
+import { DrizzleActividadMcp } from "@/infrastructure/persistence/drizzle/DrizzleActividadMcp";
 import { unUsuario } from "@/testing/usuario";
 
 it("RN-MCP-01/02: autentica con evidencia vigente y corta la misma credencial al revocarla", async () => {
@@ -76,6 +77,8 @@ it("RN-MCP-01/02: autentica con evidencia vigente y corta la misma credencial al
     const manejar = crearManejadorMcp({
       obtenerConfiguracion: () => configuracion,
       autenticar: (authorization) => autenticar(authorization, "LECTURA"),
+      admitir: (autenticado) => new DrizzleActividadMcp(db).admitir(autenticado),
+      auditar: (...args) => new DrizzleActividadMcp(db).auditar(...args),
       consultarCalendarioFeriados: crearConsultarCalendario(new DrizzleCalendarioFeriados(db)),
     });
     const cliente = new Client({ name: "prueba-rrhh", version: "1.0.0" });
@@ -92,6 +95,17 @@ it("RN-MCP-01/02: autentica con evidencia vigente y corta la misma credencial al
       };
       expect(await cliente.callTool(opciones)).toMatchObject({
         structuredContent: { dias: [{ fecha: "2099-04-04", nombre: "Feriado de integración MCP" }] },
+      });
+      const [evento] = await owner`
+        select datos_nuevos from public.auditoria_eventos
+        where entidad = 'conexiones_mcp' and accion = 'OPERACION_MCP' and entidad_id = ${clave.id}
+      `;
+      expect(evento?.datos_nuevos).toEqual({
+        empresa_id: Number(membresia.empresa_id),
+        operacion: "consultar_calendario_feriados",
+        resultado: "OK",
+        correlacion: expect.any(String),
+        registro: null,
       });
 
       await gestor.revocar(actor, clave.id);

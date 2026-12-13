@@ -42,6 +42,7 @@ Las pruebas locales reales del hook constan en los comentarios del ticket TK-85.
 
 - El piloto incorpora Streamable HTTP sin estado en `/mcp`, metadatos RFC 9728 y la consulta del calendario de feriados (UC-75), con `feriados:administrar`. La conexión no usa cookies y se autentica en cada petición. El rango máximo por petición es de 366 días; las respuestas autenticadas no se almacenan en caché.
 - `MCP_PUBLIC_URL` es la URL canónica terminada en `/mcp`, con HTTPS salvo loopback local, y debe coincidir con la audiencia configurada para OAuth en la base. Si falta esa configuración o la del emisor, la ruta y sus metadatos están deshabilitados. El hook no se activa al aplicar las migraciones.
+- El piloto aplica un límite técnico de 120 peticiones admitidas por conexión cada 60 segundos. Las consultas ejecutadas quedan auditadas sin parámetros ni contenido. En **Mi perfil → Seguridad → Conexiones MCP**, el titular puede gestionar sus conexiones; emitir o rotar la clave piloto exige el permiso de feriados, mientras que revocar una propia no lo requiere.
 
 ## Opciones consideradas
 

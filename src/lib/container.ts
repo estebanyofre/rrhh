@@ -165,6 +165,8 @@ import {
 } from "@/infrastructure/mcp/manejadorMcp";
 import { VerificadorTokenOAuthMcp } from "@/infrastructure/mcp/tokenOAuthMcp";
 import { DrizzleLectorConexionMcp } from "@/infrastructure/persistence/drizzle/DrizzleLectorConexionMcp";
+import { DrizzleActividadMcp } from "@/infrastructure/persistence/drizzle/DrizzleActividadMcp";
+import { DrizzleGestionConexionesMcp } from "@/infrastructure/persistence/drizzle/DrizzleGestionConexionesMcp";
 import { DrizzleLectorUsuarios } from "@/infrastructure/persistence/drizzle/DrizzleLectorUsuarios";
 import { DrizzleEstadoUsuario } from "@/infrastructure/persistence/drizzle/DrizzleEstadoUsuario";
 import { DrizzleCorreoRecuperacion } from "@/infrastructure/persistence/drizzle/DrizzleCorreoRecuperacion";
@@ -193,6 +195,7 @@ import { generarCodigosRespaldo, generarTokenDispositivo } from "@/infrastructur
 import { InvitacionesSupabase } from "@/infrastructure/supabase/InvitacionesSupabase";
 import { VerificadorSesionSupabase } from "@/infrastructure/supabase/VerificadorSesionSupabase";
 import { obtenerClienteSesion } from "@/infrastructure/supabase/clienteServidor";
+import { crearConsentimientoOAuthSupabase } from "@/infrastructure/supabase/ConsentimientoOAuthSupabase";
 import { obtenerContextoUsuario } from "@/infrastructure/supabase/contextoServidor";
 import { resumenSiEsContexto, type Logger } from "@/application/shared/Logger";
 import { crearLoggerDesdeEntorno } from "@/infrastructure/logging/destino";
@@ -658,6 +661,7 @@ export function crearContenedor() {
         crearRegistrarDevolucion(new DrizzleEntregas(obtenerDb()))(...args),
     },
     sesion: {
+      detalle: async () => (await dobleFactorProveedor()).detalleSesion(),
       actual: obtenerContextoUsuario,
       verificar: async () => {
         const supabase = await obtenerClienteSesion();
@@ -830,6 +834,7 @@ export function crearContenedor() {
     try {
       const db = obtenerDb();
       const lectorConexion = new DrizzleLectorConexionMcp(db);
+      const actividad = new DrizzleActividadMcp(db);
       const lectorContexto = new DrizzleLectorContextoUsuario(db);
       const verificador = new VerificadorTokenOAuthMcp({
         emisorSupabase: configuracion.emisorSupabase,
@@ -844,6 +849,8 @@ export function crearContenedor() {
       return {
         obtenerConfiguracion: () => configuracion,
         autenticar: (authorization) => autenticarPeticion(authorization, "LECTURA"),
+        admitir: (conexion) => actividad.admitir(conexion),
+        auditar: (...args) => actividad.auditar(...args),
         consultarCalendarioFeriados: (actor, desde, hasta) =>
           crearConsultarCalendario(new DrizzleCalendarioFeriados(obtenerDb()))(actor, desde, hasta),
       };
@@ -862,7 +869,24 @@ export function crearContenedor() {
     manejarMetadata: (peticion: Request) =>
       crearManejadorMetadataMcp(() => resolverConfiguracionMcp(process.env))(peticion),
   };
+  const conexionesMcp = {
+    configuracion: () => resolverConfiguracionMcp(process.env),
+    consentimientoOAuth: async () => {
+      const cliente = await obtenerClienteSesion();
+      return cliente ? crearConsentimientoOAuthSupabase(cliente.auth.oauth) : null;
+    },
+    listarPropias: (...args: Parameters<DrizzleGestionConexionesMcp["listarPropias"]>) =>
+      new DrizzleGestionConexionesMcp(obtenerDb()).listarPropias(...args),
+    crearClave: (...args: Parameters<DrizzleGestionConexionesMcp["crearClave"]>) =>
+      new DrizzleGestionConexionesMcp(obtenerDb()).crearClave(...args),
+    rotarClave: (...args: Parameters<DrizzleGestionConexionesMcp["rotarClave"]>) =>
+      new DrizzleGestionConexionesMcp(obtenerDb()).rotarClave(...args),
+    revocar: (...args: Parameters<DrizzleGestionConexionesMcp["revocar"]>) =>
+      new DrizzleGestionConexionesMcp(obtenerDb()).revocar(...args),
+    autorizarOAuth: (...args: Parameters<DrizzleGestionConexionesMcp["autorizarOAuth"]>) =>
+      new DrizzleGestionConexionesMcp(obtenerDb()).autorizarOAuth(...args),
+  };
 
   const logger = crearLoggerDesdeEntorno();
-  return { ...conRegistroEnSuperficie(logger, "", superficie), logger, mcp };
+  return { ...conRegistroEnSuperficie(logger, "", superficie), logger, mcp, conexionesMcp };
 }

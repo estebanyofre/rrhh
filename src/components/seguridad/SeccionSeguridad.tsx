@@ -1,5 +1,6 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ShieldCheck } from "lucide-react";
+import { Cable, ShieldCheck } from "lucide-react";
 import { desactivarDobleFactor, iniciarActivacion, confirmarActivacion, regenerarCodigos, revocarDispositivo } from "@/app/(app)/miperfil/seguridad/acciones";
 import type { ContextoUsuario } from "@/application/shared/ContextoUsuario";
 import { DomainError } from "@/domain/shared/DomainError";
@@ -119,6 +120,22 @@ export async function SeccionSeguridad({ actor, avisoRespaldoUsado = false }: {
           </ul>
         )}
       </div>
+
+      {actor.empresaId !== null && !actor.esSuperAdmin && (
+        <div className="space-y-3 rounded-lg border border-border bg-surface p-5">
+          <h2 className="flex items-center gap-2 text-lg font-semibold">
+            <Cable size={20} aria-hidden="true" className="text-purple" />
+            Conexiones MCP
+          </h2>
+          <p className="text-sm leading-relaxed text-text-2">
+            Tus herramientas externas pueden consultar el calendario de feriados con una
+            conexión propia de solo lectura, sin tu contraseña.
+          </p>
+          <Link href="/miperfil/conexiones-mcp" className="text-sm font-medium text-purple underline">
+            Gestionar mis conexiones MCP
+          </Link>
+        </div>
+      )}
     </section>
   );
 }

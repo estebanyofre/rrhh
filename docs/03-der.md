@@ -275,6 +275,8 @@ Las tablas `private.conexiones_mcp`, `private.conexion_mcp_permisos` y `private.
 
 Las operaciones privadas de gestión listan las conexiones activas propias sin huellas, crean y rotan claves propias y revocan una conexión propia o, con perfil ADMIN, ajena de la empresa activa exacta. La emisión o rotación de una credencial exige evidencia de sesión web del titular. Volver a autorizar una conexión OAuth existente solo conserva o reduce sus permisos, escritura y vigencia.
 
+La admisión de peticiones mantiene una única ventana activa de 60 segundos por conexión en `private.conexion_mcp_limite`. Solo una petición admitida actualiza el último uso. La auditoría de operaciones usa `auditoria_eventos`: conserva la conexión, el actor, la empresa, la operación, el resultado, una correlación y, cuando corresponde, un identificador del registro. No guarda credenciales, parámetros ni contenido de los documentos.
+
 ## 4. Personal y categorías
 
 ```mermaid

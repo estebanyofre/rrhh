@@ -31,13 +31,17 @@ function preparar(extra: Partial<DependenciasManejadorMcp> = {}) {
     authorization === "Bearer token-ok" ? { actor, conexionId: "5" } : null,
   );
   const consultarCalendarioFeriados = vi.fn().mockResolvedValue(DIAS);
+  const admitir = vi.fn().mockResolvedValue(true);
+  const auditar = vi.fn().mockResolvedValue(true);
   const manejar = crearManejadorMcp({
     obtenerConfiguracion: () => CONFIGURACION,
     autenticar,
     consultarCalendarioFeriados,
+    admitir,
+    auditar,
     ...extra,
   });
-  return { manejar, autenticar, consultarCalendarioFeriados };
+  return { manejar, autenticar, consultarCalendarioFeriados, admitir, auditar };
 }
 
 function peticion(
@@ -74,6 +78,14 @@ afterEach(() => {
 });
 
 describe("crearManejadorMcp (TK-85)", () => {
+  it("rechaza una petición autenticada sobre el límite", async () => {
+    const { manejar, admitir, consultarCalendarioFeriados } = preparar();
+    admitir.mockResolvedValueOnce(false);
+    const respuesta = await manejar(peticion(INICIALIZAR));
+    expect(respuesta.status).toBe(429);
+    expect(respuesta.headers.get("Retry-After")).toBe("60");
+    expect(consultarCalendarioFeriados).not.toHaveBeenCalled();
+  });
   it("inicializa sin sesión persistente: responde el handshake y ningún mcp-session-id", async () => {
     const { manejar, autenticar } = preparar();
 
