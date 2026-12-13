@@ -27,6 +27,7 @@ export default defineConfig({
             "src/application/**/*.test.ts",
             "src/infrastructure/**/*.test.ts",
             "src/app/**/*.test.ts",
+            "src/proxy.test.ts",
             "tests/arquitectura/**/*.test.ts",
           ],
         },

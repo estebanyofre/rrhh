@@ -31,8 +31,8 @@ export const PERMISO_PILOTO_CONSENTIMIENTO: CodigoPermiso = "feriados:administra
 export interface ClienteAutorizacionOAuth {
   readonly id: string;
   readonly name: string;
-  readonly uri: string;
-  readonly logo_uri: string;
+  readonly uri?: string;
+  readonly logo_uri?: string;
 }
 
 export interface DetallesAutorizacionOAuth {
@@ -240,7 +240,6 @@ function detallesValidos(
     typeof datos.user.email === "string" &&
     esClientIdValido(datos.client?.id) &&
     typeof datos.client.name === "string" &&
-    typeof datos.client.uri === "string" &&
     typeof datos.scope === "string" &&
     validarUriBaseRedirect(datos.redirect_uri) !== null
   );

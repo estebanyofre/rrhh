@@ -71,6 +71,13 @@ beforeEach(() => {
 });
 
 describe("TK-85 · carga de detalles oficiales", () => {
+  it("admite clientes de registro dinámico sin URI ni logo", async () => {
+    const datos = detalles({ client: { id: detalles().client.id, name: "Mi asistente" } });
+    api.getAuthorizationDetails.mockResolvedValueOnce({ data: datos, error: null });
+    await expect(cargarDetallesConsentimiento({ actor: rrhh, authorizationId: AUTHORIZATION_ID, api }))
+      .resolves.toMatchObject({ tipo: "DETALLES", detalles: datos });
+  });
+
   it("devuelve los detalles de Supabase para mostrar el consentimiento", async () => {
     const resultado = await cargarDetallesConsentimiento({
       actor: rrhh,
