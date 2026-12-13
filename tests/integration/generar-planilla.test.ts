@@ -67,7 +67,11 @@ it("UC-30/UC-31 · RN-LIQ-08/15/19/21/22 · RN-FAL-10: genera, edita y regenera 
       if (!periodo) throw new Error("No se creó el período.");
       return { empleado, empresa, precio, periodo, unidad };
     });
-      const actor = unUsuario({ perfil: "RRHH", id: "00000000-0000-4000-8000-000000000102" });
+      const actor = unUsuario({ perfil: "RRHH", id: "00000000-0000-4000-8000-000000000102", empresaId: Number(empresa.id) });
+      await db.execute(sql`
+        insert into public.empresa_usuarios (empresa_id, usuario_id, perfil_id, activo, estado)
+        select ${empresa.id}, ${actor.id}, id, true, 'ACTIVA' from public.perfiles where codigo = 'RRHH'
+      `);
       const registro = new DrizzleGeneracionPlanilla(drizzle(app));
       const generar = crearGenerarPlanilla(registro);
       const editar = crearEditarLineaPlanilla(registro);
@@ -161,6 +165,7 @@ it("UC-30/UC-31 · RN-LIQ-08/15/19/21/22 · RN-FAL-10: genera, edita y regenera 
       expect(conDescuento).toMatchObject({ neto: 2930, lineas: [{ faltas: 100, ajustes: 30 }] });
       await expect(app.begin(async (tx) => {
         await tx`select set_config('app.usuario_id', ${actor.id}, true)`;
+        await tx`select set_config('app.empresa_id', ${String(empresa.id)}, true)`;
         await tx`select private.borrar_falta_y_preparar_regeneracion(${descontada.id}::bigint)`;
       })).rejects.toThrow("LIQ-REGENERACION-PENDIENTE");
       const [sinBorradoParcial] = await db.execute(sql`select id from public.faltas where id = ${descontada.id}`);
