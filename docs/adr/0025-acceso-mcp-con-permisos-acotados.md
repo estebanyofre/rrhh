@@ -64,4 +64,4 @@ Las pruebas locales reales del hook constan en los comentarios del ticket TK-85.
 
 - RN-MCP-01, RN-MCP-02 y RN-MCP-03 quedan en `docs/02-diseno-entidades.md` (sección 3), y la autenticación y la autorización MCP se resumen en `docs/01-arquitectura.md` (secciones 11 y 12). El flujo lógico, sin actor ni caso de uso nuevos, queda en `docs/04-uml.md` (secciones 1, 3 y 5), porque MCP reutiliza los casos de uso existentes.
 - RN-AUT-22 se preserva sin cambios: una sesión pendiente del doble factor tampoco ejecuta operaciones MCP protegidas, y ningún mecanismo de esta decisión la da por verificada.
-- Al vencer o revocar una conexión, el acceso MCP a esa empresa cesa sin cerrar la sesión web del titular, y viceversa: revocar una conexión no altera las demás conexiones ni la sesión.
+- Al vencer o revocar una conexión, el acceso MCP a esa empresa cesa sin cerrar la sesión web del titular. Cerrar sesión en la web cierra solo esa sesión en Supabase; no revoca conexiones MCP ni sustituye su vencimiento o revocación explícita. Aprobar la conexión requiere una sesión verificada, pero conservarla no exige mantener abierta esa sesión web.

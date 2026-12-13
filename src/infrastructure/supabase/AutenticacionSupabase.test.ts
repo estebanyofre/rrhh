@@ -20,6 +20,12 @@ function preparar(resultados: {
 }
 
 describe("adaptador de Supabase Auth", () => {
+  it("RN-MCP-01: cerrar la sesión web no revoca otras sesiones OAuth", async () => {
+    const { autenticacion, auth } = preparar();
+    await autenticacion.cerrarSesion();
+    expect(auth.signOut).toHaveBeenCalledExactlyOnceWith({ scope: "local" });
+  });
+
   it("UC-01: devuelve el usuario sólo si Auth acepta las credenciales", async () => {
     const { autenticacion, auth } = preparar({
       inicio: { data: { user: { id: "11111111-1111-4111-8111-111111111111" } }, error: null },
