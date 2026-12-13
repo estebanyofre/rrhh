@@ -18,5 +18,7 @@ Un certificado de falta puede contener información personal sensible. Antes de 
 
 ## Consecuencias
 
+- Cada solicitud autorizada de vista previa o descarga de un certificado registra `SOLICITAR_ACCESO` en `auditoria_eventos`, con usuario, empresa, identificador del adjunto y modo. No registra nombre, ruta, URL ni contenido. El evento se confirma antes de firmar la URL: acredita la solicitud autorizada, no la firma exitosa ni la transferencia del archivo desde Storage.
+
 - La regla queda como RN-FAL-14 en `docs/02-diseno-entidades.md`, con su reflejo en los casos de uso (`docs/04-uml.md`, sección 5.2), las políticas y el almacenamiento (`docs/03-der.md`) y la autorización y los buckets (`docs/01-arquitectura.md`). El término **documento sensible** entra en el glosario.
 - Queda pendiente, en un cambio separado: clasificar los documentos del legajo, definir su conservación y aplicarles entonces el mismo patrón (perfil Admin o RRHH, empresa activa y permiso correspondiente a cada tipo de documento). Hasta entonces, las políticas vigentes de `empleado_documentos` se documentan como interim y no como cumplimiento de esta decisión.

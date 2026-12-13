@@ -383,7 +383,7 @@ export function crearContenedor() {
       },
       enlazarCertificado: async (actor: ContextoUsuario, falta: IdDe<"Falta">, adjunto: string, descargar: boolean) => {
         exigirPermiso(actor, "disciplina:leer");
-        const archivo = await registroJustificacion().certificado(actor, falta, adjunto);
+        const archivo = await registroJustificacion().certificado(actor, falta, adjunto, descargar);
         return archivo ? archivosCertificados().firmar(archivo.ruta, archivo.nombre, descargar) : null;
       },
       consultarFaltaParaJustificar: (actor: ContextoUsuario, falta: IdDe<"Falta">) => {

@@ -64,15 +64,25 @@ it("UC-18 · RN-FAL-14: el titular puede adjuntar; solo Admin y RRHH acceden al 
     for (const usuario of [admin, rrhh]) {
       const datos = await registro.certificados(usuario, faltaId);
       expect(datos?.archivos).toEqual([{ id: String(adjunto.id), nombre: pdf.name }]);
-      const archivo = await registro.certificado(usuario, faltaId, String(adjunto.id));
-      if (!archivo) throw new Error("No se autorizó el certificado");
       for (const descargar of [false, true]) {
+        const archivo = await registro.certificado(usuario, faltaId, String(adjunto.id), descargar);
+        if (!archivo) throw new Error("No se autorizó el certificado");
         const respuesta = await fetch(await certificados.firmar(archivo.ruta, archivo.nombre, descargar));
         expect(respuesta.ok).toBe(true);
         expect(respuesta.headers.get("content-disposition")?.startsWith("attachment") ?? false).toBe(descargar);
         expect(await respuesta.text()).toBe("%PDF-1.7");
       }
     }
+    const accesos = await owner`
+      select usuario_id, datos_nuevos from public.auditoria_eventos
+      where entidad = 'falta_adjuntos' and entidad_id = ${adjunto.id} and accion = 'SOLICITAR_ACCESO'
+      order by id`;
+    expect([...accesos]).toEqual([admin, rrhh].flatMap((usuario) =>
+      ["VISTA_PREVIA", "DESCARGA"].map((modo) => ({
+        usuario_id: usuario.id,
+        datos_nuevos: { modo, empresa_id: usuario.empresaId },
+      })),
+    ));
 
     // TK-47 · UC-18: RRHH presenta la justificación de una falta de otro
     // empleado de su empresa; un empleado no titular queda fuera de alcance

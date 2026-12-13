@@ -1358,6 +1358,7 @@ Las celdas R, F y J de escritura llevan además una condición de estado, que RL
 - `lineas_planilla`, lectura de P: solo si la planilla está `PAGADA`. Un empleado ve su recibo cuando se pagó, no el borrador.
 - `planillas`, escritura de F: solo `ENVIADA_A_FINANZAS → BORRADOR` y `ENVIADA_A_FINANZAS → PAGADA`.
 - `falta_adjuntos` tiene RLS activa y no concede acceso directo a `rrhh_app`. Las funciones de lectura (TK-72, RN-FAL-14, ADR 0024) autorizan solo a A y R de la empresa activa con `disciplina:leer`. La escritura por UC-18 conserva sus permisos: A/R en su empresa o el titular sobre su propia falta, con `faltas:justificar`.
+- `private.certificado_falta_para_enlace` audita la solicitud autorizada antes de devolver la ruta al servidor para firmarla: en `auditoria_eventos`, acción `SOLICITAR_ACCESO`, entidad `falta_adjuntos`, identificador del adjunto, usuario, empresa y modo. No incluye nombre, ruta ni contenido y no acredita que Storage entregó el archivo.
 - `empleado_documentos`: sin cambios en esta entrega parcial. Sin clasificación de sensibilidad ni política de conservación, su fila (SELECT R, P) es interim y no se afirma que cumpla la regla de documentos sensibles.
 
 RLS filtra filas, no columnas. "P solo sus datos de contacto" lo hace cumplir el caso de uso, que arma el `UPDATE` solo con esas columnas.
