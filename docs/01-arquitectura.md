@@ -352,15 +352,16 @@ Tres buckets privados en Supabase Storage:
 | Bucket | Qué guarda | Quién sube y quién lee |
 |---|---|---|
 | `certificados-faltas` | Certificados de justificación | Sube: el titular y ADMIN/RRHH con `faltas:justificar` (UC-18, sin cambios). Lista, ver y descargar: solo ADMIN/RRHH con `disciplina:leer` en la empresa activa (RN-FAL-14, ADR 0024; TK-72) |
-| `sancion-adjuntos` | Evidencias de una sanción | RRHH y jefe de unidad |
 | `legajo-documentos` | Documentos del legajo (DNI, contrato, título) | ADMIN y RRHH de la empresa activa; el titular solo puede acceder a los propios clasificados como no sensibles (TK-72, RN-EMP-13). |
+| `empresa-logo` | Logo de la empresa | ADMIN con `organizacion:administrar` lo configura y consulta en la pantalla de empresa activa (UC-40). |
+
+`sancion-adjuntos` forma parte del diseño pendiente de evidencias de sanciones. No existe un bucket, una tabla de adjuntos ni un flujo operativo para ese diseño.
 
 Reglas:
 
-- Tipos permitidos: PDF, JPG, JPEG, PNG y WEBP. Tamaño máximo: 10 MB. Ambos límites se validan en el caso de uso.
-- Las tablas guardan la ruta en Storage (`storage_path`) y metadatos (`nombre_archivo`, `mime_type`, `tamano_bytes`), no el archivo.
-- La descarga es siempre por URL firmada, generada en el servidor. Los buckets no son públicos. Para un documento sensible la URL firmada (vista previa o descarga) solo se genera tras verificar perfil `ADMIN`/`RRHH`, empresa activa y permiso correspondiente (RN-FAL-14); adjuntar el archivo no habilita a leerlo.
-- Un archivo se sube a Storage recién cuando la validación de dominio pasó. Si la transacción falla, el caso de uso borra el archivo subido.
+- Certificados y documentos del legajo: PDF, JPEG, PNG y WebP, hasta 10 MiB. Logo: JPEG, PNG y WebP, hasta 2 MiB. Los casos de uso y los buckets validan tipos y tamaños.
+- Los adjuntos guardan ruta y metadatos en PostgreSQL; la empresa solo guarda `logo_path`. El binario vive en Storage.
+- El servidor usa `SUPABASE_SECRET_KEY` para operar Storage y emitir URLs firmadas después de la autorización. El navegador recibe únicamente la URL firmada: 60 segundos para adjuntos (vista previa o descarga según el flujo) y 300 para mostrar el logo. Adjuntar un archivo sensible no habilita a leerlo (RN-FAL-14, RN-EMP-13).
 
 ## 15. Dinero, tasas, fechas y redondeo
 
@@ -462,7 +463,7 @@ Reglas:
 |---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | Navegador y servidor | URL del proyecto Supabase |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Navegador y servidor | Clave publicable, para la sesión |
-| `SUPABASE_SECRET_KEY` | Solo servidor | Invitar y administrar usuarios |
+| `SUPABASE_SECRET_KEY` | Solo servidor | Administrar identidad y operar los buckets privados de Supabase Storage (subir, firmar enlaces y eliminar). Nunca se envía al navegador. |
 | `APP_URL` | Solo servidor | URL base de la aplicación para construir el enlace de invitación |
 | `DATABASE_URL` | Solo servidor | Conexión del pooler en modo transacción, con el rol `rrhh_app` |
 | `DATABASE_URL_OWNER` | Solo migraciones | Conexión directa como dueño; nunca en el runtime |

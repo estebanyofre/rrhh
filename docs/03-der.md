@@ -646,9 +646,9 @@ En UC-19, `private.detalle_revision_falta(bigint)` devuelve el detalle para revi
 
 En UC-18, `private.falta_para_justificar(bigint)` devuelve la condición guardada y el estado solo a quien tiene `faltas:justificar` activo sobre un legajo de la empresa activa: el titular (`empleados.usuario_id = actor.id`, cualquier perfil), o ADMIN y RRHH sobre cualquier falta de esa empresa (TK-47, ADR 0018; reemplaza a `falta_propia_para_justificar`, que solo aceptaba al titular). `private.justificar_falta()` aplica el mismo alcance al escribir, bloquea la fila y valida estado (RN-FAL-07), texto y certificado (RN-FAL-05); el adjunto guarda al actor en `subido_por`. Adjuntar no habilita a leer el archivo: el listado y el enlace firmado del certificado (vista previa o descarga) exigen además perfil `ADMIN` o `RRHH` con `disciplina:leer` activo sobre la empresa activa de la falta (TK-72, RN-FAL-14, ADR 0024); el titular, el jefe de unidad y Finanzas quedan sin listado ni enlace aunque hayan adjuntado el certificado.
 
-### `falta_adjuntos` y `sancion_adjuntos`
+### `falta_adjuntos`
 
-Misma forma. La primera apunta a `faltas`, la segunda a `sanciones`.
+La tabla `sancion_adjuntos` y su vínculo a `sanciones` son diseño pendiente. La implementación vigente solo tiene adjuntos para `faltas` en este módulo.
 
 | Columna | Tipo | Nulo | Notas |
 |---|---|---|---|
@@ -1199,7 +1199,7 @@ grant usage on schema private to rrhh_app;
 grant select, insert, update on public.empleados to rrhh_app;
 
 -- Borrado solo donde la regla lo permite
-grant delete on public.empleado_documentos, public.falta_adjuntos, public.sancion_adjuntos to rrhh_app;
+-- El borrado de adjuntos del legajo y de faltas se ejecuta mediante funciones privadas (UC-79).
 grant delete on public.faltas, public.categoria_precios, public.conceptos_valores to rrhh_app;
 grant delete on public.lineas_planilla, public.lineas_conceptos, public.usuario_unidad_negocio, public.perfil_permisos to rrhh_app;
 
@@ -1350,7 +1350,6 @@ Referencias: **A** = `ADMIN`, **R** = `RRHH`, **F** = `FINANZAS`, **J** = `JEFE_
 | `falta_adjuntos` | A, R (vía función) | A, R, P (vía UC-18) | — | Sin acceso directo |
 | `niveles_sancion` | A, R, J, P | R | R | — |
 | `sanciones` | A, R, J, P | R, J | R | — |
-| `sancion_adjuntos` | A, R, J, P | R, J | — | R |
 | `escalas_antiguedad` | A, R, J | R | R | — |
 | `vacaciones_saldos` | A, R, F, J, P | R | R | — |
 | `solicitudes_vacaciones` | A, R, F, J, P | R, P | R, J, P | — |
@@ -1584,13 +1583,15 @@ insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_typ
 values
   ('certificados-faltas', 'certificados-faltas', false, 10485760,
    array['application/pdf', 'image/jpeg', 'image/png', 'image/webp']),
-  ('sancion-adjuntos', 'sancion-adjuntos', false, 10485760,
-   array['application/pdf', 'image/jpeg', 'image/png', 'image/webp']),
   ('legajo-documentos', 'legajo-documentos', false, 10485760,
-   array['application/pdf', 'image/jpeg', 'image/png', 'image/webp']);
+   array['application/pdf', 'image/jpeg', 'image/png', 'image/webp']),
+  ('empresa-logo', 'empresa-logo', false, 2097152,
+   array['image/jpeg', 'image/png', 'image/webp']);
 ```
 
-Los buckets son privados. La subida y la descarga las hace el servidor: sube con la clave secreta y entrega una URL firmada. Las políticas de `storage.objects` no se usan en esta versión. Para los certificados de faltas, la URL firmada de vista previa o descarga solo se genera para `ADMIN` o `RRHH` con `disciplina:leer` en la empresa activa (TK-72, RN-FAL-14). Los adjuntos del legajo se rigen por RN-EMP-13.
+Estos son los tres buckets privados implementados. `sancion-adjuntos` es diseño pendiente, sin migración ni flujo operativo.
+
+El servidor usa `SUPABASE_SECRET_KEY` para subir, eliminar y firmar URLs. La clave no se entrega al navegador y no hay acceso directo a objetos mediante políticas de Storage en el cliente. Las URLs de `certificados-faltas` y `legajo-documentos` vencen a los 60 segundos, y las de `empresa-logo`, a los 300. La autorización se aplica antes de firmar: certificados según RN-FAL-14, documentos del legajo según RN-EMP-13 y logo en la configuración de la empresa activa según UC-40.
 
 ## 14. Datos iniciales
 
