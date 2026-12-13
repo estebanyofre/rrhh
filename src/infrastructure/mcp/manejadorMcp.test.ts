@@ -102,7 +102,7 @@ describe("crearManejadorMcp (TK-85)", () => {
   });
 
   it("en peticiones separadas lista y llama la única herramienta sin reutilizar sesión", async () => {
-    const { manejar, consultarCalendarioFeriados } = preparar();
+    const { manejar, consultarCalendarioFeriados, auditar } = preparar();
 
     const listado = await (await manejar(peticion({ jsonrpc: "2.0", id: 2, method: "tools/list", params: {} }))).json() as {
       result: { tools: { name: string }[] };
@@ -125,6 +125,9 @@ describe("crearManejadorMcp (TK-85)", () => {
     expect(respuesta.headers.get("Cache-Control")).toBe("private, no-store");
     const llamada = await respuesta.json() as { result: { structuredContent: { dias: readonly DiaCalendarioVista[] } } };
     expect(llamada.result.structuredContent).toEqual({ dias: DIAS });
+    expect(auditar).toHaveBeenCalledExactlyOnceWith(
+      { actor, conexionId: "5" }, "consultar_calendario_feriados", "OK", expect.any(String),
+    );
     expect(consultarCalendarioFeriados).toHaveBeenCalledExactlyOnceWith(
       actor,
       "2026-01-01",

@@ -26,7 +26,7 @@ async function conectar(
   actor: ContextoUsuario,
   consultarCalendarioFeriados: DependenciasServidorMcp["consultarCalendarioFeriados"],
 ) {
-  servidor = crearServidorMcp({ actor, consultarCalendarioFeriados });
+  servidor = crearServidorMcp({ actor, consultarCalendarioFeriados, auditar: async () => true });
   cliente = new Client({ name: "prueba", version: "1" }, { capabilities: {} });
   const [transporteCliente, transporteServidor] = InMemoryTransport.createLinkedPair();
   await Promise.all([servidor.connect(transporteServidor), cliente.connect(transporteCliente)]);

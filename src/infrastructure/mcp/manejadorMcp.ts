@@ -3,13 +3,12 @@ import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/
 import { SUPPORTED_PROTOCOL_VERSIONS } from "@modelcontextprotocol/sdk/types.js";
 import type { ContextoUsuario } from "@/application/shared/ContextoUsuario";
 import type { DiaCalendarioVista } from "@/application/liquidacion/CalendarioFeriados";
-import { DomainError } from "@/domain/shared/DomainError";
 import {
   documentoMetadataProtegido,
   encabezadoDesafioBearer,
   type ConfiguracionMcp,
 } from "./configuracionMcp";
-import { crearServidorMcp, NOMBRE_HERRAMIENTA_CALENDARIO_FERIADOS } from "./servidorMcp";
+import { crearServidorMcp } from "./servidorMcp";
 
 /**
  * Transporte MCP `/mcp` Streamable HTTP stateless (TK-85).
@@ -116,20 +115,8 @@ export function crearManejadorMcp(dependencias: DependenciasManejadorMcp) {
     const conexion = autenticado;
     const servidor = crearServidorMcp({
       actor: conexion.actor,
-      consultarCalendarioFeriados: async (actor, desde, hasta) => {
-        const correlacion = randomUUID();
-        const auditar = (resultado: string) =>
-          dependencias.auditar(conexion, NOMBRE_HERRAMIENTA_CALENDARIO_FERIADOS, resultado, correlacion);
-        let dias: readonly DiaCalendarioVista[];
-        try {
-          dias = await dependencias.consultarCalendarioFeriados(actor, desde, hasta);
-        } catch (error) {
-          await auditar(error instanceof DomainError ? error.codigo : "ERROR_INTERNO");
-          throw error;
-        }
-        if (!await auditar("OK")) throw new Error("No se pudo auditar la operación MCP.");
-        return dias;
-      },
+      consultarCalendarioFeriados: dependencias.consultarCalendarioFeriados,
+      auditar: (operacion, resultado) => dependencias.auditar(conexion, operacion, resultado, randomUUID()),
     });
     const transporte = new WebStandardStreamableHTTPServerTransport({
       sessionIdGenerator: undefined,
