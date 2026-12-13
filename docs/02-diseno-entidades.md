@@ -299,6 +299,7 @@ Dos agregados:
 | RN-EMP-10 | DNI tiene 8 dígitos; el CUIT/CUIL, si se completa, 11; CBU, si se completa, 22. | Dominio, Base |
 | RN-EMP-11 | Cambiar la forma de pago por defecto no altera planillas ya generadas. | Caso de uso |
 | RN-EMP-12 | Con baja registrada, el empleado no recibe nuevas faltas ni sanciones con fecha posterior al egreso. | Caso de uso |
+| RN-EMP-13 | Los adjuntos del legajo nuevos e históricos son sensibles mientras estén pendientes de clasificación. Solo ADMIN y RRHH de la empresa activa con `personal:escribir` pueden clasificarlos o corregir su clasificación. El titular solo puede listar y descargar documentos propios clasificados como no sensibles. Se auditan las clasificaciones efectivas y las solicitudes de descarga autorizadas sin incluir el contenido. | Caso de uso, Base |
 
 ### Reglas de categorías y precios
 
@@ -343,7 +344,8 @@ Dos agregados:
 | Editar nombre y corregir precio vigente | UC-10 | `categorias:administrar` | Corrige el nombre y el importe/la fecha desde del precio abierto en una transacción, con bloqueo de la categoría. Un precio cerrado o en uso en una línea no se corrige (RN-CAT-07): se muestra protegido, el nombre se guarda por separado y se ofrece agregar un nuevo precio (UC-11) en la misma categoría. `CAT-NOMBRE-VACIO`, `CAT-VIGENCIA-SOLAPADA`, `CAT-PRECIO-EN-USO`, `CAT-SIN-PRECIO-VIGENTE`, `CAT-NO-ENCONTRADA` |
 | Cambiar precio de categoría | UC-11 | `categorias:administrar` | Cierra el precio vigente y abre el nuevo en una transacción, con bloqueo de la categoría. Si la vigencia es anterior al último período pagado, avisa el carácter retroactivo sin impedirlo (RN-CAT-08). `CAT-FECHA-NO-PRIMER-DIA`, `CAT-VIGENCIA-SOLAPADA`, `CAT-PRECIO-EN-USO` |
 | Consultar legajo e historial | UC-13 | `personal:leer` | Un jefe ve solo su unidad; un empleado, solo su legajo. |
-| Adjuntar documento al legajo | UC-14 | `personal:escribir` | Valida tipo y tamaño antes de subir. Sin clasificación de sensibilidad ni política de conservación definidas todavía (pendiente; ADR 0024): esta operación no forma parte de la entrega parcial TK-72. |
+| Adjuntar documento al legajo | UC-14 | `personal:escribir` | Valida tipo y tamaño antes de subir. El documento queda pendiente de clasificación (RN-EMP-13). |
+| Clasificar documento del legajo | UC-78 | `personal:escribir` (ADMIN y RRHH) | Cambia la clasificación a sensible o no sensible dentro de la empresa activa y audita el cambio efectivo (RN-EMP-13). |
 | RN-FAL-13 | El cruce de una falta muestra días y minutos con efecto en el sueldo separados del total faltado, según la condición guardada al registrarla (RN-FAL-04, ADR 0011) mientras no esté justificada; justificar o borrar la falta actualiza el cruce. | Dominio |
 
 ### Reglas de faltas contra la jornada y horas adicionales (M2.2)
@@ -551,7 +553,7 @@ La sanción guarda solo `VIGENTE` o `ANULADA`. "Vencida" se deriva comparando la
 | RN-FAL-08 | Un empleado solo justifica sus propias faltas. ADMIN o RRHH, con `faltas:justificar` activo en la empresa activa, puede presentar la justificación de cualquier falta de esa empresa (UC-18, ADR 0018). Quien presenta no cambia tipo ni fechas. | Caso de uso, Base |
 | RN-FAL-09 | Las faltas con fecha en un período con planilla pagada no se modifican ni se borran. | Caso de uso |
 | RN-FAL-10 | Una falta se puede borrar mientras su período no tenga planilla pagada. Si hay un borrador, hay que regenerarlo. | Caso de uso |
-| RN-FAL-14 | Los certificados de una falta (documentos sensibles, ADR 0024) solo se pueden listar, ver y descargar con perfil `ADMIN` o `RRHH`, membresía y permiso de lectura correspondiente activos (`disciplina:leer`) sobre la empresa activa a la que pertenece la falta. Subir no es ver: no cambian los permisos de carga de UC-18 (el titular adjunta su certificado y ADMIN o RRHH, con `faltas:justificar`, el de cualquier falta de su empresa), pero adjuntar no habilita a listar, ver ni descargar a quien no cumple lo anterior, ni siquiera al titular sobre su propio adjunto. Entrega parcial (TK-72): la clasificación de los documentos del legajo y su política de conservación quedan pendientes. | Caso de uso, Base |
+| RN-FAL-14 | Los certificados de una falta (documentos sensibles, ADR 0024) solo se pueden listar, ver y descargar con perfil `ADMIN` o `RRHH`, membresía y permiso de lectura correspondiente activos (`disciplina:leer`) sobre la empresa activa a la que pertenece la falta. Se conservan los permisos de carga de UC-18; adjuntar no habilita a listar, ver ni descargar, ni siquiera al titular sobre su propio adjunto. | Caso de uso, Base |
 
 ### Reglas de sanciones
 

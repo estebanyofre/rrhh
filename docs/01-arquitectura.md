@@ -316,7 +316,7 @@ Cada caso de uso ejecuta, antes de cualquier operación:
 
 La verificación vive en `application/shared/Autorizacion.ts`. Es una función pura que recibe el usuario, el permiso y el recurso, y se prueba sin base de datos.
 
-**Excepción: documentos sensibles (TK-72, ADR 0024).** Para listar, ver y descargar un documento sensible no basta el permiso más el alcance habitual: se exige además perfil `ADMIN` o `RRHH` en la empresa activa, con el permiso de lectura correspondiente, y que el documento pertenezca a esa empresa. La excepción alcanza en esta entrega parcial a los certificados de faltas (RN-FAL-14): la URL firmada solo se genera en el servidor tras esa verificación, y subir un archivo (UC-18) no habilita a leerlo. Los documentos del legajo quedan pendientes de clasificación y de política de conservación, y no se dan por cubiertos por esta regla.
+**Excepción: documentos sensibles (TK-72, ADR 0024).** Para listar, ver y descargar un documento sensible se exige perfil `ADMIN` o `RRHH` en la empresa activa, con el permiso de lectura correspondiente, y que el documento pertenezca a esa empresa. La URL firmada solo se genera en el servidor tras verificar esos requisitos. La regla alcanza a los certificados de faltas (RN-FAL-14) y a los documentos del legajo pendientes de clasificación o sensibles (RN-EMP-13).
 
 ### 12.3 RLS como segunda barrera
 
@@ -343,7 +343,7 @@ Tres buckets privados en Supabase Storage:
 |---|---|---|
 | `certificados-faltas` | Certificados de justificación | Sube: el titular y ADMIN/RRHH con `faltas:justificar` (UC-18, sin cambios). Lista, ver y descargar: solo ADMIN/RRHH con `disciplina:leer` en la empresa activa (RN-FAL-14, ADR 0024; TK-72) |
 | `sancion-adjuntos` | Evidencias de una sanción | RRHH y jefe de unidad |
-| `legajo-documentos` | Documentos del legajo (DNI, contrato, título) | RRHH; el empleado solo descarga los suyos. **Pendiente:** sin clasificación de sensibilidad ni política de conservación definidas; la entrega parcial de documentos sensibles (TK-72) no lo cubre |
+| `legajo-documentos` | Documentos del legajo (DNI, contrato, título) | ADMIN y RRHH de la empresa activa; el titular solo puede acceder a los propios clasificados como no sensibles (TK-72, RN-EMP-13). |
 
 Reglas:
 

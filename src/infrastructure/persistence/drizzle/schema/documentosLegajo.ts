@@ -13,6 +13,8 @@ export const empleadoDocumentos = pgTable("empleado_documentos", {
   mimeType: text("mime_type").notNull(),
   tamanoBytes: integer("tamano_bytes").notNull(),
   subidoPor: uuid("subido_por").references(() => usuarios.id, { onDelete: "set null" }),
+  clasificacion: text("clasificacion").notNull().default("PENDIENTE"),
 }, (t) => [
   check("empleado_documentos_tamano_valido", sql`${t.tamanoBytes} between 1 and 10485760`),
+  check("empleado_documentos_clasificacion_valida", sql`${t.clasificacion} in ('PENDIENTE', 'SENSIBLE', 'NO_SENSIBLE')`),
 ]);

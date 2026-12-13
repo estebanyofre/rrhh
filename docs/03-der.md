@@ -515,7 +515,7 @@ Escritura por funciones `private` (segunda barrera de permisos y alcance): `priv
 | `tamano_bytes` | `integer` | No | Máximo 10485760 |
 | `subido_por` | `uuid` | Sí | FK a `usuarios` |
 
-Estos documentos **todavía no tienen clasificación de sensibilidad ni política de conservación** (qué documentos del legajo son sensibles, plazos de retención y borrado, también tras la baja): `tipo_documento` es texto libre y no cumple esa clasificación. La entrega parcial de TK-72 (ADR 0024) no los alcanza ni afirma que ya cumplan la regla de documentos sensibles; clasificarlos y definir su conservación quedan pendientes de una decisión separada. Hasta entonces rigen las políticas vigentes de la sección 11.2, documentadas como interim.
+`clasificacion` es obligatoria y admite `PENDIENTE` (valor inicial, también para adjuntos históricos), `SENSIBLE` o `NO_SENSIBLE`. El `tipo_documento` de texto libre no determina el acceso. `private.clasificar_documento_legajo` aplica RN-EMP-13 y audita cambios efectivos; la política de conservación sigue pendiente.
 
 ## 5. Disciplina
 
@@ -1328,7 +1328,7 @@ Referencias: **A** = `ADMIN`, **R** = `RRHH`, **F** = `FINANZAS`, **J** = `JEFE_
 | `empleados` | A, R, F, J, P | R | R, y P solo sus datos de contacto | — |
 | `empleado_unidad_negocio`, `empleado_categorias` | A, R, F, J, P | R | R | — |
 | `empleado_horarios`, `empleado_horario_reglas`, `empleado_horario_excepciones`, `empleado_horario_tramos` | A, R, F, J, P | vía `private.guardar_horario_empleado()`, `private.excepcion_horario()` y `private.quitar_excepcion_horario()` | — | — |
-| `empleado_documentos` | R, P | R | — | R |
+| `empleado_documentos` | A, R; P solo no sensibles (vía función) | A, R (vía UC-14) | A, R (clasificación vía UC-78) | Sin acceso directo |
 | `categorias` | A, R, F, J | R | R | — |
 | `categoria_precios` | A, R, F | R | R | R |
 | `tipos_falta` | A, R, J, P | R | R | — |
@@ -1359,7 +1359,7 @@ Las celdas R, F y J de escritura llevan además una condición de estado, que RL
 - `planillas`, escritura de F: solo `ENVIADA_A_FINANZAS → BORRADOR` y `ENVIADA_A_FINANZAS → PAGADA`.
 - `falta_adjuntos` tiene RLS activa y no concede acceso directo a `rrhh_app`. Las funciones de lectura (TK-72, RN-FAL-14, ADR 0024) autorizan solo a A y R de la empresa activa con `disciplina:leer`. La escritura por UC-18 conserva sus permisos: A/R en su empresa o el titular sobre su propia falta, con `faltas:justificar`.
 - `private.certificado_falta_para_enlace` audita la solicitud autorizada antes de devolver la ruta al servidor para firmarla: en `auditoria_eventos`, acción `SOLICITAR_ACCESO`, entidad `falta_adjuntos`, identificador del adjunto, usuario, empresa y modo. No incluye nombre, ruta ni contenido y no acredita que Storage entregó el archivo.
-- `empleado_documentos`: sin cambios en esta entrega parcial. Sin clasificación de sensibilidad ni política de conservación, su fila (SELECT R, P) es interim y no se afirma que cumpla la regla de documentos sensibles.
+- `empleado_documentos`: el listado y la descarga aplican la misma clasificación y el alcance por empresa y titular (RN-EMP-13). La descarga autorizada se audita como solicitud de acceso antes de firmar la URL.
 
 RLS filtra filas, no columnas. "P solo sus datos de contacto" lo hace cumplir el caso de uso, que arma el `UPDATE` solo con esas columnas.
 
@@ -1576,7 +1576,7 @@ values
    array['application/pdf', 'image/jpeg', 'image/png', 'image/webp']);
 ```
 
-Los buckets son privados. La subida y la descarga las hace el servidor: sube con la clave secreta y entrega una URL firmada. Las políticas de `storage.objects` no se usan en esta versión. Para los certificados de faltas, la URL firmada de vista previa o descarga solo se genera para `ADMIN` o `RRHH` con `disciplina:leer` en la empresa activa (TK-72, RN-FAL-14); el bucket `legajo-documentos` queda pendiente de clasificación de sensibilidad y de política de conservación.
+Los buckets son privados. La subida y la descarga las hace el servidor: sube con la clave secreta y entrega una URL firmada. Las políticas de `storage.objects` no se usan en esta versión. Para los certificados de faltas, la URL firmada de vista previa o descarga solo se genera para `ADMIN` o `RRHH` con `disciplina:leer` en la empresa activa (TK-72, RN-FAL-14). Los adjuntos del legajo se rigen por RN-EMP-13.
 
 ## 14. Datos iniciales
 

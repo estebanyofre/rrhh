@@ -3,14 +3,20 @@ import { notFound } from "next/navigation";
 import { SinPermiso } from "@/components/acceso/SinPermiso";
 import { idDe } from "@/domain/shared/Ids";
 import { crearContenedor } from "@/lib/container";
-import { adjuntarDocumento } from "./acciones";
-import { FormularioDocumentoLegajo } from "@/components/personal/FormularioDocumentoLegajo";
+import { adjuntarDocumento, clasificarDocumento } from "./acciones";
+import { FormularioClasificacionDocumento, FormularioDocumentoLegajo } from "@/components/personal/FormularioDocumentoLegajo";
 import type { EventoLegajo } from "@/application/personal/ConsultarLegajo";
 import type { HorarioLegajoVista } from "@/application/personal/ConsultarHorario";
 import type { EntregasLegajoVista } from "@/application/entregas/ConsultarEntregas";
 import { textoDeISO } from "@/components/entregas/fechas";
 
 export const metadata = { title: "Legajo" };
+
+const clasificacionesDocumento = {
+  PENDIENTE: "Sensible hasta clasificar",
+  SENSIBLE: "Sensible",
+  NO_SENSIBLE: "No sensible",
+} as const;
 
 const vistas = [
   { clave: "resumen", titulo: "Resumen" },
@@ -40,6 +46,7 @@ export default async function LegajoPage({ params, searchParams }: PageProps<"/p
   const registros = esVistaDisciplina ? await disciplina.consultarLegajo(actor, idDe<"Empleado">(id), vista) : null;
   if (esVistaDisciplina && registros === null) notFound();
   const documentos = vista === "documentos" ? await personal.listarDocumentosLegajo(actor, idDe<"Empleado">(id)) : null;
+  const puedeClasificar = actor.permisos.has("personal:escribir") && (actor.perfil === "ADMIN" || actor.perfil === "RRHH");
   if (vista === "documentos" && documentos === null) return <SinPermiso />;
   const horario = vista === "horario" ? await personal.consultarHorario(actor, idDe<"Empleado">(id)) : null;
   if (vista === "horario" && horario === null) notFound();
@@ -155,11 +162,22 @@ export default async function LegajoPage({ params, searchParams }: PageProps<"/p
       {documentos !== null && (
         <section aria-labelledby="documentos-legajo" className="space-y-4 rounded-lg border bg-surface p-5">
           <h2 id="documentos-legajo" className="text-xl font-semibold">Documentos del legajo</h2>
+          {puedeClasificar && (
+            <p className="text-sm text-text-2">Solo Admin y RRHH ven los documentos pendientes o sensibles. El titular puede descargar los que marques como no sensibles.</p>
+          )}
           {documentos.length ? (
             <ul className="space-y-2">
-              {documentos.map(({ id: documento, nombre }) => (
-                <li key={documento}>
-                  <a href={`${ruta}/documentos/${documento}`} className="text-purple underline">{`Descargar ${nombre}`}</a>
+              {documentos.map(({ id: documento, nombre, clasificacion }) => (
+                <li key={documento} className="space-y-2">
+                  <a id={`documento-${documento}`} href={`${ruta}/documentos/${documento}`} className="text-purple underline">{`Descargar ${nombre}`}</a>
+                  {puedeClasificar && <>
+                    <p className="text-sm text-text-2">{clasificacionesDocumento[clasificacion]}</p>
+                    <FormularioClasificacionDocumento
+                      accion={clasificarDocumento.bind(null, id, documento)}
+                      estado={clasificacion}
+                      etiqueta={`documento-${documento}`}
+                    />
+                  </>}
                 </li>
               ))}
             </ul>

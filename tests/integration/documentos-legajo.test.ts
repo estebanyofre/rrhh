@@ -40,20 +40,24 @@ it("UC-14: guarda metadatos en PostgreSQL y elimina de Storage el archivo si fal
     const borrar = (ruta: string) => archivos.borrar(ruta);
     await crearAdjuntarDocumentoLegajo(registro, { subir, borrar })(actor, empleado, pdf);
     expect([...await owner`
-      select storage_path, nombre_archivo, mime_type, tamano_bytes, subido_por
+      select storage_path, nombre_archivo, mime_type, tamano_bytes, subido_por, clasificacion
       from public.empleado_documentos where empleado_id = ${empleado}
     `]).toEqual([{
       storage_path: rutas[0], nombre_archivo: pdf.name, mime_type: pdf.type, tamano_bytes: pdf.size, subido_por: actor.id,
+      clasificacion: "PENDIENTE",
     }]);
     const [documento] = await owner`select id from public.empleado_documentos where empleado_id = ${empleado}`;
     if (!documento) throw new Error("No se guardó el documento");
     const idDocumento = String(documento.id);
-    expect(await registro.listar(actor, empleado)).toEqual([{ id: String(idDocumento), nombre: pdf.name }]);
+    expect(await registro.listar(actor, empleado)).toEqual([{
+      id: String(idDocumento), nombre: pdf.name, clasificacion: "PENDIENTE",
+    }]);
     const titular = unUsuario({ perfil: "EMPLEADO", id: "00000000-0000-4000-8000-000000000105" });
     await owner`update public.empleados set usuario_id = ${titular.id}
       where id = ${empleado} and not exists (select 1 from public.empleados where usuario_id = ${titular.id})`;
-    expect(await registro.listar(titular, empleado)).toEqual([{ id: idDocumento, nombre: pdf.name }]);
-    expect(await registro.buscarParaDescarga(titular, empleado, idDocumento)).toEqual({ ruta: rutas[0], nombre: pdf.name });
+    // TK-72: PENDIENTE es sensible hasta clasificar; el titular no lo ve.
+    expect(await registro.listar(titular, empleado)).toEqual([]);
+    expect(await registro.buscarParaDescarga(titular, empleado, idDocumento)).toBeNull();
     expect(await registro.listar(unUsuario({
       perfil: "JEFE_UNIDAD", id: "00000000-0000-4000-8000-000000000104",
     }), empleado)).toBeNull();
@@ -67,6 +71,33 @@ it("UC-14: guarda metadatos en PostgreSQL y elimina de Storage el archivo si fal
     expect(await registro.buscarParaDescarga(unUsuario({
       perfil: "JEFE_UNIDAD", id: "00000000-0000-4000-8000-000000000104",
     }), empleado, idDocumento)).toBeNull();
+    // TK-72: RRHH lo clasifica NO_SENSIBLE; el titular pasa a verlo y bajarlo.
+    expect(await registro.clasificar(titular, empleado, idDocumento, false)).toBe(false);
+    expect(await registro.clasificar(actor, empleado, idDocumento, false)).toBe(true);
+    expect(await registro.listar(titular, empleado)).toEqual([{
+      id: idDocumento, nombre: pdf.name, clasificacion: "NO_SENSIBLE",
+    }]);
+    expect(await registro.buscarParaDescarga(titular, empleado, idDocumento)).toEqual({ ruta: rutas[0], nombre: pdf.name });
+    const clasificaciones = await owner`
+      select datos_anteriores, datos_nuevos from public.auditoria_eventos
+      where entidad = 'empleado_documentos' and entidad_id = ${idDocumento} and accion = 'CAMBIAR_CLASIFICACION'`;
+    expect([...clasificaciones]).toEqual([{
+      datos_anteriores: { clasificacion: "PENDIENTE", empresa_id: actor.empresaId },
+      datos_nuevos: { clasificacion: "NO_SENSIBLE", empresa_id: actor.empresaId },
+    }]);
+    // Recambio redundante: autorizado y true, pero sin auditoria nueva.
+    expect(await registro.clasificar(actor, empleado, idDocumento, false)).toBe(true);
+    expect((await owner`
+      select count(*)::int as cantidad from public.auditoria_eventos
+      where entidad = 'empleado_documentos' and entidad_id = ${idDocumento} and accion = 'CAMBIAR_CLASIFICACION'`)[0])
+      .toMatchObject({ cantidad: 1 });
+    const accesos = await owner`
+      select usuario_id, datos_nuevos from public.auditoria_eventos
+      where entidad = 'empleado_documentos' and entidad_id = ${idDocumento} and accion = 'SOLICITAR_ACCESO'
+      order by id`;
+    expect([...accesos]).toEqual([actor, titular].map((usuario) => ({
+      usuario_id: usuario.id, datos_nuevos: { modo: "DESCARGA", empresa_id: usuario.empresaId },
+    })));
     await expect(crearAdjuntarDocumentoLegajo(registro, {
       subir: async () => {
         const ruta = await subir();

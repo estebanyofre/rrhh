@@ -514,6 +514,10 @@ export function crearContenedor() {
         crearConsultarRecargos(new DrizzleRecargosHoras(obtenerDb()))(...args),
     },
     personal: {
+      clasificarDocumentoLegajo: (actor: ContextoUsuario, empleado: EmpleadoId, documento: string, sensible: boolean) => {
+        exigirPermiso(actor, "personal:escribir");
+        return new DrizzleRegistroDocumentosLegajo(obtenerDb()).clasificar(actor, empleado, documento, sensible);
+      },
       listarDocumentosLegajo: (actor: ContextoUsuario, empleado: EmpleadoId) => {
         exigirPermiso(actor, "personal:leer");
         return new DrizzleRegistroDocumentosLegajo(obtenerDb()).listar(actor, empleado);

@@ -20,3 +20,23 @@ export function FormularioDocumentoLegajo({ accion }: {
     </form>
   );
 }
+
+export function FormularioClasificacionDocumento({ accion, estado, etiqueta }: {
+  readonly accion: (estado: string, datos: FormData) => Promise<string>;
+  readonly estado: "PENDIENTE" | "SENSIBLE" | "NO_SENSIBLE";
+  readonly etiqueta: string;
+}) {
+  const [error, clasificar, pendiente] = useActionState(accion, "");
+  return (
+    <form action={clasificar} aria-labelledby={etiqueta} className="space-y-2">
+      <div className="flex flex-wrap gap-2">
+        {estado !== "SENSIBLE" &&
+          <Button type="submit" variant="outline" name="sensible" value="si" disabled={pendiente}>Marcar como sensible</Button>}
+        {estado !== "NO_SENSIBLE" &&
+          <Button type="submit" variant="outline" name="sensible" value="no" disabled={pendiente}>Marcar como no sensible</Button>}
+      </div>
+      {pendiente && <p role="status">Guardando clasificación…</p>}
+      {error && <Alerta>{error}</Alerta>}
+    </form>
+  );
+}
