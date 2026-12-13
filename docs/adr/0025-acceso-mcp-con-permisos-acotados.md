@@ -1,0 +1,67 @@
+# ADR 0025 · Acceso MCP: recurso único, audiencia fija y permisos acotados por conexión
+
+**Estado:** aceptado. TK-85 fija las reglas del core de aplicación para el acceso MCP; la entrega inicial no incluye endpoint ni despliegue.
+
+## Contexto
+
+El acceso MCP (Model Context Protocol) debe reutilizar los casos de uso y la autorización existentes, sin abrir una vía paralela sobre sueldos y legajos. El sistema es multiempresa: una misma persona puede tener membresías en varias empresas con perfiles distintos, y la web trabaja con una sola empresa activa por sesión (ADR 0015). Por eso una conexión MCP no puede heredar una «empresa activa» ambigua ni una empresa declarada por el cliente.
+
+El usuario confirmó cuatro decisiones: hay un **recurso único MCP** para todo el sistema, la **audiencia es canónica y fija** y se establece vía el **hook de Supabase**, un **PAT con escritura obliga expiración**, y **solo un ADMIN de la misma empresa gestiona las conexiones ajenas** de sus compañeros.
+
+Las pruebas locales reales del hook constan en los comentarios del ticket TK-85. Este ADR no afirma cumplimiento de RFC 8707.
+
+## Decisión
+
+### Recurso y audiencia
+
+- Existe un **único recurso MCP** para todo el sistema. No hay un recurso por empresa, por usuario ni por conexión, y no se inventa aquí su identificador concreto.
+- La audiencia aceptada para MCP es una sola **audiencia canónica fija**, establecida vía el hook de Supabase al emitir el token. Un token sin esa audiencia exacta, o emitido para otro recurso, se rechaza antes de resolver el actor de negocio, leer o escribir datos.
+
+### Actor, empresa exacta y vigencia (RN-MCP-01)
+
+- Una conexión MCP queda vinculada, desde su concesión, a un **titular** y a una **empresa exacta**. No hay selector de empresa en la conexión ni cambio de empresa a mitad de camino: la empresa activa de la sesión web no cambia la de la conexión MCP, ni al revés.
+- En cada operación el servidor resuelve el actor desde la credencial y la conexión vigentes, y revalida que: el usuario esté activo, su membresía esté activa en esa empresa exacta y la empresa no esté suspendida. El super admin sin membresía en esa empresa no opera datos de empresa por MCP, igual que en la web (RN-AUT-11, RN-AUT-12).
+- Una conexión **revocada** o con el PAT/token **vencido** se rechaza antes de leer o escribir, aunque la sesión de la web siga abierta.
+- Si el titular tiene el doble factor activo, la operación exige una **sesión con el doble factor verificada y vigente** según RN-AUT-22; una sesión pendiente no ejecuta operaciones MCP protegidas. Un PAT o una credencial MCP no equivalen por sí solos a una sesión verificada: esta decisión no crea ningún bypass de RN-AUT-22 y deja el mecanismo de prueba como pendiente técnico (ver «Pendientes técnicos»).
+
+### Permisos efectivos (RN-MCP-02)
+
+- Los permisos efectivos se calculan **en cada operación** como la **intersección** entre los permisos **actuales** del titular en la empresa exacta de la conexión —con su alcance por unidades o legajo propio— y los **permisos concedidos** a la conexión. Quitar un permiso al perfil o a la membresía surte efecto inmediato aunque la conexión lo tuviera concedido; la concesión nunca otorga un permiso que el perfil ya no tiene.
+- Toda operación MCP se clasifica como de **lectura** o de **escritura** según el caso de uso que invoca, con independencia del permiso web que la habilite en la interfaz.
+- La **escritura requiere concesión explícita de escritura** para esa operación. Tener en la web un permiso de escritura, o tener concedido ese permiso web, no habilita por sí solo a escribir por MCP.
+- La **lectura se distingue de la escritura**: una lectura exige su concesión de lectura, y que un permiso web sirva en la web para escribir no convierte una concesión de lectura en escritura. Una conexión de solo lectura no escribe aunque los permisos concedidos incluyan un código que en la web también habilita escrituras.
+
+### Gestión de conexiones y expiración (RN-MCP-03)
+
+- Cada titular gestiona sus propias conexiones (crearlas y revocarlas) desde una sesión verificada.
+- Las conexiones **ajenas** solo las gestiona un usuario con perfil **ADMIN en la misma empresa exacta** de la conexión. Tener `usuarios:administrar` en la web (por ejemplo, el perfil RRHH) no habilita a gestionar conexiones MCP ajenas, y el super admin de plataforma, sin membresía ADMIN en esa empresa, tampoco.
+- Todo **PAT con escritura** debe crearse con **fecha de expiración (caducidad obligatoria)**: no se crea una conexión MCP de escritura respaldada por un PAT sin vencimiento.
+- Esta decisión **no define una duración máxima** para los PAT, porque ninguna duración máxima fue acordada. El vencimiento elegido al crear la conexión queda registrado y, al llegar, la conexión deja de servir (RN-MCP-01).
+
+### Alcance de esta entrega
+
+- La entrega inicial de TK-85 es **solo el core de aplicación**: el actor MCP resuelto en el servidor y las reglas RN-MCP-01 a RN-MCP-03 sobre los casos de uso existentes. **No incluye endpoint MCP, transporte, interfaz ni despliegue**, y este ADR no documenta configuración productiva alguna.
+- No se definen aquí tablas ni pantallas: al no haber endpoint ni persistencia definida en esta entrega, `docs/03-der.md` y `docs/05-diseno-de-interfaz.md` no se actualizan por TK-85.
+
+## Opciones consideradas
+
+- **Un recurso y una audiencia por empresa.** Descartada por la decisión confirmada: recurso único MCP y audiencia canónica fija para todo el sistema.
+- **Permisos congelados al crear el PAT.** Descartada: un permiso concedido que el perfil pierde debe dejar de servir de inmediato; por eso los permisos efectivos son la intersección con los actuales en cada operación.
+- **El permiso web de escritura habilita la escritura MCP.** Descartada: la escritura MCP exige concesión explícita; el código del permiso web no convierte una lectura en escritura.
+- **PAT de escritura sin vencimiento.** Descartada: la escritura con PAT obliga expiración. Acordar una duración máxima queda pendiente y no se inventa aquí.
+- **Gestionar conexiones ajenas con `usuarios:administrar`.** Descartada: solo un ADMIN de la misma empresa gestiona las conexiones de otros en esa empresa.
+- **Tratar al PAT como sesión verificada del doble factor.** Descartada sin mecanismo probado: un PAT no es una sesión de Supabase Auth, no tiene `aal` ni `session_id`, y equipararlo eludiría RN-AUT-22. Queda como pendiente técnico.
+
+## Pendientes técnicos
+
+- **Prueba de la sesión verificada para el acceso MCP.** Cómo demuestra un acceso no interactivo una sesión con el doble factor verificada y vigente (RN-AUT-22) sin tratar al PAT como esa sesión. Hasta resolverlo no puede exponerse un endpoint que lo eluda; el core solo puede exigir el estado de sesión verificada resuelto en el servidor.
+- **Endpoint, transporte y despliegue MCP.** Fuera de la entrega inicial: no se definen ruta, publicación del recurso único ni configuración productiva del hook de Supabase en esta decisión.
+- **Evidencia del hook.** Las pruebas locales reales del hook constan en los comentarios del ticket TK-85; este ADR registra la decisión y no afirma cumplimiento de RFC 8707 ni resultados de entornos que no son el local.
+- **Duración máxima de los PAT.** No acordada: solo se impone la caducidad obligatoria cuando el PAT concede escritura.
+- **Mapa por operación.** La clasificación lectura/escritura y la concesión explícita se definen por caso de uso al exponer cada operación; no se publica aquí un catálogo de herramientas MCP.
+
+## Consecuencias
+
+- RN-MCP-01, RN-MCP-02 y RN-MCP-03 quedan en `docs/02-diseno-entidades.md` (sección 3), y la autenticación y la autorización MCP se resumen en `docs/01-arquitectura.md` (secciones 11 y 12). El flujo lógico, sin actor ni caso de uso nuevos, queda en `docs/04-uml.md` (secciones 1, 3 y 5), porque MCP reutiliza los casos de uso existentes.
+- RN-AUT-22 se preserva sin cambios: una sesión pendiente del doble factor tampoco ejecuta operaciones MCP protegidas, y ningún mecanismo de esta decisión la da por verificada.
+- Al vencer o revocar una conexión, el acceso MCP a esa empresa cesa sin cerrar la sesión web del titular, y viceversa: revocar una conexión no altera las demás conexiones ni la sesión.

@@ -19,6 +19,7 @@ El sistema es un **monolito modular** construido con **DDD táctico** y **TDD**.
 | Logs de error del servidor | Una línea JSON redactada por error (stack, cause, entrada y actor resumido), destino configurable con stdout por defecto | [0014](adr/0014-logs-detallados-de-error-en-servidor.md) |
 | Previews de Vercel | Solo `main` compila en Vercel; no hay deploy de preview automático por rama, para no superar el cupo gratuito | [0020](adr/0020-sin-deploys-de-preview-en-vercel.md) |
 | Plan gratuito de Vercel y Supabase | `ignoreCommand` omite el build si el commit solo toca documentación, migraciones o workflows; un ping diario evita la pausa por inactividad de Supabase | [0021](adr/0021-limites-del-plan-gratuito-vercel-y-supabase.md) |
+| Acceso MCP | Recurso único MCP, audiencia canónica fija vía el hook de Supabase y permisos efectivos acotados por conexión (TK-85); la entrega inicial es solo el core de aplicación, sin endpoint ni despliegue | [0025](adr/0025-acceso-mcp-con-permisos-acotados.md) |
 
 ## 2. Cobertura de requisitos
 
@@ -290,6 +291,13 @@ Otras reglas:
 - **Usuario inactivo:** si `usuarios.activo` —o la membresía activa— es falso, o la empresa está suspendida, se corta el acceso en la siguiente petición.
 - **El perfil no viaja en el token.** El token de Supabase solo prueba quién es el usuario. Perfil y alcance se leen de la membresía de la empresa activa en cada petición.
 
+### Acceso MCP (TK-85, ADR 0025)
+
+- **Recurso único y audiencia fija.** Hay un único recurso MCP para todo el sistema, sin un recurso por empresa ni por conexión. La audiencia aceptada es una sola audiencia canónica fija, establecida vía el hook de Supabase; un token emitido para otro recurso se rechaza antes de resolver el actor. Las pruebas locales reales del hook constan en los comentarios del ticket TK-85 y este diseño no afirma cumplimiento de RFC 8707.
+- **El actor MCP no es una sesión web.** Una conexión MCP queda vinculada a un titular y a una empresa exacta desde su concesión; no usa la cookie de empresa activa ni admite que el cliente declare otra empresa. En cada operación se revalida usuario activo, membresía activa en esa empresa exacta y empresa no suspendida, y se rechaza una conexión revocada o vencida antes de leer o escribir (RN-MCP-01).
+- **Doble factor sin bypass.** Si el titular tiene el doble factor activo, la operación exige una sesión verificada y vigente según RN-AUT-22. Un PAT no es una sesión de Supabase Auth y esta decisión no lo da por verificado: cómo lo prueba un acceso no interactivo es un pendiente técnico previo a exponer cualquier endpoint (ADR 0025).
+- **Alcance de la entrega inicial.** TK-85 cubre solo el core de aplicación (el actor MCP resuelto en el servidor y las reglas RN-MCP-01 a RN-MCP-03). No hay endpoint MCP, transporte ni despliegue en esta entrega, ni configuración productiva documentada del hook.
+
 ## 12. Autorización
 
 ### 12.1 Modelo
@@ -317,6 +325,8 @@ Cada caso de uso ejecuta, antes de cualquier operación:
 La verificación vive en `application/shared/Autorizacion.ts`. Es una función pura que recibe el usuario, el permiso y el recurso, y se prueba sin base de datos.
 
 **Excepción: documentos sensibles (TK-72, ADR 0024).** Para listar, ver y descargar un documento sensible se exige perfil `ADMIN` o `RRHH` en la empresa activa, con el permiso de lectura correspondiente, y que el documento pertenezca a esa empresa. La URL firmada solo se genera en el servidor tras verificar esos requisitos. La regla alcanza a los certificados de faltas (RN-FAL-14) y a los documentos del legajo pendientes de clasificación o sensibles (RN-EMP-13).
+
+**Acceso MCP (TK-85, ADR 0025, RN-MCP-01 a RN-MCP-03).** Sobre el algoritmo anterior se suman tres cotas, en este orden: el actor se resuelve contra la empresa exacta de la conexión vigente (membresía y empresa activas, conexión no revocada ni vencida, audiencia canónica del recurso único); los permisos efectivos son la **intersección** de los permisos actuales del titular en esa empresa con los concedidos a la conexión, dentro de su alcance habitual; y la **escritura exige concesión explícita de escritura**, distinguida de la lectura aunque el permiso web sirva en la web para escribir. Un PAT con escritura solo se crea con fecha de expiración, sin que esta decisión fije una duración máxima, y solo un `ADMIN` de la misma empresa gestiona conexiones ajenas. La sesión pendiente del doble factor tampoco ejecuta operaciones MCP (RN-AUT-22), sin bypass alguno para el PAT.
 
 ### 12.3 RLS como segunda barrera
 

@@ -263,6 +263,12 @@ Sesiones ya verificadas por dispositivo recordado o por código de respaldo (RN-
 | `motivo` | `text` | No | `dispositivo` o `respaldo` |
 | `creado_en` | `timestamptz` | No | |
 
+### Conexiones MCP (TK-85, ADR 0025)
+
+Las tablas `private.conexiones_mcp`, `private.conexion_mcp_permisos` y `private.configuracion_mcp` tienen RLS activa y no ofrecen acceso directo a `rrhh_app` ni a la API. La conexión exige una membresía por `(empresa_id, usuario_id)`. OAuth identifica al cliente con `client_id`, único por usuario entre sus conexiones OAuth activas; una clave personal guarda solo su huella SHA-256. Una clave de escritura exige vencimiento.
+
+`private.conexion_mcp_permisos` vincula la conexión con los permisos concedidos; una conexión sin filas no tiene permisos de operación. `private.configuracion_mcp` admite una única audiencia canónica y empieza vacía. El hook, aún desactivado, solo añade esa audiencia a emisiones con conexión OAuth vigente y membresía activa; emite las demás con su audiencia original. El servidor de recursos deberá rechazar audiencias ajenas y revalidar la conexión en cada llamada.
+
 ## 4. Personal y categorías
 
 ```mermaid
