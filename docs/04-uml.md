@@ -150,6 +150,8 @@ UC-38 y UC-39 aplican a todo usuario vinculado a un legajo, sea cual sea su perf
 
 Un "Sí" en la columna de `JEFE_UNIDAD` o `EMPLEADO` siempre queda acotado por el alcance del perfil.
 
+**Excepción para documentos sensibles (TK-72, ADR 0024, RN-FAL-14):** un "Sí" en la matriz no basta para ver el archivo. Listar, ver y descargar un documento sensible exige además perfil `ADMIN` o `RRHH` con el permiso correspondiente activo en la **empresa activa**. Así, aunque `disciplina:leer` lo tienen también `JEFE_UNIDAD` y `EMPLEADO`, ninguno de los dos accede a los certificados de faltas; tampoco Finanzas ni el super admin (sin membresía). Subir un certificado sigue la vía de UC-18 (`faltas:justificar`) y no se altera en esta entrega: adjuntar no habilita a leer el archivo.
+
 ### 3.3 Caso de uso y permiso de los indicadores
 
 | Bloque del tablero (UC-36, UC-37) | Permiso |
@@ -234,6 +236,8 @@ sequenceDiagram
 ```
 
 UC-18 tiene dos vías con el mismo recorrido (TK-47, ADR 0018): el empleado presenta la justificación de su propia falta, y ADMIN o RRHH —con `faltas:justificar` activo en la empresa activa— puede presentarla sobre cualquier falta de esa empresa, con el mismo texto, certificado exigible (RN-FAL-05) y paso a `PENDIENTE_REVISION` (RN-FAL-07); el jefe de unidad no tiene el permiso y no presenta justificantes.
+
+Leer el certificado es una operación distinta de adjuntarlo (TK-72, ADR 0024, RN-FAL-14): el listado, la vista previa y la descarga de los certificados de una falta solo están disponibles para `ADMIN` o `RRHH` con `disciplina:leer` activo sobre la empresa activa de esa falta. El titular que adjuntó su certificado, el jefe que revisa la justificación (UC-19) y cualquier otro perfil no reciben el listado ni la URL firmada; resolver la justificación no cambia (RN-FAL-06). Esta entrega parcial no alcanza a los documentos del legajo (UC-14), todavía sin clasificación de sensibilidad ni política de conservación.
 
 ### 5.3 UC-24 y UC-25: solicitar y aprobar vacaciones
 

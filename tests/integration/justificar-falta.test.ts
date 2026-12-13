@@ -10,7 +10,7 @@ import { DrizzleRegistroFaltas } from "@/infrastructure/persistence/drizzle/Driz
 import { CertificadosFaltasSupabase } from "@/infrastructure/storage/CertificadosFaltasSupabase";
 import { unUsuario } from "@/testing/usuario";
 
-it("UC-18: el titular adjunta un certificado obligatorio y se elimina si PostgreSQL rechaza el guardado", async () => {
+it("UC-18 · RN-FAL-14: el titular puede adjuntar; solo Admin y RRHH acceden al certificado de su empresa", async () => {
   const { DATABASE_URL_TEST: ownerUrl, DATABASE_URL_TEST_RRHH: appUrl, SUPABASE_TEST_URL: url,
     SUPABASE_TEST_ADMIN_KEY: clave } = process.env;
   if (!ownerUrl || !appUrl || !url || !clave || ![ownerUrl, appUrl, url].every(
@@ -55,8 +55,13 @@ it("UC-18: el titular adjunta un certificado obligatorio y se elimina si Postgre
     const [adjunto] = await owner`select id from public.falta_adjuntos where falta_id = ${primera.id}`;
     if (!adjunto) throw new Error("Falta el adjunto de prueba");
     const rrhh = unUsuario({ perfil: "RRHH", id: "00000000-0000-4000-8000-000000000102" });
+    const admin = unUsuario({ perfil: "ADMIN", id: "00000000-0000-4000-8000-000000000101" });
     const jefe = unUsuario({ perfil: "JEFE_UNIDAD", id: "00000000-0000-4000-8000-000000000104" });
-    for (const usuario of [actor, rrhh]) {
+    for (const usuario of [actor, jefe]) {
+      expect(await registro.certificados(usuario, faltaId)).toBeNull();
+      expect(await registro.certificado(usuario, faltaId, String(adjunto.id))).toBeNull();
+    }
+    for (const usuario of [admin, rrhh]) {
       const datos = await registro.certificados(usuario, faltaId);
       expect(datos?.archivos).toEqual([{ id: String(adjunto.id), nombre: pdf.name }]);
       const archivo = await registro.certificado(usuario, faltaId, String(adjunto.id));
@@ -68,8 +73,6 @@ it("UC-18: el titular adjunta un certificado obligatorio y se elimina si Postgre
         expect(await respuesta.text()).toBe("%PDF-1.7");
       }
     }
-    expect(await registro.certificados(jefe, faltaId)).toBeNull();
-    expect(await registro.certificado(jefe, faltaId, String(adjunto.id))).toBeNull();
 
     // TK-47 · UC-18: RRHH presenta la justificación de una falta de otro
     // empleado de su empresa; un empleado no titular queda fuera de alcance

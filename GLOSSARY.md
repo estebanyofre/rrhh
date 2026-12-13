@@ -322,6 +322,10 @@ _Avoid_: Descargo, excusa, motivo.
 Documento que respalda la justificación de una falta.
 _Avoid_: Adjunto (es el archivo almacenado), comprobante, justificativo.
 
+**Documento sensible**:
+Documento cuyo contenido exige acceso restringido a Admin y RRHH: solo quien tiene ese perfil en la empresa activa, con el permiso correspondiente, puede listarlo, verlo y descargarlo (certificados de faltas, RN-FAL-14; ADR 0024). Los documentos del legajo aún no tienen clasificación de sensibilidad ni política de conservación definidas.
+_Avoid_: Archivo confidencial, adjunto (es el archivo almacenado), documento privado a secas.
+
 **Falta que descuenta**:
 Falta que reduce la remuneración del período: la condición guardada en la falta al registrarse descuenta y no está justificada. Cambiar el tipo después no altera faltas ya registradas.
 _Avoid_: Falta injustificada (deja afuera las pendientes de revisión), falta descontable.

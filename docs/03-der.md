@@ -515,6 +515,8 @@ Escritura por funciones `private` (segunda barrera de permisos y alcance): `priv
 | `tamano_bytes` | `integer` | No | Máximo 10485760 |
 | `subido_por` | `uuid` | Sí | FK a `usuarios` |
 
+Estos documentos **todavía no tienen clasificación de sensibilidad ni política de conservación** (qué documentos del legajo son sensibles, plazos de retención y borrado, también tras la baja): `tipo_documento` es texto libre y no cumple esa clasificación. La entrega parcial de TK-72 (ADR 0024) no los alcanza ni afirma que ya cumplan la regla de documentos sensibles; clasificarlos y definir su conservación quedan pendientes de una decisión separada. Hasta entonces rigen las políticas vigentes de la sección 11.2, documentadas como interim.
+
 ## 5. Disciplina
 
 ```mermaid
@@ -628,7 +630,7 @@ constraint faltas_sin_solape exclude using gist (
 
 En UC-19, `private.detalle_revision_falta(bigint)` devuelve el detalle para revisión solo a quien tiene `faltas:revisar` activo sobre un legajo de la empresa activa: ADMIN y RRHH en toda la empresa, o el jefe de la unidad vigente del empleado (TK-45; antes ADMIN quedaba fuera y la pantalla respondía «No encontrado»). Resolver la justificación con `private.revisar_justificacion()` sigue exigiendo perfil RRHH o JEFE_UNIDAD (RN-FAL-06).
 
-En UC-18, `private.falta_para_justificar(bigint)` devuelve la condición guardada y el estado solo a quien tiene `faltas:justificar` activo sobre un legajo de la empresa activa: el titular (`empleados.usuario_id = actor.id`, cualquier perfil), o ADMIN y RRHH sobre cualquier falta de esa empresa (TK-47, ADR 0018; reemplaza a `falta_propia_para_justificar`, que solo aceptaba al titular). `private.justificar_falta()` aplica el mismo alcance al escribir, bloquea la fila y valida estado (RN-FAL-07), texto y certificado (RN-FAL-05); el adjunto guarda al actor en `subido_por`.
+En UC-18, `private.falta_para_justificar(bigint)` devuelve la condición guardada y el estado solo a quien tiene `faltas:justificar` activo sobre un legajo de la empresa activa: el titular (`empleados.usuario_id = actor.id`, cualquier perfil), o ADMIN y RRHH sobre cualquier falta de esa empresa (TK-47, ADR 0018; reemplaza a `falta_propia_para_justificar`, que solo aceptaba al titular). `private.justificar_falta()` aplica el mismo alcance al escribir, bloquea la fila y valida estado (RN-FAL-07), texto y certificado (RN-FAL-05); el adjunto guarda al actor en `subido_por`. Adjuntar no habilita a leer el archivo: el listado y el enlace firmado del certificado (vista previa o descarga) exigen además perfil `ADMIN` o `RRHH` con `disciplina:leer` activo sobre la empresa activa de la falta (TK-72, RN-FAL-14, ADR 0024); el titular, el jefe de unidad y Finanzas quedan sin listado ni enlace aunque hayan adjuntado el certificado.
 
 ### `falta_adjuntos` y `sancion_adjuntos`
 
@@ -643,6 +645,8 @@ Misma forma. La primera apunta a `faltas`, la segunda a `sanciones`.
 | `mime_type` | `text` | No | |
 | `tamano_bytes` | `integer` | No | Máximo 10485760 |
 | `subido_por` | `uuid` | Sí | FK a `usuarios` |
+
+Lectura de `falta_adjuntos` (TK-72, RN-FAL-14, ADR 0024): el listado (`private.certificados_de_falta`) y el enlace firmado de vista previa o descarga (`private.certificado_falta_para_enlace`), gateados por `private.puede_leer_certificados_falta`, solo autorizan a un usuario activo con perfil `ADMIN` o `RRHH`, `disciplina:leer` y membresía activa sobre la empresa activa de la falta. La escritura por UC-18 no cambia. Sin esa autorización no se devuelve listado ni `storage_path` para firmar la URL.
 
 ### `niveles_sancion`
 
@@ -1329,7 +1333,7 @@ Referencias: **A** = `ADMIN`, **R** = `RRHH`, **F** = `FINANZAS`, **J** = `JEFE_
 | `categoria_precios` | A, R, F | R | R | R |
 | `tipos_falta` | A, R, J, P | R | R | — |
 | `faltas` | A, R, J, P | R, J | R, J y P según el estado | R, J |
-| `falta_adjuntos` | A, R, J, P | R, J, P | — | R |
+| `falta_adjuntos` | A, R | R, J, P | — | R |
 | `niveles_sancion` | A, R, J, P | R | R | — |
 | `sanciones` | A, R, J, P | R, J | R | — |
 | `sancion_adjuntos` | A, R, J, P | R, J | — | R |
@@ -1353,6 +1357,8 @@ Las celdas R, F y J de escritura llevan además una condición de estado, que RL
 - `lineas_planilla` y `lineas_conceptos`: solo si la planilla padre está en `BORRADOR` (en `WITH CHECK`).
 - `lineas_planilla`, lectura de P: solo si la planilla está `PAGADA`. Un empleado ve su recibo cuando se pagó, no el borrador.
 - `planillas`, escritura de F: solo `ENVIADA_A_FINANZAS → BORRADOR` y `ENVIADA_A_FINANZAS → PAGADA`.
+- `falta_adjuntos`, lectura de documentos sensibles (TK-72, RN-FAL-14, ADR 0024): solo A y R de la empresa activa, con `disciplina:leer`. La columna de escritura (`INSERT` R, J, P) no cambia en esta entrega: subir por UC-18 no implica poder listar, ver ni descargar el certificado.
+- `empleado_documentos`: sin cambios en esta entrega parcial. Sin clasificación de sensibilidad ni política de conservación, su fila (SELECT R, P) es interim y no se afirma que cumpla la regla de documentos sensibles.
 
 RLS filtra filas, no columnas. "P solo sus datos de contacto" lo hace cumplir el caso de uso, que arma el `UPDATE` solo con esas columnas.
 
@@ -1569,7 +1575,7 @@ values
    array['application/pdf', 'image/jpeg', 'image/png', 'image/webp']);
 ```
 
-Los buckets son privados. La subida y la descarga las hace el servidor: sube con la clave secreta y entrega una URL firmada. Las políticas de `storage.objects` no se usan en esta versión.
+Los buckets son privados. La subida y la descarga las hace el servidor: sube con la clave secreta y entrega una URL firmada. Las políticas de `storage.objects` no se usan en esta versión. Para los certificados de faltas, la URL firmada de vista previa o descarga solo se genera para `ADMIN` o `RRHH` con `disciplina:leer` en la empresa activa (TK-72, RN-FAL-14); el bucket `legajo-documentos` queda pendiente de clasificación de sensibilidad y de política de conservación.
 
 ## 14. Datos iniciales
 
