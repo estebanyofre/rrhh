@@ -39,11 +39,13 @@ describe("redacción de entradas para logs", () => {
     const form = new FormData();
     form.set("email", "alguien@prueba.local");
     form.set("periodoId", "4");
+    form.set("motivoConfidencial", "Información privada");
     form.set("adjunto", new File(["x"], "certificado.pdf", { type: "application/pdf" }));
 
     expect(redactarEntrada(form)).toEqual({
       email: "[REDACTADO]",
       periodoId: "4",
+      motivoConfidencial: "[REDACTADO]",
       adjunto: { tipo: "application/pdf", tamano: 1 },
     });
   });

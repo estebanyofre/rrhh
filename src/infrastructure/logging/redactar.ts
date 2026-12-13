@@ -22,6 +22,7 @@ const CLAVES_SENSIBLES = [
   "email",
   "cbu",
   "alias",
+  "motivoconfidencial",
 ];
 
 interface Presupuesto {

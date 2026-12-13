@@ -3,8 +3,8 @@ import { notFound } from "next/navigation";
 import { SinPermiso } from "@/components/acceso/SinPermiso";
 import { idDe } from "@/domain/shared/Ids";
 import { crearContenedor } from "@/lib/container";
-import { adjuntarDocumento, clasificarDocumento } from "./acciones";
-import { FormularioClasificacionDocumento, FormularioDocumentoLegajo } from "@/components/personal/FormularioDocumentoLegajo";
+import { adjuntarDocumento, borrarDocumento, clasificarDocumento } from "./acciones";
+import { FormularioBorrarDocumentoLegajo, FormularioClasificacionDocumento, FormularioDocumentoLegajo } from "@/components/personal/FormularioDocumentoLegajo";
 import type { EventoLegajo } from "@/application/personal/ConsultarLegajo";
 import type { HorarioLegajoVista } from "@/application/personal/ConsultarHorario";
 import type { EntregasLegajoVista } from "@/application/entregas/ConsultarEntregas";
@@ -167,17 +167,32 @@ export default async function LegajoPage({ params, searchParams }: PageProps<"/p
           )}
           {documentos.length ? (
             <ul className="space-y-2">
-              {documentos.map(({ id: documento, nombre, clasificacion }) => (
+              {documentos.map(({ id: documento, nombre, clasificacion, borradoPendiente }) => (
                 <li key={documento} className="space-y-2">
-                  <a id={`documento-${documento}`} href={`${ruta}/documentos/${documento}`} className="text-purple underline">{`Descargar ${nombre}`}</a>
+                  {borradoPendiente ? (
+                    <>
+                      <span id={`documento-${documento}`} className="font-medium">{nombre}</span>
+                      <p className="text-sm text-text-2">Borrado pendiente: ya no está disponible para descargar.</p>
+                    </>
+                  ) : (
+                    <a id={`documento-${documento}`} href={`${ruta}/documentos/${documento}`} className="text-purple underline">{`Descargar ${nombre}`}</a>
+                  )}
                   {puedeClasificar && <>
                     <p className="text-sm text-text-2">{clasificacionesDocumento[clasificacion]}</p>
-                    <FormularioClasificacionDocumento
+                    {!borradoPendiente && <FormularioClasificacionDocumento
                       accion={clasificarDocumento.bind(null, id, documento)}
                       estado={clasificacion}
                       etiqueta={`documento-${documento}`}
-                    />
+                    />}
                   </>}
+                  {puedeClasificar && (
+                    <FormularioBorrarDocumentoLegajo
+                      accion={borrarDocumento.bind(null, id, documento)}
+                      documento={documento}
+                      nombre={nombre}
+                      borradoPendiente={borradoPendiente}
+                    />
+                  )}
                 </li>
               ))}
             </ul>

@@ -1,6 +1,6 @@
 # ADR 0024 · Documentos sensibles: solo Admin y RRHH de la empresa activa
 
-**Estado:** aceptado. TK-72 aplica los controles de acceso a los certificados de faltas y a los documentos del legajo. El circuito de eliminación manual aún no está implementado.
+**Estado:** aceptado. TK-72 aplica los controles de acceso a los certificados de faltas y a los documentos del legajo.
 
 ## Contexto
 
@@ -21,4 +21,4 @@ Un certificado de falta puede contener información personal sensible. Antes de 
 - Cada solicitud autorizada de vista previa o descarga de un certificado registra `SOLICITAR_ACCESO` en `auditoria_eventos`, con usuario, empresa, identificador del adjunto y modo. No registra nombre, ruta, URL ni contenido. El evento se confirma antes de firmar la URL: acredita la solicitud autorizada, no la firma exitosa ni la transferencia del archivo desde Storage.
 
 - La regla queda como RN-FAL-14 en `docs/02-diseno-entidades.md`, con su reflejo en los casos de uso (`docs/04-uml.md`, sección 5.2), las políticas y el almacenamiento (`docs/03-der.md`) y la autorización y los buckets (`docs/01-arquitectura.md`). El término **documento sensible** entra en el glosario.
-- **Conservación:** no hay un plazo fijo ni un vencimiento automático por tipo documental. ADMIN o RRHH de la empresa activa decide cuándo eliminar un archivo. Queda pendiente implementar la eliminación manual auditada y definir cómo se registran y respetan las obligaciones de conservación y cómo se tratan las copias de seguridad.
+- **Conservación:** no hay un plazo fijo ni un vencimiento automático por tipo documental. ADMIN o RRHH de la empresa activa decide cuándo eliminar un archivo (UC-79, RN-DOC-01). La aplicación registra la solicitud, retira el acceso, elimina el objeto de Storage y confirma el borrado de los metadatos. Si falla un paso posterior a la solicitud, el borrado queda pendiente y puede reintentarse. Las copias de seguridad y restauraciones son responsabilidad de los administradores del servidor; el borrado desde RRHH opera sobre el almacenamiento activo.

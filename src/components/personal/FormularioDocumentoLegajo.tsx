@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { Alerta } from "@/components/ui/alerta";
+import { BotonConfirmacion } from "@/components/ui/boton-confirmacion";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 
@@ -18,6 +19,51 @@ export function FormularioDocumentoLegajo({ accion }: {
       <Button disabled={pendiente}>{pendiente ? "Adjuntando…" : "Adjuntar documento"}</Button>
       {error && <Alerta>{error}</Alerta>}
     </form>
+  );
+}
+
+export type EstadoBorradoDocumento = { borrado?: boolean; error?: string };
+
+export function FormularioBorrarDocumentoLegajo({ accion, documento, nombre, borradoPendiente }: {
+  readonly accion: (estado: EstadoBorradoDocumento, datos: FormData) => Promise<EstadoBorradoDocumento>;
+  readonly documento: string;
+  readonly nombre: string;
+  readonly borradoPendiente?: boolean;
+}) {
+  return (
+    <BotonConfirmacion
+      accion={accion}
+      etiqueta={borradoPendiente ? "Reintentar borrado" : "Borrar"}
+      titulo={borradoPendiente ? `Reintentar el borrado de ${nombre}` : `Borrar ${nombre}`}
+      descripcion={borradoPendiente
+        ? `El borrado de ${nombre} ya quedó iniciado y el documento no está disponible para descargar. Se reintentará completar la eliminación.`
+        : `Se borrará ${nombre} y sus copias en el servidor. Esta acción no se puede deshacer.`}
+      etiquetaConfirmar={borradoPendiente ? "Reintentar borrado" : "Borrar definitivamente"}
+    >
+      {borradoPendiente ? (
+        <p className="text-sm text-text-2">
+          El borrado ya quedó registrado con el motivo original. No hace falta ingresar uno nuevo.
+        </p>
+      ) : (
+        <div className="space-y-1">
+          <label htmlFor={`motivo-documento-${documento}`} className="text-sm font-medium text-text">
+            Motivo del borrado
+          </label>
+          <textarea
+            id={`motivo-documento-${documento}`}
+            name="motivo"
+            required
+            maxLength={500}
+            rows={3}
+            aria-describedby={`ayuda-motivo-documento-${documento}`}
+            className="block w-full rounded-sm border border-border-control bg-surface p-2 text-sm"
+          />
+          <p id={`ayuda-motivo-documento-${documento}`} className="text-sm text-text-2">
+            Requerido, hasta 500 caracteres. No incluyas datos sensibles.
+          </p>
+        </div>
+      )}
+    </BotonConfirmacion>
   );
 }
 

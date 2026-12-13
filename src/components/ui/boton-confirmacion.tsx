@@ -102,7 +102,7 @@ export function BotonConfirmacion({
             </p>
           )}
           <div className="flex flex-wrap justify-end gap-2">
-            <Button type="button" variant="outline" className="min-h-11" disabled={pendiente}
+            <Button type="button" variant="outline" className="min-h-11" autoFocus disabled={pendiente}
               onClick={cerrarDialogo}>
               Cancelar
             </Button>

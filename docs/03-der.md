@@ -515,7 +515,7 @@ Escritura por funciones `private` (segunda barrera de permisos y alcance): `priv
 | `tamano_bytes` | `integer` | No | Máximo 10485760 |
 | `subido_por` | `uuid` | Sí | FK a `usuarios` |
 
-`clasificacion` es obligatoria y admite `PENDIENTE` (valor inicial, también para adjuntos históricos), `SENSIBLE` o `NO_SENSIBLE`. El `tipo_documento` de texto libre no determina el acceso. `private.clasificar_documento_legajo` aplica RN-EMP-13 y audita cambios efectivos. Los archivos no vencen automáticamente (ADR 0024); la eliminación manual por ADMIN o RRHH sigue pendiente de implementación.
+`clasificacion` es obligatoria y admite `PENDIENTE` (valor inicial, también para adjuntos históricos), `SENSIBLE` o `NO_SENSIBLE`. El `tipo_documento` de texto libre no determina el acceso. `private.clasificar_documento_legajo` aplica RN-EMP-13 y audita cambios efectivos. Los archivos no vencen automáticamente; ADMIN o RRHH pueden iniciar la eliminación manual (UC-79, ADR 0024).
 
 ## 5. Disciplina
 

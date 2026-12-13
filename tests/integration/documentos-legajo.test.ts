@@ -4,12 +4,14 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import { expect, it } from "vitest";
 import { crearAdjuntarDocumentoLegajo } from "@/application/personal/AdjuntarDocumentoLegajo";
+import { crearBorrarDocumento } from "@/application/shared/BorrarDocumento";
 import { idDe } from "@/domain/shared/Ids";
+import { DrizzleBorradoDocumento } from "@/infrastructure/persistence/drizzle/DrizzleBorradoDocumento";
 import { DrizzleRegistroDocumentosLegajo } from "@/infrastructure/persistence/drizzle/DrizzleRegistroDocumentosLegajo";
 import { ArchivosLegajoSupabase } from "@/infrastructure/storage/ArchivosLegajoSupabase";
 import { unUsuario } from "@/testing/usuario";
 
-it("UC-14: guarda metadatos en PostgreSQL y elimina de Storage el archivo si falla el guardado", async () => {
+it("UC-14 / UC-79: guarda, clasifica y elimina el documento del legajo", async () => {
   const { DATABASE_URL_TEST: propietario, DATABASE_URL_TEST_RRHH: aplicacion,
     SUPABASE_TEST_URL: url, SUPABASE_TEST_ADMIN_KEY: clave } = process.env;
   const local = (valor: string) => ["127.0.0.1", "localhost", "[::1]"].includes(new URL(valor).hostname);
@@ -98,6 +100,20 @@ it("UC-14: guarda metadatos en PostgreSQL y elimina de Storage el archivo si fal
     expect([...accesos]).toEqual([actor, titular].map((usuario) => ({
       usuario_id: usuario.id, datos_nuevos: { modo: "DESCARGA", empresa_id: usuario.empresaId },
     })));
+    const registroBorrado = new DrizzleBorradoDocumento(drizzle(app));
+    const destino = { tipo: "LEGAJO", objetivo: empleado, documento: idDocumento } as const;
+    const borradoSinRespuesta = crearBorrarDocumento(registroBorrado, async (ruta) => {
+      await borrar(ruta);
+      throw new Error("Se perdió la respuesta de Storage");
+    });
+    await expect(borradoSinRespuesta(actor, destino, "Duplicado")).rejects.toMatchObject({
+      codigo: "DOC-BORRADO-PENDIENTE",
+    });
+    expect(await registro.listar(titular, empleado)).toEqual([]);
+    expect(await registro.buscarParaDescarga(actor, empleado, idDocumento)).toBeNull();
+    await crearBorrarDocumento(registroBorrado, borrar)(actor, destino, "");
+    expect(await registro.listar(actor, empleado)).toEqual([]);
+    expect(await owner`select id from public.empleado_documentos where id = ${idDocumento}`).toHaveLength(0);
     await expect(crearAdjuntarDocumentoLegajo(registro, {
       subir: async () => {
         const ruta = await subir();
@@ -108,7 +124,7 @@ it("UC-14: guarda metadatos en PostgreSQL y elimina de Storage el archivo si fal
     })(actor, empleado, pdf)).rejects.toMatchObject({ codigo: "EMP-NO-ENCONTRADO" });
     const { data, error } = await cliente.storage.from("legajo-documentos").list(String(empleado));
     expect(error).toBeNull();
-    expect(data?.map(({ name }) => `${empleado}/${name}`)).toEqual([rutas[0]]);
+    expect(data).toEqual([]);
   } finally {
     try {
       await Promise.all(rutas.map((ruta) => archivos.borrar(ruta)));

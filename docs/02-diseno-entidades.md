@@ -346,6 +346,7 @@ Dos agregados:
 | Consultar legajo e historial | UC-13 | `personal:leer` | Un jefe ve solo su unidad; un empleado, solo su legajo. |
 | Adjuntar documento al legajo | UC-14 | `personal:escribir` | Valida tipo y tamaño antes de subir. El documento queda pendiente de clasificación (RN-EMP-13). |
 | Clasificar documento del legajo | UC-78 | `personal:escribir` (ADMIN y RRHH) | Cambia la clasificación a sensible o no sensible dentro de la empresa activa y audita el cambio efectivo (RN-EMP-13). |
+| Eliminar documentación laboral | UC-79 | `personal:escribir` para legajo; `faltas:justificar` para certificados (ADMIN y RRHH) | RN-DOC-01. |
 | RN-FAL-13 | El cruce de una falta muestra días y minutos con efecto en el sueldo separados del total faltado, según la condición guardada al registrarla (RN-FAL-04, ADR 0011) mientras no esté justificada; justificar o borrar la falta actualiza el cruce. | Dominio |
 
 ### Reglas de faltas contra la jornada y horas adicionales (M2.2)
@@ -554,6 +555,10 @@ La sanción guarda solo `VIGENTE` o `ANULADA`. "Vencida" se deriva comparando la
 | RN-FAL-09 | Las faltas con fecha en un período con planilla pagada no se modifican ni se borran. | Caso de uso |
 | RN-FAL-10 | Una falta se puede borrar mientras su período no tenga planilla pagada. Si hay un borrador, hay que regenerarlo. | Caso de uso |
 | RN-FAL-14 | Los certificados de una falta (documentos sensibles, ADR 0024) solo se pueden listar, ver y descargar con perfil `ADMIN` o `RRHH`, membresía y permiso de lectura correspondiente activos (`disciplina:leer`) sobre la empresa activa a la que pertenece la falta. Se conservan los permisos de carga de UC-18; adjuntar no habilita a listar, ver ni descargar, ni siquiera al titular sobre su propio adjunto. | Caso de uso, Base |
+
+### Borrado de documentación laboral
+
+**RN-DOC-01 (TK-72, ADR 0024).** Solo ADMIN o RRHH, con el permiso correspondiente en la empresa activa, puede iniciar manualmente el borrado de un documento del legajo o un certificado de falta. La solicitud requiere motivo. El adjunto deja de poder descargarse mientras se elimina su objeto privado; si la operación falla, se puede reintentar. Se auditan la solicitud y la confirmación, sin nombre, ruta ni contenido del archivo. El borrado de un certificado no altera la falta ni el resultado de la justificación. Para borrar una falta con certificados, primero hay que eliminar esos adjuntos por UC-79. No se admite eliminar una constancia vinculada a una entrega. Los archivos no vencen automáticamente.
 
 ### Reglas de sanciones
 

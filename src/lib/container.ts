@@ -71,6 +71,8 @@ import { crearJustificarFalta } from "@/application/disciplina/JustificarFalta";
 import { DrizzleJustificacionFalta } from "@/infrastructure/persistence/drizzle/DrizzleJustificacionFalta";
 import { CertificadosFaltasSupabase } from "@/infrastructure/storage/CertificadosFaltasSupabase";
 import { crearAdjuntarDocumentoLegajo } from "@/application/personal/AdjuntarDocumentoLegajo";
+import { crearBorrarDocumento } from "@/application/shared/BorrarDocumento";
+import { DrizzleBorradoDocumento } from "@/infrastructure/persistence/drizzle/DrizzleBorradoDocumento";
 import { DrizzleRegistroDocumentosLegajo } from "@/infrastructure/persistence/drizzle/DrizzleRegistroDocumentosLegajo";
 import { ArchivosLegajoSupabase } from "@/infrastructure/storage/ArchivosLegajoSupabase";
 import { crearGuardarEscalaAntiguedad } from "@/application/vacaciones/GestionarEscalaAntiguedad";
@@ -297,6 +299,13 @@ export function crearContenedor() {
     return new CertificadosFaltasSupabase(cliente.storage);
   };
   const registroJustificacion = () => new DrizzleJustificacionFalta(obtenerDb(), archivosCertificados());
+  const archivosLegajo = () => {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const clave = process.env.SUPABASE_SECRET_KEY;
+    if (!url || !clave) throw new Error("El almacenamiento de documentos no está configurado.");
+    const cliente = createClient(url, clave, { auth: { persistSession: false, autoRefreshToken: false } });
+    return new ArchivosLegajoSupabase(cliente.storage);
+  };
   const archivosLogo = () => {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const clave = process.env.SUPABASE_SECRET_KEY;
@@ -381,6 +390,10 @@ export function crearContenedor() {
         exigirPermiso(actor, "disciplina:leer");
         return registroJustificacion().certificados(actor, falta);
       },
+      borrarCertificado: (actor: ContextoUsuario, falta: IdDe<"Falta">, documento: string, { motivoConfidencial }: { motivoConfidencial: string }) =>
+        crearBorrarDocumento(new DrizzleBorradoDocumento(obtenerDb()), (ruta) => archivosCertificados().borrar(ruta))(
+          actor, { tipo: "CERTIFICADO", objetivo: falta, documento }, motivoConfidencial,
+        ),
       enlazarCertificado: async (actor: ContextoUsuario, falta: IdDe<"Falta">, adjunto: string, descargar: boolean) => {
         exigirPermiso(actor, "disciplina:leer");
         const archivo = await registroJustificacion().certificado(actor, falta, adjunto, descargar);
@@ -514,6 +527,10 @@ export function crearContenedor() {
         crearConsultarRecargos(new DrizzleRecargosHoras(obtenerDb()))(...args),
     },
     personal: {
+      borrarDocumentoLegajo: (actor: ContextoUsuario, empleado: EmpleadoId, documento: string, { motivoConfidencial }: { motivoConfidencial: string }) =>
+        crearBorrarDocumento(new DrizzleBorradoDocumento(obtenerDb()), (ruta) => archivosLegajo().borrar(ruta))(
+          actor, { tipo: "LEGAJO", objetivo: empleado, documento }, motivoConfidencial,
+        ),
       clasificarDocumentoLegajo: (actor: ContextoUsuario, empleado: EmpleadoId, documento: string, sensible: boolean) => {
         exigirPermiso(actor, "personal:escribir");
         return new DrizzleRegistroDocumentosLegajo(obtenerDb()).clasificar(actor, empleado, documento, sensible);
@@ -526,20 +543,12 @@ export function crearContenedor() {
         exigirPermiso(actor, "personal:leer");
         const datos = await new DrizzleRegistroDocumentosLegajo(obtenerDb()).buscarParaDescarga(actor, empleado, documento);
         if (!datos) return null;
-        const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-        const clave = process.env.SUPABASE_SECRET_KEY;
-        if (!url || !clave) throw new Error("El almacenamiento de documentos no está configurado.");
-        const cliente = createClient(url, clave, { auth: { persistSession: false, autoRefreshToken: false } });
-        return new ArchivosLegajoSupabase(cliente.storage).firmar(datos.ruta, datos.nombre);
+        return archivosLegajo().firmar(datos.ruta, datos.nombre);
       },
       adjuntarDocumentoLegajo: (...args: Parameters<ReturnType<typeof crearAdjuntarDocumentoLegajo>>) => {
-        const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-        const clave = process.env.SUPABASE_SECRET_KEY;
-        if (!url || !clave) throw new Error("El almacenamiento de documentos no está configurado.");
-        const cliente = createClient(url, clave, { auth: { persistSession: false, autoRefreshToken: false } });
         return crearAdjuntarDocumentoLegajo(
           new DrizzleRegistroDocumentosLegajo(obtenerDb()),
-          new ArchivosLegajoSupabase(cliente.storage),
+          archivosLegajo(),
         )(...args);
       },
       registrarBajaEmpleado: (...args: Parameters<ReturnType<typeof crearRegistrarBajaEmpleado>>) =>
