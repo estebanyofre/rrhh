@@ -1,8 +1,14 @@
 import { randomUUID } from "node:crypto";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import { expect, it } from "vitest";
 import { crearAutenticarPeticionMcp } from "@/infrastructure/mcp/autenticarPeticionMcp";
+import { crearManejadorMcp } from "@/infrastructure/mcp/manejadorMcp";
+import { resolverConfiguracionMcp } from "@/infrastructure/mcp/configuracionMcp";
+import { crearConsultarCalendario } from "@/application/liquidacion/CalendarioFeriados";
+import { DrizzleCalendarioFeriados } from "@/infrastructure/persistence/drizzle/DrizzleCalendarioFeriados";
 import { DrizzleLectorConexionMcp } from "@/infrastructure/persistence/drizzle/DrizzleLectorConexionMcp";
 import { DrizzleLectorContextoUsuario } from "@/infrastructure/persistence/drizzle/DrizzleLectorContextoUsuario";
 import { DrizzleGestionConexionesMcp } from "@/infrastructure/persistence/drizzle/DrizzleGestionConexionesMcp";
@@ -30,12 +36,12 @@ it("RN-MCP-01/02: autentica con evidencia vigente y corta la misma credencial al
     const actor = unUsuario({ perfil: "RRHH", id: usuario, empresaId: Number(membresia.empresa_id) });
     const gestor = new DrizzleGestionConexionesMcp(db);
     const clave = await gestor.crearClave(actor, sesion, {
-      nombre: "Prueba integración", integracion: "prueba", permisos: ["personal:leer"],
+      nombre: "Prueba integración", integracion: "prueba", permisos: ["personal:leer", "feriados:administrar"],
       escritura: false, expiraEn: null,
     });
     conexionId = clave.id;
     const [vista] = (await gestor.listarPropias(actor)).filter(({ id }) => id === conexionId);
-    expect(vista).toMatchObject({ id: clave.id, permisos: ["personal:leer"] });
+    expect(vista).toMatchObject({ id: clave.id, permisos: ["feriados:administrar", "personal:leer"] });
     expect(vista).not.toHaveProperty("secreto");
     expect(vista).not.toHaveProperty("huella_clave");
     const rotada = await gestor.rotarClave(actor, sesion, clave.id);
@@ -54,11 +60,48 @@ it("RN-MCP-01/02: autentica con evidencia vigente y corta la misma credencial al
     const bearer = `Bearer ${rotada.secreto}`;
     expect(await autenticar(bearer, "LECTURA")).toMatchObject({
       conexionId: clave.id,
-      actor: { id: usuario, empresaId: Number(membresia.empresa_id), permisos: new Set(["personal:leer"]) },
+      actor: { id: usuario, empresaId: Number(membresia.empresa_id), permisos: new Set(["personal:leer", "feriados:administrar"]) },
     });
     await expect(autenticar(bearer, "ESCRITURA")).rejects.toMatchObject({ codigo: "MCP-ESCRITURA-NO-AUTORIZADA" });
-    await gestor.revocar(actor, clave.id);
-    expect(await autenticar(bearer, "LECTURA")).toBeNull();
+
+    const configuracion = resolverConfiguracionMcp({
+      MCP_PUBLIC_URL: "http://127.0.0.1:13311/mcp",
+      NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54321",
+    });
+    if (!configuracion) throw new Error("Falta configuración del recurso de prueba");
+    await owner`
+      insert into public.calendario_empresa (empresa_id, fecha, nombre, tipo)
+      values (${membresia.empresa_id}, '2099-04-04', 'Feriado de integración MCP', 'FERIADO_NACIONAL')
+    `;
+    const manejar = crearManejadorMcp({
+      obtenerConfiguracion: () => configuracion,
+      autenticar: (authorization) => autenticar(authorization, "LECTURA"),
+      consultarCalendarioFeriados: crearConsultarCalendario(new DrizzleCalendarioFeriados(db)),
+    });
+    const cliente = new Client({ name: "prueba-rrhh", version: "1.0.0" });
+    const transporte = new StreamableHTTPClientTransport(new URL(configuracion.urlPublica), {
+      requestInit: { headers: { Authorization: bearer } },
+      fetch: (input, init) => manejar(new Request(input, init)),
+    });
+    try {
+      await cliente.connect(transporte);
+      expect((await cliente.listTools()).tools.map(({ name }) => name)).toEqual(["consultar_calendario_feriados"]);
+      const opciones = {
+        name: "consultar_calendario_feriados",
+        arguments: { desde: "2099-04-04", hasta: "2099-04-04" },
+      };
+      expect(await cliente.callTool(opciones)).toMatchObject({
+        structuredContent: { dias: [{ fecha: "2099-04-04", nombre: "Feriado de integración MCP" }] },
+      });
+
+      await gestor.revocar(actor, clave.id);
+      expect(await autenticar(bearer, "LECTURA")).toBeNull();
+      await expect(cliente.callTool(opciones)).rejects.toThrow();
+    } finally {
+      await cliente.close();
+      await owner`delete from public.calendario_empresa where empresa_id = ${membresia.empresa_id}
+        and fecha = '2099-04-04' and nombre = 'Feriado de integración MCP'`;
+    }
   } finally {
     try {
       if (conexionId) await owner`delete from private.conexiones_mcp where id = ${conexionId}`;
