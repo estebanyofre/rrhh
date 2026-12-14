@@ -22,6 +22,12 @@ export type LegajoDetalle = EmpleadoEnListado & {
   readonly porcentajeMt: number | null;
   /** TK-75 · RN-MIX-01: ¿hay validación de servicio independiente vigente hoy? */
   readonly servicioValidado: boolean;
+  /** TK-77 · RN-LEG-03/04: registración ante ARCA y fin del período de prueba. */
+  readonly registracionEstado: string;
+  readonly registracionConstancia: string | null;
+  readonly finPrueba: string | null;
+  /** TK-77 · RN-LEG-01: días de vínculos anteriores computables hoy (art. 18). */
+  readonly antiguedadReconocidaDias: number;
 };
 
 export function crearConsultarLegajo(lector: {

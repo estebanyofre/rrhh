@@ -12,6 +12,7 @@ describe("navegación lateral", () => {
       "Indicadores",
       "Seguridad",
       "Empleados",
+      "Pendientes",
       "Categorías",
       "Depósitos",
       "Artículos y equipos",
@@ -43,7 +44,7 @@ describe("navegación lateral", () => {
     const finanzas = navegacionVisible(new Set(PERMISOS_POR_PERFIL.FINANZAS), "FINANZAS");
 
     expect(rrhh.flatMap((grupo) => grupo.entradas).map((entrada) => entrada.href)).toEqual([
-      "/", "/indicadores", "/miperfil/seguridad", "/personal/empleados", "/personal/categorias", "/equipos/depositos", "/equipos/articulos", "/equipos/renovaciones", "/equipos/movimientos", "/disciplina/faltas", "/disciplina/sanciones",
+      "/", "/indicadores", "/miperfil/seguridad", "/personal/empleados", "/personal/pendientes", "/personal/categorias", "/equipos/depositos", "/equipos/articulos", "/equipos/renovaciones", "/equipos/movimientos", "/disciplina/faltas", "/disciplina/sanciones",
       "/disciplina/configuracion", "/vacaciones/solicitudes", "/vacaciones/calendario", "/vacaciones/configuracion", "/licencias/solicitudes", "/licencias/configuracion", "/liquidacion/conceptos", "/liquidacion/horas", "/liquidacion/horas-adicionales", "/liquidacion/planillas", "/liquidacion/recibos", "/liquidacion/servicios", "/administracion/establecimientos", "/administracion/usuarios",
     ]);
     expect(finanzas.flatMap((grupo) => grupo.entradas).map((entrada) => entrada.href)).toEqual(["/", "/indicadores", "/miperfil/seguridad", "/personal/empleados", "/vacaciones/calendario", "/liquidacion/conceptos", "/liquidacion/planillas", "/liquidacion/servicios"]);
@@ -66,6 +67,7 @@ describe("navegación lateral", () => {
       ["Indicadores", "indicadores"],
       ["Seguridad", "seguridad"],
       ["Empleados", "empleados"],
+      ["Pendientes", "pendientes"],
       ["Categorías", "categorias"],
       ["Depósitos", "depositos"],
       ["Artículos y equipos", "articulos"],

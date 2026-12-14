@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { bigint, check, date, pgSequence, pgTable, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { bigint, check, date, pgSequence, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { categorias } from "./categorias";
 import { formasPago } from "./formasPago";
 import { usuarios } from "./identidad";
@@ -32,6 +32,11 @@ export const empleados = pgTable("empleados", {
   aliasBancario: text("alias_bancario"),
   fechaIngreso: date("fecha_ingreso").notNull(),
   fechaEgreso: date("fecha_egreso"),
+  // TK-77 · RN-LEG-02/03: registración ante ARCA y fin del período de prueba.
+  registracionEstado: text("registracion_estado").notNull().default("PENDIENTE"),
+  registracionConstancia: text("registracion_constancia"),
+  registradaEn: timestamp("registrada_en", { withTimezone: true }),
+  finPrueba: date("fin_prueba"),
   motivoEgreso: text("motivo_egreso"),
   formaPagoDefaultId: bigint("forma_pago_default_id", { mode: "number" }).notNull()
     .references(() => formasPago.id, { onDelete: "restrict" }),

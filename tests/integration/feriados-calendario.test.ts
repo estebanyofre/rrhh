@@ -78,6 +78,8 @@ beforeAll(async () => {
 
 afterAll(async () => {
   if (empresaId > 0) {
+    await db.execute(sql`delete from public.certificados_entregados where empleado_id in (select id from public.empleados where empresa_id = ${empresaId}::bigint)`);
+    await db.execute(sql`delete from public.vinculos_empleado where empleado_id in (select id from public.empleados where empresa_id = ${empresaId}::bigint)`);
     await db.execute(sql`delete from public.pagos_servicio_independiente where empresa_id = ${empresaId}::bigint`);
     await db.execute(sql`delete from public.validaciones_servicio_independiente where empleado_id in (select id from public.empleados where empresa_id = ${empresaId}::bigint)`);
     await db.execute(sql`delete from public.solicitudes_licencia where empleado_id in (select id from public.empleados where empresa_id = ${empresaId}::bigint)`);

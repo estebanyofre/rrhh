@@ -68,6 +68,11 @@ import {
   crearDesactivarEstablecimiento, crearEstablecimiento, crearListarEstablecimientos,
 } from "@/application/personal/GestionarEstablecimientos";
 import { DrizzleAsignacionLaboral } from "@/infrastructure/persistence/drizzle/DrizzleAsignacionLaboral";
+import {
+  crearConsultarPendientesLegajo, crearGuardarConstanciaRegistracion,
+  crearRegistrarEntregaCertificado, crearRegistrarReingreso,
+} from "@/application/personal/GestionarVinculoLaboral";
+import { DrizzleVinculoLaboral } from "@/infrastructure/persistence/drizzle/DrizzleVinculoLaboral";
 import { DrizzleCatalogosDisciplina } from "@/infrastructure/persistence/drizzle/DrizzleCatalogosDisciplina";
 import { crearRegistrarFalta, crearRegistrarFaltaMcp } from "@/application/disciplina/RegistrarFalta";
 import { crearRevisarJustificacionMcp } from "@/application/disciplina/RevisarJustificacion";
@@ -672,6 +677,14 @@ export function crearContenedor() {
       },
       registrarBajaEmpleado: (...args: Parameters<ReturnType<typeof crearRegistrarBajaEmpleado>>) =>
         crearRegistrarBajaEmpleado(new DrizzleRegistroEmpleados(obtenerDb()))(...args),
+      registrarReingreso: (...args: Parameters<ReturnType<typeof crearRegistrarReingreso>>) =>
+        crearRegistrarReingreso(new DrizzleVinculoLaboral(obtenerDb()))(...args),
+      guardarConstanciaRegistracion: (...args: Parameters<ReturnType<typeof crearGuardarConstanciaRegistracion>>) =>
+        crearGuardarConstanciaRegistracion(new DrizzleVinculoLaboral(obtenerDb()))(...args),
+      registrarEntregaCertificado: (...args: Parameters<ReturnType<typeof crearRegistrarEntregaCertificado>>) =>
+        crearRegistrarEntregaCertificado(new DrizzleVinculoLaboral(obtenerDb()))(...args),
+      consultarPendientesLegajo: (...args: Parameters<ReturnType<typeof crearConsultarPendientesLegajo>>) =>
+        crearConsultarPendientesLegajo(new DrizzleVinculoLaboral(obtenerDb()))(...args),
       cambiarCategoriaEmpleado: (...args: Parameters<ReturnType<typeof crearCambiarCategoriaEmpleado>>) =>
         crearCambiarCategoriaEmpleado(new DrizzleRegistroEmpleados(obtenerDb()))(...args),
       cambiarUnidadEmpleado: (...args: Parameters<ReturnType<typeof crearCambiarUnidadEmpleado>>) =>
