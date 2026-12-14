@@ -2,9 +2,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SinPermiso } from "@/components/acceso/SinPermiso";
 import { FormularioAsignacionLaboral } from "@/components/personal/FormularioAsignacionLaboral";
+import { FormularioValidacionServicio } from "@/components/personal/FormularioValidacionServicio";
 import { idDe } from "@/domain/shared/Ids";
 import { crearContenedor } from "@/lib/container";
-import { guardarAsignacionLaboral } from "./acciones";
+import { guardarAsignacionLaboral, guardarValidacionServicio } from "./acciones";
 
 export const metadata = { title: "Asignar régimen laboral" };
 
@@ -37,6 +38,21 @@ export default async function AsignacionLaboralPage({ params }: PageProps<"/pers
         accion={guardarAsignacionLaboral.bind(null, id)}
         establecimientos={establecimientos}
       />
+      <section aria-labelledby="titulo-validacion-servicio" className="space-y-3 border-t pt-6">
+        <h2 id="titulo-validacion-servicio" className="text-xl font-semibold">Validación de servicio independiente</h2>
+        <p className="text-sm text-text-2">
+          Forma de pago actual: {legajo.formaPago ?? "—"}
+          {(legajo.porcentajeMt ?? 0) > 0 && (
+            <> · Monotributo {(legajo.porcentajeMt ?? 0).toLocaleString("es-AR")}%</>
+          )}
+          {legajo.servicioValidado
+            ? " · Validación vigente registrada."
+            : (legajo.porcentajeMt ?? 0) > 0
+              ? " · Sin validación vigente: las próximas liquidaciones con esta forma se bloquean (RN-MIX-02)."
+              : " · Sin validación (no hace falta mientras la forma sea 100 % dependencia)."}
+        </p>
+        <FormularioValidacionServicio accion={guardarValidacionServicio.bind(null, id)} />
+      </section>
     </section>
   );
 }

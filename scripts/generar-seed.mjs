@@ -55,6 +55,8 @@ const nombresDePermiso = {
   "licencias:administrar": "Administrar tipos de licencia y novedades",
   "licencias:leer": "Consultar licencias",
   "recibos:emitir": "Emitir recibos y registrar entregas",
+  "servicios:registrar": "Registrar pagos de servicios independientes",
+  "servicios:leer": "Consultar pagos de servicios independientes",
   "planilla:generar": "Generar planilla",
   "planilla:enviar": "Enviar planilla",
   "planilla:devolver": "Devolver planilla",

@@ -1048,6 +1048,18 @@ configuracionHorasExtraVigenteEn(historial, fecha)
 
 Operaciones del módulo: consultar mis recibos (UC-38, `planilla:leer` o legajo vinculado), emitir o reemitir (UC-90, `recibos:emitir`), listar líneas emitibles (UC-90, `recibos:emitir`) y registrar entrega manual o web (UC-91, `recibos:emitir` / descarga propia).
 
+### Reglas del reparto mixto y servicios independientes (TK-75, ADR 0031)
+
+| Regla | Texto | Dónde rige |
+|---|---|---|
+| RN-MIX-01 | La validación de servicio independiente es un registro por empleado con vigencia, fuente obligatoria (del estudio) y validado registrado por RRHH/ADMIN (`personal:escribir`). Una nueva validación cierra la abierta el día previo. | Dominio, Base |
+| RN-MIX-02 | Ninguna línea nueva con parte monotributista (mixta o 100 % monotributo) se genera sin validación vigente al inicio del período: la generación la bloquea indicando los legajos dudosos. La dependencia pura nunca la exige. | Dominio, Base |
+| RN-MIX-03 | El pago de un servicio independiente validado va por el circuito separado (`pagos_servicio_independiente`): fecha, importe en centavos y comprobante (tipo y número) obligatorios, sin aportes ni contribuciones y fuera de la planilla de sueldos. Sin validación vigente en su fecha, no se registra. | Caso de uso, Base |
+| RN-MIX-04 | El legajo con forma de pago con parte monotributista y sin validación vigente muestra la advertencia del caso dudoso (forma, porcentaje y estado), sin bloquear su operatoria general. | Caso de uso, Base |
+| RN-MIX-05 | Las líneas históricas conservan sus porcentajes congelados: nada se reclasifica ni se reescribe. La trazabilidad de una planilla vieja se conserva aunque hoy el legajo esté validado o no. | Base |
+
+Operaciones del módulo: registrar la validación (UC-92, `personal:escribir`), registrar y listar pagos de servicios (UC-93, `servicios:registrar`/`servicios:leer`).
+
 ## 9. Indicadores
 
 No tiene agregados. Son definiciones de lectura que la base calcula. Las vistas están en `03-der.md`.

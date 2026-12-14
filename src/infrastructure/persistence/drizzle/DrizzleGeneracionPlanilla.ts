@@ -14,6 +14,8 @@ import {
 import type { FormaPagoLinea } from "@/domain/liquidacion/FormaPagoLinea";
 import type { RecargoVigente } from "@/domain/liquidacion/PropuestaHoras";
 import { regenerarLineas } from "@/domain/liquidacion/RegenerarLineas";
+import { seleccionarFormaPagoLinea } from "@/domain/liquidacion/FormaPagoLinea";
+import { esCasoDudosoReparto } from "@/domain/liquidacion/RepartoMixto";
 import { resumirGeneracion } from "@/domain/liquidacion/ResumenGeneracion";
 import {
   calcularPresentismo, decisionConservada, type PropuestaPresentismo,
@@ -255,6 +257,29 @@ export class DrizzleGeneracionPlanilla {
         const conForma = empleados.map((empleado) => ({
           ...empleado, datos: { ...empleado.datos, formaPagoElegida: elegidas.get(empleado.empleadoId) ?? null },
         }));
+        // TK-75 · RN-MIX-02: ninguna línea nueva con parte monotributista sin
+        // validación de servicio independiente vigente al inicio del período.
+        // Sin planilla:generar manda la barrera de autorización existente.
+        if (actor.permisos.has("planilla:generar")) {
+          const [per] = await tx.execute<{ fechaDesde: string | null }>(sql`
+            select private.fecha_desde_periodo(${periodo}::bigint)::text as "fechaDesde"
+          `);
+          const [val] = await tx.execute<{ datos: number[] | null }>(sql`
+            select private.validaciones_servicio_vigentes(${per?.fechaDesde ?? null}::date) as datos
+          `);
+          const validados = new Set((val?.datos ?? []).map(Number));
+          const dudosos = conForma
+            .filter((empleado) => {
+              const forma = seleccionarFormaPagoLinea(
+                empleado.datos.formaPagoPredeterminada, empleado.datos.formaPagoElegida,
+              );
+              return esCasoDudosoReparto(forma, validados.has(empleado.empleadoId));
+            })
+            .map((empleado) => empleado.legajo);
+          if (dudosos.length > 0) {
+            throw new DomainError("MIX-FORMA-SIN-VALIDACION", { legajos: dudosos.join(", ") });
+          }
+        }
         // M4.2 · UC-46 (RN-LIQ-39 a 41): primero el cálculo sin presentismo;
         // la propuesta se deriva de ese bruto y de las faltas sobre las
         // jornadas programadas; una decisión previa se conserva salvo que

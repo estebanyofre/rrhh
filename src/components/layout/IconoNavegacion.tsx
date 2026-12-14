@@ -1,6 +1,7 @@
 import {
   ArrowRightLeft,
   Boxes,
+  Briefcase,
   Building2,
   CalendarCheck,
   CalendarDays,
@@ -47,6 +48,7 @@ const ICONOS: Record<IconoNavegacion, LucideIcon> = {
   licencias: CalendarCheck,
   configLicencias: SlidersHorizontal,
   recibosEmitir: FileCheck,
+  servicios: Briefcase,
   conceptos: Percent,
   horas: Clock,
   horasAdicionales: ClockPlus,

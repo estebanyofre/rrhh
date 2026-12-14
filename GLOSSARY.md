@@ -336,6 +336,18 @@ _Avoid_: Acuse automático, constancia de descarga (la descarga web sí registra
 Persona desvinculada cuyo legajo conserva las líneas pagadas. Su cuenta, si sigue activa, solo accede a sus propios recibos pagos.
 _Avoid_: Ex empleado con acceso total, usuario dado de baja.
 
+**Servicio independiente validado**:
+Servicio que una persona presta con autonomía real (sin subordinación), registrado por RRHH con la fuente del estudio contable y una vigencia. Recién entonces su parte monotributista puede liquidarse y sus pagos van por el circuito separado, con comprobante.
+_Avoid_: Monotributista (es la categoría fiscal, no la validación), empleado encubierto.
+
+**Caso dudoso**:
+Legajo cuya forma de pago tiene parte monotributista pero sin validación de servicio independiente vigente. Se muestra con advertencia visible y las próximas liquidaciones con esa forma se bloquean hasta regularizar.
+_Avoid_: Irregularidad automática (puede ser un error de carga), fraude confirmado.
+
+**Pago de servicio independiente**:
+Pago del circuito separado, con fecha, importe y comprobante, por fuera de la planilla de sueldos y sin aportes ni contribuciones.
+_Avoid_: Línea de planilla, sueldo en negro.
+
 ## Disciplina
 
 **Falta**:

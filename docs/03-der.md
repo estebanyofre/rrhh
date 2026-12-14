@@ -459,6 +459,10 @@ constraint empleado_unidad_negocio_sin_solape exclude using gist (
 
 `recibos_emitidos` guarda por línea pagada `empresa_id`, `linea_planilla_id`, `empleado_id`, `version` (única por línea), el `contenido` JSON completo del documento (snapshot del art. 138), su `huella` SHA-256 y quién/cuándo emitió. `recibos_entregas` guarda por recibo y empleado el `medio` (`WEB`, `CORREO`, `PAPEL`, único por recibo+empleado+medio), la `firma_modalidad` (`SIN_FIRMA`, `LECTURA_WEB`, `ESCRITA`), `incidencia`, quién la registró, `entregada_a` y `leida_en`. Ambas tienen RLS sin acceso directo; las operaciones (UC-90/91) van por funciones `private.*` (`emitir_recibo`, `listar_lineas_emitibles`, `registrar_entrega_manual`, `registrar_entrega_web`, `mis_recibos`) que exigen el permiso del módulo y quedan auditadas. `private.legajo_para_recibos` suma la rama de exempleado con egreso (RN-REC-04).
 
+### `validaciones_servicio_independiente` y `pagos_servicio_independiente` (TK-75)
+
+`validaciones_servicio_independiente` guarda por empleado `vigente_desde`/`vigente_hasta` (índice único parcial de una sola vigencia abierta), `fuente` obligatoria, `validado_por`, `motivo` y quién la registró (RN-MIX-01). `pagos_servicio_independiente` guarda por empresa y empleado `fecha`, `importe` en centavos mayor que cero, `comprobante_tipo`/`comprobante_numero` y `concepto` obligatorios (RN-MIX-03). Ambas tienen RLS sin acceso directo; las operaciones (UC-92/93) van por funciones `private.*` (`guardar_validacion_servicio`, `validaciones_servicio_vigentes`, `estado_servicio_independiente`, `registrar_pago_servicio`, `listar_pagos_servicio`) y quedan auditadas. `private.consultar_legajo` suma `forma_pago`, `porcentaje_mt` y `servicio_validado` para la advertencia del caso dudoso (RN-MIX-04), y `private.buscar_empleados_para_seleccion` suma el propósito `servicios` (solo legajos con validación vigente). La generación de planillas consulta `validaciones_servicio_vigentes` y bloquea las líneas nuevas con parte monotributista sin validar (RN-MIX-02); las líneas históricas no se tocan (RN-MIX-05).
+
 ### `categorias`
 
 | Columna | Tipo | Nulo | Notas |

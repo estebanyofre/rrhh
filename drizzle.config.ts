@@ -43,6 +43,7 @@ export default defineConfig({
     "./src/infrastructure/persistence/drizzle/schema/asignacionLaboral.ts",
     "./src/infrastructure/persistence/drizzle/schema/licencias.ts",
     "./src/infrastructure/persistence/drizzle/schema/recibos.ts",
+    "./src/infrastructure/persistence/drizzle/schema/serviciosIndependientes.ts",
   ],
   out: "./supabase/migrations",
   migrations: { prefix: "supabase" },
