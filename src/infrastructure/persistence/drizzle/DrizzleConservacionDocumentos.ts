@@ -43,13 +43,13 @@ export class DrizzleConservacionDocumentos implements
     return this.db.transaction(async (tx) => {
       await this.fijarContexto(tx, actor);
       const filas = await tx.execute<{
-        id: number | string; tipo: string; documento_id: number | string;
+        id: number | string; tipo_documento: string; documento_id: number | string;
         empleado_id: number | string; documento_nombre: string; motivo: string;
         creado_en: Date; levantado_en: Date | null; motivo_levantamiento: string | null;
       }>(sql`select * from private.listar_bloqueos_conservacion_documentos()`);
       return [...filas].map((fila) => ({
         id: Number(fila.id),
-        tipo: fila.tipo === "CERTIFICADO" ? "CERTIFICADO" : "LEGAJO",
+        tipo: fila.tipo_documento === "CERTIFICADO" ? "CERTIFICADO" : "LEGAJO",
         documentoId: Number(fila.documento_id),
         empleadoId: idDe<"Empleado">(Number(fila.empleado_id)),
         documentoNombre: fila.documento_nombre,

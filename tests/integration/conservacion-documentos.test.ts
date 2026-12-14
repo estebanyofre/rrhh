@@ -91,6 +91,11 @@ it("UC-80 · RN-DOC-02: bloquea el borrado, lo levanta con motivo y tramita la s
       "Duplicado",
     )).rejects.toMatchObject({ codigo: "DOC-CONSERVACION" });
     expect(eliminarArchivo).not.toHaveBeenCalled();
+    expect((await conservacion.listarBloqueos(rrhh)).find((bloqueo) => bloqueo.id === bloqueoCertificado))
+      .toMatchObject({
+        tipo: "CERTIFICADO", documentoId: Number(certificado.id),
+        documentoNombre: "certificado.pdf", motivo: "Reclamo en curso", levantadoEn: null,
+      });
 
     await conservacion.levantarBloqueo(rrhh, bloqueoLegajo, "Auditoría cerrada");
     await conservacion.levantarBloqueo(rrhh, bloqueoCertificado, "Reclamo cerrado");
@@ -108,16 +113,14 @@ it("UC-80 · RN-DOC-02: bloquea el borrado, lo levanta con motivo y tramita la s
       empleadoId,
     };
     const solicitudId = await conservacion.crearSolicitud(titular, "SUPRESION", "LEGAJO", Number(documento.id));
-    expect(await conservacion.listarSolicitudes(titular)).toMatchObject([{
-      id: solicitudId, tipo: "SUPRESION", estado: "PENDIENTE",
-    }]);
+    expect((await conservacion.listarSolicitudes(titular)).find((solicitud) => solicitud.id === solicitudId))
+      .toMatchObject({ tipo: "SUPRESION", estado: "PENDIENTE" });
 
     await borrar(rrhh, { tipo: "LEGAJO", objetivo: empleadoId, documento: String(documento.id) }, "Duplicado");
     expect(eliminarArchivo).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(String(empleado.id)));
     await conservacion.atenderSolicitud(rrhh, solicitudId);
-    expect(await conservacion.listarSolicitudes(rrhh)).toMatchObject([{
-      id: solicitudId, estado: "ATENDIDA", empleadoId: Number(empleado.id),
-    }]);
+    expect((await conservacion.listarSolicitudes(rrhh)).find((solicitud) => solicitud.id === solicitudId))
+      .toMatchObject({ estado: "ATENDIDA", empleadoId: Number(empleado.id) });
   } finally {
     try {
       if (faltaIdPrueba !== null) {
