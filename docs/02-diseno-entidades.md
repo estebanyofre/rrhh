@@ -763,6 +763,19 @@ interface VacacionesRepository {
 }
 ```
 
+### Reglas de licencias (TK-73, ADR 0029)
+
+| Regla | Texto | Dónde rige |
+|---|---|---|
+| RN-LIC-01 | Cada empresa tiene un catálogo editable de tipos de licencia (`codigo` único por empresa, nombre, unidad corridos/hábiles, días de referencia o variable, remunerada, exige certificado y categoría). Al crear la empresa se siembra el mínimo de la LCT (arts. 158, 177 y 208–210); el convenio aplicable puede mejorarlo (TK-70). Un tipo con solicitudes vivas no se desactiva. | Dominio, Base |
+| RN-LIC-02 | La solicitud propia (`licencias:solicitar`) y la carga autorizada (`licencias:cargar`) validan el rango y el solapamiento contra licencias vivas del empleado y contra sus vacaciones aprobadas. Un empleado o jefe solo pide para sí; RRHH/ADMIN cargan para cualquiera. La carga retroactiva es válida (enfermedad). | Dominio, Base |
+| RN-LIC-03 | La revisión aprueba o rechaza con motivo (`licencias:aprobar`, con el alcance por unidad del jefe). El tipo que exige certificado no se aprueba sin constancia de presentación y lo resuelve RRHH/ADMIN, nunca el jefe: la revisión del documento es humana. Al aprobar se revalida el solapamiento. | Caso de uso, Base |
+| RN-LIC-04 | El motivo es texto libre breve del solicitante y nunca el diagnóstico. El jefe de unidad solo ve datos operativos (empleado, tipo, fechas, estado y si hay certificado presentado), sin motivo. El adjunto documental sigue el régimen de documentos del legajo con clasificación sensible (TK-88). | Caso de uso, Base |
+| RN-LIC-05 | El empleado cancela su solicitud aprobada solo antes del inicio y la solicitada en cualquier momento; RRHH/ADMIN con `licencias:cargar` cancelan cargas autorizadas con la misma regla de inicio. Toda transición queda auditada. | Dominio, Base |
+| RN-LIC-06 | La novedad de inicio lista las licencias aprobadas que comienzan en un período, con su remuneración de referencia, para que el estudio las considere sin liquidar oficialmente. Una licencia aprobada no genera falta, descuento ni novedad de planilla duplicada, y no reclasifica registros anteriores (ADR 0029). | Caso de uso, Base |
+
+Operaciones del módulo: gestionar tipos (UC-85, `licencias:administrar`), solicitar o cargar (UC-86, `licencias:solicitar`/`licencias:cargar`), aprobar o rechazar (UC-87, `licencias:aprobar`), consultar novedades de inicio (UC-88, `licencias:administrar`) y cancelar (UC-89, `licencias:solicitar`).
+
 ## 8. Liquidación
 
 ### Modelo

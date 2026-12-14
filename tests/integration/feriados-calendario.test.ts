@@ -78,6 +78,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   if (empresaId > 0) {
+    await db.execute(sql`delete from public.solicitudes_licencia where empleado_id in (select id from public.empleados where empresa_id = ${empresaId}::bigint)`);
     await db.execute(sql`delete from public.empleados where empresa_id = ${empresaId}::bigint`);
     await db.execute(sql`delete from public.empresa_usuarios where empresa_id = ${empresaId}::bigint`);
     await db.execute(sql`delete from public.unidades_negocio where empresa_id = ${empresaId}::bigint`);
@@ -87,6 +88,7 @@ afterAll(async () => {
     await db.execute(sql`delete from public.conceptos where empresa_id = ${empresaId}::bigint`);
     await db.execute(sql`delete from public.escalas_antiguedad where empresa_id = ${empresaId}::bigint`);
     await db.execute(sql`delete from public.recargos_horas where empresa_id = ${empresaId}::bigint`);
+    await db.execute(sql`delete from public.tipos_licencia where empresa_id = ${empresaId}::bigint`);
     await db.execute(sql`delete from public.empresas where id = ${empresaId}::bigint`);
   }
   await db.execute(sql`delete from public.usuarios where id = ${usuarioId}::uuid`);

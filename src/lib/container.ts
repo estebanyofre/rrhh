@@ -112,6 +112,16 @@ import {
   crearDesactivarGrupoCobertura, crearConsultarConflictosCobertura,
 } from "@/application/vacaciones/GestionarGruposCobertura";
 import { crearConsultarAdvertenciaCobertura } from "@/application/vacaciones/AdvertenciaCobertura";
+import { crearCargarLicenciaAutorizada, crearSolicitarLicencia } from "@/application/licencias/SolicitarLicencia";
+import {
+  crearAprobarLicencia, crearCancelarLicencia, crearConsultarLicenciasPropias,
+  crearConsultarLicenciasRevision, crearRechazarLicencia,
+} from "@/application/licencias/ResolverLicencias";
+import {
+  crearDesactivarTipoLicencia, crearGuardarTipoLicencia, crearListarTiposLicencia,
+} from "@/application/licencias/GestionarTiposLicencia";
+import { crearConsultarNovedadesInicioLicencias } from "@/application/licencias/ConsultarNovedadesLicencias";
+import { DrizzleLicencias } from "@/infrastructure/persistence/drizzle/DrizzleLicencias";
 import { crearCargarTasaConcepto } from "@/application/liquidacion/GestionarConceptos";
 import {
   crearAsignarConcepto, crearCargarVigenciaConcepto, crearCrearConcepto,
@@ -498,6 +508,34 @@ export function crearContenedor() {
         crearConsultarConflictosCobertura(new DrizzleGruposCobertura(obtenerDb()))(...args),
       consultarAdvertenciaCobertura: (...args: Parameters<ReturnType<typeof crearConsultarAdvertenciaCobertura>>) =>
         crearConsultarAdvertenciaCobertura(new DrizzleSolicitudesVacaciones(obtenerDb()))(...args),
+    },
+    licencias: {
+      solicitarLicencia: (...args: Parameters<ReturnType<typeof crearSolicitarLicencia>>) =>
+        crearSolicitarLicencia(new DrizzleLicencias(obtenerDb()), () =>
+          new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Argentina/Buenos_Aires" }).format(new Date()),
+        )(...args),
+      cargarLicenciaAutorizada: (...args: Parameters<ReturnType<typeof crearCargarLicenciaAutorizada>>) =>
+        crearCargarLicenciaAutorizada(new DrizzleLicencias(obtenerDb()), () =>
+          new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Argentina/Buenos_Aires" }).format(new Date()),
+        )(...args),
+      aprobarLicencia: (...args: Parameters<ReturnType<typeof crearAprobarLicencia>>) =>
+        crearAprobarLicencia(new DrizzleLicencias(obtenerDb()))(...args),
+      rechazarLicencia: (...args: Parameters<ReturnType<typeof crearRechazarLicencia>>) =>
+        crearRechazarLicencia(new DrizzleLicencias(obtenerDb()))(...args),
+      cancelarLicencia: (...args: Parameters<ReturnType<typeof crearCancelarLicencia>>) =>
+        crearCancelarLicencia(new DrizzleLicencias(obtenerDb()))(...args),
+      consultarLicenciasRevision: (...args: Parameters<ReturnType<typeof crearConsultarLicenciasRevision>>) =>
+        crearConsultarLicenciasRevision(new DrizzleLicencias(obtenerDb()))(...args),
+      consultarLicenciasPropias: (...args: Parameters<ReturnType<typeof crearConsultarLicenciasPropias>>) =>
+        crearConsultarLicenciasPropias(new DrizzleLicencias(obtenerDb()))(...args),
+      guardarTipoLicencia: (...args: Parameters<ReturnType<typeof crearGuardarTipoLicencia>>) =>
+        crearGuardarTipoLicencia(new DrizzleLicencias(obtenerDb()))(...args),
+      desactivarTipoLicencia: (...args: Parameters<ReturnType<typeof crearDesactivarTipoLicencia>>) =>
+        crearDesactivarTipoLicencia(new DrizzleLicencias(obtenerDb()))(...args),
+      listarTiposLicencia: (...args: Parameters<ReturnType<typeof crearListarTiposLicencia>>) =>
+        crearListarTiposLicencia(new DrizzleLicencias(obtenerDb()))(...args),
+      consultarNovedadesInicioLicencias: (...args: Parameters<ReturnType<typeof crearConsultarNovedadesInicioLicencias>>) =>
+        crearConsultarNovedadesInicioLicencias(new DrizzleLicencias(obtenerDb()))(...args),
     },
     liquidacion: {
       guardarDiaCalendario: (...args: Parameters<ReturnType<typeof crearGuardarDiaCalendario>>) =>

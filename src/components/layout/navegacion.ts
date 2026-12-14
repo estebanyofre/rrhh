@@ -16,6 +16,8 @@ export type IconoNavegacion =
   | "solicitudes"
   | "calendario"
   | "configVacaciones"
+  | "licencias"
+  | "configLicencias"
   | "conceptos"
   | "horas"
   | "horasAdicionales"
@@ -86,6 +88,13 @@ const MENU: readonly GrupoNavegacion[] = [
       { href: "/vacaciones/solicitudes", etiqueta: "Solicitudes", icono: "solicitudes", permiso: ["vacaciones:solicitar", "vacaciones:aprobar"] },
       { href: "/vacaciones/calendario", etiqueta: "Calendario", icono: "calendario", permiso: ["vacaciones:aprobar", "reportes:vacaciones"] },
       { href: "/vacaciones/configuracion", etiqueta: "Configuración", icono: "configVacaciones", permiso: "vacaciones:administrar" },
+    ],
+  },
+  {
+    titulo: "Licencias",
+    entradas: [
+      { href: "/licencias/solicitudes", etiqueta: "Solicitudes", icono: "licencias", permiso: ["licencias:solicitar", "licencias:aprobar", "licencias:leer"] },
+      { href: "/licencias/configuracion", etiqueta: "Configuración", icono: "configLicencias", permiso: "licencias:administrar" },
     ],
   },
   {

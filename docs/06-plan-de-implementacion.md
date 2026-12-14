@@ -539,9 +539,21 @@ Depende de: TK-70. Cubre RN-VAC-05/06 reescritas y RN-VAC-17/18 · UC-24/25/84 (
 
 El comienzo en lunes/hábil (art. 151) y la temporada de verano cada tres años (art. 154) quedan contrastados pero fuera de esta pasada; la validación contra el convenio concreto sigue a cargo de RRHH y el estudio (TK-70, modelo genérico).
 
+### TK-73 · Licencias diferenciadas de faltas y vacaciones (issue #73)
+
+Depende de: TK-70 y TK-72 (cumplidas). Cubre RN-LIC-01 a 06 · UC-85 a 89 (ADR 0029). Contraste contra los arts. 158–161, 177 y 208–213 de la LCT: no existía ningún registro de licencias y toda ausencia especial caía en falta justificada.
+
+- [x] Catálogo de tipos por empresa editable (`licencias:administrar`), sembrado al crear la empresa con los mínimos de la LCT; tipos de referencia editables por RRHH según el convenio.
+- [x] Solicitud propia y carga autorizada con control de solapamiento contra licencias vivas y vacaciones aprobadas; estados auditados y cancelación propia/autorizada.
+- [x] Revisión humana: aprobación y rechazo con motivo; el tipo con certificado exige constancia presentada y lo resuelve RRHH, nunca el jefe, que solo ve datos operativos (sin motivo ni diagnóstico).
+- [x] Novedades de licencias aprobadas que comienzan en un período (UC-88) para el estudio, sin generar faltas, descuentos ni novedades duplicadas; los registros anteriores no se reclasifican.
+- [x] Verificado con pgTAP (28 comprobaciones: licencia paga, enfermedad con y sin certificado, solapamiento, rechazo, jefe sin motivo, cancelación y semilla por empresa) y `npm run check`.
+
+Quedan fuera de esta pasada: el plazo monetario del art. 208 por antigüedad y cargas (llega con la liquidación), el adjunto del certificado desde la solicitud, la excedencia por maternidad y las herramientas MCP.
+
 ## 5. Lo que queda fuera de este plan
 
-Siguen fuera del alcance de la primera versión: SAC, horas extras, licencias, feriados, exportaciones impositivas, y los módulos del prompt que no existen en este sistema. (Más de una empresa dejó de estar fuera de alcance con TK-39.)
+Siguen fuera del alcance de la primera versión: SAC, horas extras, feriados, exportaciones impositivas, y los módulos del prompt que no existen en este sistema. (Más de una empresa dejó de estar fuera de alcance con TK-39; las licencias entraron con TK-73.)
 
 ## 6. Cómo se inicia
 

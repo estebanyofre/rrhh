@@ -203,6 +203,7 @@ it("UC-30/UC-31 · RN-LIQ-08/15/19/21/22 · RN-FAL-10: genera, edita y regenera 
         await tx`delete from public.planillas where periodo_id in (select id from public.periodos_liquidacion where empresa_id = ${empresa.id})`;
         await tx`delete from public.periodos_liquidacion where empresa_id = ${empresa.id}`;
         await tx`delete from public.faltas where empleado_id in (select id from public.empleados where dni = ${dni})`;
+        await tx`delete from public.solicitudes_licencia where empleado_id in (select id from public.empleados where dni = ${dni})`;
         await tx`delete from public.empleados where dni = ${dni}`;
         await tx`delete from public.usuario_unidad_negocio
           where unidad_negocio_id in (select id from public.unidades_negocio where empresa_id = ${empresa.id})`;
@@ -214,6 +215,7 @@ it("UC-30/UC-31 · RN-LIQ-08/15/19/21/22 · RN-FAL-10: genera, edita y regenera 
         await tx`delete from public.formas_pago where empresa_id = ${empresa.id}`;
         await tx`delete from public.conceptos where empresa_id = ${empresa.id}`;
         await tx`delete from public.escalas_antiguedad where empresa_id = ${empresa.id}`;
+        await tx`delete from public.tipos_licencia where empresa_id = ${empresa.id}`;
         await tx`delete from public.empresas where id = ${empresa.id}`;
       });
     } finally {
@@ -461,6 +463,7 @@ it("TK-67 · UC-30 · RN-LIQ-26: las horas extra entran al bruto y el detalle fa
         await tx`alter table public.planillas enable trigger proteger_planilla_pagada`;
         await tx`delete from public.planillas where periodo_id in (select id from public.periodos_liquidacion where empresa_id = ${empresa.id})`;
         await tx`delete from public.cargas_horarias where empleado_id in (select id from public.empleados where dni in (${dni}, ${dni2}, ${dni3}, ${dni4}))`;
+        await tx`delete from public.solicitudes_licencia where empleado_id in (select id from public.empleados where dni in (${dni}, ${dni2}, ${dni3}, ${dni4}))`;
         await tx`delete from public.periodos_liquidacion where empresa_id = ${empresa.id}`;
         await tx`delete from public.empleados where dni in (${dni}, ${dni2}, ${dni3}, ${dni4})`;
         await tx`delete from public.empresa_usuarios where empresa_id = ${empresa.id}`;
@@ -471,6 +474,7 @@ it("TK-67 · UC-30 · RN-LIQ-26: las horas extra entran al bruto y el detalle fa
         await tx`delete from public.formas_pago where empresa_id = ${empresa.id}`;
         await tx`delete from public.conceptos where empresa_id = ${empresa.id}`;
         await tx`delete from public.escalas_antiguedad where empresa_id = ${empresa.id}`;
+        await tx`delete from public.tipos_licencia where empresa_id = ${empresa.id}`;
         await tx`delete from public.empresas where id = ${empresa.id}`;
       });
     } finally {
