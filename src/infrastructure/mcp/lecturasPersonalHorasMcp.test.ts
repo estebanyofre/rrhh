@@ -345,6 +345,9 @@ describe("registrarLecturasPersonalHorasMcp (TK-89)", () => {
       ...empleadoEnListado("30111222"),
       telefono: "11-5555-0001",
       regimenLaboral: null,
+      formaPago: null,
+      porcentajeMt: null,
+      servicioValidado: false,
       historia: [{
         id: "unidad-1", tipo: "UNIDAD", nombre: "Planta", desde: "2024-02-01", hasta: null,
       }],

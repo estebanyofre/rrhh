@@ -79,6 +79,9 @@ it("T7.2 · UC-25: aprobar y rechazar avisan al correo del legajo con rrhh_app",
           (select id from public.empleados where email = 'ana.aviso@example.com')`;
         await tx`delete from public.vacaciones_saldos where empleado_id in
           (select id from public.empleados where email = 'ana.aviso@example.com')`;
+        await tx`delete from public.pagos_servicio_independiente where empresa_id = ${empresa.id}`;
+        await tx`delete from public.validaciones_servicio_independiente where empleado_id in
+          (select id from public.empleados where email = 'ana.aviso@example.com')`;
         await tx`delete from public.solicitudes_licencia where empleado_id in
           (select id from public.empleados where email = 'ana.aviso@example.com')`;
         await tx`delete from public.empleados where email = 'ana.aviso@example.com'`;

@@ -563,6 +563,16 @@ Depende de: TK-70. Cubre RN-REC-01 a 05 · UC-38/90/91 (ADR 0030). Contraste con
 
 Quedan fuera de esta pasada: la firma digital certificada con proveedor, la importación del PDF del estudio y el envío masivo por correo.
 
+### TK-75 · Reparto mixto y circuito de servicios independientes (issue #75)
+
+Depende de: TK-70 (cumplida). Cubre RN-MIX-01 a 05 · UC-92/93 (ADR 0031). Decisiones del dueño: exigir validación registrada para toda línea nueva con parte monotributista, validada por RRHH con fuente del estudio.
+
+- [x] Validación por legajo con vigencia, fuente obligatoria y responsable; cierra la anterior el día previo (sin reclasificar a nadie).
+- [x] Bloqueo en la generación de líneas nuevas mixtas o 100 % monotributo sin validación vigente al inicio del período, indicando los legajos; la dependencia pura no se afecta.
+- [x] Circuito separado de pagos de servicios independientes con comprobante (fecha, importe en centavos, tipo y número), sin aportes, consultable por Finanzas; sin validación vigente en su fecha no se registra.
+- [x] Advertencia del caso dudoso en el legajo (forma, porcentaje monotributista y estado de validación).
+- [x] Verificado con pgTAP (dependiente, validado, dudoso bloqueado en generación vía dominio, histórico intacto) y `npm run check`; las planillas históricas se conservan tal cual.
+
 ## 5. Lo que queda fuera de este plan
 
 Siguen fuera del alcance de la primera versión: SAC, horas extras, feriados, exportaciones impositivas, y los módulos del prompt que no existen en este sistema. (Más de una empresa dejó de estar fuera de alcance con TK-39; las licencias entraron con TK-73.)

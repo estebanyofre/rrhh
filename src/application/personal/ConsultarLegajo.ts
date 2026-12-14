@@ -17,6 +17,11 @@ export type LegajoDetalle = EmpleadoEnListado & {
   readonly telefono: string | null;
   /** TK-70 · RN-LAB-03: régimen laboral vigente; null = advertencia visible. */
   readonly regimenLaboral: string | null;
+  /** TK-75 · RN-MIX-04: forma de pago predeterminada y su parte monotributista. */
+  readonly formaPago: string | null;
+  readonly porcentajeMt: number | null;
+  /** TK-75 · RN-MIX-01: ¿hay validación de servicio independiente vigente hoy? */
+  readonly servicioValidado: boolean;
 };
 
 export function crearConsultarLegajo(lector: {

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { EstadoAsignacionLaboral } from "@/components/personal/FormularioAsignacionLaboral";
+import type { EstadoValidacionServicio } from "@/components/personal/FormularioValidacionServicio";
 import { DomainError } from "@/domain/shared/DomainError";
 import { idDe } from "@/domain/shared/Ids";
 import { crearContenedor } from "@/lib/container";
@@ -77,4 +78,43 @@ export async function guardarAsignacionLaboral(
   revalidatePath("/personal/empleados");
   revalidatePath(`/personal/empleados/${id}`);
   redirect(`/personal/empleados/${id}?vista=historia`);
+}
+
+/** TK-75 · UC-92: registra la validación del servicio independiente (RN-MIX-01). */
+export async function guardarValidacionServicio(
+  id: number, _: EstadoValidacionServicio, form: FormData,
+): Promise<EstadoValidacionServicio> {
+  const { sesion, liquidacion } = crearContenedor();
+  const actor = await sesion.actual();
+  if (!actor?.permisos.has("personal:escribir")) return { error: "No tenés permiso para registrar la validación." };
+  if (!Number.isSafeInteger(id) || id <= 0) return { error: "El legajo no es válido." };
+  const texto = (campo: string) => {
+    const valor = form.get(campo);
+    return typeof valor === "string" ? valor : "";
+  };
+  const vigenteDesde = texto("vigenteDesde");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(vigenteDesde)) return { error: "Ingresá una fecha de inicio válida." };
+  try {
+    await liquidacion.guardarValidacionServicio(actor, idDe<"Empleado">(id), {
+      vigenteDesde,
+      fuente: texto("fuente"),
+      validadoPor: texto("validadoPor") || null,
+      motivo: texto("motivo") || null,
+    });
+  } catch (error) {
+    if (!(error instanceof DomainError)) throw error;
+    switch (error.codigo) {
+      case "MIX-FUENTE-REQUERIDA":
+        return { error: "La fuente de la validación (p. ej. el dictamen del estudio) es obligatoria." };
+      case "EMP-VIGENCIA-SOLAPADA":
+        return { error: "La fecha debe ser posterior al ingreso y al inicio de la validación abierta." };
+      case "AUT-SIN-PERMISO":
+      case "EMP-NO-ENCONTRADO":
+        return { error: "No podés registrar la validación de este legajo." };
+      default: throw error;
+    }
+  }
+  revalidatePath(`/personal/empleados/${id}`);
+  revalidatePath(`/personal/empleados/${id}/asignacion-laboral`);
+  return { guardada: true };
 }

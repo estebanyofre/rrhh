@@ -30,6 +30,7 @@ describe("navegación lateral", () => {
       "Horas adicionales",
       "Planillas",
       "Recibos de haberes",
+      "Servicios independientes",
       "Empresa",
       "Unidades de negocio",
       "Establecimientos",
@@ -43,9 +44,9 @@ describe("navegación lateral", () => {
 
     expect(rrhh.flatMap((grupo) => grupo.entradas).map((entrada) => entrada.href)).toEqual([
       "/", "/indicadores", "/miperfil/seguridad", "/personal/empleados", "/personal/categorias", "/equipos/depositos", "/equipos/articulos", "/equipos/renovaciones", "/equipos/movimientos", "/disciplina/faltas", "/disciplina/sanciones",
-      "/disciplina/configuracion", "/vacaciones/solicitudes", "/vacaciones/calendario", "/vacaciones/configuracion", "/licencias/solicitudes", "/licencias/configuracion", "/liquidacion/conceptos", "/liquidacion/horas", "/liquidacion/horas-adicionales", "/liquidacion/planillas", "/liquidacion/recibos", "/administracion/establecimientos", "/administracion/usuarios",
+      "/disciplina/configuracion", "/vacaciones/solicitudes", "/vacaciones/calendario", "/vacaciones/configuracion", "/licencias/solicitudes", "/licencias/configuracion", "/liquidacion/conceptos", "/liquidacion/horas", "/liquidacion/horas-adicionales", "/liquidacion/planillas", "/liquidacion/recibos", "/liquidacion/servicios", "/administracion/establecimientos", "/administracion/usuarios",
     ]);
-    expect(finanzas.flatMap((grupo) => grupo.entradas).map((entrada) => entrada.href)).toEqual(["/", "/indicadores", "/miperfil/seguridad", "/personal/empleados", "/vacaciones/calendario", "/liquidacion/conceptos", "/liquidacion/planillas"]);
+    expect(finanzas.flatMap((grupo) => grupo.entradas).map((entrada) => entrada.href)).toEqual(["/", "/indicadores", "/miperfil/seguridad", "/personal/empleados", "/vacaciones/calendario", "/liquidacion/conceptos", "/liquidacion/planillas", "/liquidacion/servicios"]);
   });
 
   it("UC-01: un empleado ve el menú corto, sin títulos de grupo", () => {
@@ -84,6 +85,7 @@ describe("navegación lateral", () => {
       ["Planillas", "planillas"],
       ["Mis recibos", "recibos"],
       ["Recibos de haberes", "recibosEmitir"],
+      ["Servicios independientes", "servicios"],
       ["Empresa", "empresa"],
       ["Unidades de negocio", "unidades"],
       ["Establecimientos", "establecimientos"],

@@ -114,6 +114,16 @@ export default async function LegajoPage({ params, searchParams }: PageProps<"/p
           el convenio y el establecimiento cuando estén validados (RN-LAB-03).
         </p>
       )}
+      {(vista === "resumen" || vista === "datos") && !legajo.fechaEgreso && (legajo.porcentajeMt ?? 0) > 0 && !legajo.servicioValidado && (
+        <p className="rounded-lg border bg-lavender px-4 py-3 text-sm">
+          Forma de pago con parte monotributista sin validación de servicio independiente. Las próximas
+          liquidaciones con esa forma se bloquean hasta registrar la validación con la fuente del estudio
+          (RN-MIX-02/04).
+          {actor.permisos.has("personal:escribir") && (
+            <> <Link href={`${ruta}/asignacion-laboral`} className="text-purple underline">Registrar validación</Link></>
+          )}
+        </p>
+      )}
       <nav aria-label="Secciones del legajo" className="border-b">
         <ul className="flex flex-wrap gap-2">
           {vistas.filter(({ clave }) => {

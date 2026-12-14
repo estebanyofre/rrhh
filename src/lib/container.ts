@@ -143,6 +143,10 @@ import {
   crearEmitirRecibo, crearListarLineasEmitibles, crearRegistrarEntregaManual, crearRegistrarEntregaWeb,
 } from "@/application/liquidacion/EmitirRecibo";
 import { DrizzleRecibos } from "@/infrastructure/persistence/drizzle/DrizzleRecibos";
+import {
+  crearGuardarValidacionServicio, crearListarPagosServicio, crearRegistrarPagoServicio,
+} from "@/application/liquidacion/GestionarServiciosIndependientes";
+import { DrizzleServiciosIndependientes } from "@/infrastructure/persistence/drizzle/DrizzleServiciosIndependientes";
 import { correoVacacionesDesdeEntorno } from "@/infrastructure/correo/CorreoSmtpVacaciones";
 import type { ProveedorCorreoVacaciones } from "@/application/vacaciones/ResolverSolicitudesVacaciones";
 import { DrizzleInicio } from "@/infrastructure/persistence/drizzle/DrizzleInicio";
@@ -568,6 +572,12 @@ export function crearContenedor() {
         crearRegistrarEntregaManual(new DrizzleRecibos(obtenerDb()))(...args),
       registrarEntregaWeb: (...args: Parameters<ReturnType<typeof crearRegistrarEntregaWeb>>) =>
         crearRegistrarEntregaWeb(new DrizzleRecibos(obtenerDb()))(...args),
+      guardarValidacionServicio: (...args: Parameters<ReturnType<typeof crearGuardarValidacionServicio>>) =>
+        crearGuardarValidacionServicio(new DrizzleServiciosIndependientes(obtenerDb()))(...args),
+      registrarPagoServicio: (...args: Parameters<ReturnType<typeof crearRegistrarPagoServicio>>) =>
+        crearRegistrarPagoServicio(new DrizzleServiciosIndependientes(obtenerDb()))(...args),
+      listarPagosServicio: (...args: Parameters<ReturnType<typeof crearListarPagosServicio>>) =>
+        crearListarPagosServicio(new DrizzleServiciosIndependientes(obtenerDb()))(...args),
       confirmarPagoPlanilla: (...args: Parameters<ReturnType<typeof crearConfirmarPagoPlanilla>>) =>
         crearConfirmarPagoPlanilla(new DrizzleGeneracionPlanilla(obtenerDb()))(...args),
       transicionarPlanilla: (...args: Parameters<ReturnType<typeof crearTransicionarPlanilla>>) =>

@@ -111,6 +111,8 @@ Admin tiene todos los permisos **de su empresa**. El perfil se asigna por membre
 | UC-89 | Cancelar una solicitud de licencia | Empleado, RRHH, Admin | `licencias:solicitar` |
 | UC-90 | Emitir o reemitir el recibo de una línea pagada | RRHH, Admin | `recibos:emitir` |
 | UC-91 | Registrar la entrega de un recibo emitido | RRHH, Admin (manual) / Empleado (descarga web) | `recibos:emitir` / `planilla:leer` |
+| UC-92 | Registrar la validación de servicio independiente de un legajo | RRHH, Admin | `personal:escribir` |
+| UC-93 | Registrar y consultar pagos de servicios independientes | RRHH, Admin, Finanzas (consulta) | `servicios:registrar` / `servicios:leer` |
 | UC-74 | Liquidar horas extra en la planilla | RRHH | `planilla:generar` |
 
 UC-47 a UC-52 (TK-19) manejan entregas, equipos, depósitos y renovaciones separados de los datos personales (RN-EQU-01 a RN-EQU-12). Solo Admin y RRHH operan; un jefe solo consulta sus unidades y un empleado solo su legajo. Finanzas no accede por tener `personal:leer`. La constancia de entrega de ropa/EPP (Resolución SRT 299/2011) puede enlazarse a un documento del legajo; el circuito formal con Higiene y Seguridad se acuerda antes de producción.

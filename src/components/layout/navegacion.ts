@@ -19,6 +19,7 @@ export type IconoNavegacion =
   | "licencias"
   | "configLicencias"
   | "recibosEmitir"
+  | "servicios"
   | "conceptos"
   | "horas"
   | "horasAdicionales"
@@ -107,6 +108,7 @@ const MENU: readonly GrupoNavegacion[] = [
       { href: "/liquidacion/planillas", etiqueta: "Planillas", icono: "planillas", permiso: ["planilla:generar", "planilla:devolver"] },
       { href: "/miperfil/recibos", etiqueta: "Mis recibos", icono: "recibos", permiso: "planilla:leer" },
       { href: "/liquidacion/recibos", etiqueta: "Recibos de haberes", icono: "recibosEmitir", permiso: "recibos:emitir" },
+      { href: "/liquidacion/servicios", etiqueta: "Servicios independientes", icono: "servicios", permiso: ["servicios:registrar", "servicios:leer"] },
     ],
   },
   {

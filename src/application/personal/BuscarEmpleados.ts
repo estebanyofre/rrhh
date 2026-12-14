@@ -3,7 +3,7 @@ import { exigirPermiso } from "@/application/shared/Autorizacion";
 import type { ContextoUsuario } from "@/application/shared/ContextoUsuario";
 
 /** Formularios que seleccionan un empleado (M1.1). Cada propósito tiene su permiso, alcance y elegibilidad. */
-export type PropositoBusquedaEmpleado = "faltas" | "sanciones" | "horas" | "vacaciones" | "invitacion" | "licencias";
+export type PropositoBusquedaEmpleado = "faltas" | "sanciones" | "horas" | "vacaciones" | "invitacion" | "licencias" | "servicios";
 
 export interface OpcionEmpleadoBusqueda {
   readonly id: string;
@@ -22,7 +22,7 @@ export interface ResultadoBusquedaEmpleados {
 export const TAMANO_PAGINA_BUSQUEDA_EMPLEADOS = 10;
 
 export const PROPOSITOS_BUSQUEDA_EMPLEADO: readonly PropositoBusquedaEmpleado[] = [
-  "faltas", "sanciones", "horas", "vacaciones", "invitacion", "licencias",
+  "faltas", "sanciones", "horas", "vacaciones", "invitacion", "licencias", "servicios",
 ];
 
 export function esPropositoBusquedaEmpleado(valor: unknown): valor is PropositoBusquedaEmpleado {
@@ -53,6 +53,9 @@ function exigirPermisoParaProposito(actor: ContextoUsuario, proposito: Proposito
       return;
     case "licencias":
       exigirPermiso(actor, "licencias:cargar");
+      return;
+    case "servicios":
+      exigirPermiso(actor, "servicios:registrar");
       return;
     case "invitacion":
       exigirPermiso(actor, "usuarios:administrar");
