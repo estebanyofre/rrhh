@@ -29,6 +29,7 @@ describe("navegación lateral", () => {
       "Planillas",
       "Empresa",
       "Unidades de negocio",
+      "Establecimientos",
       "Usuarios",
     ]);
   });
@@ -39,7 +40,7 @@ describe("navegación lateral", () => {
 
     expect(rrhh.flatMap((grupo) => grupo.entradas).map((entrada) => entrada.href)).toEqual([
       "/", "/indicadores", "/miperfil/seguridad", "/personal/empleados", "/personal/categorias", "/equipos/depositos", "/equipos/articulos", "/equipos/renovaciones", "/equipos/movimientos", "/disciplina/faltas", "/disciplina/sanciones",
-      "/disciplina/configuracion", "/vacaciones/solicitudes", "/vacaciones/calendario", "/vacaciones/configuracion", "/liquidacion/conceptos", "/liquidacion/horas", "/liquidacion/horas-adicionales", "/liquidacion/planillas", "/administracion/usuarios",
+      "/disciplina/configuracion", "/vacaciones/solicitudes", "/vacaciones/calendario", "/vacaciones/configuracion", "/liquidacion/conceptos", "/liquidacion/horas", "/liquidacion/horas-adicionales", "/liquidacion/planillas", "/administracion/establecimientos", "/administracion/usuarios",
     ]);
     expect(finanzas.flatMap((grupo) => grupo.entradas).map((entrada) => entrada.href)).toEqual(["/", "/indicadores", "/miperfil/seguridad", "/personal/empleados", "/vacaciones/calendario", "/liquidacion/conceptos", "/liquidacion/planillas"]);
   });
@@ -79,6 +80,7 @@ describe("navegación lateral", () => {
       ["Mis recibos", "recibos"],
       ["Empresa", "empresa"],
       ["Unidades de negocio", "unidades"],
+      ["Establecimientos", "establecimientos"],
       ["Usuarios", "usuarios"],
     ]);
     expect(new Set(entradas.map((entrada) => entrada.icono)).size).toBe(entradas.length);

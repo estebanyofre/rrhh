@@ -519,6 +519,15 @@ Depende de: todo el sistema actual (reemplaza `RN-ORG-08`). Cubre UC-53 a UC-58 
 - [x] Plataforma del super admin: estadísticas agregadas, crear empresa + primer administrador, suspender/reactivar, script de arranque del super admin.
 - [x] Interfaz de cambio de empresa; recorrido verificado en integración (RLS/contexto con `rrhh_app`), pgTAP y recorrido autenticado con navegador contra el Supabase local (super admin crea empresa, aceptación de invitación, cambio de empresa, invitación cruzada y rechazo, suspensión/reactivación).
 
+### TK-70 · Régimen laboral piloto y vigencias por establecimiento (issue #70)
+
+Depende de: — (raíz de los tickets laborales #71 y #73–#83). Cubre UC-82/83 · RN-LAB-01 a RN-LAB-05 (ADR 0027). Piloto genérico sin convenio fijo en código: RRHH prepara novedades para el estudio y valida establecimientos; el estudio valida convenio y acuerdos. Sin asignación vigente el legajo advierte y sigue operable.
+
+- [x] Especificación: ADR 0027, glosario (establecimiento, régimen laboral, convenio, asignación laboral), RN-LAB-01…05, UC-82/83, DER y menú de Administración.
+- [x] Establecimientos por empresa con alta, listado y desactivación bloqueada con asignaciones vigentes; asignación laboral histórica por legajo con régimen, convenio/establecimiento opcionales, fuente obligatoria y vigencia que cierra la anterior el día previo.
+- [x] Advertencia visible en el legajo sin asignación vigente (RN-LAB-03) sin bloquear la operatoria; historia del legajo con eventos laborales (UC-13).
+- [x] Verificado con pgTAP (21 comprobaciones: dos empresas, cambio de convenio entre períodos, inicio solapado, historial, permisos) y `npm run check` completo. La carga histórica del piloto (actividad, jurisdicción, convenios) queda a cargo de RRHH y el estudio en la puesta en marcha; el sistema no la supone.
+
 ## 5. Lo que queda fuera de este plan
 
 Siguen fuera del alcance de la primera versión: SAC, horas extras, licencias, feriados, exportaciones impositivas, y los módulos del prompt que no existen en este sistema. (Más de una empresa dejó de estar fuera de alcance con TK-39.)

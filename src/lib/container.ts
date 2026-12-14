@@ -63,6 +63,11 @@ import { crearEditarEmpleado, crearEditarEmpleadoMcp } from "@/application/perso
 import { crearCambiarUnidadEmpleado, crearCambiarUnidadEmpleadoMcp } from "@/application/personal/CambiarUnidadEmpleado";
 import { crearCambiarCategoriaEmpleado, crearCambiarCategoriaEmpleadoMcp } from "@/application/personal/CambiarCategoriaEmpleado";
 import { crearRegistrarBajaEmpleado } from "@/application/personal/RegistrarBajaEmpleado";
+import { crearAsignarRegimenLaboral } from "@/application/personal/AsignarRegimenLaboral";
+import {
+  crearDesactivarEstablecimiento, crearEstablecimiento, crearListarEstablecimientos,
+} from "@/application/personal/GestionarEstablecimientos";
+import { DrizzleAsignacionLaboral } from "@/infrastructure/persistence/drizzle/DrizzleAsignacionLaboral";
 import { DrizzleCatalogosDisciplina } from "@/infrastructure/persistence/drizzle/DrizzleCatalogosDisciplina";
 import { crearRegistrarFalta, crearRegistrarFaltaMcp } from "@/application/disciplina/RegistrarFalta";
 import { crearRevisarJustificacionMcp } from "@/application/disciplina/RevisarJustificacion";
@@ -593,6 +598,14 @@ export function crearContenedor() {
         crearCambiarCategoriaEmpleado(new DrizzleRegistroEmpleados(obtenerDb()))(...args),
       cambiarUnidadEmpleado: (...args: Parameters<ReturnType<typeof crearCambiarUnidadEmpleado>>) =>
         crearCambiarUnidadEmpleado(new DrizzleRegistroEmpleados(obtenerDb()))(...args),
+      asignarRegimenLaboral: (...args: Parameters<ReturnType<typeof crearAsignarRegimenLaboral>>) =>
+        crearAsignarRegimenLaboral(new DrizzleAsignacionLaboral(obtenerDb()))(...args),
+      listarEstablecimientos: (...args: Parameters<ReturnType<typeof crearListarEstablecimientos>>) =>
+        crearListarEstablecimientos(new DrizzleAsignacionLaboral(obtenerDb()))(...args),
+      crearEstablecimiento: (...args: Parameters<ReturnType<typeof crearEstablecimiento>>) =>
+        crearEstablecimiento(new DrizzleAsignacionLaboral(obtenerDb()))(...args),
+      desactivarEstablecimiento: (...args: Parameters<ReturnType<typeof crearDesactivarEstablecimiento>>) =>
+        crearDesactivarEstablecimiento(new DrizzleAsignacionLaboral(obtenerDb()))(...args),
       editarEmpleado: (...args: Parameters<ReturnType<typeof crearEditarEmpleado>>) =>
         crearEditarEmpleado(new DrizzleRegistroEmpleados(obtenerDb()))(...args),
       datosEditablesEmpleado: (actor: ContextoUsuario, id: EmpleadoId) => {

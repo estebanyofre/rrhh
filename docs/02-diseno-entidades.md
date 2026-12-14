@@ -320,6 +320,16 @@ Dos agregados:
 | RN-EMP-12 | Con baja registrada, el empleado no recibe nuevas faltas ni sanciones con fecha posterior al egreso. | Caso de uso |
 | RN-EMP-13 | Los adjuntos del legajo nuevos e históricos son sensibles mientras estén pendientes de clasificación. Solo ADMIN y RRHH de la empresa activa con `personal:escribir` pueden clasificarlos o corregir su clasificación. El titular solo puede listar y descargar documentos propios clasificados como no sensibles. Se auditan las clasificaciones efectivas y las solicitudes de descarga autorizadas sin incluir el contenido. | Caso de uso, Base |
 
+### Reglas de régimen laboral y establecimientos (TK-70)
+
+| Código | Regla | Se hace cumplir en |
+|---|---|---|
+| RN-LAB-01 | La asignación laboral de un legajo guarda régimen laboral, convenio (opcional), establecimiento (opcional), fuente obligatoria, validación registrada si se completa, motivo y vigencia. Ningún convenio se infiere de la categoría. | Caso de uso, Base |
+| RN-LAB-02 | Un legajo tiene como máximo una asignación laboral vigente; las vigencias no se solapan y nunca se pisan. Una nueva asignación empieza después del inicio de la abierta y la cierra el día previo. | Dominio, Base |
+| RN-LAB-03 | Un legajo activo sin asignación laboral vigente no se bloquea: se muestra «Sin asignación laboral validada» y sigue operable. | Caso de uso, Pantalla |
+| RN-LAB-04 | El establecimiento asignado pertenece a la empresa activa y está activo; el código de establecimiento es único dentro de la empresa. No se desactiva un establecimiento con asignaciones laborales vigentes. | Caso de uso, Base |
+| RN-LAB-05 | Los establecimientos y las asignaciones laborales quedan auditados; las asignaciones históricas no se reescriben ni se borran, solo se cierran al abrir una nueva. RRHH valida actividad, jurisdicción y establecimientos; el estudio contable valida convenio y acuerdos (ADR 0027). | Base |
+
 ### Reglas de categorías y precios
 
 | Código | Regla | Se hace cumplir en |
@@ -368,6 +378,8 @@ Dos agregados:
 | Eliminar documentación laboral | UC-79 | `personal:escribir` para legajo; `faltas:justificar` para certificados (ADMIN y RRHH) | RN-DOC-01. Un bloqueo de conservación vigente impide iniciar la eliminación y frena la confirmación de una ya preparada (RN-DOC-02). |
 | Gestionar bloqueos de conservación | UC-80 | `personal:escribir` para legajo; `disciplina:leer` para certificados (ADMIN y RRHH) | Registra o levanta un bloqueo manual sin vencimiento automático, con motivo obligatorio (RN-DOC-02). |
 | Tramitar solicitudes del titular | UC-81 | Titular vinculado con `personal:leer`; atención por ADMIN y RRHH | Solicitudes de acceso, rectificación o supresión sin mensajes libres (RN-DOC-03). |
+| Asignar régimen laboral a un legajo | UC-82 | `personal:escribir` | Guarda régimen, convenio opcional, establecimiento opcional, fuente, validación y vigencia; cierra la anterior el día previo (RN-LAB-01/02/05). `EMP-VIGENCIA-SOLAPADA`, `EMP-NO-ENCONTRADO`, `LAB-REGIMEN-REQUERIDO`, `LAB-FUENTE-REQUERIDA`, `LAB-ESTABLECIMIENTO-NO-DISPONIBLE` |
+| Gestionar establecimientos | UC-83 | `personal:escribir` (crear/desactivar); `personal:leer` (listar) | Alta con código único por empresa, nombre y jurisdicción; desactivación bloqueada con asignaciones vigentes (RN-LAB-04/05). `LAB-CODIGO-DUPLICADO`, `LAB-NOMBRE-REQUERIDO`, `LAB-CODIGO-REQUERIDO`, `LAB-ESTABLECIMIENTO-CON-ASIGNACIONES`, `LAB-NO-ENCONTRADO` |
 | RN-FAL-13 | El cruce de una falta muestra días y minutos con efecto en el sueldo separados del total faltado, según la condición guardada al registrarla (RN-FAL-04, ADR 0011) mientras no esté justificada; justificar o borrar la falta actualiza el cruce. | Dominio |
 
 ### Reglas de faltas contra la jornada y horas adicionales (M2.2)

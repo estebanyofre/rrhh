@@ -126,6 +126,22 @@ _Avoid_: Cambio de categoría (es la acción), puesto actual.
 Vigencia durante la cual un empleado pertenece a una unidad de negocio.
 _Avoid_: Área actual, traslado (es la acción).
 
+**Establecimiento**:
+Lugar de trabajo de una empresa, con su jurisdicción, del que dependen las asignaciones laborales de sus legajos. Cada empresa gestiona los suyos; no es una unidad de negocio.
+_Avoid_: Sucursal (es el nombre comercial posible), planta, sede.
+
+**Régimen laboral**:
+Marco normativo bajo el que trabaja un legajo durante una vigencia (por ejemplo, el régimen general de empleo privado). Lo validan RRHH y el estudio; el sistema no lo infiere de la categoría.
+_Avoid_: Convenio (es el acuerdo colectivo dentro del régimen), modalidad (es de la categoría o de la forma de pago).
+
+**Convenio**:
+Acuerdo colectivo aplicable a un legajo durante una vigencia, identificado por su nombre o número y su fuente. Puede no corresponder en una asignación; nunca se deduce de la categoría.
+_Avoid_: Régimen laboral, paritaria (es la negociación).
+
+**Asignación laboral**:
+Vigencia durante la cual un legajo tiene un régimen laboral, un convenio y un establecimiento determinados, con su fuente y validación. Sin una vigente, el legajo se muestra con advertencia y sigue operable (RN-LAB-03).
+_Avoid_: Asignación de categoría, encuadre (es el resultado posible), alta laboral.
+
 **Horario**:
 Configuración de un legajo que define la jornada programada de cada fecha: vigencias con tramos por día, reglas de ciclo y excepciones puntuales. Un legajo puede no tenerlo; en ese caso sus horas se cargan a mano.
 _Avoid_: Turno (es el conjunto de tramos de un día), agenda, cuadrante.

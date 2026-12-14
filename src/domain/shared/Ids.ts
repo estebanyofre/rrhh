@@ -11,6 +11,7 @@ export type UuidDe<T extends string> = string & { readonly [marca]: T };
 
 export type EmpresaId = IdDe<"Empresa">;
 export type UnidadNegocioId = IdDe<"UnidadNegocio">;
+export type EstablecimientoId = IdDe<"Establecimiento">;
 export type EmpleadoId = IdDe<"Empleado">;
 export type UsuarioId = UuidDe<"Usuario">;
 

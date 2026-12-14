@@ -40,6 +40,7 @@ export default defineConfig({
     "./src/infrastructure/persistence/drizzle/schema/horasExtraCategoria.ts",
     "./src/infrastructure/persistence/drizzle/schema/feriados.ts",
     "./src/infrastructure/persistence/drizzle/schema/franjaNocturnaCategoria.ts",
+    "./src/infrastructure/persistence/drizzle/schema/asignacionLaboral.ts",
   ],
   out: "./supabase/migrations",
   migrations: { prefix: "supabase" },

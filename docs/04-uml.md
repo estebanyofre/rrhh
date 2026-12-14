@@ -101,6 +101,8 @@ Admin tiene todos los permisos **de su empresa**. El perfil se asigna por membre
 | UC-79 | Eliminar documentación laboral | Admin, RRHH | `personal:escribir` (legajo) o `faltas:justificar` (certificado) |
 | UC-80 | Gestionar bloqueos de conservación de documentos | Admin, RRHH | `personal:escribir` (legajo) o `disciplina:leer` (certificado) |
 | UC-81 | Tramitar solicitudes del titular sobre sus documentos | Titular vinculado; Admin y RRHH atienden | `personal:leer` (propio) |
+| UC-82 | Asignar régimen laboral a un legajo | Admin, RRHH | `personal:escribir` |
+| UC-83 | Gestionar establecimientos | Admin, RRHH | `personal:escribir` / `personal:leer` |
 | UC-74 | Liquidar horas extra en la planilla | RRHH | `planilla:generar` |
 
 UC-47 a UC-52 (TK-19) manejan entregas, equipos, depósitos y renovaciones separados de los datos personales (RN-EQU-01 a RN-EQU-12). Solo Admin y RRHH operan; un jefe solo consulta sus unidades y un empleado solo su legajo. Finanzas no accede por tener `personal:leer`. La constancia de entrega de ropa/EPP (Resolución SRT 299/2011) puede enlazarse a un documento del legajo; el circuito formal con Higiene y Seguridad se acuerda antes de producción.
