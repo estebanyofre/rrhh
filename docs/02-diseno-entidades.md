@@ -720,8 +720,8 @@ Una solicitud aprobada es **gozada** cuando la fecha de fin pasó. También se c
 | RN-VAC-02 | La antigüedad de un período vacacional son los años cumplidos al 31 de diciembre de ese período. | Dominio |
 | RN-VAC-03 | Quien trabajó el año completo tiene los días de la escala para su antigüedad. | Dominio |
 | RN-VAC-04 | Quien trabajó parte del año tiene un día por cada veinte días trabajados, redondeado hacia abajo. | Dominio |
-| RN-VAC-05 | Los días de un período vacacional se pueden pedir desde el 1.º de enero del año siguiente. | Dominio |
-| RN-VAC-06 | Una solicitud descuenta días de un solo saldo y pide al menos un día. | Dominio |
+| RN-VAC-05 | Los días de un período vacacional se pueden pedir desde el 1.º de enero del año siguiente y su goce debe estar contenido entre el 1 de octubre de ese año y el 30 de abril del siguiente (LCT art. 154). Fuera de esa ventana solo se admite con una excepción documentada en la solicitud (mutuo acuerdo o convenio). | Dominio, Base |
+| RN-VAC-06 | Una solicitud descuenta días de un solo saldo y, si el goce se fracciona, cada tramo tiene al menos 7 días corridos (LCT art. 154). Un tramo menor solo se admite con la excepción documentada de RN-VAC-05. | Dominio, Base |
 | RN-VAC-07 | Los días pedidos son los días corridos entre las dos fechas, incluidas. | Dominio, Base |
 | RN-VAC-08 | No se aprueba una solicitud cuyos días superan el saldo disponible, contando las solicitudes ya aprobadas. | Dominio |
 | RN-VAC-09 | Dos solicitudes aprobadas del mismo empleado no se superponen. | Caso de uso |
@@ -732,6 +732,8 @@ Una solicitud aprobada es **gozada** cuando la fecha de fin pasó. También se c
 | RN-VAC-14 | La cobertura se mide por cada jornada programada del grupo. Cuentan las vacaciones aprobadas; las solicitudes pendientes solo generan advertencia. Otras ausencias no cuentan. | Dominio, Caso de uso |
 | RN-VAC-15 | Ninguna advertencia de cobertura bloquea: se muestra al elegir fechas y se vuelve a calcular al aprobar, en la misma transacción que saldo y aprobación y serializando las decisiones sobre el grupo. El mensaje da fechas y grupo, sin datos de empleados fuera del alcance. | Caso de uso, Base |
 | RN-VAC-16 | Cancelar una solicitud devuelve la disponibilidad al grupo desde esa cancelación. Un cambio de composición o de cobertura mínima no modifica vacaciones ya aprobadas, pero al activarlo se informan los conflictos preexistentes. | Caso de uso |
+| RN-VAC-17 | Al aprobar se registra la notificación escrita del inicio (fecha y medio; LCT art. 154). Si el aviso es menor a 30 días antes del inicio se advierte sin bloquear, con el mismo criterio que RN-VAC-15. | Caso de uso, Base |
+| RN-VAC-18 | La novedad de inicio de goce lista las vacaciones aprobadas que comienzan en un período, para pagar la retribución al inicio (LCT art. 155) sin liquidar oficialmente; no reescribe saldos ni solicitudes (ADR 0028). | Caso de uso, Base |
 
 Las reglas RN-VAC-04 y RN-VAC-05 siguen el régimen general argentino. **A validar con el convenio que aplique a la empresa** antes de la fase 4.
 
@@ -741,8 +743,9 @@ Las reglas RN-VAC-04 y RN-VAC-05 siguen el régimen general argentino. **A valid
 |---|---|---|---|
 | Gestionar escala de antigüedad | UC-22 | `vacaciones:administrar` | `VAC-ESCALA-SOLAPADA`, `VAC-ESCALA-INVALIDA` (huecos, falta de cobertura o valores inválidos) |
 | Calcular saldos del período | UC-23 | `vacaciones:administrar` | Un saldo por empleado y período. |
-| Solicitar vacaciones | UC-24 | `vacaciones:solicitar` | Un empleado, solo para sí (también sin legajo vinculado: no puede pedir para otro). Admin y RRHH pueden cargar para otro empleado (M1.4) y la solicitud audita actor (`solicitada_por`) y destinatario (`empleado_id`). La carga queda siempre pendiente (`SOLICITADA`) y sigue el flujo de revisión de UC-25, que al aprobar revalida saldo y solapamiento. `VAC-SALDO-INSUFICIENTE`, `VAC-PERIODO-NO-DISPONIBLE`, `VAC-SALDO-NO-CALCULADO`, `VAC-FECHAS-INVALIDAS` |
-| Aprobar o rechazar solicitud | UC-25 | `vacaciones:aprobar` | Bloquea el saldo antes de verificar. `VAC-SALDO-INSUFICIENTE`, `VAC-SOLAPADA`, `VAC-MOTIVO-REQUERIDO`, `VAC-SOLICITUD-NO-ENCONTRADA`, `VAC-SALDO-NO-CALCULADO`, `VAC-TRANSICION-INVALIDA` |
+| Solicitar vacaciones | UC-24 | `vacaciones:solicitar` | Un empleado, solo para sí (también sin legajo vinculado: no puede pedir para otro). Admin y RRHH pueden cargar para otro empleado (M1.4) y la solicitud audita actor (`solicitada_por`) y destinatario (`empleado_id`). La ventana de goce y el tramo mínimo se validan con la excepción documentada opcional (RN-VAC-05/06). La carga queda siempre pendiente (`SOLICITADA`) y sigue el flujo de revisión de UC-25, que al aprobar revalida saldo y solapamiento. `VAC-SALDO-INSUFICIENTE`, `VAC-PERIODO-NO-DISPONIBLE`, `VAC-FUERA-DE-VENTANA`, `VAC-TRAMO-MENOR-A-SIETE`, `VAC-SALDO-NO-CALCULADO`, `VAC-FECHAS-INVALIDAS` |
+| Aprobar o rechazar solicitud | UC-25 | `vacaciones:aprobar` | Bloquea el saldo antes de verificar. Al aprobar registra el aviso (fecha y medio) y advierte si es menor a 30 días sin bloquear (RN-VAC-17). `VAC-SALDO-INSUFICIENTE`, `VAC-SOLAPADA`, `VAC-MOTIVO-REQUERIDO`, `VAC-AVISO-MEDIO-REQUERIDO`, `VAC-SOLICITUD-NO-ENCONTRADA`, `VAC-SALDO-NO-CALCULADO`, `VAC-TRANSICION-INVALIDA` |
+| Consultar novedad de inicio de goce | UC-84 | `vacaciones:administrar` | Vacaciones aprobadas que comienzan en el período pedido, para pagar al inicio (RN-VAC-18). |
 | Cancelar solicitud | UC-26 | `vacaciones:solicitar` | `VAC-TRANSICION-INVALIDA`, `VAC-SOLICITUD-NO-ENCONTRADA` |
 | Ver calendario | UC-27 | `vacaciones:leer` | Un jefe ve solo su unidad. |
 | Gestionar grupos y cobertura | UC-44 | `vacaciones:administrar` | La advertencia de cobertura se calcula en UC-24 y UC-25 sin bloquear (RN-VAC-13 a RN-VAC-16). |

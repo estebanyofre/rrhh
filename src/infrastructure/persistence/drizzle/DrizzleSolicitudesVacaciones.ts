@@ -16,6 +16,9 @@ import type {
 import { evaluarCoberturaSolicitud, textoAdvertenciaCobertura } from "@/application/vacaciones/AdvertenciaCobertura";
 import type { EvaluarCoberturaSolicitud } from "@/application/vacaciones/AdvertenciaCobertura";
 import type { CalendarioVacacionesVista } from "@/application/vacaciones/ConsultarCalendarioVacaciones";
+import type {
+  NovedadInicioVacaciones, RangoNovedadesInicio,
+} from "@/application/vacaciones/ConsultarNovedadesInicio";
 import type { IdDe as IdDeTipo } from "@/domain/shared/Ids";
 import type { VigenciaHorario } from "@/domain/personal/Horario";
 
@@ -51,13 +54,27 @@ interface DatosCoberturaPlano {
 export class DrizzleSolicitudesVacaciones {
   constructor(private readonly db: Pick<PostgresJsDatabase, "transaction">) {}
 
+  /** TK-71 · UC-84 (RN-VAC-18): inicios de goce aprobados en el período. */
+  async consultarNovedadesInicio(
+    actor: ContextoUsuario, rango: RangoNovedadesInicio,
+  ): Promise<readonly NovedadInicioVacaciones[]> {
+    return this.db.transaction(async (tx) => {
+      await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
+      const [fila] = await tx.execute<{ novedades: NovedadInicioVacaciones[] | null }>(sql`
+        select private.novedades_inicio_vacaciones(${rango.desde}::date, ${rango.hasta}::date) as novedades
+      `);
+      return fila?.novedades ?? [];
+    });
+  }
+
   async solicitar(actor: ContextoUsuario, datos: DatosSolicitudVacaciones & { dias: number }): Promise<void> {
     await this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
       await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [fila] = await tx.execute<{ error: string | null }>(sql`
         select private.solicitar_vacaciones(${datos.empleadoId}::bigint, ${datos.anioPeriodo}::integer,
-          ${datos.desde}::date, ${datos.hasta}::date, ${datos.comentario}) as error
+          ${datos.desde}::date, ${datos.hasta}::date, ${datos.comentario}, ${datos.excepcion ?? null}) as error
       `);
       if (!fila) throw new Error("No se obtuvo el resultado de la solicitud de vacaciones.");
       if (fila.error) throw new DomainError(fila.error);
@@ -103,7 +120,7 @@ export class DrizzleSolicitudesVacaciones {
       const advertencias = await this.evaluar(tx, plano?.datos ?? null, datos.empleadoId, datos.desde, datos.hasta, evaluar);
       const [fila] = await tx.execute<{ error: string | null }>(sql`
         select private.solicitar_vacaciones(${datos.empleadoId}::bigint, ${datos.anioPeriodo}::integer,
-          ${datos.desde}::date, ${datos.hasta}::date, ${datos.comentario}) as error
+          ${datos.desde}::date, ${datos.hasta}::date, ${datos.comentario}, ${datos.excepcion ?? null}) as error
       `);
       if (!fila) throw new Error("No se obtuvo el resultado de la solicitud de vacaciones.");
       if (fila.error) throw new DomainError(fila.error);
@@ -119,7 +136,7 @@ export class DrizzleSolicitudesVacaciones {
    */
   async aprobarConCobertura(
     actor: ContextoUsuario, solicitud: SolicitudVacacionesId,
-    evaluar: EvaluarCoberturaSolicitud,
+    evaluar: EvaluarCoberturaSolicitud, aviso?: { fecha: string; medio: string },
   ): Promise<{ advertencia: string | null; destinatario: DestinatarioSolicitudVacaciones | null }> {
     return this.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
@@ -132,7 +149,8 @@ export class DrizzleSolicitudesVacaciones {
             String(datosSolicitud.fechaDesde), String(datosSolicitud.fechaHasta), evaluar)
         : [];
       const [fila] = await tx.execute<{ error: string | null }>(sql`
-        select private.aprobar_solicitud_vacaciones(${solicitud}::bigint) as error`);
+        select private.aprobar_solicitud_vacaciones(${solicitud}::bigint,
+          ${aviso?.fecha ?? null}::date, ${aviso?.medio ?? null}) as error`);
       if (!fila) throw new Error("No se obtuvo el resultado de la resolución.");
       if (fila.error) throw new DomainError(fila.error);
       const [destino] = await tx.execute<{ datos: DestinatarioSolicitudVacaciones | null }>(sql`
@@ -179,9 +197,10 @@ export class DrizzleSolicitudesVacaciones {
     });
   }
 
-  async aprobar(actor: ContextoUsuario, solicitud: SolicitudVacacionesId): Promise<DestinatarioSolicitudVacaciones | null> {
+  async aprobar(actor: ContextoUsuario, solicitud: SolicitudVacacionesId, aviso?: { fecha: string; medio: string }): Promise<DestinatarioSolicitudVacaciones | null> {
     return this.resolverConDestinatario(actor, solicitud,
-      sql`select private.aprobar_solicitud_vacaciones(${solicitud}::bigint) as error`);
+      sql`select private.aprobar_solicitud_vacaciones(${solicitud}::bigint,
+        ${aviso?.fecha ?? null}::date, ${aviso?.medio ?? null}) as error`);
   }
 
   async rechazar(actor: ContextoUsuario, solicitud: SolicitudVacacionesId, motivo: string): Promise<DestinatarioSolicitudVacaciones | null> {
@@ -258,7 +277,7 @@ export class DrizzleSolicitudesVacaciones {
       const advertencias = await this.evaluar(tx, plano?.datos ?? null, datos.empleadoId, datos.desde, datos.hasta, evaluar);
       const [fila] = await tx.execute<{ error: string | null }>(sql`
         select private.solicitar_vacaciones(${datos.empleadoId}::bigint, ${datos.anioPeriodo}::integer,
-          ${datos.desde}::date, ${datos.hasta}::date, ${datos.comentario}) as error`);
+          ${datos.desde}::date, ${datos.hasta}::date, ${datos.comentario}, ${datos.excepcion ?? null}) as error`);
       if (!fila) throw new Error("No se obtuvo el resultado de la solicitud MCP de vacaciones.");
       if (fila.error) throw new DomainError(fila.error);
 
@@ -309,7 +328,7 @@ export class DrizzleSolicitudesVacaciones {
         advertencia = textoAdvertenciaCobertura(advertencias);
       }
       const [fila] = await tx.execute<{ error: string | null }>(aprobar
-        ? sql`select private.aprobar_solicitud_vacaciones(${solicitud}::bigint) as error`
+        ? sql`select private.aprobar_solicitud_vacaciones(${solicitud}::bigint, null::date, null::text) as error`
         : sql`select private.rechazar_solicitud_vacaciones(${solicitud}::bigint, ${motivo}) as error`);
       if (!fila) throw new Error("No se obtuvo el resultado de la resolución MCP.");
       if (fila.error) throw new DomainError(fila.error);

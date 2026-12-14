@@ -528,6 +528,17 @@ Depende de: — (raíz de los tickets laborales #71 y #73–#83). Cubre UC-82/83
 - [x] Advertencia visible en el legajo sin asignación vigente (RN-LAB-03) sin bloquear la operatoria; historia del legajo con eventos laborales (UC-13).
 - [x] Verificado con pgTAP (21 comprobaciones: dos empresas, cambio de convenio entre períodos, inicio solapado, historial, permisos) y `npm run check` completo. La carga histórica del piloto (actividad, jurisdicción, convenios) queda a cargo de RRHH y el estudio en la puesta en marcha; el sistema no la supone.
 
+### TK-71 · Vacaciones según la LCT y el convenio (issue #71)
+
+Depende de: TK-70. Cubre RN-VAC-05/06 reescritas y RN-VAC-17/18 · UC-24/25/84 (ADR 0028). Contraste contra los arts. 150–157 de la LCT: la escala inicial estaba corrida un año y no había ventana de goce, tramo mínimo ni aviso registrado.
+
+- [x] Escala inicial según el art. 150 (0–5→14, 6–10→21, 11–20→28, 21+→35) solo para empresas nuevas, sin tocar las ya cargadas.
+- [x] Ventana de goce 1 oct–30 abr y tramo mínimo de 7 días corridos, con excepción documentada en la solicitud; validados en dominio y en la base.
+- [x] Aviso escrito registrado al aprobar (fecha y medio), con advertencia si anticipa menos de 30 días sin bloquear.
+- [x] Novedad verificable de inicio de goce por período (UC-84) para pagar al inicio, sin liquidar oficialmente; saldos y solicitudes históricas intactos.
+
+El comienzo en lunes/hábil (art. 151) y la temporada de verano cada tres años (art. 154) quedan contrastados pero fuera de esta pasada; la validación contra el convenio concreto sigue a cargo de RRHH y el estudio (TK-70, modelo genérico).
+
 ## 5. Lo que queda fuera de este plan
 
 Siguen fuera del alcance de la primera versión: SAC, horas extras, licencias, feriados, exportaciones impositivas, y los módulos del prompt que no existen en este sistema. (Más de una empresa dejó de estar fuera de alcance con TK-39.)

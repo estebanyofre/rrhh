@@ -9,14 +9,14 @@ SELECT results_eq(
   $$ SELECT s.anios_desde, s.anios_hasta, s.dias FROM public.escalas_antiguedad s
      JOIN public.empresas e ON e.id = s.empresa_id
      WHERE e.nombre = 'RRHH Demo S.A.' ORDER BY s.anios_desde $$,
-  $$ VALUES (0::smallint, 4::smallint, 14::smallint), (5::smallint, 9::smallint, 21::smallint), (10::smallint, 19::smallint, 28::smallint), (20::smallint, NULL::smallint, 35::smallint) $$,
+  $$ VALUES (0::smallint, 5::smallint, 14::smallint), (6::smallint, 10::smallint, 21::smallint), (11::smallint, 20::smallint, 28::smallint), (21::smallint, NULL::smallint, 35::smallint) $$,
   'TK-46: la empresa del seed nace con la escala de antigüedad inicial'
 );
 SELECT results_eq(
   $$ SELECT s.anios_desde, s.anios_hasta, s.dias FROM public.escalas_antiguedad s
      JOIN public.empresas e ON e.id = s.empresa_id
      WHERE e.nombre = 'RN-VAC-01 A' ORDER BY s.anios_desde $$,
-  $$ VALUES (0::smallint, 4::smallint, 14::smallint), (5::smallint, 9::smallint, 21::smallint), (10::smallint, 19::smallint, 28::smallint), (20::smallint, NULL::smallint, 35::smallint) $$,
+  $$ VALUES (0::smallint, 5::smallint, 14::smallint), (6::smallint, 10::smallint, 21::smallint), (11::smallint, 20::smallint, 28::smallint), (21::smallint, NULL::smallint, 35::smallint) $$,
   'TK-46: una empresa nueva nace con la escala de antigüedad inicial'
 );
 SELECT private.cargar_escala_antiguedad_inicial(

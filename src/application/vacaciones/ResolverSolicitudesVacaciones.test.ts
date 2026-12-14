@@ -20,7 +20,7 @@ it("UC-25: entrega la solicitud al registro para su aprobación", async () => {
   const aprobar = vi.fn();
   const jefe = unUsuario({ perfil: "JEFE_UNIDAD", unidades: [2] });
   await crearAprobarSolicitudVacaciones({ aprobar })(jefe, solicitud);
-  expect(aprobar).toHaveBeenCalledExactlyOnceWith(jefe, solicitud);
+  expect(aprobar).toHaveBeenCalledExactlyOnceWith(jefe, solicitud, undefined);
 });
 
 it("UC-25 · RN-VAC-10: rechazar exige motivo antes de guardar", async () => {

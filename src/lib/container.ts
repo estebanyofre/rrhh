@@ -95,6 +95,7 @@ import { crearGuardarEscalaAntiguedad } from "@/application/vacaciones/Gestionar
 import { crearCalcularSaldosVacaciones } from "@/application/vacaciones/CalcularSaldosVacaciones";
 import { crearConsultarSaldosVacaciones } from "@/application/vacaciones/ConsultarSaldosVacaciones";
 import { crearSolicitarVacaciones, crearSolicitarVacacionesMcp } from "@/application/vacaciones/SolicitarVacaciones";
+import { crearConsultarNovedadesInicio } from "@/application/vacaciones/ConsultarNovedadesInicio";
 import {
   crearAprobarSolicitudVacaciones, crearAprobarSolicitudVacacionesMcp, crearCancelarSolicitudVacaciones,
   crearCancelarSolicitudVacacionesMcp, crearConsultarSolicitudesRevision,
@@ -485,6 +486,8 @@ export function crearContenedor() {
         crearConsultarSolicitudesRevision(new DrizzleSolicitudesVacaciones(obtenerDb()))(...args),
       consultarCalendario: (...args: Parameters<ReturnType<typeof crearConsultarCalendarioVacaciones>>) =>
         crearConsultarCalendarioVacaciones(new DrizzleSolicitudesVacaciones(obtenerDb()))(...args),
+      consultarNovedadesInicio: (...args: Parameters<ReturnType<typeof crearConsultarNovedadesInicio>>) =>
+        crearConsultarNovedadesInicio(new DrizzleSolicitudesVacaciones(obtenerDb()))(...args),
       guardarGrupoCobertura: (...args: Parameters<ReturnType<typeof crearGuardarGrupoCobertura>>) =>
         crearGuardarGrupoCobertura(new DrizzleGruposCobertura(obtenerDb()))(...args),
       consultarGruposCobertura: (...args: Parameters<ReturnType<typeof crearConsultarGruposCobertura>>) =>

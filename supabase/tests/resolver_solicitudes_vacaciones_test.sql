@@ -1,5 +1,5 @@
 BEGIN;
-SELECT plan(17);
+SELECT plan(21);
 
 INSERT INTO public.unidades_negocio (empresa_id, codigo, nombre)
 SELECT e.id, 'T44', 'Unidad T4.4' FROM public.empresas e ORDER BY e.id LIMIT 1;
@@ -41,10 +41,10 @@ SELECT set_config('test.aprobada_pasada', (SELECT id::text FROM public.solicitud
 SELECT set_config('test.aprobada_futura', (SELECT id::text FROM public.solicitudes_vacaciones WHERE empleado_id = (SELECT id FROM public.empleados WHERE dni = '00000401') AND estado = 'APROBADA' AND fecha_desde = '2027-03-01'), true);
 
 SELECT set_config('app.usuario_id', '00000000-0000-4000-8000-000000000102', true);
-SELECT is(private.aprobar_solicitud_vacaciones(current_setting('test.s1')::bigint), NULL, 'UC-25: RRHH aprueba la solicitud');
-SELECT is(private.aprobar_solicitud_vacaciones(current_setting('test.s1')::bigint), 'VAC-TRANSICION-INVALIDA', 'UC-25: no aprueba dos veces');
-SELECT is(private.aprobar_solicitud_vacaciones(current_setting('test.s2')::bigint), 'VAC-SOLAPADA', 'RN-VAC-09: no aprueba una solicitud solapada con una aprobada');
-SELECT is(private.aprobar_solicitud_vacaciones(current_setting('test.s3')::bigint), 'VAC-SALDO-INSUFICIENTE', 'RN-VAC-08: no aprueba si supera el saldo disponible');
+SELECT is(private.aprobar_solicitud_vacaciones(current_setting('test.s1')::bigint, NULL::date, NULL::text), NULL, 'UC-25: RRHH aprueba la solicitud');
+SELECT is(private.aprobar_solicitud_vacaciones(current_setting('test.s1')::bigint, NULL::date, NULL::text), 'VAC-TRANSICION-INVALIDA', 'UC-25: no aprueba dos veces');
+SELECT is(private.aprobar_solicitud_vacaciones(current_setting('test.s2')::bigint, NULL::date, NULL::text), 'VAC-SOLAPADA', 'RN-VAC-09: no aprueba una solicitud solapada con una aprobada');
+SELECT is(private.aprobar_solicitud_vacaciones(current_setting('test.s3')::bigint, NULL::date, NULL::text), 'VAC-SALDO-INSUFICIENTE', 'RN-VAC-08: no aprueba si supera el saldo disponible');
 SELECT is(private.rechazar_solicitud_vacaciones(current_setting('test.s2')::bigint, '  '), 'VAC-MOTIVO-REQUERIDO', 'RN-VAC-10: rechazar exige motivo');
 SELECT is(private.rechazar_solicitud_vacaciones(current_setting('test.s2')::bigint, 'Cubre el equipo'), NULL, 'UC-25: RRHH rechaza con motivo');
 SELECT is(
@@ -57,7 +57,7 @@ SELECT throws_ok(
 );
 
 SELECT set_config('app.usuario_id', '00000000-0000-4000-8000-000000000104', true);
-SELECT is(private.aprobar_solicitud_vacaciones(current_setting('test.s_ajena')::bigint), 'AUT-FUERA-DE-ALCANCE',
+SELECT is(private.aprobar_solicitud_vacaciones(current_setting('test.s_ajena')::bigint, NULL::date, NULL::text), 'AUT-FUERA-DE-ALCANCE',
   'UC-25: el jefe no aprueba solicitudes fuera de sus unidades');
 
 SELECT set_config('app.usuario_id', '00000000-0000-4000-8000-000000000105', true);
@@ -87,12 +87,36 @@ SELECT is(
   0::bigint, 'UC-25: un empleado sin permiso de aprobar no ve la cola de revisión'
 );
 SELECT ok(
-  has_function_privilege('rrhh_app', 'private.aprobar_solicitud_vacaciones(bigint)', 'EXECUTE')
+  has_function_privilege('rrhh_app', 'private.aprobar_solicitud_vacaciones(bigint,date,text)', 'EXECUTE')
   AND has_function_privilege('rrhh_app', 'private.rechazar_solicitud_vacaciones(bigint,text)', 'EXECUTE')
   AND has_function_privilege('rrhh_app', 'private.cancelar_solicitud_vacaciones(bigint,text)', 'EXECUTE')
-  AND NOT has_function_privilege('authenticated', 'private.aprobar_solicitud_vacaciones(bigint)', 'EXECUTE')
+  AND NOT has_function_privilege('authenticated', 'private.aprobar_solicitud_vacaciones(bigint,date,text)', 'EXECUTE')
   AND NOT has_table_privilege('rrhh_app', 'public.solicitudes_vacaciones', 'UPDATE'),
   'UC-25/26: el rol de aplicación solo escribe mediante las funciones protegidas'
+);
+
+-- TK-71 · RN-VAC-17/18: el aviso se registra al aprobar y la novedad de inicio
+-- reconcilia con las aprobadas del período.
+INSERT INTO public.solicitudes_vacaciones (empleado_id, anio_periodo, fecha_desde, fecha_hasta, dias, estado)
+SELECT id, 2025, '2027-02-01', '2027-02-07', 7, 'SOLICITADA' FROM public.empleados WHERE dni = '00000402';
+SELECT set_config('test.s_aviso', (SELECT id::text FROM public.solicitudes_vacaciones
+  WHERE empleado_id = (SELECT id FROM public.empleados WHERE dni = '00000402') AND fecha_desde = '2027-02-01'), true);
+SELECT set_config('app.usuario_id', '00000000-0000-4000-8000-000000000102', true);
+SELECT is(private.aprobar_solicitud_vacaciones(current_setting('test.s_aviso')::bigint, '2026-12-15', NULL),
+  'VAC-AVISO-MEDIO-REQUERIDO', 'TK-71 · RN-VAC-17: el aviso exige fecha y medio');
+SELECT is(private.aprobar_solicitud_vacaciones(current_setting('test.s_aviso')::bigint, '2026-12-01'::date, 'Escrita'),
+  NULL, 'TK-71 · RN-VAC-17: RRHH aprueba registrando el aviso escrito');
+SELECT ok(
+  (SELECT aviso_fecha = '2026-12-01'::date AND aviso_medio = 'Escrita'
+   FROM public.solicitudes_vacaciones WHERE id = current_setting('test.s_aviso')::bigint),
+  'TK-71 · RN-VAC-17: fecha y medio del aviso quedan guardados en la solicitud'
+);
+SELECT results_eq(
+  $$ SELECT count(*)::text FROM jsonb_array_elements(
+      private.novedades_inicio_vacaciones('2027-01-01'::date, '2027-12-31'::date)) n
+      WHERE (n ->> 'desde') = '2027-02-01' $$,
+  $$ VALUES ('1') $$,
+  'TK-71 · RN-VAC-18: la novedad de inicio incluye la aprobada del período'
 );
 
 SELECT * FROM finish();

@@ -72,11 +72,12 @@ it("UC-24/25/26 · RN-MCP-02: solicita, aprueba sin reenviar en replay, rechaza 
     const cancelar = crearCancelarSolicitudVacacionesMcp(registro);
     const empleadoId = idDe<"Empleado">(Number(empleado.id));
     const datos = {
-      empleadoId, anioPeriodo: 2025, desde: "2027-01-04", hasta: "2027-01-08", comentario: null,
+      // TK-71: dentro de la ventana del período 2025 y con tramo de 7 días.
+      empleadoId, anioPeriodo: 2025, desde: "2026-01-04", hasta: "2026-01-10", comentario: null,
     };
 
     const primera = await solicitar(actor, sello(conexion.id, "vacaciones-integracion-1", datos), datos);
-    expect(primera).toMatchObject({ empleadoId, dias: 5, repetida: false });
+    expect(primera).toMatchObject({ empleadoId, dias: 7, repetida: false });
     const repetida = await solicitar(actor, sello(conexion.id, "vacaciones-integracion-1", datos), datos);
     expect(repetida).toMatchObject({ solicitudId: primera.solicitudId, repetida: true });
     expect((await owner`select count(*)::int as cantidad from public.solicitudes_vacaciones
@@ -92,7 +93,7 @@ it("UC-24/25/26 · RN-MCP-02: solicita, aprueba sin reenviar en replay, rechaza 
     expect(aprobadaRepetida).toMatchObject({ estado: "APROBADA", repetida: true });
     expect(correo.enviarAvisoSolicitud).toHaveBeenCalledTimes(1);
 
-    const segundaDatos = { ...datos, desde: "2027-02-01", hasta: "2027-02-03" };
+    const segundaDatos = { ...datos, desde: "2026-02-01", hasta: "2026-02-07" };
     const segunda = await solicitar(actor, sello(conexion.id, "vacaciones-integracion-2", segundaDatos), segundaDatos);
     const segundaId = idDe<"SolicitudVacaciones">(segunda.solicitudId);
     const rechazada = await rechazar(
@@ -101,7 +102,7 @@ it("UC-24/25/26 · RN-MCP-02: solicita, aprueba sin reenviar en replay, rechaza 
     );
     expect(rechazada).toMatchObject({ estado: "RECHAZADA", repetida: false });
 
-    const terceraDatos = { ...datos, desde: "2027-03-01", hasta: "2027-03-02" };
+    const terceraDatos = { ...datos, desde: "2026-03-01", hasta: "2026-03-07" };
     const tercera = await solicitar(actor, sello(conexion.id, "vacaciones-integracion-3", terceraDatos), terceraDatos);
     const cancelada = await cancelar(
       actor, sello(conexion.id, "cancelar-integracion-1", { solicitudId: tercera.solicitudId, comentario: null }),

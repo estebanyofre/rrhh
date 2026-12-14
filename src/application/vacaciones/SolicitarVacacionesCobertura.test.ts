@@ -7,9 +7,11 @@ const hoy = () => "2026-06-01";
 const datos = {
   empleadoId: idDe<"Empleado">(7),
   anioPeriodo: 2025,
-  desde: "2026-07-06",
-  hasta: "2026-07-10",
+  // TK-71: dentro de la ventana (ene 2026) y con tramo de 7 días (art. 154).
+  desde: "2026-01-05",
+  hasta: "2026-01-11",
   comentario: null,
+  excepcion: null,
 };
 
 const rrhh = unUsuario({ perfil: "RRHH" });

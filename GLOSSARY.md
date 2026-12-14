@@ -395,6 +395,14 @@ _Avoid_: Días disponibles, días a favor, banco de horas.
 Pedido para que un empleado tome días de un saldo entre dos fechas. Lo puede cargar el propio empleado o, con el permiso, Admin o RRHH para otro empleado; en ese caso queda registrada la persona que la cargó y la solicitud queda pendiente del flujo de revisión vigente.
 _Avoid_: Pedido de vacaciones, permiso (es otra cosa), licencia.
 
+**Ventana de goce**:
+Período del 1 de octubre al 30 de abril siguiente en el que deben disfrutarse las vacaciones de un período vacacional (LCT art. 154). Fuera de ella solo se goza con una excepción documentada en la solicitud.
+_Avoid_: Período de goce como sinónimo de período vacacional, temporada.
+
+**Aviso de vacaciones**:
+Notificación escrita de la fecha de inicio de las vacaciones, registrada al aprobar la solicitud con su fecha y medio. Debe anticiparse al menos 30 días; si es menor se advierte sin bloquear (RN-VAC-17).
+_Avoid_: Aprobación (es la decisión), comunicación informal.
+
 **Vacaciones gozadas**:
 Días de una solicitud aprobada cuya fecha de fin ya pasó.
 _Avoid_: Vacaciones tomadas, vacaciones usadas.

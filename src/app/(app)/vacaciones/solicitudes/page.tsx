@@ -42,6 +42,17 @@ export default async function SolicitudesVacacionesPage({ searchParams }: Pick<P
   ]);
   const puedePedir = actor.permisos.has("vacaciones:solicitar") && datos !== null;
   const hoy = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Argentina/Buenos_Aires" }).format(new Date());
+  // TK-71 · RN-VAC-18: rango por defecto = mes en curso.
+  const [anioHoy, mesHoy] = hoy.split("-").map(Number);
+  const novedadDesde = typeof parametros.novedadDesde === "string" && /^\d{4}-\d{2}-\d{2}$/.test(parametros.novedadDesde)
+    ? parametros.novedadDesde
+    : `${hoy.slice(0, 7)}-01`;
+  const novedadHasta = typeof parametros.novedadHasta === "string" && /^\d{4}-\d{2}-\d{2}$/.test(parametros.novedadHasta)
+    ? parametros.novedadHasta
+    : new Date(Date.UTC(anioHoy ?? 2026, mesHoy ?? 1, 0)).toISOString().slice(0, 10);
+  const novedadesInicio = actor.permisos.has("vacaciones:administrar") && novedadHasta >= novedadDesde
+    ? await vacaciones.consultarNovedadesInicio(actor, { desde: novedadDesde, hasta: novedadHasta })
+    : [];
   const puedeCancelar = (solicitud: { estado: string; desde: string }) =>
     puedeCancelarEnVista(actor, solicitud, hoy);
 
@@ -67,7 +78,13 @@ export default async function SolicitudesVacacionesPage({ searchParams }: Pick<P
       {datos ? (
         <>
           <section aria-labelledby="titulo-nueva-solicitud" className="space-y-4">
-            <h2 id="titulo-nueva-solicitud" className="text-xl font-semibold">Nueva solicitud</h2>
+            <div className="space-y-1">
+              <h2 id="titulo-nueva-solicitud" className="text-xl font-semibold">Nueva solicitud</h2>
+              <p className="text-sm text-text-2">
+                El goce va del 1 de octubre al 30 de abril, con tramos de al menos 7 días corridos.
+                Fuera de eso hace falta una excepción documentada (mutuo acuerdo o convenio).
+              </p>
+            </div>
             {puedePedir ? (
               <FormularioSolicitud
                 empleadoId={Number(datos.empleado.id)}
@@ -118,6 +135,78 @@ export default async function SolicitudesVacacionesPage({ searchParams }: Pick<P
           <ListaRevisionSolicitudes solicitudes={revision} pestania={pestania}
             aprobar={aprobarSolicitud} rechazar={rechazarSolicitud} />
         </section>
+      )}
+
+      {actor.permisos.has("vacaciones:administrar") && (
+        <SeccionNovedadesInicio desde={novedadDesde} hasta={novedadHasta} novedades={novedadesInicio} />
+      )}
+    </section>
+  );
+}
+
+const fechaCorta = (valor: string) => valor.split("-").reverse().join("/");
+
+type NovedadInicio = {
+  empleadoId: number; legajo: string; apellido: string; nombres: string;
+  anioPeriodo: number; desde: string; hasta: string; dias: number;
+};
+
+function SeccionNovedadesInicio({ desde, hasta, novedades }: {
+  readonly desde: string;
+  readonly hasta: string;
+  readonly novedades: readonly NovedadInicio[];
+}) {
+  return (
+    <section aria-labelledby="titulo-novedades-inicio" className="space-y-4">
+      <div className="space-y-1">
+        <h2 id="titulo-novedades-inicio" className="text-xl font-semibold">Novedades de inicio de goce</h2>
+        <p className="text-sm text-text-2">
+          Vacaciones aprobadas que comienzan en el período, para pagar la retribución al inicio (RN-VAC-18).
+        </p>
+      </div>
+      <form method="get" className="flex flex-wrap items-end gap-3 rounded-lg border border-border bg-surface p-4">
+        <input type="hidden" name="pestania" value="pendientes" />
+        <div className="space-y-1">
+          <label htmlFor="novedad-desde" className="text-sm font-medium">Desde</label>
+          <input id="novedad-desde" name="novedadDesde" type="date" defaultValue={desde} required
+            className="min-h-11 rounded-sm border border-border-control bg-surface px-3 text-sm" />
+        </div>
+        <div className="space-y-1">
+          <label htmlFor="novedad-hasta" className="text-sm font-medium">Hasta</label>
+          <input id="novedad-hasta" name="novedadHasta" type="date" defaultValue={hasta} required
+            className="min-h-11 rounded-sm border border-border-control bg-surface px-3 text-sm" />
+        </div>
+        <Button type="submit" variant="outline" className="min-h-11">Consultar</Button>
+      </form>
+      {novedades.length === 0 ? (
+        <p className="text-sm text-text-2">No hay inicios de goce en ese período.</p>
+      ) : (
+        <div className="overflow-x-auto rounded-lg border bg-surface">
+          <table className="w-full text-left text-sm" aria-label="Novedades de inicio de goce">
+            <thead>
+              <tr className="border-b text-text-2">
+                <th className="px-4 py-3 font-medium">Legajo</th>
+                <th className="px-4 py-3 font-medium">Empleado</th>
+                <th className="px-4 py-3 font-medium">Período</th>
+                <th className="px-4 py-3 font-medium">Desde</th>
+                <th className="px-4 py-3 font-medium">Hasta</th>
+                <th className="px-4 py-3 font-medium">Días</th>
+              </tr>
+            </thead>
+            <tbody>
+              {novedades.map((novedad, indice) => (
+                <tr key={`${novedad.empleadoId}-${novedad.desde}-${indice}`} className="border-b last:border-0">
+                  <td className="px-4 py-3">{novedad.legajo}</td>
+                  <td className="px-4 py-3">{novedad.apellido}, {novedad.nombres}</td>
+                  <td className="px-4 py-3">{novedad.anioPeriodo}</td>
+                  <td className="px-4 py-3">{fechaCorta(novedad.desde)}</td>
+                  <td className="px-4 py-3">{fechaCorta(novedad.hasta)}</td>
+                  <td className="px-4 py-3">{novedad.dias}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </section>
   );
