@@ -9,6 +9,7 @@ import {
   type ConfiguracionMcp,
 } from "./configuracionMcp";
 import { crearServidorMcp } from "./servidorMcp";
+import type { RegistrarLecturaMcp } from "./registrarLecturaMcp";
 
 /**
  * Transporte MCP `/mcp` Streamable HTTP stateless (TK-85).
@@ -37,6 +38,7 @@ export interface DependenciasManejadorMcp {
   readonly auditar: (
     autenticado: ActorMcpAutenticado, operacion: string, resultado: string, correlacion: string,
   ) => Promise<boolean>;
+  readonly registrarLecturasAdicionales?: (registrar: RegistrarLecturaMcp) => void;
   readonly consultarCalendarioFeriados: (
     actor: ContextoUsuario,
     desde: string,
@@ -117,6 +119,7 @@ export function crearManejadorMcp(dependencias: DependenciasManejadorMcp) {
       actor: conexion.actor,
       consultarCalendarioFeriados: dependencias.consultarCalendarioFeriados,
       auditar: (operacion, resultado) => dependencias.auditar(conexion, operacion, resultado, randomUUID()),
+      registrarLecturasAdicionales: dependencias.registrarLecturasAdicionales,
     });
     const transporte = new WebStandardStreamableHTTPServerTransport({
       sessionIdGenerator: undefined,

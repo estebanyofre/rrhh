@@ -277,6 +277,8 @@ Las operaciones privadas de gestión listan las conexiones activas propias sin h
 
 La admisión de peticiones mantiene una única ventana activa de 60 segundos por conexión en `private.conexion_mcp_limite`. Solo una petición admitida actualiza el último uso. La auditoría de operaciones usa `auditoria_eventos`: conserva la conexión, el actor, la empresa, la operación, el resultado, una correlación y, cuando corresponde, un identificador del registro. No guarda credenciales, parámetros ni contenido de los documentos.
 
+Las lecturas MCP proyectan importes, motivos de texto libre, diagnósticos y archivos fuera de las respuestas. Algunas listas del caso de uso actual se paginan en el transporte; paginarlas en SQL queda como deuda.
+
 ## 4. Personal y categorías
 
 ```mermaid

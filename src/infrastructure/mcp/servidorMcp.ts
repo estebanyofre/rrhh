@@ -4,7 +4,7 @@ import type { ContextoUsuario } from "@/application/shared/ContextoUsuario";
 import type { DiaCalendarioVista } from "@/application/liquidacion/CalendarioFeriados";
 import { validarRangoCalendario } from "@/domain/liquidacion/CalendarioFeriados";
 import { DomainError } from "@/domain/shared/DomainError";
-import { crearRegistroLecturaMcp } from "./registrarLecturaMcp";
+import { crearRegistroLecturaMcp, type RegistrarLecturaMcp } from "./registrarLecturaMcp";
 
 /**
  * Servidor MCP del recurso único (TK-85), armado por petición con el actor ya
@@ -21,6 +21,7 @@ import { crearRegistroLecturaMcp } from "./registrarLecturaMcp";
 export interface DependenciasServidorMcp {
   readonly actor: ContextoUsuario;
   readonly auditar: (operacion: string, resultado: string) => Promise<boolean>;
+  readonly registrarLecturasAdicionales?: (registrar: RegistrarLecturaMcp) => void;
   readonly consultarCalendarioFeriados: (
     actor: ContextoUsuario,
     desde: string,
@@ -85,5 +86,6 @@ export function crearServidorMcp(dependencias: DependenciasServidorMcp): McpServ
       },
   });
 
+  dependencias.registrarLecturasAdicionales?.(registrar);
   return servidor;
 }

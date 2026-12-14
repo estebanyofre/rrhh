@@ -165,6 +165,8 @@ import {
 } from "@/infrastructure/mcp/manejadorMcp";
 import { VerificadorTokenOAuthMcp } from "@/infrastructure/mcp/tokenOAuthMcp";
 import { DrizzleLectorConexionMcp } from "@/infrastructure/persistence/drizzle/DrizzleLectorConexionMcp";
+import { registrarLecturasDisciplinaVacacionesMcp } from "@/infrastructure/mcp/lecturasDisciplinaVacacionesMcp";
+import { registrarLecturasPersonalHorasMcp } from "@/infrastructure/mcp/lecturasPersonalHorasMcp";
 import { DrizzleActividadMcp } from "@/infrastructure/persistence/drizzle/DrizzleActividadMcp";
 import { DrizzleGestionConexionesMcp } from "@/infrastructure/persistence/drizzle/DrizzleGestionConexionesMcp";
 import { DrizzleLectorUsuarios } from "@/infrastructure/persistence/drizzle/DrizzleLectorUsuarios";
@@ -851,6 +853,15 @@ export function crearContenedor() {
         autenticar: (authorization) => autenticarPeticion(authorization, "LECTURA"),
         admitir: (conexion) => actividad.admitir(conexion),
         auditar: (...args) => actividad.auditar(...args),
+        registrarLecturasAdicionales: (registrar) => {
+          registrarLecturasDisciplinaVacacionesMcp(registrar, {
+            disciplina: superficie.disciplina, vacaciones: superficie.vacaciones,
+          });
+          registrarLecturasPersonalHorasMcp(registrar, {
+            ...superficie.personal,
+            ...superficie.liquidacion,
+          });
+        },
         consultarCalendarioFeriados: (actor, desde, hasta) =>
           crearConsultarCalendario(new DrizzleCalendarioFeriados(obtenerDb()))(actor, desde, hasta),
       };
