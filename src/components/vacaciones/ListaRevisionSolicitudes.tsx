@@ -13,6 +13,9 @@ import { AccionesFila } from "@/components/ui/acciones-fila";
 
 const fecha = (valor: string) => valor.split("-").reverse().join("/");
 
+const hoyISO = () =>
+  new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Argentina/Buenos_Aires" }).format(new Date());
+
 const ETIQUETAS: Record<string, string> = {
   SOLICITADA: "Solicitada",
   APROBADA: "Aprobada",
@@ -170,6 +173,24 @@ function DialogoAprobar({ solicitud, aprobar, alCerrar }: {
         <h2 id={idTitulo} className="text-xl font-semibold">Aprobar las vacaciones de {nombre(solicitud)}</h2>
         <p className="text-sm text-text-2">
           {solicitud.dias} días del {fecha(solicitud.desde)} al {fecha(solicitud.hasta)} (período {solicitud.anioPeriodo}). Se descuentan del saldo.
+        </p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="space-y-1">
+            <Label htmlFor="aviso-fecha">Aviso del inicio: fecha</Label>
+            <Input id="aviso-fecha" name="avisoFecha" type="date" required defaultValue={hoyISO()} className="min-h-11" />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="aviso-medio">Aviso del inicio: medio</Label>
+            <select id="aviso-medio" name="avisoMedio" required defaultValue="Escrita"
+              className="min-h-11 w-full rounded-sm border border-border-control bg-surface px-3 text-sm">
+              <option value="Escrita">Escrita</option>
+              <option value="Correo">Correo</option>
+              <option value="Otro">Otro</option>
+            </select>
+          </div>
+        </div>
+        <p className="text-sm text-text-2">
+          La notificación escrita debe anticiparse al menos 30 días al inicio; si es menor, se advierte sin bloquear (RN-VAC-17).
         </p>
         {estado.error && <Alerta>{estado.error}</Alerta>}
         {typeof estado.advertencia === "string" && estado.advertencia !== "" && (

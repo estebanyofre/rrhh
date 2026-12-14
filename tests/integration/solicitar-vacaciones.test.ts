@@ -37,12 +37,13 @@ it("UC-24 · RN-VAC-05/06/07: solicita vacaciones y las consulta con el saldo pe
     const solicitar = crearSolicitarVacaciones(registro, () => "2026-06-01");
     const datos = {
       empleadoId: idDe<"Empleado">(Number(empleado.id)),
-      anioPeriodo: 2025, desde: "2027-01-04", hasta: "2027-01-08", comentario: "Inicio de año",
+      // TK-71: dentro de la ventana del período 2025 y con tramo de 7 días.
+      anioPeriodo: 2025, desde: "2026-01-04", hasta: "2026-01-10", comentario: "Inicio de año",
     };
 
     await expect(solicitar(actor, { ...datos, anioPeriodo: 2026 }))
       .rejects.toMatchObject({ codigo: "VAC-PERIODO-NO-DISPONIBLE" });
-    await expect(solicitar(actor, { ...datos, hasta: "2027-02-08" }))
+    await expect(solicitar(actor, { ...datos, hasta: "2026-02-08" }))
       .rejects.toMatchObject({ codigo: "VAC-SALDO-INSUFICIENTE" });
 
     await solicitar(actor, datos);
@@ -52,7 +53,7 @@ it("UC-24 · RN-VAC-05/06/07: solicita vacaciones y las consulta con el saldo pe
       from public.solicitudes_vacaciones where empleado_id = ${empleado.id}
     `;
     expect(fila).toMatchObject({
-      dias: 5, estado: "SOLICITADA", comentario_solicitud: "Inicio de año",
+      dias: 7, estado: "SOLICITADA", comentario_solicitud: "Inicio de año",
       solicitada_por: "00000000-0000-4000-8000-000000000102",
     });
 
@@ -61,17 +62,17 @@ it("UC-24 · RN-VAC-05/06/07: solicita vacaciones y las consulta con el saldo pe
       anioPeriodo: 2025, diasCorresponden: 21, diasUsados: 0, diasPendientes: 21, disponible: true,
     });
     expect(vista?.solicitudes).toHaveLength(1);
-    expect(vista?.solicitudes[0]).toMatchObject({ dias: 5, estado: "SOLICITADA", desde: "2027-01-04" });
+    expect(vista?.solicitudes[0]).toMatchObject({ dias: 7, estado: "SOLICITADA", desde: "2026-01-04" });
 
     // M1.4: Admin carga pendiente para otro empleado, con el actor auditado.
     const admin = unUsuario({ perfil: "ADMIN", id: "00000000-0000-4000-8000-000000000101" });
-    await solicitar(admin, { ...datos, desde: "2027-01-11", hasta: "2027-01-13", comentario: "Cargada por Admin" });
+    await solicitar(admin, { ...datos, desde: "2026-01-12", hasta: "2026-01-18", comentario: "Cargada por Admin" });
     const [deAdmin] = await owner`
       select solicitada_por, estado, dias from public.solicitudes_vacaciones
-      where empleado_id = ${empleado.id} and fecha_desde = '2027-01-11'
+      where empleado_id = ${empleado.id} and fecha_desde = '2026-01-12'
     `;
     expect(deAdmin).toMatchObject({
-      solicitada_por: "00000000-0000-4000-8000-000000000101", estado: "SOLICITADA", dias: 3,
+      solicitada_por: "00000000-0000-4000-8000-000000000101", estado: "SOLICITADA", dias: 7,
     });
 
     // M1.4: la autogestión carga para sí y audita al propio usuario como actor.
@@ -83,13 +84,13 @@ it("UC-24 · RN-VAC-05/06/07: solicita vacaciones y las consulta con el saldo pe
       ...unUsuario({ perfil: "EMPLEADO", id: "00000000-0000-4000-8000-000000000105" }),
       empleadoId: datos.empleadoId,
     };
-    await solicitar(empleadoActor, { ...datos, desde: "2027-01-18", hasta: "2027-01-19", comentario: null });
+    await solicitar(empleadoActor, { ...datos, desde: "2026-01-19", hasta: "2026-01-25", comentario: null });
     const [propia] = await owner`
       select solicitada_por, estado, dias from public.solicitudes_vacaciones
-      where empleado_id = ${empleado.id} and fecha_desde = '2027-01-18'
+      where empleado_id = ${empleado.id} and fecha_desde = '2026-01-19'
     `;
     expect(propia).toMatchObject({
-      solicitada_por: "00000000-0000-4000-8000-000000000105", estado: "SOLICITADA", dias: 2,
+      solicitada_por: "00000000-0000-4000-8000-000000000105", estado: "SOLICITADA", dias: 7,
     });
   } finally {
     await owner`

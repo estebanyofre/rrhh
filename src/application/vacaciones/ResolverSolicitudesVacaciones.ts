@@ -5,6 +5,7 @@ import type { EmpleadoId } from "@/domain/shared/Ids";
 import { DomainError } from "@/domain/shared/DomainError";
 import type { IdDe } from "@/domain/shared/Ids";
 import { puedeCancelarSolicitudPropia } from "@/domain/vacaciones/services/ResolverSolicitudVacaciones";
+import { advertenciaAvisoVacaciones } from "@/domain/vacaciones/services/SolicitudVacaciones";
 import { evaluarCoberturaSolicitud, type EvaluarCoberturaSolicitud } from "./AdvertenciaCobertura";
 
 export type SolicitudVacacionesId = IdDe<"SolicitudVacaciones">;
@@ -48,27 +49,37 @@ async function avisar(
  * aprobación (grupos bloqueados para serializar) y se devuelve como texto no
  * bloqueante; los errores de saldo/solapamiento siguen propagando.
  */
+/** TK-71 · RN-VAC-17: notificación escrita del inicio (art. 154). */
+export interface AvisoVacaciones {
+  readonly fecha: string;
+  readonly medio: string;
+}
+
 export function crearAprobarSolicitudVacaciones(
   registro: {
-    aprobar?(actor: ContextoUsuario, solicitud: SolicitudVacacionesId): Promise<DestinatarioSolicitudVacaciones | null | void>;
+    aprobar?(actor: ContextoUsuario, solicitud: SolicitudVacacionesId, aviso?: AvisoVacaciones): Promise<DestinatarioSolicitudVacaciones | null | void>;
     aprobarConCobertura?(
       actor: ContextoUsuario, solicitud: SolicitudVacacionesId,
-      evaluar: EvaluarCoberturaSolicitud,
+      evaluar: EvaluarCoberturaSolicitud, aviso?: AvisoVacaciones,
     ): Promise<{ advertencia: string | null; destinatario: DestinatarioSolicitudVacaciones | null }>;
   },
   correo?: ProveedorCorreoVacaciones,
 ) {
-  return async (actor: ContextoUsuario, solicitud: SolicitudVacacionesId): Promise<string | null> => {
+  return async (actor: ContextoUsuario, solicitud: SolicitudVacacionesId, aviso?: AvisoVacaciones): Promise<string | null> => {
     exigirPermiso(actor, "vacaciones:aprobar");
+    if (aviso && aviso.medio.trim() === "") throw new DomainError("VAC-AVISO-MEDIO-REQUERIDO");
+    const advertenciaAviso = (destinatario: DestinatarioSolicitudVacaciones | null | void): string | null =>
+      aviso && destinatario ? advertenciaAvisoVacaciones(destinatario.desde, aviso.fecha) : null;
     if (registro.aprobarConCobertura) {
-      const { advertencia, destinatario } = await registro.aprobarConCobertura(actor, solicitud, evaluarCoberturaSolicitud);
+      const { advertencia, destinatario } = await registro.aprobarConCobertura(actor, solicitud, evaluarCoberturaSolicitud, aviso);
       await avisar(correo, destinatario, "APROBADA");
-      return advertencia;
+      const avisoTxt = advertenciaAviso(destinatario);
+      return [advertencia, avisoTxt].filter(Boolean).join(" ") || null;
     }
     if (!registro.aprobar) throw new DomainError("AUT-SIN-PERMISO");
-    const destinatario = await registro.aprobar(actor, solicitud);
+    const destinatario = await registro.aprobar(actor, solicitud, aviso);
     await avisar(correo, destinatario, "APROBADA");
-    return null;
+    return advertenciaAviso(destinatario);
   };
 }
 

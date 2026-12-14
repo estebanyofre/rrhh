@@ -12,6 +12,8 @@ export interface DatosSolicitudVacaciones {
   readonly desde: string;
   readonly hasta: string;
   readonly comentario: string | null;
+  /** TK-71 · RN-VAC-05/06: excepción documentada (mutuo acuerdo o convenio). */
+  readonly excepcion?: string | null;
 }
 
 export interface ResultadoSolicitudVacacionesMcp {

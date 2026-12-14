@@ -66,5 +66,5 @@ it("el registro sin cobertura usa aprobar y no devuelve advertencia", async () =
   const aprobar = vi.fn().mockResolvedValue(null);
   const caso = crearAprobarSolicitudVacaciones({ aprobar });
   await expect(caso(rrhh, solicitud)).resolves.toBeNull();
-  expect(aprobar).toHaveBeenCalledExactlyOnceWith(rrhh, solicitud);
+  expect(aprobar).toHaveBeenCalledExactlyOnceWith(rrhh, solicitud, undefined);
 });

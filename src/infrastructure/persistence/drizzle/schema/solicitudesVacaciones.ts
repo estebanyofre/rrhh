@@ -22,10 +22,16 @@ export const solicitudesVacaciones = pgTable("solicitudes_vacaciones", {
   canceladaPor: uuid("cancelada_por").references(() => usuarios.id),
   canceladaEn: timestamp("cancelada_en", { withTimezone: true }),
   comentarioCancelacion: text("comentario_cancelacion"),
+  // TK-71 · RN-VAC-05/06: excepción documentada de ventana/tramo.
+  excepcion: text("excepcion"),
+  // TK-71 · RN-VAC-17: aviso escrito del inicio, registrado al aprobar.
+  avisoFecha: date("aviso_fecha"),
+  avisoMedio: text("aviso_medio"),
 }, (t) => [
   check("solicitudes_vacaciones_fechas_validas", sql`${t.fechaHasta} >= ${t.fechaDesde}`),
   check("solicitudes_vacaciones_dias_corridos", sql`${t.dias} = (${t.fechaHasta} - ${t.fechaDesde}) + 1`),
   check("solicitudes_vacaciones_rechazo_con_motivo", sql`(${t.estado} = 'RECHAZADA') = (${t.motivoRechazo} is not null)`),
+  check("solicitudes_vacaciones_aviso_completo", sql`${t.avisoFecha} is null = (${t.avisoMedio} is null or btrim(${t.avisoMedio}) = '')`),
   index("solicitudes_vacaciones_empleado_periodo").on(t.empleadoId, t.anioPeriodo),
   index("solicitudes_vacaciones_empleado_estado").on(t.empleadoId, t.estado, t.fechaDesde),
 ]);

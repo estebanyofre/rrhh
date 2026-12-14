@@ -92,6 +92,15 @@ export function FormularioSolicitud({ empleadoId, saldos, accion, consultarCober
         <Label htmlFor="solicitud-comentario">Comentario (opcional)</Label>
         <Input id="solicitud-comentario" name="comentario" type="text" className="min-h-11" />
       </div>
+      <div className="space-y-1">
+        <Label htmlFor="solicitud-excepcion">Excepción documentada (opcional)</Label>
+        <Input id="solicitud-excepcion" name="excepcion" type="text" className="min-h-11"
+          aria-describedby="solicitud-excepcion-ayuda" />
+        <p id="solicitud-excepcion-ayuda" className="text-sm text-text-2">
+          Solo si el goce cae fuera del 1 de octubre al 30 de abril o el tramo dura menos de 7 días
+          (mutuo acuerdo o convenio). Queda registrado en la solicitud.
+        </p>
+      </div>
       {dias !== null && dias >= 1 && saldo && (
         <p role="status" className={alcanza ? "text-sm text-text-2" : "text-sm font-medium text-coral-strong"}>
           {dias} {dias === 1 ? "día pedido" : "días pedidos"} · quedan {quedan}

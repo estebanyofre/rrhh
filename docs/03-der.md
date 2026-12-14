@@ -762,10 +762,10 @@ Valores iniciales, según el régimen general argentino. **A validar con el conv
 
 | `anios_desde` | `anios_hasta` | `dias` |
 |---|---|---|
-| 0 | 4 | 14 |
-| 5 | 9 | 21 |
-| 10 | 19 | 28 |
-| 20 | nulo | 35 |
+| 0 | 5 | 14 |
+| 6 | 10 | 21 |
+| 11 | 20 | 28 |
+| 21 | nulo | 35 |
 
 | Columna | Tipo | Nulo | Notas |
 |---|---|---|---|
@@ -777,7 +777,9 @@ Valores iniciales, según el régimen general argentino. **A validar con el conv
 
 Restricciones: exclusión de solapamiento por empresa sobre el rango inclusivo de años (RN-VAC-01). UC-22 y `private.reemplazar_escala_antiguedad()` exigen cobertura continua desde cero y un último tramo sin tope. La función verifica `vacaciones:administrar`, bloquea la empresa y reemplaza todos sus tramos en una transacción.
 
-Al insertar una empresa, el trigger `inicializar_escala_antiguedad` carga los cuatro tramos iniciales con `private.cargar_escala_antiguedad_inicial(...)`, que no pisa una escala ya cargada (TK-46, ADR 0017). Aplica al alta del super admin y a las empresas del seed; RRHH puede reemplazarla después con UC-22.
+Al insertar una empresa, el trigger `inicializar_escala_antiguedad` carga los cuatro tramos iniciales con `private.cargar_escala_antiguedad_inicial(...)`, que no pisa una escala ya cargada (TK-46, ADR 0017; límites del art. 150 desde TK-71, ADR 0028). Aplica al alta del super admin y a las empresas del seed; RRHH puede reemplazarla después con UC-22.
+
+**Solicitudes (TK-71):** `solicitudes_vacaciones` suma `excepcion` (texto de la excepción documentada de ventana/tramo, RN-VAC-05/06), `aviso_fecha` y `aviso_medio` (notificación escrita del inicio registrada al aprobar, RN-VAC-17, con check de completitud). `private.solicitar_vacaciones(objetivo, periodo, desde, hasta, comentario, excepcion)` y `private.aprobar_solicitud_vacaciones(solicitud, aviso_fecha, aviso_medio)` validan la ventana 1 oct–30 abr y el tramo mínimo de 7 días en la base. `private.novedades_inicio_vacaciones(desde, hasta)` (UC-84, `vacaciones:administrar`) lista los inicios de goce aprobados en el período (RN-VAC-18).
 
 ### `vacaciones_saldos`
 

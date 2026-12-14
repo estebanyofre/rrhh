@@ -3,7 +3,10 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { unUsuario } from "@/testing/usuario";
 import SolicitudesVacacionesPage from "./page";
 
-const mocks = vi.hoisted(() => ({ actual: vi.fn(), consultarVacacionesEmpleado: vi.fn(), consultarSolicitudesRevision: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  actual: vi.fn(), consultarVacacionesEmpleado: vi.fn(), consultarSolicitudesRevision: vi.fn(),
+  consultarNovedadesInicio: vi.fn(),
+}));
 vi.mock("@/lib/container", () => ({ crearContenedor: () => ({ sesion: mocks, vacaciones: mocks }) }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
@@ -15,6 +18,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   mocks.actual.mockResolvedValue(unUsuario({ perfil: "RRHH" }));
   mocks.consultarSolicitudesRevision.mockResolvedValue([]);
+  mocks.consultarNovedadesInicio.mockResolvedValue([]);
 });
 
 it("TK-49: sin elegir empleado no dice que no se encontraron saldos", async () => {
