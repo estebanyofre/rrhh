@@ -294,7 +294,7 @@ Una conexión MCP identifica a tu usuario en una sola empresa y acota qué puede
 
 **Crear una clave personal:** en **Nueva conexión**, completá nombre e integración, elegí solo los permisos operativos que necesites y, si habilitás escritura, cargá también el vencimiento. La clave se muestra **una sola vez**: copiala a un gestor de contraseñas y confirmá que la guardaste. Si la perdés, rotá la conexión. Las conexiones de escritura con clave personal siempre vencen; las de solo lectura pueden configurarse sin vencimiento.
 
-**OAuth:** cuando tu cliente se registra por OAuth, la pantalla de consentimiento te pide aprobar el acceso. Antes de aprobar, RRHH crea o reautoriza la conexión con los permisos mínimos del piloto. La aprobación no amplía permisos ya concedidos de forma implícita: para eso hay que crear o rotar una credencial con el alcance correcto.
+**OAuth:** cuando tu cliente se registra por OAuth, la pantalla de consentimiento (`/oauth/consent`) te pide aprobar el acceso. Antes de aprobar, RRHH crea o reautoriza la conexión con los permisos mínimos del piloto. La aprobación no amplía permisos ya concedidos de forma implícita: para eso hay que crear o rotar una credencial con el alcance correcto.
 
 **Qué puede hacer:** según los permisos concedidos y vigentes de tu perfil, la herramienta puede consultar personal, horarios, horas, feriados, disciplina y vacaciones, y —solo si la conexión tiene escritura explícita— cargar o corregir datos acotados con clave de idempotencia. No devuelve importes de sueldo, archivos sensibles ni diagnósticos. La justificación por MCP solo funciona cuando el tipo de falta no exige certificado; en ese caso, adjuntá el certificado por la web.
 
