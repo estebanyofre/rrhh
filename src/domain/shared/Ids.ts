@@ -13,6 +13,8 @@ export type EmpresaId = IdDe<"Empresa">;
 export type UnidadNegocioId = IdDe<"UnidadNegocio">;
 export type EstablecimientoId = IdDe<"Establecimiento">;
 export type EmpleadoId = IdDe<"Empleado">;
+export type TipoLicenciaId = IdDe<"TipoLicencia">;
+export type LicenciaId = IdDe<"Licencia">;
 export type UsuarioId = UuidDe<"Usuario">;
 
 export function idDe<T extends string>(valor: number): IdDe<T> {

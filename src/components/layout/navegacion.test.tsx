@@ -6,7 +6,7 @@ describe("navegación lateral", () => {
   it("UC-01: ADMIN ve el inicio y la administración de la organización", () => {
     const grupos = navegacionVisible(new Set(PERMISOS_POR_PERFIL.ADMIN), "ADMIN");
 
-    expect(grupos.map((grupo) => grupo.titulo)).toEqual(["Resumen", "Personal", "Disciplina", "Vacaciones", "Liquidación", "Administración"]);
+    expect(grupos.map((grupo) => grupo.titulo)).toEqual(["Resumen", "Personal", "Disciplina", "Vacaciones", "Licencias", "Liquidación", "Administración"]);
     expect(grupos.flatMap((grupo) => grupo.entradas).map((entrada) => entrada.etiqueta)).toEqual([
       "Inicio",
       "Indicadores",
@@ -22,6 +22,8 @@ describe("navegación lateral", () => {
       "Configuración de disciplina",
       "Solicitudes",
       "Calendario",
+      "Configuración",
+      "Solicitudes",
       "Configuración",
       "Conceptos y tasas",
       "Horas trabajadas",
@@ -40,7 +42,7 @@ describe("navegación lateral", () => {
 
     expect(rrhh.flatMap((grupo) => grupo.entradas).map((entrada) => entrada.href)).toEqual([
       "/", "/indicadores", "/miperfil/seguridad", "/personal/empleados", "/personal/categorias", "/equipos/depositos", "/equipos/articulos", "/equipos/renovaciones", "/equipos/movimientos", "/disciplina/faltas", "/disciplina/sanciones",
-      "/disciplina/configuracion", "/vacaciones/solicitudes", "/vacaciones/calendario", "/vacaciones/configuracion", "/liquidacion/conceptos", "/liquidacion/horas", "/liquidacion/horas-adicionales", "/liquidacion/planillas", "/administracion/establecimientos", "/administracion/usuarios",
+      "/disciplina/configuracion", "/vacaciones/solicitudes", "/vacaciones/calendario", "/vacaciones/configuracion", "/licencias/solicitudes", "/licencias/configuracion", "/liquidacion/conceptos", "/liquidacion/horas", "/liquidacion/horas-adicionales", "/liquidacion/planillas", "/administracion/establecimientos", "/administracion/usuarios",
     ]);
     expect(finanzas.flatMap((grupo) => grupo.entradas).map((entrada) => entrada.href)).toEqual(["/", "/indicadores", "/miperfil/seguridad", "/personal/empleados", "/vacaciones/calendario", "/liquidacion/conceptos", "/liquidacion/planillas"]);
   });
@@ -50,7 +52,7 @@ describe("navegación lateral", () => {
 
     expect(grupos).toHaveLength(1);
     expect(grupos[0]?.titulo).toBeNull();
-    expect(grupos[0]?.entradas.map((entrada) => entrada.etiqueta)).toEqual(["Inicio", "Seguridad", "Faltas", "Sanciones", "Solicitudes"]);
+    expect(grupos[0]?.entradas.map((entrada) => entrada.etiqueta)).toEqual(["Inicio", "Seguridad", "Faltas", "Sanciones", "Solicitudes", "Solicitudes"]);
   });
 
   it("UC-01: cada entrada del menú lleva un ícono representativo y distinto (TK-35)", () => {
@@ -73,6 +75,8 @@ describe("navegación lateral", () => {
       ["Solicitudes", "solicitudes"],
       ["Calendario", "calendario"],
       ["Configuración", "configVacaciones"],
+      ["Solicitudes", "licencias"],
+      ["Configuración", "configLicencias"],
       ["Conceptos y tasas", "conceptos"],
       ["Horas trabajadas", "horas"],
       ["Horas adicionales", "horasAdicionales"],

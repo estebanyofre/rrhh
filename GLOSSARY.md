@@ -423,6 +423,32 @@ _Avoid_: Dotación mínima (puede no tener jornada), máximo de vacaciones (es l
 Aviso visible cuando una solicitud pendiente o una aprobación propuesta dejaría a un grupo por debajo de su cobertura mínima en una jornada. Advierte siempre y no bloquea ninguna aprobación.
 _Avoid_: Bloqueo de cobertura, incompatibilidad bloqueante.
 
+## Licencias
+
+**Licencia**:
+Ausencia autorizada del trabajo por un hecho previsto (nacimiento, matrimonio, duelo, examen, mudanza, maternidad o enfermedad inculpable), con o sin remuneración según el tipo. No es una falta ni unas vacaciones: aprobada, no genera descuento.
+_Avoid_: Permiso (puede ser una salida breve), falta justificada, vacaciones.
+
+**Tipo de licencia**:
+Entrada del catálogo de cada empresa que define nombre, unidad de cómputo, días de referencia, remuneración, si exige certificado médico y categoría. Nace sembrado con los mínimos de la LCT y RRHH lo ajusta al convenio aplicable.
+_Avoid_: Motivo de ausencia, concepto de planilla.
+
+**Solicitud de licencia**:
+Pedido de un empleado para sí, o carga autorizada de RRHH/ADMIN para otro empleado, entre dos fechas. Queda pendiente hasta que RRHH/ADMIN —o el jefe de su unidad en los tipos sin certificado— la aprueba o la rechaza con motivo.
+_Avoid_: Falta, pedido de permiso.
+
+**Enfermedad inculpable**:
+Licencia por una enfermedad ajena al trabajo (LCT arts. 208 a 213), con plazo y pago según antigüedad y cargas familiares. Exige certificado médico y la resuelve RRHH; el sistema registra la constancia de presentación, nunca el diagnóstico.
+_Avoid_: Enfermedad laboral, accidente de trabajo, falta con certificado.
+
+**Certificado presentado**:
+Constancia de que el certificado médico fue entregado y revisado por una persona de RRHH. Sin esa constancia, el tipo que lo exige no se puede aprobar.
+_Avoid_: Diagnóstico, justificante automático.
+
+**Novedad de licencia**:
+Registro verificable de una licencia aprobada que comienza en un período, para que el estudio la considere al liquidar. No descuenta ni duplica una falta.
+_Avoid_: Descuento, línea de planilla automática.
+
 ## Entregas y equipos
 
 **Depósito**:

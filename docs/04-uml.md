@@ -104,6 +104,11 @@ Admin tiene todos los permisos **de su empresa**. El perfil se asigna por membre
 | UC-82 | Asignar régimen laboral a un legajo | Admin, RRHH | `personal:escribir` |
 | UC-83 | Gestionar establecimientos | Admin, RRHH | `personal:escribir` / `personal:leer` |
 | UC-84 | Consultar novedad de inicio de goce de vacaciones | Admin, RRHH | `vacaciones:administrar` |
+| UC-85 | Gestionar tipos de licencia de la empresa | Admin, RRHH | `licencias:administrar` / `licencias:leer` |
+| UC-86 | Solicitar licencia propia o cargar una autorizada | Empleado, Jefe, RRHH, Admin | `licencias:solicitar` / `licencias:cargar` |
+| UC-87 | Aprobar o rechazar una licencia | RRHH, Admin, Jefe (sin certificado) | `licencias:aprobar` |
+| UC-88 | Consultar novedad de inicio de licencia | Admin, RRHH | `licencias:administrar` |
+| UC-89 | Cancelar una solicitud de licencia | Empleado, RRHH, Admin | `licencias:solicitar` |
 | UC-74 | Liquidar horas extra en la planilla | RRHH | `planilla:generar` |
 
 UC-47 a UC-52 (TK-19) manejan entregas, equipos, depósitos y renovaciones separados de los datos personales (RN-EQU-01 a RN-EQU-12). Solo Admin y RRHH operan; un jefe solo consulta sus unidades y un empleado solo su legajo. Finanzas no accede por tener `personal:leer`. La constancia de entrega de ropa/EPP (Resolución SRT 299/2011) puede enlazarse a un documento del legajo; el circuito formal con Higiene y Seguridad se acuerda antes de producción.
