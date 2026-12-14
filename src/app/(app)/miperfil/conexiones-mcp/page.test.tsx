@@ -74,13 +74,13 @@ it("TK-85: RRHH ve sus conexiones, el endpoint configurado y el alta con solo fe
   expect(screen.getByText("31/01/2027")).toBeInTheDocument();
   expect(screen.queryByLabelText("Secreto de la conexión")).not.toBeInTheDocument();
 
-  // Alta: único permiso piloto fijo, sin otros permisos del perfil ofrecidos.
+  // Alta: solo permisos operativos actuales del actor; escritura desmarcada por defecto.
   expect(screen.getByLabelText(/Nombre de la conexión/)).toBeInTheDocument();
   expect(screen.getByLabelText(/Integración/)).toBeInTheDocument();
   const vencimiento = screen.getByLabelText(/Vencimiento \(opcional\)/);
   expect(vencimiento).toHaveAttribute("type", "date");
-  expect(screen.queryByText(/personal:leer/)).not.toBeInTheDocument();
-  expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+  expect(screen.getByText(/personal:leer/)).toBeInTheDocument();
+  expect(screen.getByLabelText(/Habilitar escritura/)).not.toBeChecked();
   expect(screen.getByRole("button", { name: /Rotar clave/ })).toBeInTheDocument();
   expect(screen.getByRole("button", { name: /Revocar/ })).toBeInTheDocument();
 });
@@ -126,8 +126,8 @@ it("TK-89 · RN-MCP-03: ADMIN ve conexiones ajenas de su empresa para revocar, s
   expect(mocks.listarEmpresa).toHaveBeenCalledExactlyOnceWith(actor);
 });
 
-it("TK-85 · RN-MCP-03: sin permiso piloto lista las propias pero no muestra alta", async () => {
-  mocks.actual.mockResolvedValue(unUsuario({ perfil: "JEFE_UNIDAD" }));
+it("TK-89 · RN-MCP-02: sin permisos operativos lista las propias pero no muestra alta", async () => {
+  mocks.actual.mockResolvedValue(unUsuario({ perfil: "JEFE_UNIDAD", permisos: [] }));
   render(await ConexionesMcpPage());
 
   expect(screen.getByRole("heading", { name: "Mis conexiones" })).toBeInTheDocument();

@@ -6,18 +6,16 @@ import type { ContextoUsuario } from "@/application/shared/ContextoUsuario";
 import type { EstadoConfirmacion } from "@/components/ui/boton-confirmacion";
 import { DomainError } from "@/domain/shared/DomainError";
 import { esUuid } from "@/domain/shared/Ids";
+import { PERMISOS_OPERATIVOS_MCP, type PermisoOperativoMcp } from "@/components/seguridad/permisosOperativosMcp";
 import { crearContenedor } from "@/lib/container";
 
 const RUTA = "/miperfil/conexiones-mcp";
 
 /**
- * TK-85 · conexiones MCP propias: la primera pantalla solo habilita la
- * herramienta piloto de lectura del calendario. El permiso y la escritura
- * nunca salen del formulario: se fijan acá (`feriados:administrar`, sin
- * escritura), y el dueño de todo —actor, empresa y sesión web— sale de la
- * sesión verificada por el servidor.
+ * TK-85/TK-89 · conexiones MCP propias: el formulario solo puede elegir
+ * permisos operativos que el actor tenga hoy; el dueño de todo —actor,
+ * empresa y sesión web— sale de la sesión verificada por el servidor.
  */
-const PERMISO_PILOTO = "feriados:administrar" as const;
 
 export interface EstadoCrearConexion {
   readonly error?: string;
@@ -41,8 +39,8 @@ const MENSAJES: Record<string, string> = {
   "AUT-SESION-PENDIENTE": "Tu sesión todavía no está verificada. Completá el código de la app para seguir.",
   "MCP-SESION-NO-VERIFICADA":
     "Tu sesión web no está verificada para esta operación. Volvé a ingresar y verificá el doble factor si lo tenés activo.",
-  "MCP-PERMISOS-INVALIDOS": "El permiso piloto ya no está en tu perfil en esta empresa.",
-  "MCP-EXPIRACION-INVALIDA": "Revisá la fecha de vencimiento: tiene que ser una fecha futura.",
+  "MCP-PERMISOS-INVALIDOS": "Elegí al menos un permiso que hoy tengas en esta empresa.",
+  "MCP-EXPIRACION-INVALIDA": "Revisá la fecha de vencimiento: tiene que ser una fecha futura y es obligatoria para escritura.",
   "MCP-CONEXION-INVALIDA": "Completá el nombre de la conexión y la integración.",
   "MCP-CONEXION-NO-AUTORIZADA": "Esa conexión no es tuya o ya no está activa.",
   "MCP-CONEXION-YA-REVOCADA": "Esa conexión ya estaba revocada.",
@@ -61,13 +59,10 @@ async function actorActual(): Promise<ContextoUsuario> {
  * gestión: la validación de la URL vive solo en el transporte y no se
  * duplica acá.
  */
-function verificarPuerta(actor: ContextoUsuario, emitirClave = false): string | null {
+function verificarPuerta(actor: ContextoUsuario): string | null {
   if (!actor.sesionVerificada) return MENSAJES["AUT-SESION-PENDIENTE"]!;
   if (actor.esSuperAdmin || actor.empresaId === null || actor.perfil === null) {
     return MENSAJES["AUT-SIN-EMPRESA"]!;
-  }
-  if (emitirClave && !actor.permisos.has(PERMISO_PILOTO)) {
-    return MENSAJES["AUT-SIN-PERMISO"]!;
   }
   if (!crearContenedor().conexionesMcp.configuracion()) {
     return "Las conexiones MCP no están habilitadas en este servidor.";
@@ -142,7 +137,7 @@ export async function crearConexion(
   form: FormData,
 ): Promise<EstadoCrearConexion> {
   const actor = await actorActual();
-  const puertaError = verificarPuerta(actor, true);
+  const puertaError = verificarPuerta(actor);
   if (puertaError) return { error: puertaError };
 
   const nombre = texto(form, "nombre");
@@ -151,14 +146,21 @@ export async function crearConexion(
 
   const expiraEn = vencimientoDe(texto(form, "expiraEn"), new Date());
   if (expiraEn === "invalido") return { error: MENSAJES["MCP-EXPIRACION-INVALIDA"]! };
+  const permisos = [...new Set(form.getAll("permisos").map(String))];
+  const permisosValidos = permisos.length > 0 && permisos.every((permiso) =>
+    (PERMISOS_OPERATIVOS_MCP as readonly string[]).includes(permiso) &&
+    actor.permisos.has(permiso as PermisoOperativoMcp));
+  if (!permisosValidos) return { error: MENSAJES["MCP-PERMISOS-INVALIDOS"]! };
+  const escritura = form.get("escritura") === "si";
+  if (escritura && expiraEn === null) return { error: MENSAJES["MCP-EXPIRACION-INVALIDA"]! };
 
   try {
     const sesionWeb = await sesionWebVerificada(actor);
     const { secreto } = await gestor().crearClave(actor, sesionWeb, {
       nombre,
       integracion,
-      permisos: [PERMISO_PILOTO],
-      escritura: false,
+      permisos: permisos as PermisoOperativoMcp[],
+      escritura,
       expiraEn,
     });
     return { secreto };
@@ -172,7 +174,7 @@ export async function rotarConexion(
   form: FormData,
 ): Promise<EstadoRotarConexion> {
   const actor = await actorActual();
-  const puertaError = verificarPuerta(actor, true);
+  const puertaError = verificarPuerta(actor);
   if (puertaError) return { error: puertaError };
 
   const conexionId = idConexionDe(form);

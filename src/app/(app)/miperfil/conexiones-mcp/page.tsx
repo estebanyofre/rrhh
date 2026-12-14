@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { Cable } from "lucide-react";
 import { SinPermiso } from "@/components/acceso/SinPermiso";
 import { AccionRotarConexion, FormularioCrearConexion } from "@/components/seguridad/ConexionesMcp";
+import { PERMISOS_OPERATIVOS_MCP } from "@/components/seguridad/permisosOperativosMcp";
 import { Alerta } from "@/components/ui/alerta";
 import { BotonConfirmacion } from "@/components/ui/boton-confirmacion";
 import { EncabezadoListado } from "@/components/ui/encabezado-listado";
@@ -49,7 +50,8 @@ export default async function ConexionesMcpPage() {
   if (!actor) redirect("/login");
   if (actor.esSuperAdmin || actor.empresaId === null || actor.perfil === null) return <SinPermiso />;
   if (!actor.sesionVerificada) redirect("/login/verificar");
-  const puedeEmitir = actor.permisos.has("feriados:administrar");
+  const permisosDisponibles = PERMISOS_OPERATIVOS_MCP.filter((permiso) => actor.permisos.has(permiso));
+  const puedeEmitir = permisosDisponibles.length > 0;
 
   const configuracion = conexionesMcp.configuracion();
   let conexiones: Awaited<ReturnType<typeof conexionesMcp.listarPropias>> = [];
@@ -96,7 +98,7 @@ export default async function ConexionesMcpPage() {
 
           {puedeEmitir && (
             <div className="space-y-4 rounded-lg border border-border bg-surface p-5">
-              <FormularioCrearConexion accion={crearConexion} />
+              <FormularioCrearConexion accion={crearConexion} permisosDisponibles={permisosDisponibles} />
             </div>
           )}
 
@@ -142,7 +144,7 @@ export default async function ConexionesMcpPage() {
                     <td className="p-3 whitespace-nowrap">{formatearVencimiento(conexion.expira_en)}</td>
                     <td className="p-3">
                       <div className="flex flex-wrap gap-2">
-                        {puedeEmitir && conexion.tipo === "CLAVE" && (
+                        {conexion.tipo === "CLAVE" && (
                           <AccionRotarConexion conexionId={conexion.id} nombre={conexion.nombre} />
                         )}
                         <BotonConfirmacion
