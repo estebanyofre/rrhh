@@ -17,6 +17,7 @@ export class DrizzleLectorEmpleados {
       await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [legajo] = await tx.execute<Omit<LegajoDetalle, "historia">>(sql`
         select id::text, legajo, nombres, apellido, dni, unidad, categoria, telefono,
+          regimen_laboral as "regimenLaboral",
           fecha_ingreso::text as "fechaIngreso", fecha_egreso::text as "fechaEgreso"
         from private.consultar_legajo(${id}::bigint)
       `);

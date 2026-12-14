@@ -23,6 +23,7 @@ export type IconoNavegacion =
   | "recibos"
   | "empresa"
   | "unidades"
+  | "establecimientos"
   | "usuarios"
   | "seguridad";
 
@@ -106,6 +107,12 @@ const MENU: readonly GrupoNavegacion[] = [
         etiqueta: "Unidades de negocio",
         icono: "unidades",
         permiso: "organizacion:administrar",
+      },
+      {
+        href: "/administracion/establecimientos",
+        etiqueta: "Establecimientos",
+        icono: "establecimientos",
+        permiso: "personal:escribir",
       },
       { href: "/administracion/usuarios", etiqueta: "Usuarios", icono: "usuarios", permiso: "usuarios:administrar" },
     ],

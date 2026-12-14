@@ -7,6 +7,7 @@ import {
   ChartColumn,
   Clock,
   ClockPlus,
+  Factory,
   FileSpreadsheet,
   Gavel,
   Landmark,
@@ -48,6 +49,7 @@ const ICONOS: Record<IconoNavegacion, LucideIcon> = {
   recibos: ReceiptText,
   empresa: Landmark,
   unidades: Building2,
+  establecimientos: Factory,
   usuarios: UserCog,
   seguridad: ShieldCheck,
 };

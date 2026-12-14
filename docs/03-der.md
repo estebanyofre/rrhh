@@ -447,6 +447,10 @@ constraint empleado_unidad_negocio_sin_solape exclude using gist (
 );
 ```
 
+### `establecimientos` y `empleado_asignacion_laboral` (TK-70)
+
+`establecimientos` guarda `empresa_id`, `codigo` (único por empresa), `nombre`, `jurisdiccion` opcional y `activa`. `empleado_asignacion_laboral` guarda por legajo `establecimiento_id` opcional, `regimen` y `fuente` obligatorios, `convenio` y `validado_por` opcionales, `vigente_desde`/`vigente_hasta` y `motivo`, con índice único parcial de una sola vigencia abierta por empleado y el `check` de rango (RN-LAB-01/02). Ambas tablas tienen RLS sin acceso directo; las operaciones (UC-82/83) van por funciones `private.*` que exigen `personal:escribir`/`personal:leer` y la empresa activa, y quedan auditadas (RN-LAB-05). `private.consultar_legajo` suma la columna `regimen_laboral` vigente (nula sin asignación: RN-LAB-03) y `private.historia_asignaciones_legajo` suma los eventos `LABORAL` con el mismo alcance que la categoría (UC-13).
+
 ### `categorias`
 
 | Columna | Tipo | Nulo | Notas |

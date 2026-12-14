@@ -71,6 +71,7 @@ export default async function LegajoPage({ params, searchParams }: PageProps<"/p
 
   const campos = [
     ...(vista === "datos" ? [["DNI", legajo.dni] as const, ["Teléfono", legajo.telefono || "—"] as const] : []),
+    ["Régimen laboral", legajo.regimenLaboral ?? "Sin asignación laboral validada"] as const,
     ["Ingreso", <Fecha key="ingreso" valor={legajo.fechaIngreso} />],
     ["Egreso", legajo.fechaEgreso ? <Fecha key="egreso" valor={legajo.fechaEgreso} /> : "—"],
   ] as const;
@@ -99,6 +100,19 @@ export default async function LegajoPage({ params, searchParams }: PageProps<"/p
               Registrar baja
             </Link>}
         </div>
+      )}
+      {actor.permisos.has("personal:escribir") && (
+        <div className="flex flex-wrap gap-x-5">
+          <Link href={`${ruta}/asignacion-laboral`} className="inline-flex min-h-11 items-center text-sm text-purple underline">
+            Asignar régimen laboral
+          </Link>
+        </div>
+      )}
+      {(vista === "resumen" || vista === "datos") && !legajo.fechaEgreso && !legajo.regimenLaboral && (
+        <p className="rounded-lg border bg-lavender px-4 py-3 text-sm">
+          Sin asignación laboral validada. El legajo sigue operable; RRHH puede asignarle el régimen,
+          el convenio y el establecimiento cuando estén validados (RN-LAB-03).
+        </p>
       )}
       <nav aria-label="Secciones del legajo" className="border-b">
         <ul className="flex flex-wrap gap-2">
@@ -418,7 +432,7 @@ function HistoriaAsignaciones({ titulo, historia }: { readonly titulo: string; r
         <ol className="space-y-4 border-l-2 border-lavender pl-5">
           {historia.map(({ id, tipo, nombre, desde, hasta }) => (
             <li key={id}>
-              <p className="font-medium">{tipo === "UNIDAD" ? "Unidad de negocio" : "Categoría"}: {nombre}</p>
+              <p className="font-medium">{tipo === "UNIDAD" ? "Unidad de negocio" : tipo === "LABORAL" ? "Régimen laboral" : "Categoría"}: {nombre}</p>
               <p className="text-sm text-text-2">
                 Desde <Fecha valor={desde} />
                 {hasta ? <> hasta <Fecha valor={hasta} /></> : " · Sin fecha de fin"}
