@@ -12,6 +12,20 @@
       "rrhh": {
         "type": "remote",
         "url": "https://rrhh-i46l.vercel.app/mcp"
+      },
+      "azure-devops": {
+        "type": "local",
+        "command": [
+          "cmd",
+          "/c",
+          "npx",
+          "-y",
+          "@azure-devops/mcp",
+          "geminus-qhom",
+          "--authentication",
+          "pat"
+        ],
+        "disabled": true
       }
     }
   }
