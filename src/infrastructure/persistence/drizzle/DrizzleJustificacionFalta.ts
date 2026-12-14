@@ -19,7 +19,10 @@ export class DrizzleJustificacionFalta {
 
   async certificados(usuario: ContextoUsuario, falta: IdDe<"Falta">) {
     const fila = await this.consultar<{
-      detalle: { estado: string; archivos: { id: string; nombre: string; borradoPendiente?: boolean }[] } | null;
+      detalle: {
+        estado: string;
+        archivos: { id: string; nombre: string; borradoPendiente?: boolean; bloqueadoConservacion?: boolean }[];
+      } | null;
     }>(
       usuario, sql`select private.certificados_de_falta(${falta}::bigint) as detalle`,
     );

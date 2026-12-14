@@ -13,7 +13,8 @@ export class DrizzleRegistroDocumentosLegajo {
       await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
       await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
       const [fila] = await tx.execute<{ documentos: {
-        id: string; nombre: string; clasificacion: "PENDIENTE" | "SENSIBLE" | "NO_SENSIBLE"; borradoPendiente?: boolean;
+        id: string; nombre: string; clasificacion: "PENDIENTE" | "SENSIBLE" | "NO_SENSIBLE";
+        borradoPendiente?: boolean; bloqueadoConservacion?: boolean;
       }[] | null }>(sql`
         select private.listar_documentos_legajo(${empleado}::bigint) as documentos
       `);

@@ -537,6 +537,8 @@ Escritura por funciones `private` (segunda barrera de permisos y alcance): `priv
 
 `clasificacion` es obligatoria y admite `PENDIENTE` (valor inicial, también para adjuntos históricos), `SENSIBLE` o `NO_SENSIBLE`. El `tipo_documento` de texto libre no determina el acceso. `private.clasificar_documento_legajo` aplica RN-EMP-13 y audita cambios efectivos. Los archivos no vencen automáticamente; ADMIN o RRHH pueden iniciar la eliminación manual (UC-79, ADR 0024).
 
+Conservación y solicitudes del titular (TK-88, UC-80/81, RN-DOC-02/03, ADR 0026): `private.bloqueos_conservacion_documentos` guarda `empresa_id`, `empleado_id` (FK a `empleados` en cascada), `creado_por` y `levantado_por` como FK compuestas a la membresía de esa empresa, `tipo_documento` (`LEGAJO`/`CERTIFICADO`), `documento_id` sin FK genérica porque puede apuntar a cualquiera de las dos tablas de adjuntos, motivo de creación y de levantamiento de 1 a 500 caracteres tras `btrim`, y fechas de ambas decisiones. Un índice único parcial admite un solo bloqueo activo por tipo y documento. `private.solicitudes_titulares_documentos` guarda empresa, empleado y usuario titular (FK compuesta a la membresía), tipo `ACCESO`/`RECTIFICACION`/`SUPRESION`, documento opcional (tipo e id coherentes, sin FK genérica), estado `PENDIENTE`/`ATENDIDA` y actor/fecha de atención. Ambas tablas tienen RLS activa y ningún acceso directo de `rrhh_app` ni de la API: solo ejecutan sus funciones `private.*` otorgadas a `rrhh_app`, con empresa exacta del actor y bloqueo de fila del documento o de la solicitud. `private.registrar_bloqueo_conservacion_documento`, `private.levantar_bloqueo_conservacion_documento` y `private.listar_bloqueos_conservacion_documentos` aplican UC-80; `private.crear_solicitud_titular_documento`, `private.listar_solicitudes_titulares_mcp` y `private.atender_solicitud_titular_documento` aplican UC-81. Los motivos solo salen por el listado de UC-80, restringido a ADMIN/RRHH; `private.listar_documentos_legajo` y `private.certificados_de_falta` solo agregan `bloqueadoConservacion=true` cuando hay un bloqueo activo.
+
 ## 5. Disciplina
 
 ```mermaid
@@ -666,7 +668,7 @@ La tabla `sancion_adjuntos` y su vínculo a `sanciones` son diseño pendiente. L
 | `tamano_bytes` | `integer` | No | Máximo 10485760 |
 | `subido_por` | `uuid` | Sí | FK a `usuarios` |
 
-Lectura de `falta_adjuntos` (TK-72, RN-FAL-14, ADR 0024): el listado (`private.certificados_de_falta`) y el enlace firmado de vista previa o descarga (`private.certificado_falta_para_enlace`), gateados por `private.puede_leer_certificados_falta`, solo autorizan a un usuario activo con perfil `ADMIN` o `RRHH`, `disciplina:leer` y membresía activa sobre la empresa activa de la falta. La escritura por UC-18 no cambia. Sin esa autorización no se devuelve listado ni `storage_path` para firmar la URL.
+Lectura de `falta_adjuntos` (TK-72, RN-FAL-14, ADR 0024): el listado (`private.certificados_de_falta`) y el enlace firmado de vista previa o descarga (`private.certificado_falta_para_enlace`), gateados por `private.puede_leer_certificados_falta`, solo autorizan a un usuario activo con perfil `ADMIN` o `RRHH`, `disciplina:leer` y membresía activa sobre la empresa activa de la falta. La escritura por UC-18 no cambia. Sin esa autorización no se devuelve listado ni `storage_path` para firmar la URL. El borrado por UC-79 pasa además por la barrera de UC-80: `private.preparar_borrado_documento` devuelve `DOC-CONSERVACION` sin ruta si hay bloqueo activo, y `private.confirmar_borrado_documento` devuelve falso sin auditar ni borrar metadatos si el bloqueo se registró con la operación ya preparada.
 
 ### `niveles_sancion`
 
@@ -1379,6 +1381,7 @@ Las celdas R, F y J de escritura llevan además una condición de estado, que RL
 - `falta_adjuntos` tiene RLS activa y no concede acceso directo a `rrhh_app`. Las funciones de lectura (TK-72, RN-FAL-14, ADR 0024) autorizan solo a A y R de la empresa activa con `disciplina:leer`. La escritura por UC-18 conserva sus permisos: A/R en su empresa o el titular sobre su propia falta, con `faltas:justificar`.
 - `private.certificado_falta_para_enlace` audita la solicitud autorizada antes de devolver la ruta al servidor para firmarla: en `auditoria_eventos`, acción `SOLICITAR_ACCESO`, entidad `falta_adjuntos`, identificador del adjunto, usuario, empresa y modo. No incluye nombre, ruta ni contenido y no acredita que Storage entregó el archivo.
 - `empleado_documentos`: el listado y la descarga aplican la misma clasificación y el alcance por empresa y titular (RN-EMP-13). La descarga autorizada se audita como solicitud de acceso antes de firmar la URL.
+- `private.bloqueos_conservacion_documentos` y `private.solicitudes_titulares_documentos`: RLS activa, sin `GRANT` directo a `rrhh_app` ni a la API. Solo las funciones privadas de UC-80/81, otorgadas a `rrhh_app`, acceden a ellas con la empresa exacta del actor; el titular no ve motivos ni solicitudes ajenas o de otra empresa.
 
 RLS filtra filas, no columnas. "P solo sus datos de contacto" lo hace cumplir el caso de uso, que arma el `UPDATE` solo con esas columnas.
 

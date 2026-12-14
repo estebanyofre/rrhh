@@ -96,6 +96,8 @@ En el alta ingresá nombres, apellido, DNI de ocho dígitos, fecha de ingreso, u
 
 Reúne los datos personales y el historial del empleado, junto con las secciones y acciones habilitadas para tu perfil. Desde aquí se accede a cambios de unidad, categoría y horario, documentos y entregas. Ejemplo: buscá un apellido en Empleados, abrí el registro y consultá su unidad actual.
 
+En la pestaña **Documentos**, Admin y RRHH pueden bloquear la conservación de un archivo con un motivo; mientras el bloqueo esté vigente no puede eliminarse desde la aplicación, y levantarlo también exige motivo. La persona titular vinculada al legajo puede registrar una solicitud de acceso, rectificación o supresión, general o sobre un documento concreto, sin mensajes libres; RRHH la marca atendida y después resuelve el acceso, la corrección o el borrado por el circuito correspondiente.
+
 ### Baja (`/personal/empleados/[id]/baja`)
 
 Desde el legajo elegí la baja, ingresá fecha y motivo y revisá antes de confirmar. La baja conserva el legajo y su historial; no es lo mismo que borrar al empleado. Si te equivocaste, consultá a RRHH antes de intentar otra operación.

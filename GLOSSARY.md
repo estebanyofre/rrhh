@@ -323,8 +323,16 @@ Documento que respalda la justificación de una falta.
 _Avoid_: Adjunto (es el archivo almacenado), comprobante, justificativo.
 
 **Documento sensible**:
-Documento cuyo contenido exige acceso restringido a Admin y RRHH: solo quien tiene ese perfil en la empresa activa, con el permiso correspondiente, puede listarlo, verlo y descargarlo (certificados de faltas, RN-FAL-14; ADR 0024). Los documentos del legajo aún no tienen clasificación de sensibilidad ni política de conservación definidas.
+Documento cuyo contenido exige acceso restringido a Admin y RRHH: solo quien tiene ese perfil en la empresa activa, con el permiso correspondiente, puede listarlo, verlo y descargarlo (certificados de faltas, RN-FAL-14; documentos del legajo pendientes de clasificación, RN-EMP-13; ADR 0024).
 _Avoid_: Archivo confidencial, adjunto (es el archivo almacenado), documento privado a secas.
+
+**Bloqueo de conservación**:
+Decisión manual de Admin o RRHH de conservar un documento laboral sin fecha de vencimiento automática (UC-80, RN-DOC-02; ADR 0026). Mientras está vigente, el documento no puede eliminarse desde la aplicación; levantarlo también exige motivo.
+_Avoid_: Retención automática, vencimiento, archivo legal permanente.
+
+**Solicitud del titular**:
+Pedido de acceso, rectificación o supresión que el titular vinculado a un legajo registra sobre sus documentos, sin texto libre (UC-81, RN-DOC-03; ADR 0026). Admin o RRHH marca la atención; conceder el acceso o ejecutar la corrección o el borrado sigue el circuito propio de cada operación.
+_Avoid_: Mensaje libre, reclamo genérico, eliminación automática.
 
 **Falta que descuenta**:
 Falta que reduce la remuneración del período: la condición guardada en la falta al registrarse descuenta y no está justificada. Cambiar el tipo después no altera faltas ya registradas.

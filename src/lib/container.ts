@@ -186,6 +186,11 @@ import { registrarLecturasDisciplinaVacacionesMcp } from "@/infrastructure/mcp/l
 import { registrarLecturasPersonalHorasMcp } from "@/infrastructure/mcp/lecturasPersonalHorasMcp";
 import { DrizzleActividadMcp } from "@/infrastructure/persistence/drizzle/DrizzleActividadMcp";
 import { DrizzleGestionConexionesMcp } from "@/infrastructure/persistence/drizzle/DrizzleGestionConexionesMcp";
+import { DrizzleConservacionDocumentos } from "@/infrastructure/persistence/drizzle/DrizzleConservacionDocumentos";
+import {
+  crearRegistrarBloqueoConservacion, crearLevantarBloqueoConservacion, crearListarBloqueosConservacion,
+  crearSolicitudTitularDocumento, crearListarSolicitudesTitulares, crearAtenderSolicitudTitular,
+} from "@/application/shared/GestionarConservacionDocumentos";
 import { DrizzleLectorUsuarios } from "@/infrastructure/persistence/drizzle/DrizzleLectorUsuarios";
 import { DrizzleEstadoUsuario } from "@/infrastructure/persistence/drizzle/DrizzleEstadoUsuario";
 import { DrizzleCorreoRecuperacion } from "@/infrastructure/persistence/drizzle/DrizzleCorreoRecuperacion";
@@ -983,6 +988,23 @@ export function crearContenedor() {
       new DrizzleGestionConexionesMcp(obtenerDb()).autorizarOAuth(...args),
   };
 
+  // Fuera de la superficie registrada: los motivos de conservación no deben
+  // quedar en los logs de entrada de la aplicación.
+  const conservacion = {
+    registrarBloqueo: (...args: Parameters<ReturnType<typeof crearRegistrarBloqueoConservacion>>) =>
+      crearRegistrarBloqueoConservacion(new DrizzleConservacionDocumentos(obtenerDb()))(...args),
+    levantarBloqueo: (...args: Parameters<ReturnType<typeof crearLevantarBloqueoConservacion>>) =>
+      crearLevantarBloqueoConservacion(new DrizzleConservacionDocumentos(obtenerDb()))(...args),
+    listarBloqueos: (...args: Parameters<ReturnType<typeof crearListarBloqueosConservacion>>) =>
+      crearListarBloqueosConservacion(new DrizzleConservacionDocumentos(obtenerDb()))(...args),
+    crearSolicitud: (...args: Parameters<ReturnType<typeof crearSolicitudTitularDocumento>>) =>
+      crearSolicitudTitularDocumento(new DrizzleConservacionDocumentos(obtenerDb()))(...args),
+    listarSolicitudes: (...args: Parameters<ReturnType<typeof crearListarSolicitudesTitulares>>) =>
+      crearListarSolicitudesTitulares(new DrizzleConservacionDocumentos(obtenerDb()))(...args),
+    atenderSolicitud: (...args: Parameters<ReturnType<typeof crearAtenderSolicitudTitular>>) =>
+      crearAtenderSolicitudTitular(new DrizzleConservacionDocumentos(obtenerDb()))(...args),
+  };
+
   const logger = crearLoggerDesdeEntorno();
-  return { ...conRegistroEnSuperficie(logger, "", superficie), logger, mcp, conexionesMcp };
+  return { ...conRegistroEnSuperficie(logger, "", superficie), logger, mcp, conexionesMcp, conservacion };
 }
