@@ -68,12 +68,9 @@ import { crearRegistroEscrituraMcp } from "./registrarEscrituraMcp";
  * autenticado para esa solicitud. No guarda estado entre peticiones: el
  * transporte stateless crea un servidor nuevo por cada POST y lo descarta.
  *
- * Fase de lectura: una sola herramienta real, `consultar_calendario_feriados`,
- * sobre el caso de uso existente (UC-75), que vuelve a exigir
- * `feriados:administrar` con los permisos efectivos de la conexión (RN-MCP-02).
- * Si el actor efectivo no tiene ese permiso, la herramienta queda deshabilitada
- * en esta petición: no aparece en `tools/list` y no se puede llamar, y el
- * caso de uso vuelve a verificar el permiso antes de leer.
+ * Cada herramienta se anuncia solo cuando el actor efectivo tiene el
+ * permiso de su caso de uso (RN-MCP-02); las de escritura además exigen la
+ * concesión explícita de la conexión y se confirman en su transacción.
  */
 export interface DependenciasServidorMcp {
   readonly actor: ContextoUsuario;

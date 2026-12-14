@@ -101,7 +101,7 @@ export default async function ConexionesMcpPage() {
       </Link>
       <EncabezadoListado
         titulo="Conexiones MCP"
-        descripcion="Tus herramientas externas conectadas para consultar el calendario de feriados, solo en lectura."
+        descripcion="Tus herramientas externas conectadas a RRHH, acotadas a los permisos de esta conexión."
       />
 
       {!configuracion ? (
