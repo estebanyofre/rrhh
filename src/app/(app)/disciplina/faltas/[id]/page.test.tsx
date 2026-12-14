@@ -5,8 +5,11 @@ import DetalleFaltaPage from "./page";
 
 const mocks = vi.hoisted(() => ({
   actual: vi.fn(), listarCertificados: vi.fn(), detalleRevisionFalta: vi.fn(), cruceDeFalta: vi.fn(),
+  listarBloqueos: vi.fn(),
 }));
-vi.mock("@/lib/container", () => ({ crearContenedor: () => ({ sesion: mocks, disciplina: mocks }) }));
+vi.mock("@/lib/container", () => ({
+  crearContenedor: () => ({ sesion: mocks, disciplina: mocks, conservacion: mocks }),
+}));
 vi.mock("next/navigation", () => ({ notFound: () => { throw new Error("No encontrado"); }, useRouter: () => ({ refresh: vi.fn() }) }));
 
 const abrir = (searchParams: Record<string, string>) => DetalleFaltaPage({
@@ -21,6 +24,7 @@ beforeEach(() => {
     empleado: "Paz, Ana", tipo: "Enfermedad", desde: "2026-01-05", hasta: "2026-01-05",
     justificacion: "Consulta médica", motivo: null, estado: "JUSTIFICADA",
   });
+  mocks.listarBloqueos.mockResolvedValue([]);
   mocks.cruceDeFalta.mockResolvedValue({
     diasDeTrabajo: [], diasSinJornada: [], minutosFaltados: 0, diasQueDescuentan: 0, minutosQueDescuentan: 0,
   });

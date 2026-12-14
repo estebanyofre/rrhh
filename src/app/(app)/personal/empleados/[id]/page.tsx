@@ -5,6 +5,10 @@ import { idDe } from "@/domain/shared/Ids";
 import { crearContenedor } from "@/lib/container";
 import { adjuntarDocumento, borrarDocumento, clasificarDocumento } from "./acciones";
 import { FormularioBorrarDocumentoLegajo, FormularioClasificacionDocumento, FormularioDocumentoLegajo } from "@/components/personal/FormularioDocumentoLegajo";
+import { FormularioConservacionDocumento } from "@/components/personal/FormularioConservacionDocumento";
+import { FormularioSolicitudTitular } from "@/components/personal/FormularioSolicitudTitular";
+import { BotonConfirmacion } from "@/components/ui/boton-confirmacion";
+import { atenderSolicitudTitular, bloquearDocumento, crearSolicitudTitular, levantarBloqueo } from "./conservacion-acciones";
 import type { EventoLegajo } from "@/application/personal/ConsultarLegajo";
 import type { HorarioLegajoVista } from "@/application/personal/ConsultarHorario";
 import type { EntregasLegajoVista } from "@/application/entregas/ConsultarEntregas";
@@ -30,7 +34,7 @@ const vistas = [
 ] as const;
 
 export default async function LegajoPage({ params, searchParams }: PageProps<"/personal/empleados/[id]">) {
-  const { sesion, personal, disciplina, equipos } = crearContenedor();
+  const { sesion, personal, disciplina, equipos, conservacion } = crearContenedor();
   const actor = await sesion.actual();
   if (!actor?.permisos.has("personal:leer")) return <SinPermiso />;
   const { id: valor } = await params;
@@ -47,6 +51,13 @@ export default async function LegajoPage({ params, searchParams }: PageProps<"/p
   if (esVistaDisciplina && registros === null) notFound();
   const documentos = vista === "documentos" ? await personal.listarDocumentosLegajo(actor, idDe<"Empleado">(id)) : null;
   const puedeClasificar = actor.permisos.has("personal:escribir") && (actor.perfil === "ADMIN" || actor.perfil === "RRHH");
+  const puedeGestionarConservacion = puedeClasificar;
+  const bloqueos = vista === "documentos" && puedeGestionarConservacion
+    ? await conservacion.listarBloqueos(actor)
+    : [];
+  const solicitudes = vista === "documentos"
+    ? (await conservacion.listarSolicitudes(actor)).filter((solicitud) => Number(solicitud.empleadoId) === id)
+    : [];
   if (vista === "documentos" && documentos === null) return <SinPermiso />;
   const horario = vista === "horario" ? await personal.consultarHorario(actor, idDe<"Empleado">(id)) : null;
   if (vista === "horario" && horario === null) notFound();
@@ -167,7 +178,10 @@ export default async function LegajoPage({ params, searchParams }: PageProps<"/p
           )}
           {documentos.length ? (
             <ul className="space-y-2">
-              {documentos.map(({ id: documento, nombre, clasificacion, borradoPendiente }) => (
+              {documentos.map(({ id: documento, nombre, clasificacion, borradoPendiente, bloqueadoConservacion }) => {
+                const bloqueoActivo = bloqueos.find((bloqueo) =>
+                  bloqueo.tipo === "LEGAJO" && bloqueo.documentoId === Number(documento) && bloqueo.levantadoEn === null);
+                return (
                 <li key={documento} className="space-y-2">
                   {borradoPendiente ? (
                     <>
@@ -185,6 +199,24 @@ export default async function LegajoPage({ params, searchParams }: PageProps<"/p
                       etiqueta={`documento-${documento}`}
                     />}
                   </>}
+                  {puedeGestionarConservacion && bloqueadoConservacion && (
+                    <p className="text-sm font-medium">Bloqueado por conservación: no puede eliminarse desde la aplicación.</p>
+                  )}
+                  {puedeGestionarConservacion && !borradoPendiente && (bloqueoActivo ? (
+                    <FormularioConservacionDocumento
+                      accion={levantarBloqueo}
+                      bloquear={false}
+                      nombre={nombre}
+                      camposOcultos={{ bloqueoId: String(bloqueoActivo.id), ruta: `${ruta}?vista=documentos` }}
+                    />
+                  ) : (
+                    <FormularioConservacionDocumento
+                      accion={bloquearDocumento}
+                      bloquear
+                      nombre={nombre}
+                      camposOcultos={{ tipoDocumento: "LEGAJO", documentoId: documento, ruta: `${ruta}?vista=documentos` }}
+                    />
+                  ))}
                   {puedeClasificar && (
                     <FormularioBorrarDocumentoLegajo
                       accion={borrarDocumento.bind(null, id, documento)}
@@ -194,10 +226,49 @@ export default async function LegajoPage({ params, searchParams }: PageProps<"/p
                     />
                   )}
                 </li>
-              ))}
+                );
+              })}
             </ul>
           ) : <p>No hay documentos adjuntos.</p>}
           {actor.permisos.has("personal:escribir") && <FormularioDocumentoLegajo accion={adjuntarDocumento.bind(null, id)} />}
+
+          <div className="space-y-3 border-t pt-4">
+            <h3 className="font-semibold">Solicitudes sobre documentos</h3>
+            {Number(actor.empleadoId) === id && (
+              <FormularioSolicitudTitular
+                accion={crearSolicitudTitular}
+                documentos={documentos.filter((documento) => !documento.borradoPendiente)}
+                ruta={`${ruta}?vista=documentos`}
+              />
+            )}
+            {solicitudes.length === 0 ? (
+              <p className="text-sm text-text-2">No hay solicitudes registradas para este legajo.</p>
+            ) : (
+              <ul className="space-y-2">
+                {solicitudes.map((solicitud) => (
+                  <li key={solicitud.id} className="flex flex-wrap items-center justify-between gap-3 rounded-md border p-3">
+                    <span className="text-sm">
+                      {solicitud.tipo === "ACCESO" ? "Acceso" : solicitud.tipo === "RECTIFICACION" ? "Rectificación" : "Supresión"}
+                      {" · "}{solicitud.estado === "ATENDIDA" ? "Atendida" : "Pendiente"}
+                      {" · "}{new Date(solicitud.creadaEn).toLocaleDateString("es-AR")}
+                    </span>
+                    {puedeGestionarConservacion && solicitud.estado === "PENDIENTE" && (
+                      <BotonConfirmacion
+                        accion={atenderSolicitudTitular}
+                        etiqueta="Marcar atendida"
+                        titulo="Atender solicitud del titular"
+                        descripcion="Queda registrado que RRHH atendió la solicitud. El acceso, la corrección o el borrado concreto se resuelven por el circuito habitual; esta marca no elimina archivos por sí sola."
+                        etiquetaConfirmar="Sí, marcar atendida"
+                        camposOcultos={{ solicitudId: String(solicitud.id), ruta: `${ruta}?vista=documentos` }}
+                        variant="outline"
+                        icono="activar"
+                      />
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         </section>
       )}
       {entregasLegajo !== null && (
