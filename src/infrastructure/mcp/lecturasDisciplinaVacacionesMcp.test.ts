@@ -42,6 +42,10 @@ function dependenciasFalsas() {
   const consultarLegajo = vi.fn().mockResolvedValue([
     { id: "9", titulo: "Enfermedad", desde: "2026-02-02", hasta: "2026-02-03", estado: "SIN_JUSTIFICAR", archivo: "certificado.pdf" },
   ]);
+  const opcionesRegistrarFalta = vi.fn().mockResolvedValue({
+    empleados: [{ id: "7", nombre: "Ana Paz", secreto: "no-proyectar" }],
+    tipos: [{ id: "3", nombre: "Enfermedad", secreto: "no-proyectar" }],
+  });
   const consultarSanciones = vi.fn().mockResolvedValue({
     empleados: [{ id: "7", nombre: "Ana Paz" }],
     niveles: [{ id: "1", nombre: "Leve" }],
@@ -71,7 +75,7 @@ function dependenciasFalsas() {
   ]);
 
   const dependencias: DependenciasDisciplinaVacacionesMcp = {
-    disciplina: { listarFaltasMes, consultarLegajo, consultarSanciones },
+    disciplina: { listarFaltasMes, consultarLegajo, consultarSanciones, opcionesRegistrarFalta },
     vacaciones: { consultarVacacionesEmpleado, consultarCalendario, consultarSolicitudesRevision },
   };
   return {
@@ -79,6 +83,7 @@ function dependenciasFalsas() {
     listarFaltasMes,
     consultarLegajo,
     consultarSanciones,
+    opcionesRegistrarFalta,
     consultarVacacionesEmpleado,
     consultarCalendario,
     consultarSolicitudesRevision,
@@ -98,12 +103,13 @@ function herramienta(herramientas: Map<string, HerramientaCapturada>, nombre: st
 }
 
 describe("registrarLecturasDisciplinaVacacionesMcp (TK-89)", () => {
-  it("registra exactamente las seis lecturas del mapa y ninguna escritura", () => {
+  it("registra exactamente las siete lecturas del mapa y ninguna escritura", () => {
     const herramientas = registrarCon(dependenciasFalsas());
     expect([...herramientas.keys()].sort()).toEqual([
       "consultar_calendario_vacaciones",
       "consultar_disciplina_del_legajo",
       "consultar_faltas_del_mes",
+      "consultar_opciones_falta",
       "consultar_sanciones",
       "consultar_solicitudes_revision_vacaciones",
       "consultar_vacaciones_empleado",

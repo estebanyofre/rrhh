@@ -8,6 +8,7 @@ import type {
 } from "@/application/personal/BuscarEmpleados";
 import type { LegajoDetalle } from "@/application/personal/ConsultarLegajo";
 import type { HorarioLegajoVista } from "@/application/personal/ConsultarHorario";
+import type { OpcionesAltaEmpleado } from "@/application/personal/ConsultarOpcionesAlta";
 import type { HorasAdicionalesVista } from "@/application/liquidacion/ConsultarHorasAdicionales";
 import type {
   DetalleHorasEmpleado, ResumenHorasEmpleado, SerieJornadaNocturna,
@@ -41,6 +42,7 @@ export interface DependenciasPersonalHorasMcp {
     actor: ContextoUsuario, busqueda: string, filtros: FiltrosEmpleados,
   ) => Promise<readonly EmpleadoEnListado[]>;
   readonly filtrosEmpleados: (actor: ContextoUsuario) => Promise<OpcionesListadoEmpleados>;
+  readonly opcionesAltaEmpleado: (actor: ContextoUsuario) => Promise<OpcionesAltaEmpleado | null>;
   readonly consultarLegajo: (
     actor: ContextoUsuario, id: EmpleadoId, historiaCompleta?: boolean,
   ) => Promise<LegajoDetalle | null>;
@@ -252,6 +254,30 @@ export function registrarLecturasPersonalHorasMcp(
       return {
         unidades: filtros.unidades.map((unidad) => ({ id: unidad.id, nombre: unidad.nombre })),
         categorias: filtros.categorias.map((categoria) => ({ id: categoria.id, nombre: categoria.nombre })),
+      };
+    },
+  });
+
+  registrar({
+    nombre: "consultar_opciones_alta",
+    titulo: "Consultar opciones de alta",
+    descripcion:
+      "Devuelve unidades, categorías y formas de pago de la empresa de la conexión MCP " +
+      "para elegir referencias válidas al dar de alta un empleado. Nunca incluye la empresa. " +
+      "Requiere el permiso personal:escribir.",
+    entrada: z.object({}),
+    autorizada: (actor) => actor.permisos.has("personal:escribir"),
+    ejecutar: async (actor) => {
+      const opciones = await dependencias.opcionesAltaEmpleado(actor);
+      if (!opciones) return { encontrado: false };
+      const referencia = (opcion: { readonly id: string; readonly nombre: string }) => ({
+        id: Number(opcion.id), nombre: opcion.nombre,
+      });
+      return {
+        encontrado: true,
+        unidades: opciones.unidades.map(referencia),
+        categorias: opciones.categorias.map(referencia),
+        formasPago: opciones.formasPago.map(referencia),
       };
     },
   });

@@ -64,6 +64,10 @@ export interface DependenciasDisciplinaVacacionesMcp {
       seccion: "faltas" | "sanciones",
     ) => Promise<readonly RegistroDisciplinaLegajoFuente[] | null>;
     readonly consultarSanciones: (actor: ContextoUsuario) => Promise<ConsultaSancionesFuente>;
+    readonly opcionesRegistrarFalta: (actor: ContextoUsuario) => Promise<{
+      readonly empleados: readonly { readonly id: string; readonly nombre: string }[];
+      readonly tipos: readonly { readonly id: string; readonly nombre: string }[];
+    }>;
   };
   readonly vacaciones: {
     readonly consultarVacacionesEmpleado: (
@@ -139,6 +143,33 @@ export function registrarLecturasDisciplinaVacacionesMcp(
   registrar: RegistrarLecturaMcp,
   dependencias: DependenciasDisciplinaVacacionesMcp,
 ): void {
+  registrar({
+    nombre: "consultar_opciones_falta",
+    titulo: "Consultar opciones de falta",
+    descripcion:
+      "Devuelve empleados elegibles y tipos de falta visibles para registrar una falta en la " +
+      "empresa de la conexión MCP, solo ID y nombre. Requiere el permiso faltas:registrar.",
+    entrada: z.object({ limite: limiteEntrada, desplazamiento: desplazamientoEntrada }),
+    autorizada: (actor) => actor.permisos.has("faltas:registrar"),
+    ejecutar: async (actor, entrada) => {
+      const opciones = await dependencias.disciplina.opcionesRegistrarFalta(actor);
+      const { limite, desplazamiento } = normalizarPagina(entrada);
+      const empleados = paginar(opciones.empleados, limite, desplazamiento);
+      const tipos = paginar(opciones.tipos, limite, desplazamiento);
+      const referencia = (opcion: { readonly id: string; readonly nombre: string }) => ({
+        id: Number(opcion.id), nombre: opcion.nombre,
+      });
+      return {
+        empleados: empleados.items.map(referencia),
+        tipos: tipos.items.map(referencia),
+        totalEmpleados: empleados.total,
+        totalTipos: tipos.total,
+        limite,
+        desplazamiento,
+      };
+    },
+  });
+
   registrar({
     nombre: "consultar_faltas_del_mes",
     titulo: "Consultar faltas del mes",

@@ -38,6 +38,9 @@ function dependenciasBase() {
   return {
     listarEmpleados: vi.fn().mockResolvedValue([]),
     filtrosEmpleados: vi.fn().mockResolvedValue({ unidades: [], categorias: [] }),
+    opcionesAltaEmpleado: vi.fn().mockResolvedValue({
+      empresaId: "999", unidades: [], categorias: [], formasPago: [],
+    }),
     consultarLegajo: vi.fn().mockResolvedValue(null),
     consultarHorario: vi.fn().mockResolvedValue(null),
     buscarEmpleadosParaSeleccion: vi.fn().mockResolvedValue({
@@ -204,6 +207,7 @@ describe("registrarLecturasPersonalHorasMcp (TK-89)", () => {
     expect(herramientas.map((h) => h.nombre)).toEqual([
       "buscar_empleados",
       "consultar_filtros_empleados",
+      "consultar_opciones_alta",
       "buscar_empleados_para_seleccion",
       "consultar_legajo",
       "consultar_horario",
