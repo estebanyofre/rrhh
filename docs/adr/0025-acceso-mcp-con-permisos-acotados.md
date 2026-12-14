@@ -41,6 +41,7 @@ Las pruebas locales reales del hook constan en los comentarios del ticket TK-85.
 ### Alcance de esta entrega
 
 - El piloto incorpora Streamable HTTP sin estado en `/mcp`, metadatos RFC 9728 y herramientas de lectura del calendario de feriados (UC-75), personal y horarios, horas y confirmaciones de feriados, y de disciplina y vacaciones definidas por los casos de uso vigentes. La conexión no usa cookies y se autentica en cada petición. El rango máximo por petición es de 366 días en calendario y de 92 días en vacaciones; las respuestas autenticadas no se almacenan en caché.
+- La primera escritura expone la carga de un día del calendario (UC-75). Requiere concesión explícita de escritura, permiso vigente y clave de idempotencia; la reclamación, el negocio y la auditoría se confirman en la misma transacción. No se habilitan por este piloto las confirmaciones de tramos, bajas, sanciones ni otros efectos.
 - `MCP_PUBLIC_URL` es la URL canónica terminada en `/mcp`, con HTTPS salvo loopback local, y debe coincidir con la audiencia configurada para OAuth en la base. Si falta esa configuración o la del emisor, la ruta y sus metadatos están deshabilitados. El hook no se activa al aplicar las migraciones.
 - El piloto aplica un límite técnico de 120 peticiones admitidas por conexión cada 60 segundos. Las consultas ejecutadas quedan auditadas sin parámetros ni contenido. En **Mi perfil → Seguridad → Conexiones MCP**, el titular puede gestionar sus conexiones; emitir o rotar la clave piloto exige el permiso de feriados, mientras que revocar una propia no lo requiere.
 
@@ -56,7 +57,7 @@ Las pruebas locales reales del hook constan en los comentarios del ticket TK-85.
 ## Pendientes técnicos
 
 - **Integración de la prueba de origen.** La base emite evidencia solo a partir de la sesión web vigente y verificada del titular y comprueba sus anclas al renovar OAuth. El adaptador aún debe registrar la evidencia al autorizar o emitir, y verificarla en cada llamada junto con la vigencia de la credencial.
-- **Escrituras y despliegue.** Faltan idempotencia y confirmaciones para escrituras, la operación y la verificación del flujo completo antes de habilitar el hook o publicar el endpoint en producción.
+- **Resto de escrituras y despliegue.** Faltan las demás escrituras, sus confirmaciones cuando correspondan, la operación y la verificación del flujo completo antes de habilitar el hook o publicar el endpoint en producción.
 - **Evidencia del hook.** Las pruebas locales reales del hook constan en los comentarios del ticket TK-85; este ADR registra la decisión y no afirma cumplimiento de RFC 8707 ni resultados de entornos que no son el local.
 - **Duración máxima de los PAT.** No acordada: solo se impone la caducidad obligatoria cuando el PAT concede escritura.
 - **Mapa por operación.** La clasificación lectura/escritura y la concesión explícita se definen por caso de uso al exponer cada operación; no se publica aquí un catálogo de herramientas MCP.

@@ -125,7 +125,7 @@ import { DrizzleHorasExtraCategoria } from "@/infrastructure/persistence/drizzle
 import {
   crearConsultarCalendario, crearConsultarConfirmacionFeriado, crearConsultarConfirmacionesFeriado,
   crearCorregirDiaCalendario, crearEliminarDiaCalendario, crearGuardarConfirmacionFeriado,
-  crearGuardarDiaCalendario,
+  crearGuardarDiaCalendario, crearGuardarDiaCalendarioMcp,
 } from "@/application/liquidacion/CalendarioFeriados";
 import { DrizzleCalendarioFeriados } from "@/infrastructure/persistence/drizzle/DrizzleCalendarioFeriados";
 import { crearConfigurarFranjaNocturnaCategoria, crearConsultarFranjaNocturnaCategoria } from "@/application/liquidacion/GestionarFranjaNocturnaCategoria";
@@ -864,6 +864,8 @@ export function crearContenedor() {
         },
         consultarCalendarioFeriados: (actor, desde, hasta) =>
           crearConsultarCalendario(new DrizzleCalendarioFeriados(obtenerDb()))(actor, desde, hasta),
+        guardarDiaCalendarioMcp: (...args: Parameters<ReturnType<typeof crearGuardarDiaCalendarioMcp>>) =>
+          crearGuardarDiaCalendarioMcp(new DrizzleCalendarioFeriados(obtenerDb()))(...args),
       };
     } catch {
       return null;

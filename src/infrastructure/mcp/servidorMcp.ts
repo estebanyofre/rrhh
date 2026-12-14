@@ -1,10 +1,14 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import type { ContextoUsuario } from "@/application/shared/ContextoUsuario";
-import type { DiaCalendarioVista } from "@/application/liquidacion/CalendarioFeriados";
-import { validarRangoCalendario } from "@/domain/liquidacion/CalendarioFeriados";
+import type { SelloEscrituraMcp } from "@/application/shared/EscrituraMcp";
+import type {
+  DiaCalendarioNuevo, DiaCalendarioVista, ResultadoGuardadoDiaMcp,
+} from "@/application/liquidacion/CalendarioFeriados";
+import { validarDiaCalendario, validarRangoCalendario } from "@/domain/liquidacion/CalendarioFeriados";
 import { DomainError } from "@/domain/shared/DomainError";
 import { crearRegistroLecturaMcp, type RegistrarLecturaMcp } from "./registrarLecturaMcp";
+import { crearRegistroEscrituraMcp } from "./registrarEscrituraMcp";
 
 /**
  * Servidor MCP del recurso único (TK-85), armado por petición con el actor ya
@@ -27,9 +31,15 @@ export interface DependenciasServidorMcp {
     desde: string,
     hasta: string,
   ) => Promise<readonly DiaCalendarioVista[]>;
+  readonly conexionId?: string;
+  readonly puedeEscribir?: boolean;
+  readonly guardarDiaCalendarioMcp?: (
+    actor: ContextoUsuario, sello: SelloEscrituraMcp, datos: DiaCalendarioNuevo,
+  ) => Promise<ResultadoGuardadoDiaMcp>;
 }
 
 export const NOMBRE_HERRAMIENTA_CALENDARIO_FERIADOS = "consultar_calendario_feriados";
+export const NOMBRE_HERRAMIENTA_GUARDAR_DIA_CALENDARIO = "guardar_dia_calendario";
 
 /**
  * Tope inclusivo del rango consultable por MCP: un año bisiesto completo
@@ -85,6 +95,47 @@ export function crearServidorMcp(dependencias: DependenciasServidorMcp): McpServ
         return { dias };
       },
   });
+
+  if (dependencias.guardarDiaCalendarioMcp) {
+    const guardarDia = dependencias.guardarDiaCalendarioMcp;
+    const registrarEscritura = crearRegistroEscrituraMcp(
+      servidor,
+      {
+        actor,
+        conexionId: dependencias.conexionId ?? "",
+        puedeEscribir: dependencias.puedeEscribir === true,
+      },
+      dependencias.auditar,
+    );
+    registrarEscritura({
+      nombre: NOMBRE_HERRAMIENTA_GUARDAR_DIA_CALENDARIO,
+      titulo: "Guardar día en el calendario",
+      descripcion:
+        "Crea un feriado nacional o día no laborable en el calendario de la empresa de la " +
+        "conexión MCP. Requiere autorización explícita de escritura, el permiso " +
+        "feriados:administrar y una clave de idempotencia estable para reintentos seguros.",
+      destructiva: false,
+      entrada: z.object({
+        fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
+          .describe("Fecha ISO YYYY-MM-DD del día especial."),
+        nombre: z.string().trim().min(1).max(500)
+          .describe("Nombre visible del día especial."),
+        tipo: z.enum(["FERIADO_NACIONAL", "DIA_NO_LABORABLE"])
+          .describe("Tipo de día especial."),
+        claveIdempotencia: z.string()
+          .regex(/^[A-Za-z0-9][A-Za-z0-9._-]{7,127}$/)
+          .describe("Clave estable de 8 a 128 caracteres para reintentos seguros."),
+      }),
+      autorizada: (usuario) => usuario.permisos.has("feriados:administrar"),
+      claveIdempotencia: (entrada) => entrada.claveIdempotencia,
+      payloadCanonico: (entrada) => validarDiaCalendario(entrada),
+      ejecutar: async (usuario, entrada, sello) => {
+        const resultado = await guardarDia(usuario, sello, validarDiaCalendario(entrada));
+        const { repetida, ...dia } = resultado;
+        return { resultado: dia, repetida };
+      },
+    });
+  }
 
   dependencias.registrarLecturasAdicionales?.(registrar);
   return servidor;

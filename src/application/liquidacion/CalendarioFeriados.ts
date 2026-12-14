@@ -13,6 +13,7 @@ import {
   type TipoCalendario,
   type TramoEfectivo,
 } from "@/domain/liquidacion/CalendarioFeriados";
+import type { SelloEscrituraMcp } from "@/application/shared/EscrituraMcp";
 import type { EmpleadoId } from "@/domain/shared/Ids";
 
 export type {
@@ -66,8 +67,15 @@ export interface ConfirmacionFeriadoVista {
  * reglas en la base; estos casos de uso verifican el permiso y validan el
  * dominio antes de persistir.
  */
+export interface ResultadoGuardadoDiaMcp extends DiaCalendarioVista {
+  readonly repetida: boolean;
+}
+
 export interface RegistroCalendarioFeriados {
   guardarDia(actor: ContextoUsuario, datos: DiaCalendarioNuevo): Promise<void>;
+  guardarDiaMcp(
+    actor: ContextoUsuario, sello: SelloEscrituraMcp, datos: DiaCalendarioNuevo,
+  ): Promise<ResultadoGuardadoDiaMcp>;
   corregirDia(actor: ContextoUsuario, id: number, datos: CorreccionDiaCalendario): Promise<void>;
   eliminarDia(actor: ContextoUsuario, id: number): Promise<void>;
   consultarCalendario(actor: ContextoUsuario, desde: string, hasta: string): Promise<readonly DiaCalendarioVista[]>;
@@ -88,6 +96,22 @@ export function crearGuardarDiaCalendario(registro: Pick<RegistroCalendarioFeria
   return async (actor: ContextoUsuario, datos: DiaCalendarioNuevo): Promise<void> => {
     exigirPermiso(actor, "feriados:administrar");
     await registro.guardarDia(actor, validarDiaCalendario(datos));
+  };
+}
+
+/**
+ * TK-89 · UC-75 por MCP: guarda el día, la reclamación de idempotencia y la
+ * auditoría en la misma transacción. La implementación devuelve el resultado
+ * confirmado por esa transacción o marca `repetida` si la clave ya existía.
+ */
+export function crearGuardarDiaCalendarioMcp(
+  registro: Pick<RegistroCalendarioFeriados, "guardarDiaMcp">,
+) {
+  return async (
+    actor: ContextoUsuario, sello: SelloEscrituraMcp, datos: DiaCalendarioNuevo,
+  ): Promise<ResultadoGuardadoDiaMcp> => {
+    exigirPermiso(actor, "feriados:administrar");
+    return registro.guardarDiaMcp(actor, sello, validarDiaCalendario(datos));
   };
 }
 

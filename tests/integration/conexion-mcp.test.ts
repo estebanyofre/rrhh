@@ -7,7 +7,7 @@ import { expect, it } from "vitest";
 import { crearAutenticarPeticionMcp } from "@/infrastructure/mcp/autenticarPeticionMcp";
 import { crearManejadorMcp } from "@/infrastructure/mcp/manejadorMcp";
 import { resolverConfiguracionMcp } from "@/infrastructure/mcp/configuracionMcp";
-import { crearConsultarCalendario } from "@/application/liquidacion/CalendarioFeriados";
+import { crearConsultarCalendario, crearGuardarDiaCalendarioMcp } from "@/application/liquidacion/CalendarioFeriados";
 import { DrizzleCalendarioFeriados } from "@/infrastructure/persistence/drizzle/DrizzleCalendarioFeriados";
 import { DrizzleLectorConexionMcp } from "@/infrastructure/persistence/drizzle/DrizzleLectorConexionMcp";
 import { DrizzleLectorContextoUsuario } from "@/infrastructure/persistence/drizzle/DrizzleLectorContextoUsuario";
@@ -26,6 +26,7 @@ it("RN-MCP-01/02: autentica con evidencia vigente y corta la misma credencial al
   const usuario = "00000000-0000-4000-8000-000000000102";
   const sesion = randomUUID();
   let conexionId: string | undefined;
+  let conexionEscrituraId: string | undefined;
   try {
     const [membresia] = await owner`
       select empresa_id from public.empresa_usuarios
@@ -48,6 +49,11 @@ it("RN-MCP-01/02: autentica con evidencia vigente y corta la misma credencial al
     const rotada = await gestor.rotarClave(actor, sesion, clave.id);
     expect(rotada.id).toBe(clave.id);
     expect(rotada.secreto).not.toBe(clave.secreto);
+    const escritura = await gestor.crearClave(actor, sesion, {
+      nombre: "Prueba escritura", integracion: "prueba", permisos: ["feriados:administrar"],
+      escritura: true, expiraEn: new Date(Date.now() + 3_600_000),
+    });
+    conexionEscrituraId = escritura.id;
     await owner`delete from auth.sessions where id = ${sesion}`;
     const lector = new DrizzleLectorConexionMcp(db);
     const contexto = new DrizzleLectorContextoUsuario(db);
@@ -80,6 +86,7 @@ it("RN-MCP-01/02: autentica con evidencia vigente y corta la misma credencial al
       admitir: (autenticado) => new DrizzleActividadMcp(db).admitir(autenticado),
       auditar: (...args) => new DrizzleActividadMcp(db).auditar(...args),
       consultarCalendarioFeriados: crearConsultarCalendario(new DrizzleCalendarioFeriados(db)),
+      guardarDiaCalendarioMcp: crearGuardarDiaCalendarioMcp(new DrizzleCalendarioFeriados(db)),
     });
     const cliente = new Client({ name: "prueba-rrhh", version: "1.0.0" });
     const transporte = new StreamableHTTPClientTransport(new URL(configuracion.urlPublica), {
@@ -108,6 +115,64 @@ it("RN-MCP-01/02: autentica con evidencia vigente y corta la misma credencial al
         registro: null,
       });
 
+      const clienteEscritura = new Client({ name: "prueba-escritura-rrhh", version: "1.0.0" });
+      const transporteEscritura = new StreamableHTTPClientTransport(new URL(configuracion.urlPublica), {
+        requestInit: { headers: { Authorization: `Bearer ${escritura.secreto}` } },
+        fetch: (input, init) => manejar(new Request(input, init)),
+      });
+      try {
+        await clienteEscritura.connect(transporteEscritura);
+        expect((await clienteEscritura.listTools()).tools.map(({ name }) => name))
+          .toContain("guardar_dia_calendario");
+        const argumentosEscritura = {
+          fecha: "2099-04-05",
+          nombre: "Feriado escrito MCP",
+          tipo: "FERIADO_NACIONAL",
+          claveIdempotencia: "integracion-2099-04-05",
+        };
+        const primera = await clienteEscritura.callTool({
+          name: "guardar_dia_calendario", arguments: argumentosEscritura,
+        });
+        expect(primera.isError).toBeUndefined();
+        expect(primera.structuredContent).toMatchObject({
+          fecha: "2099-04-05", nombre: "Feriado escrito MCP", tipo: "FERIADO_NACIONAL", repetida: false,
+        });
+        const idGuardado = (primera.structuredContent as { id: number }).id;
+
+        const repetida = await clienteEscritura.callTool({
+          name: "guardar_dia_calendario", arguments: argumentosEscritura,
+        });
+        expect(repetida.structuredContent).toMatchObject({ id: idGuardado, repetida: true });
+
+        const conflicto = await clienteEscritura.callTool({
+          name: "guardar_dia_calendario",
+          arguments: { ...argumentosEscritura, nombre: "Otro nombre" },
+        });
+        expect(conflicto.isError).toBe(true);
+        expect(JSON.stringify(conflicto)).toContain("MCP-IDEMPOTENCIA-CONFLICTO");
+
+        const duplicado = await clienteEscritura.callTool({
+          name: "guardar_dia_calendario",
+          arguments: { ...argumentosEscritura, claveIdempotencia: "integracion-2099-04-05-b" },
+        });
+        expect(duplicado.isError).toBe(true);
+        expect(JSON.stringify(duplicado)).toContain("FER-CALENDARIO-DUPLICADO");
+
+        const [cantidad] = await owner`
+          select count(*)::int as cantidad from public.calendario_empresa
+          where empresa_id = ${membresia.empresa_id} and fecha = '2099-04-05'`;
+        expect(cantidad).toMatchObject({ cantidad: 1 });
+        const eventos = await owner`
+          select datos_nuevos->>'resultado' as resultado from public.auditoria_eventos
+          where entidad = 'conexiones_mcp' and accion = 'OPERACION_MCP' and entidad_id = ${escritura.id}
+          order by id`;
+        expect(eventos.map(({ resultado }) => resultado)).toEqual(expect.arrayContaining(["OK", "REPETIDA"]));
+      } finally {
+        await clienteEscritura.close();
+        await owner`delete from public.calendario_empresa where empresa_id = ${membresia.empresa_id}
+          and fecha = '2099-04-05' and nombre = 'Feriado escrito MCP'`;
+      }
+
       await gestor.revocar(actor, clave.id);
       expect(await autenticar(bearer, "LECTURA")).toBeNull();
       await expect(cliente.callTool(opciones)).rejects.toThrow();
@@ -119,6 +184,7 @@ it("RN-MCP-01/02: autentica con evidencia vigente y corta la misma credencial al
   } finally {
     try {
       if (conexionId) await owner`delete from private.conexiones_mcp where id = ${conexionId}`;
+      if (conexionEscrituraId) await owner`delete from private.conexiones_mcp where id = ${conexionEscrituraId}`;
       await owner`delete from auth.sessions where id = ${sesion}`;
     } finally {
       await Promise.all([owner.end(), app.end()]);

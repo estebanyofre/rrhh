@@ -28,7 +28,7 @@ const DIAS: readonly DiaCalendarioVista[] = [
 
 function preparar(extra: Partial<DependenciasManejadorMcp> = {}) {
   const autenticar = vi.fn(async (authorization: string | null) =>
-    authorization === "Bearer token-ok" ? { actor, conexionId: "5" } : null,
+    authorization === "Bearer token-ok" ? { actor, conexionId: "5", puedeEscribir: false } : null,
   );
   const consultarCalendarioFeriados = vi.fn().mockResolvedValue(DIAS);
   const admitir = vi.fn().mockResolvedValue(true);
@@ -126,7 +126,7 @@ describe("crearManejadorMcp (TK-85)", () => {
     const llamada = await respuesta.json() as { result: { structuredContent: { dias: readonly DiaCalendarioVista[] } } };
     expect(llamada.result.structuredContent).toEqual({ dias: DIAS });
     expect(auditar).toHaveBeenCalledExactlyOnceWith(
-      { actor, conexionId: "5" }, "consultar_calendario_feriados", "OK", expect.any(String),
+      { actor, conexionId: "5", puedeEscribir: false }, "consultar_calendario_feriados", "OK", expect.any(String),
     );
     expect(consultarCalendarioFeriados).toHaveBeenCalledExactlyOnceWith(
       actor,
@@ -231,7 +231,7 @@ describe("crearManejadorMcp (TK-85)", () => {
   it("un actor autenticado sin el permiso no ve datos: la llamada no llega al caso de uso", async () => {
     const sinPermiso = unUsuario({ permisos: ["personal:leer"] });
     const { manejar, consultarCalendarioFeriados } = preparar({
-      autenticar: vi.fn(async () => ({ actor: sinPermiso, conexionId: "5" })),
+      autenticar: vi.fn(async () => ({ actor: sinPermiso, conexionId: "5", puedeEscribir: false })),
     });
 
     const listado = await (await manejar(peticion({ jsonrpc: "2.0", id: 2, method: "tools/list", params: {} }))).json() as {

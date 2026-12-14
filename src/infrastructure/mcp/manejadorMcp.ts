@@ -8,7 +8,7 @@ import {
   encabezadoDesafioBearer,
   type ConfiguracionMcp,
 } from "./configuracionMcp";
-import { crearServidorMcp } from "./servidorMcp";
+import { crearServidorMcp, type DependenciasServidorMcp } from "./servidorMcp";
 import type { RegistrarLecturaMcp } from "./registrarLecturaMcp";
 
 /**
@@ -27,6 +27,7 @@ import type { RegistrarLecturaMcp } from "./registrarLecturaMcp";
 export interface ActorMcpAutenticado {
   readonly actor: ContextoUsuario;
   readonly conexionId: string;
+  readonly puedeEscribir: boolean;
 }
 
 export interface DependenciasManejadorMcp {
@@ -39,6 +40,7 @@ export interface DependenciasManejadorMcp {
     autenticado: ActorMcpAutenticado, operacion: string, resultado: string, correlacion: string,
   ) => Promise<boolean>;
   readonly registrarLecturasAdicionales?: (registrar: RegistrarLecturaMcp) => void;
+  readonly guardarDiaCalendarioMcp?: DependenciasServidorMcp["guardarDiaCalendarioMcp"];
   readonly consultarCalendarioFeriados: (
     actor: ContextoUsuario,
     desde: string,
@@ -120,6 +122,9 @@ export function crearManejadorMcp(dependencias: DependenciasManejadorMcp) {
       consultarCalendarioFeriados: dependencias.consultarCalendarioFeriados,
       auditar: (operacion, resultado) => dependencias.auditar(conexion, operacion, resultado, randomUUID()),
       registrarLecturasAdicionales: dependencias.registrarLecturasAdicionales,
+      conexionId: conexion.conexionId,
+      puedeEscribir: conexion.puedeEscribir,
+      guardarDiaCalendarioMcp: dependencias.guardarDiaCalendarioMcp,
     });
     const transporte = new WebStandardStreamableHTTPServerTransport({
       sessionIdGenerator: undefined,

@@ -6,7 +6,9 @@ import type {
   ConfirmacionFeriadoVista,
   DiaCalendarioVista,
   RegistroCalendarioFeriados,
+  ResultadoGuardadoDiaMcp,
 } from "@/application/liquidacion/CalendarioFeriados";
+import type { SelloEscrituraMcp } from "@/application/shared/EscrituraMcp";
 import {
   estadoConfirmacionDe,
   minutosEfectivosTotales,
@@ -33,6 +35,41 @@ export class DrizzleCalendarioFeriados implements RegistroCalendarioFeriados {
     await this.ejecutar(actor, sql`
       select private.guardar_calendario_empresa(${datos.fecha}::date, ${datos.nombre},
         ${datos.tipo}::public.calendario_tipo) as error`);
+  }
+
+  /**
+   * Escritura MCP: la función SQL reclama la clave dentro de la misma
+   * transacción que crea el día y audita; el resultado solo se devuelve
+   * cuando Drizzle confirma el commit.
+   */
+  async guardarDiaMcp(
+    actor: ContextoUsuario, sello: SelloEscrituraMcp, datos: DiaCalendarioNuevo,
+  ): Promise<ResultadoGuardadoDiaMcp> {
+    return this.db.transaction(async (tx) => {
+      await this.fijarContexto(tx, actor);
+      const [fila] = await tx.execute<{
+        error: string | null; id: number | string | null; repetida: boolean;
+        fecha: string | Date | null; nombre: string | null; tipo: string | null;
+      }>(sql`
+        select * from private.guardar_dia_calendario_mcp(
+          ${sello.conexionId}::bigint, ${sello.claveIdempotencia}, ${sello.huellaPayload},
+          ${sello.correlacion}::uuid, ${datos.fecha}::date, ${datos.nombre},
+          ${datos.tipo}::public.calendario_tipo
+        )`);
+      if (!fila) throw new Error("No se obtuvo el resultado del guardado MCP del calendario.");
+      if (fila.error) throw new DomainError(fila.error);
+      if (fila.id === null || !fila.fecha || !fila.nombre || !fila.tipo) {
+        throw new Error("La escritura MCP del calendario no devolvió el día guardado.");
+      }
+      const fecha = fila.fecha instanceof Date ? fila.fecha.toISOString().slice(0, 10) : String(fila.fecha);
+      return {
+        id: Number(fila.id),
+        fecha,
+        nombre: fila.nombre,
+        tipo: fila.tipo === "DIA_NO_LABORABLE" ? "DIA_NO_LABORABLE" : "FERIADO_NACIONAL",
+        repetida: fila.repetida === true,
+      };
+    });
   }
 
   async corregirDia(actor: ContextoUsuario, id: number, datos: CorreccionDiaCalendario): Promise<void> {

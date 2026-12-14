@@ -25,8 +25,11 @@ afterEach(async () => {
 async function conectar(
   actor: ContextoUsuario,
   consultarCalendarioFeriados: DependenciasServidorMcp["consultarCalendarioFeriados"],
+  extra: Partial<DependenciasServidorMcp> = {},
 ) {
-  servidor = crearServidorMcp({ actor, consultarCalendarioFeriados, auditar: async () => true });
+  servidor = crearServidorMcp({
+    actor, consultarCalendarioFeriados, auditar: async () => true, ...extra,
+  });
   cliente = new Client({ name: "prueba", version: "1" }, { capabilities: {} });
   const [transporteCliente, transporteServidor] = InMemoryTransport.createLinkedPair();
   await Promise.all([servidor.connect(transporteServidor), cliente.connect(transporteCliente)]);
@@ -145,5 +148,47 @@ describe("crearServidorMcp (TK-85)", () => {
     expect(generico.isError).toBe(true);
     expect(textoDe(generico)).not.toContain("fuente interna");
     expect(textoDe(generico)).not.toContain("detalle privado");
+  });
+
+  it("publica guardar_dia_calendario solo con escritura y delega con sello y datos normalizados", async () => {
+    const actor = unUsuario({ permisos: ["feriados:administrar"] });
+    const guardar = vi.fn().mockResolvedValue({
+      id: 9, fecha: "2099-04-04", nombre: "Feriado de prueba", tipo: "FERIADO_NACIONAL", repetida: false,
+    });
+    const { cliente: clienteConectado } = await conectar(actor, vi.fn().mockResolvedValue(DIAS), {
+      conexionId: "5", puedeEscribir: true, guardarDiaCalendarioMcp: guardar,
+    });
+
+    expect((await clienteConectado.listTools()).tools.map(({ name }) => name))
+      .toContain("guardar_dia_calendario");
+    const resultado = await clienteConectado.callTool({
+      name: "guardar_dia_calendario",
+      arguments: {
+        fecha: "2099-04-04", nombre: "  Feriado de prueba  ", tipo: "FERIADO_NACIONAL",
+        claveIdempotencia: "calendario-2099-04-04",
+      },
+    });
+    expect(resultado.isError).toBeUndefined();
+    expect(resultado.structuredContent).toEqual({
+      id: 9, fecha: "2099-04-04", nombre: "Feriado de prueba", tipo: "FERIADO_NACIONAL", repetida: false,
+    });
+    expect(guardar).toHaveBeenCalledExactlyOnceWith(actor, {
+      conexionId: "5",
+      claveIdempotencia: "calendario-2099-04-04",
+      huellaPayload: expect.stringMatching(/^[0-9a-f]{64}$/),
+      correlacion: expect.stringMatching(/^[0-9a-f-]{36}$/),
+    }, { fecha: "2099-04-04", nombre: "Feriado de prueba", tipo: "FERIADO_NACIONAL" });
+  });
+
+  it("con conexión de solo lectura no publica ni ejecuta guardar_dia_calendario", async () => {
+    const actor = unUsuario({ permisos: ["feriados:administrar"] });
+    const guardar = vi.fn();
+    const { cliente: clienteConectado } = await conectar(actor, vi.fn().mockResolvedValue(DIAS), {
+      conexionId: "5", puedeEscribir: false, guardarDiaCalendarioMcp: guardar,
+    });
+
+    expect((await clienteConectado.listTools()).tools.map(({ name }) => name))
+      .not.toContain("guardar_dia_calendario");
+    expect(guardar).not.toHaveBeenCalled();
   });
 });
