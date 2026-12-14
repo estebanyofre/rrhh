@@ -13,6 +13,7 @@ import ConexionesMcpPage from "./page";
 const mocks = vi.hoisted(() => ({
   actual: vi.fn(),
   listarPropias: vi.fn(),
+  listarEmpresa: vi.fn(),
   configuracion: vi.fn(),
   refresh: vi.fn(),
   revalidatePath: vi.fn(),
@@ -20,7 +21,10 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/container", () => ({
   crearContenedor: () => ({
     sesion: { actual: mocks.actual },
-    conexionesMcp: { configuracion: mocks.configuracion, listarPropias: mocks.listarPropias },
+    conexionesMcp: {
+      configuracion: mocks.configuracion, listarPropias: mocks.listarPropias,
+      listarEmpresa: mocks.listarEmpresa,
+    },
   }),
 }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
@@ -52,6 +56,7 @@ beforeEach(() => {
     urlMetadata: "https://mcp.rrhh.local/.well-known/oauth-protected-resource/mcp",
   });
   mocks.listarPropias.mockResolvedValue([conexionClave]);
+  mocks.listarEmpresa.mockResolvedValue([]);
 });
 
 it("TK-85: RRHH ve sus conexiones, el endpoint configurado y el alta con solo feriados:administrar en lectura", async () => {
@@ -104,6 +109,21 @@ it("TK-85: sin configuración explícita del transporte no se listan ni se ofrec
   expect(screen.getByText(/no están habilitadas/i)).toBeInTheDocument();
   expect(mocks.listarPropias).not.toHaveBeenCalled();
   expect(screen.queryByLabelText(/Nombre de la conexión/)).not.toBeInTheDocument();
+});
+
+it("TK-89 · RN-MCP-03: ADMIN ve conexiones ajenas de su empresa para revocar, sin rotar", async () => {
+  const actor = unUsuario({ perfil: "ADMIN" });
+  mocks.actual.mockResolvedValue(actor);
+  mocks.listarEmpresa.mockResolvedValue([{
+    ...conexionClave, id: "10", nombre: "Asistente de Ana", titular: "Ana Paz",
+    usuario_id: "00000000-0000-4000-8000-000000000105",
+  }]);
+  render(await ConexionesMcpPage());
+
+  expect(screen.getByRole("heading", { name: "Conexiones de la empresa" })).toBeInTheDocument();
+  expect(screen.getByText(/Ana Paz/)).toBeInTheDocument();
+  expect(screen.getByText("Asistente de Ana")).toBeInTheDocument();
+  expect(mocks.listarEmpresa).toHaveBeenCalledExactlyOnceWith(actor);
 });
 
 it("TK-85 · RN-MCP-03: sin permiso piloto lista las propias pero no muestra alta", async () => {

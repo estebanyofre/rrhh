@@ -53,9 +53,11 @@ export default async function ConexionesMcpPage() {
 
   const configuracion = conexionesMcp.configuracion();
   let conexiones: Awaited<ReturnType<typeof conexionesMcp.listarPropias>> = [];
+  let conexionesEmpresa: Awaited<ReturnType<typeof conexionesMcp.listarEmpresa>> = [];
   if (configuracion) {
     try {
       conexiones = await conexionesMcp.listarPropias(actor);
+      if (actor.perfil === "ADMIN") conexionesEmpresa = await conexionesMcp.listarEmpresa(actor);
     } catch (error) {
       if (error instanceof DomainError && error.codigo === "AUT-SESION-PENDIENTE") {
         redirect("/login/verificar");
@@ -162,6 +164,47 @@ export default async function ConexionesMcpPage() {
           </div>
         )}
           </div>
+
+          {actor.perfil === "ADMIN" && (
+            <div className="space-y-4 rounded-lg border border-border bg-surface p-5">
+              <h2 className="text-lg font-semibold">Conexiones de la empresa</h2>
+              <p className="text-sm text-text-2">
+                Como ADMIN de esta empresa podés revocar conexiones ajenas activas. No podés rotarlas ni autorizarlas en nombre de su titular.
+              </p>
+              {conexionesEmpresa.length === 0 ? (
+                <p className="text-sm text-text-2">No hay conexiones activas en la empresa.</p>
+              ) : (
+                <ul className="space-y-3">
+                  {conexionesEmpresa.map((conexion) => (
+                    <li key={conexion.id} className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-3 last:border-b-0 last:pb-0">
+                      <div>
+                        <span className="block font-medium">{conexion.nombre}</span>
+                        <span className="block text-text-2">
+                          {conexion.titular} · {conexion.integracion} · {conexion.tipo === "CLAVE" ? "Clave" : "OAuth"} · {conexion.permite_escritura ? "Con escritura" : "Solo lectura"}
+                        </span>
+                        <span className="block text-sm text-text-2">
+                          {conexion.permisos.length > 0 ? conexion.permisos.join(", ") : "Sin permisos"} · Vence: {formatearVencimiento(conexion.expira_en)}
+                        </span>
+                        <span className="block text-sm text-text-2">
+                          Creada el {formatear(conexion.creado_en)} · Último uso: {formatear(conexion.ultimo_uso_en)}
+                        </span>
+                      </div>
+                      <BotonConfirmacion
+                        accion={revocarConexion}
+                        etiqueta="Revocar"
+                        titulo={`Revocar ${conexion.nombre}`}
+                        descripcion="La conexión deja de funcionar de inmediato. Esta acción no se puede deshacer."
+                        etiquetaConfirmar="Sí, revocar"
+                        camposOcultos={{ conexionId: conexion.id }}
+                        variant="outline"
+                        icono="anular"
+                      />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
         </>
       )}
     </section>

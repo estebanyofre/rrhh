@@ -14,6 +14,20 @@ interface DatosConexion {
   readonly expiraEn: Date | null;
 }
 
+export type ConexionEmpresaListada = {
+  readonly id: string;
+  readonly usuario_id: string;
+  readonly titular: string;
+  readonly nombre: string;
+  readonly integracion: string;
+  readonly tipo: "CLAVE" | "OAUTH";
+  readonly permite_escritura: boolean;
+  readonly permisos: string[];
+  readonly expira_en: Date | null;
+  readonly ultimo_uso_en: Date | null;
+  readonly creado_en: Date;
+};
+
 type ConexionListada = {
   readonly id: string;
   readonly nombre: string;
@@ -33,6 +47,15 @@ export class DrizzleGestionConexionesMcp {
     const filas = await this.ejecutar<ConexionListada>(actor, sql`
       select id::text, nombre, integracion, tipo, permite_escritura, permisos, expira_en, ultimo_uso_en, creado_en
       from private.listar_conexiones_mcp_propias()
+    `);
+    return [...filas];
+  }
+
+  async listarEmpresa(actor: ContextoUsuario): Promise<ConexionEmpresaListada[]> {
+    const filas = await this.ejecutar<ConexionEmpresaListada>(actor, sql`
+      select id::text, usuario_id::text, titular, nombre, integracion, tipo, permite_escritura,
+        permisos, expira_en, ultimo_uso_en, creado_en
+      from private.listar_conexiones_mcp_empresa()
     `);
     return [...filas];
   }

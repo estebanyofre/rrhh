@@ -936,6 +936,8 @@ export function crearContenedor() {
     },
     listarPropias: (...args: Parameters<DrizzleGestionConexionesMcp["listarPropias"]>) =>
       new DrizzleGestionConexionesMcp(obtenerDb()).listarPropias(...args),
+    listarEmpresa: (...args: Parameters<DrizzleGestionConexionesMcp["listarEmpresa"]>) =>
+      new DrizzleGestionConexionesMcp(obtenerDb()).listarEmpresa(...args),
     crearClave: (...args: Parameters<DrizzleGestionConexionesMcp["crearClave"]>) =>
       new DrizzleGestionConexionesMcp(obtenerDb()).crearClave(...args),
     rotarClave: (...args: Parameters<DrizzleGestionConexionesMcp["rotarClave"]>) =>
