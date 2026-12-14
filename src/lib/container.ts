@@ -147,6 +147,10 @@ import {
   crearGuardarValidacionServicio, crearListarPagosServicio, crearRegistrarPagoServicio,
 } from "@/application/liquidacion/GestionarServiciosIndependientes";
 import { DrizzleServiciosIndependientes } from "@/infrastructure/persistence/drizzle/DrizzleServiciosIndependientes";
+import {
+  crearConsultarConciliacion, crearExportarConciliacion, crearImportarResultadosEstudio, crearRegistrarRectificativa,
+} from "@/application/liquidacion/ConciliacionEstudio";
+import { DrizzleConciliacion } from "@/infrastructure/persistence/drizzle/DrizzleConciliacion";
 import { correoVacacionesDesdeEntorno } from "@/infrastructure/correo/CorreoSmtpVacaciones";
 import type { ProveedorCorreoVacaciones } from "@/application/vacaciones/ResolverSolicitudesVacaciones";
 import { DrizzleInicio } from "@/infrastructure/persistence/drizzle/DrizzleInicio";
@@ -578,6 +582,17 @@ export function crearContenedor() {
         crearRegistrarPagoServicio(new DrizzleServiciosIndependientes(obtenerDb()))(...args),
       listarPagosServicio: (...args: Parameters<ReturnType<typeof crearListarPagosServicio>>) =>
         crearListarPagosServicio(new DrizzleServiciosIndependientes(obtenerDb()))(...args),
+      exportarConciliacion: (...args: Parameters<ReturnType<typeof crearExportarConciliacion>>) =>
+        crearExportarConciliacion(new DrizzleConciliacion(obtenerDb()))(...args),
+      importarResultadosEstudio: (...args: Parameters<ReturnType<typeof crearImportarResultadosEstudio>>) =>
+        crearImportarResultadosEstudio(new DrizzleConciliacion(obtenerDb()))(...args),
+      consultarConciliacion: (...args: Parameters<ReturnType<typeof crearConsultarConciliacion>>) =>
+        crearConsultarConciliacion(new DrizzleConciliacion(obtenerDb()))(...args),
+      registrarRectificativa: (...args: Parameters<ReturnType<typeof crearRegistrarRectificativa>>) =>
+        crearRegistrarRectificativa({
+          registrar: (actor, resultadoId, importeCentavos, motivo) =>
+            new DrizzleConciliacion(obtenerDb()).registrarRectificativa(actor, resultadoId, importeCentavos, motivo),
+        })(...args),
       confirmarPagoPlanilla: (...args: Parameters<ReturnType<typeof crearConfirmarPagoPlanilla>>) =>
         crearConfirmarPagoPlanilla(new DrizzleGeneracionPlanilla(obtenerDb()))(...args),
       transicionarPlanilla: (...args: Parameters<ReturnType<typeof crearTransicionarPlanilla>>) =>

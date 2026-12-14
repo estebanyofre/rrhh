@@ -573,6 +573,18 @@ Depende de: TK-70 (cumplida). Cubre RN-MIX-01 a 05 · UC-92/93 (ADR 0031). Decis
 - [x] Advertencia del caso dudoso en el legajo (forma, porcentaje monotributista y estado de validación).
 - [x] Verificado con pgTAP (dependiente, validado, dudoso bloqueado en generación vía dominio, histórico intacto) y `npm run check`; las planillas históricas se conservan tal cual.
 
+### TK-76 · Conciliación con el estudio y ARCA (issue #76)
+
+Depende de: TK-70 (cumplida). Cubre RN-CON-01 a 04 · UC-94/95/96 (ADR 0032). Contraste contra el art. 52 de la LCT y el Libro de Sueldos Digital de ARCA: hoy no había intercambio registrado con el estudio (solo el Excel a Finanzas).
+
+- [x] Exportación versionada por empresa y período (CSV v1 con CUIT, período, legajos y centavos), con huella SHA-256 e idempotencia si el contenido no cambió.
+- [x] Importación idempotente por huella de archivo, atómica: valida encabezado, empresa, período y legajos o no registra nada; reimportar no duplica.
+- [x] Conciliación por línea contra el último resultado (conciliado, diferencia con monto y constancia, o rechazado), visible en el detalle de la planilla.
+- [x] Rectificativas auditadas sobre planillas pagadas, sin sobrescribir cierres; sin pagar, la corrección sigue el flujo de ajustes vigente.
+- [x] Verificado con pgTAP (versión repetida, reimporte sin duplicados, empresa/legajo incorrectos, diferencias y rectificativa) y `npm run check`; el cierre paralelo real con el estudio queda para el piloto.
+
+El layout oficial de ARCA (F.931/Libro de Sueldos Digital) se adopta como adaptador cuando el estudio lo confirme; este registro ya guarda constancias y diferencias por línea.
+
 ## 5. Lo que queda fuera de este plan
 
 Siguen fuera del alcance de la primera versión: SAC, horas extras, feriados, exportaciones impositivas, y los módulos del prompt que no existen en este sistema. (Más de una empresa dejó de estar fuera de alcance con TK-39; las licencias entraron con TK-73.)

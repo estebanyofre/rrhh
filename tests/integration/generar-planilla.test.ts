@@ -206,6 +206,13 @@ it("UC-30/UC-31 · RN-LIQ-08/15/19/21/22 · RN-FAL-10: genera, edita y regenera 
         await tx`update public.planillas set estado = 'BORRADOR' where estado = 'ENVIADA_A_FINANZAS'
           and periodo_id in (select id from public.periodos_liquidacion where empresa_id = ${empresa.id})`;
         await tx`delete from public.planillas where periodo_id in (select id from public.periodos_liquidacion where empresa_id = ${empresa.id})`;
+        await tx`delete from public.rectificativas_conciliacion where resultado_id in
+          (select id from public.resultados_importados where importacion_id in
+            (select id from public.importaciones_estudio where periodo_id in (select id from public.periodos_liquidacion where empresa_id = ${empresa.id})))`;
+        await tx`delete from public.resultados_importados where importacion_id in
+          (select id from public.importaciones_estudio where periodo_id in (select id from public.periodos_liquidacion where empresa_id = ${empresa.id}))`;
+        await tx`delete from public.importaciones_estudio where periodo_id in (select id from public.periodos_liquidacion where empresa_id = ${empresa.id})`;
+        await tx`delete from public.exportaciones_estudio where periodo_id in (select id from public.periodos_liquidacion where empresa_id = ${empresa.id})`;
         await tx`delete from public.periodos_liquidacion where empresa_id = ${empresa.id}`;
         await tx`delete from public.faltas where empleado_id in (select id from public.empleados where dni = ${dni})`;
         await tx`delete from public.pagos_servicio_independiente where empresa_id = ${empresa.id}`;
@@ -471,6 +478,13 @@ it("TK-67 · UC-30 · RN-LIQ-26: las horas extra entran al bruto y el detalle fa
         `;
         await tx`alter table public.planillas enable trigger proteger_planilla_pagada`;
         await tx`delete from public.planillas where periodo_id in (select id from public.periodos_liquidacion where empresa_id = ${empresa.id})`;
+        await tx`delete from public.rectificativas_conciliacion where resultado_id in
+          (select id from public.resultados_importados where importacion_id in
+            (select id from public.importaciones_estudio where periodo_id in (select id from public.periodos_liquidacion where empresa_id = ${empresa.id})))`;
+        await tx`delete from public.resultados_importados where importacion_id in
+          (select id from public.importaciones_estudio where periodo_id in (select id from public.periodos_liquidacion where empresa_id = ${empresa.id}))`;
+        await tx`delete from public.importaciones_estudio where periodo_id in (select id from public.periodos_liquidacion where empresa_id = ${empresa.id})`;
+        await tx`delete from public.exportaciones_estudio where periodo_id in (select id from public.periodos_liquidacion where empresa_id = ${empresa.id})`;
         await tx`delete from public.cargas_horarias where empleado_id in (select id from public.empleados where dni in (${dni}, ${dni2}, ${dni3}, ${dni4}))`;
         await tx`delete from public.pagos_servicio_independiente where empresa_id = ${empresa.id}`;
         await tx`delete from public.validaciones_servicio_independiente where empleado_id in (select id from public.empleados where dni in (${dni}, ${dni2}, ${dni3}, ${dni4}))`;

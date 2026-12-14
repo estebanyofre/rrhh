@@ -1060,6 +1060,17 @@ Operaciones del módulo: consultar mis recibos (UC-38, `planilla:leer` o legajo 
 
 Operaciones del módulo: registrar la validación (UC-92, `personal:escribir`), registrar y listar pagos de servicios (UC-93, `servicios:registrar`/`servicios:leer`).
 
+### Reglas de conciliación con el estudio (TK-76, ADR 0032)
+
+| Regla | Texto | Dónde rige |
+|---|---|---|
+| RN-CON-01 | La exportación para el estudio es versionada por empresa y período: un CSV v1 con CUIT de empresa, período, legajo y conceptos en centavos. Cada contenido distinto crea la versión siguiente con su huella SHA-256; reexportar sin cambios devuelve la versión vigente. Los totales se controlan contra la planilla antes de registrar. | Dominio, Base |
+| RN-CON-02 | La importación de resultados es idempotente por huella del archivo y atómica: el archivo completo se valida (encabezado v1, empresa y período coincidentes con la empresa activa, legajos existentes en la planilla) o no entra nada. Reimportar el mismo archivo no duplica. | Dominio, Base |
+| RN-CON-03 | Cada línea queda `CONCILIADO` solo con resultado `OK` y neto oficial exactamente igual al del sistema; en otro caso `DIFERENCIA` (con su monto y constancia) o `RECHAZADO`, siempre visibles en el resumen del período. | Dominio, Base |
+| RN-CON-04 | La diferencia sobre una planilla pagada se registra como rectificativa (importe y motivo auditados) sin sobrescribir el cierre; sobre una no pagada, la corrección sigue el flujo de ajustes vigente y la diferencia queda visible hasta conciliar. | Caso de uso, Base |
+
+Operaciones del módulo: exportar para el estudio (UC-94, `conciliacion:exportar`), importar resultados (UC-95, `conciliacion:importar`), consultar el resumen de conciliación (UC-96, `conciliacion:exportar` o `conciliacion:importar`) y registrar rectificativas (UC-96, `conciliacion:importar`).
+
 ## 9. Indicadores
 
 No tiene agregados. Son definiciones de lectura que la base calcula. Las vistas están en `03-der.md`.

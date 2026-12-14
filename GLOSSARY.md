@@ -348,6 +348,18 @@ _Avoid_: Irregularidad automática (puede ser un error de carga), fraude confirm
 Pago del circuito separado, con fecha, importe y comprobante, por fuera de la planilla de sueldos y sin aportes ni contribuciones.
 _Avoid_: Línea de planilla, sueldo en negro.
 
+**Conciliación con el estudio**:
+Comparación línea por línea entre la liquidación del sistema y el resultado oficial del estudio contable (neto, aportes y constancias). Cada línea queda conciliada, con diferencia o rechazada.
+_Avoid_: Auditoría, cierre (es el pago de Finanzas).
+
+**Rectificativa**:
+Registro de una corrección sobre un resultado importado cuando la planilla ya está pagada: importe y motivo auditados, sin modificar el cierre.
+_Avoid_: Ajuste de línea (es la corrección previa al pago), re-liquidación.
+
+**Novedad (para el estudio)**:
+Dato de un período que RRHH prepara para que el estudio liquide oficialmente: la exportación versionada de la planilla con sus conceptos en centavos.
+_Avoid_: Liquidación oficial (la hace el estudio), archivo suelto.
+
 ## Disciplina
 
 **Falta**:
