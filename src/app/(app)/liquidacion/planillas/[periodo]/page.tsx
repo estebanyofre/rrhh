@@ -11,6 +11,14 @@ import type { ConfirmacionFeriadoVista } from "@/application/liquidacion/Calenda
 import { idDe } from "@/domain/shared/Ids";
 import { crearContenedor } from "@/lib/container";
 import { confirmarPago, decidirPresentismoPlanilla, editarLineaBorrador, generarBorrador, transicionarBorrador } from "../acciones";
+import { Alerta } from "@/components/ui/alerta";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { DomainError } from "@/domain/shared/DomainError";
+import { importarResultados, registrarRectificativa } from "./conciliacion/acciones";
+
+const formatoPesos = new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS" });
 
 export const metadata = { title: "Detalle de planilla" };
 
@@ -24,7 +32,17 @@ export default async function DetallePlanillaPage({ params, searchParams }: Page
   if (!/^\d+$/.test(periodo) || !Number.isSafeInteger(id) || id < 1) notFound();
   const [planilla] = await liquidacion.consultarPlanillas(actor, idDe<"PeriodoLiquidacion">(id));
   if (!planilla) notFound();
-  const { estado } = await searchParams;
+  const { estado, errorConciliacion } = await searchParams;
+  // TK-76 · UC-94/95/96: resumen de conciliación con el estudio, si el actor puede operar el módulo.
+  const puedeConciliar = actor.permisos.has("conciliacion:exportar") || actor.permisos.has("conciliacion:importar");
+  let conciliacion = null as Awaited<ReturnType<typeof liquidacion.consultarConciliacion>>;
+  if (puedeConciliar && planilla.estado) {
+    try {
+      conciliacion = await liquidacion.consultarConciliacion(actor, idDe<"PeriodoLiquidacion">(id));
+    } catch (error) {
+      if (!(error instanceof DomainError)) throw error;
+    }
+  }
   const edicion = planilla.estado === "BORRADOR" && actor.permisos.has("planilla:generar")
     ? { accion: editarLineaBorrador, formas: await liquidacion.formasPagoPlanilla(actor, idDe<"PeriodoLiquidacion">(id)) }
     : undefined;
@@ -79,6 +97,65 @@ export default async function DetallePlanillaPage({ params, searchParams }: Page
       {feriadosTrabajados && (
         <FeriadosTrabajadosPlanilla confirmaciones={feriadosTrabajados}
           nombresPorEmpleado={new Map(planilla.lineas.map((linea) => [linea.empleadoId, linea.nombre]))} />
+      )}
+      {conciliacion && (
+        <section aria-labelledby="titulo-conciliacion" className="space-y-3 border-t pt-6">
+          <h2 id="titulo-conciliacion" className="text-lg font-semibold text-text">Conciliación con el estudio</h2>
+          {typeof errorConciliacion === "string" && <Alerta>{errorConciliacion}</Alerta>}
+          <p className="text-sm text-text-2">
+            {conciliacion.ultimaExportacionVersion !== null
+              ? <>Última exportación: versión {conciliacion.ultimaExportacionVersion} · huella {conciliacion.ultimaExportacionHuella?.slice(0, 12)}</>
+              : "Todavía no se exportó este período para el estudio."}
+          </p>
+          {actor.permisos.has("conciliacion:exportar") && (
+            <p>
+              <a className="text-sm font-semibold underline" href={`/liquidacion/planillas/${id}/conciliacion/exportar`}>
+                Exportar para el estudio (CSV v1)
+              </a>
+            </p>
+          )}
+          {actor.permisos.has("conciliacion:importar") && (
+            <form action={importarResultados.bind(null, id)} encType="multipart/form-data"
+              className="flex flex-wrap items-end gap-3 rounded-lg border border-border bg-surface p-4">
+              <div className="min-w-56 flex-1 space-y-1">
+                <Label htmlFor="archivo-resultados">Resultados del estudio (CSV v1)</Label>
+                <Input id="archivo-resultados" name="archivo" type="file" accept=".csv,text/csv" required className="min-h-11" />
+              </div>
+              <Button type="submit" variant="outline" className="min-h-11">Importar resultados</Button>
+            </form>
+          )}
+          <ul className="divide-y rounded-lg border border-border bg-surface shadow-card">
+            {conciliacion.lineas.map((linea) => (
+              <li key={linea.legajo} className="space-y-2 p-4 text-sm text-text">
+                <p>
+                  <span className="font-medium">{linea.empleado}</span> · legajo {linea.legajo} · sistema{" "}
+                  {linea.netoCentavos !== null ? formatoPesos.format(linea.netoCentavos / 100) : "—"} · {linea.estadoConciliacion}
+                  {linea.netoOficialCentavos !== null && <> · oficial {formatoPesos.format(linea.netoOficialCentavos / 100)}</>}
+                  {linea.diferenciaCentavos !== null && linea.diferenciaCentavos !== 0 && (
+                    <> · diferencia {formatoPesos.format(linea.diferenciaCentavos / 100)}</>
+                  )}
+                  {linea.constanciaNumero && <> · constancia {linea.constanciaNumero}</>}
+                  {linea.observacion && <> · {linea.observacion}</>}
+                  {linea.rectificativas > 0 && <> · {linea.rectificativas} rectificativa(s)</>}
+                </p>
+                {actor.permisos.has("conciliacion:importar") && linea.resultadoId !== null && planilla.estado === "PAGADA" && (
+                  <form action={registrarRectificativa.bind(null, id)} className="flex flex-wrap items-end gap-2">
+                    <input type="hidden" name="resultadoId" value={linea.resultadoId} />
+                    <div className="space-y-1">
+                      <Label htmlFor={`rect-importe-${linea.legajo}`}>Importe ($)</Label>
+                      <Input id={`rect-importe-${linea.legajo}`} name="importe" type="number" step="0.01" required className="min-h-11 w-36" />
+                    </div>
+                    <div className="min-w-48 flex-1 space-y-1">
+                      <Label htmlFor={`rect-motivo-${linea.legajo}`}>Motivo</Label>
+                      <Input id={`rect-motivo-${linea.legajo}`} name="motivo" type="text" required className="min-h-11" />
+                    </div>
+                    <Button type="submit" variant="outline" size="sm" className="min-h-9">Registrar rectificativa</Button>
+                  </form>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </section>
   );

@@ -57,6 +57,8 @@ const nombresDePermiso = {
   "recibos:emitir": "Emitir recibos y registrar entregas",
   "servicios:registrar": "Registrar pagos de servicios independientes",
   "servicios:leer": "Consultar pagos de servicios independientes",
+  "conciliacion:exportar": "Exportar la liquidación para el estudio",
+  "conciliacion:importar": "Importar resultados y conciliar con el estudio",
   "planilla:generar": "Generar planilla",
   "planilla:enviar": "Enviar planilla",
   "planilla:devolver": "Devolver planilla",
