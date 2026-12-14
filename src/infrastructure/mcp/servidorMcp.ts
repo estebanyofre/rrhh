@@ -3,9 +3,12 @@ import { z } from "zod";
 import type { ContextoUsuario } from "@/application/shared/ContextoUsuario";
 import type { SelloEscrituraMcp } from "@/application/shared/EscrituraMcp";
 import type {
-  CorreccionDiaCalendario, DiaCalendarioNuevo, DiaCalendarioVista,
-  ResultadoCorregidoDiaMcp, ResultadoEliminadoDiaMcp, ResultadoGuardadoDiaMcp,
+  ConfirmacionFeriadoNueva, CorreccionDiaCalendario, DiaCalendarioNuevo, DiaCalendarioVista,
+  ResultadoConfirmacionFeriadoMcp, ResultadoCorregidoDiaMcp, ResultadoEliminadoDiaMcp,
+  ResultadoGuardadoDiaMcp,
 } from "@/application/liquidacion/CalendarioFeriados";
+import { validarConfirmacionFeriado } from "@/domain/liquidacion/CalendarioFeriados";
+import type { ResultadoJustificacionMcp } from "@/application/disciplina/JustificarFalta";
 import type {
   ResultadoCargaHorasMcp,
 } from "@/application/liquidacion/HorasTrabajadas";
@@ -160,6 +163,15 @@ export interface DependenciasServidorMcp {
     actor: ContextoUsuario, sello: SelloEscrituraMcp, confirmacionId: number,
     sancionId: IdDe<"Sancion">, motivo: string,
   ) => Promise<ResultadoAnulacionSancionMcp>;
+  readonly prepararConfirmacionFeriadoMcp?: (
+    actor: ContextoUsuario, sello: SelloEscrituraMcp, datos: ConfirmacionFeriadoNueva,
+  ) => Promise<ResultadoPreparacionConfirmacionMcp>;
+  readonly ejecutarConfirmacionFeriadoMcp?: (
+    actor: ContextoUsuario, sello: SelloEscrituraMcp, confirmacionId: number, datos: ConfirmacionFeriadoNueva,
+  ) => Promise<ResultadoConfirmacionFeriadoMcp>;
+  readonly justificarFaltaMcp?: (
+    actor: ContextoUsuario, sello: SelloEscrituraMcp, faltaId: IdDe<"Falta">, texto: string,
+  ) => Promise<ResultadoJustificacionMcp>;
 }
 
 export const NOMBRE_HERRAMIENTA_CALENDARIO_FERIADOS = "consultar_calendario_feriados";
@@ -972,6 +984,88 @@ export function crearServidorMcp(dependencias: DependenciasServidorMcp): McpServ
         const resultado = await ejecutar(usuario, sello, entrada.confirmacionId, idDe<"Sancion">(entrada.sancionId), entrada.motivo);
         const { repetida, ...anulacion } = resultado;
         return { resultado: anulacion, repetida };
+      },
+    });
+  }
+
+  const confirmacionFeriadoEntrada = {
+    empleadoId: idEntrada.describe("ID del empleado."),
+    calendarioId: idEntrada.describe("ID del día feriado del calendario."),
+    tramos: z.array(tramoEntrada).describe("Tramos efectivamente trabajados; vacío confirma que no trabajó."),
+    motivo: z.string().trim().min(1).max(500).describe("Motivo de la confirmación."),
+  };
+  const datosConfirmacionFeriado = (entrada: {
+    empleadoId: number; calendarioId: number;
+    tramos: readonly { readonly desde: number; readonly hasta: number }[]; motivo: string;
+  }): ConfirmacionFeriadoNueva => validarConfirmacionFeriado({
+    empleadoId: idDe<"Empleado">(entrada.empleadoId),
+    calendarioId: entrada.calendarioId,
+    tramos: entrada.tramos,
+    motivo: entrada.motivo,
+  });
+
+  if (dependencias.prepararConfirmacionFeriadoMcp) {
+    const preparar = dependencias.prepararConfirmacionFeriadoMcp;
+    registrarEscritura({
+      nombre: "preparar_confirmar_feriado",
+      titulo: "Preparar confirmación de feriado",
+      descripcion: "Crea una solicitud de confirmación de tramos trabajados pendiente de aprobación web. No acredita trabajo por sí sola. Requiere escritura explícita, feriados:administrar y clave de idempotencia.",
+      destructiva: false,
+      entrada: z.object({ ...confirmacionFeriadoEntrada, claveIdempotencia: claveIdempotenciaEntrada }),
+      autorizada: (usuario) => usuario.permisos.has("feriados:administrar"),
+      claveIdempotencia: (entrada) => entrada.claveIdempotencia,
+      payloadCanonico: (entrada) => datosConfirmacionFeriado(entrada),
+      ejecutar: async (usuario, entrada, sello) => {
+        const resultado = await preparar(usuario, sello, datosConfirmacionFeriado(entrada));
+        const { repetida, ...preparacion } = resultado;
+        return { resultado: preparacion, repetida };
+      },
+    });
+  }
+
+  if (dependencias.ejecutarConfirmacionFeriadoMcp) {
+    const ejecutar = dependencias.ejecutarConfirmacionFeriadoMcp;
+    registrarEscritura({
+      nombre: "ejecutar_confirmar_feriado",
+      titulo: "Ejecutar confirmación de feriado confirmada",
+      descripcion: "Guarda los tramos efectivamente trabajados de una confirmación aprobada en la web. Requiere escritura explícita, feriados:administrar y clave de idempotencia.",
+      destructiva: true,
+      entrada: z.object({
+        confirmacionId: confirmacionEntrada, ...confirmacionFeriadoEntrada,
+        claveIdempotencia: claveIdempotenciaEntrada,
+      }),
+      autorizada: (usuario) => usuario.permisos.has("feriados:administrar"),
+      claveIdempotencia: (entrada) => entrada.claveIdempotencia,
+      payloadCanonico: (entrada) => datosConfirmacionFeriado(entrada),
+      ejecutar: async (usuario, entrada, sello) => {
+        const resultado = await ejecutar(
+          usuario, sello, entrada.confirmacionId, datosConfirmacionFeriado(entrada),
+        );
+        const { repetida, ...confirmacion } = resultado;
+        return { resultado: confirmacion, repetida };
+      },
+    });
+  }
+
+  if (dependencias.justificarFaltaMcp) {
+    const justificar = dependencias.justificarFaltaMcp;
+    registrarEscritura({
+      nombre: "justificar_falta",
+      titulo: "Justificar falta sin certificado",
+      descripcion: "Presenta una justificación textual solo cuando el tipo de falta guardado no exige certificado. Si lo exige, devuelve MCP-CERTIFICADO-REQUERIDO y la carga debe hacerse por la web. Requiere escritura explícita, faltas:justificar y clave de idempotencia.",
+      destructiva: false,
+      entrada: z.object({
+        faltaId: idEntrada.describe("ID de la falta."),
+        texto: z.string().trim().min(1).max(2000).describe("Texto de la justificación."),
+        claveIdempotencia: claveIdempotenciaEntrada,
+      }),
+      autorizada: (usuario) => usuario.permisos.has("faltas:justificar"),
+      claveIdempotencia: (entrada) => entrada.claveIdempotencia,
+      payloadCanonico: (entrada) => ({ faltaId: entrada.faltaId, texto: entrada.texto.trim() }),
+      ejecutar: async (usuario, entrada, sello) => {
+        const resultado = await justificar(usuario, sello, idDe<"Falta">(entrada.faltaId), entrada.texto);
+        const { repetida, ...justificacion } = resultado;
+        return { resultado: justificacion, repetida };
       },
     });
   }

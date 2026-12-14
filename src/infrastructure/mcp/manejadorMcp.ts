@@ -64,6 +64,9 @@ export interface DependenciasManejadorMcp {
   readonly ejecutarRegistroSancionMcp?: DependenciasServidorMcp["ejecutarRegistroSancionMcp"];
   readonly prepararAnulacionSancionMcp?: DependenciasServidorMcp["prepararAnulacionSancionMcp"];
   readonly ejecutarAnulacionSancionMcp?: DependenciasServidorMcp["ejecutarAnulacionSancionMcp"];
+  readonly prepararConfirmacionFeriadoMcp?: DependenciasServidorMcp["prepararConfirmacionFeriadoMcp"];
+  readonly ejecutarConfirmacionFeriadoMcp?: DependenciasServidorMcp["ejecutarConfirmacionFeriadoMcp"];
+  readonly justificarFaltaMcp?: DependenciasServidorMcp["justificarFaltaMcp"];
   readonly consultarCalendarioFeriados: (
     actor: ContextoUsuario,
     desde: string,
@@ -171,6 +174,9 @@ export function crearManejadorMcp(dependencias: DependenciasManejadorMcp) {
       ejecutarRegistroSancionMcp: dependencias.ejecutarRegistroSancionMcp,
       prepararAnulacionSancionMcp: dependencias.prepararAnulacionSancionMcp,
       ejecutarAnulacionSancionMcp: dependencias.ejecutarAnulacionSancionMcp,
+      prepararConfirmacionFeriadoMcp: dependencias.prepararConfirmacionFeriadoMcp,
+      ejecutarConfirmacionFeriadoMcp: dependencias.ejecutarConfirmacionFeriadoMcp,
+      justificarFaltaMcp: dependencias.justificarFaltaMcp,
     });
     const transporte = new WebStandardStreamableHTTPServerTransport({
       sessionIdGenerator: undefined,

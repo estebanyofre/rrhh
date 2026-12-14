@@ -78,7 +78,7 @@ import {
 } from "@/application/personal/RegistrarBajaEmpleado";
 import { DrizzleRegistroFaltas } from "@/infrastructure/persistence/drizzle/DrizzleRegistroFaltas";
 import { DrizzleRegistroSanciones } from "@/infrastructure/persistence/drizzle/DrizzleRegistroSanciones";
-import { crearJustificarFalta } from "@/application/disciplina/JustificarFalta";
+import { crearJustificarFalta, crearJustificarFaltaMcp } from "@/application/disciplina/JustificarFalta";
 import { DrizzleJustificacionFalta } from "@/infrastructure/persistence/drizzle/DrizzleJustificacionFalta";
 import { CertificadosFaltasSupabase } from "@/infrastructure/storage/CertificadosFaltasSupabase";
 import { crearAdjuntarDocumentoLegajo } from "@/application/personal/AdjuntarDocumentoLegajo";
@@ -136,8 +136,9 @@ import { crearConfigurarHorasExtraCategoria, crearConsultarHorasExtraCategoria }
 import { DrizzleHorasExtraCategoria } from "@/infrastructure/persistence/drizzle/DrizzleHorasExtraCategoria";
 import {
   crearConsultarCalendario, crearConsultarConfirmacionFeriado, crearConsultarConfirmacionesFeriado,
-  crearCorregirDiaCalendario, crearCorregirDiaCalendarioMcp, crearEliminarDiaCalendario,
-  crearEliminarDiaCalendarioMcp, crearGuardarConfirmacionFeriado,
+  crearCorregirDiaCalendario, crearCorregirDiaCalendarioMcp, crearEjecutarConfirmacionFeriadoMcp,
+  crearEliminarDiaCalendario, crearEliminarDiaCalendarioMcp, crearGuardarConfirmacionFeriado,
+  crearPrepararConfirmacionFeriadoMcp,
   crearGuardarDiaCalendario, crearGuardarDiaCalendarioMcp,
 } from "@/application/liquidacion/CalendarioFeriados";
 import { DrizzleCalendarioFeriados } from "@/infrastructure/persistence/drizzle/DrizzleCalendarioFeriados";
@@ -934,6 +935,12 @@ export function crearContenedor() {
           crearPrepararAnulacionSancionMcp(new DrizzleRegistroSanciones(obtenerDb()))(...args),
         ejecutarAnulacionSancionMcp: (...args: Parameters<ReturnType<typeof crearAnularSancionMcp>>) =>
           crearAnularSancionMcp(new DrizzleRegistroSanciones(obtenerDb()))(...args),
+        prepararConfirmacionFeriadoMcp: (...args: Parameters<ReturnType<typeof crearPrepararConfirmacionFeriadoMcp>>) =>
+          crearPrepararConfirmacionFeriadoMcp(new DrizzleCalendarioFeriados(obtenerDb()))(...args),
+        ejecutarConfirmacionFeriadoMcp: (...args: Parameters<ReturnType<typeof crearEjecutarConfirmacionFeriadoMcp>>) =>
+          crearEjecutarConfirmacionFeriadoMcp(new DrizzleCalendarioFeriados(obtenerDb()))(...args),
+        justificarFaltaMcp: (...args: Parameters<ReturnType<typeof crearJustificarFaltaMcp>>) =>
+          crearJustificarFaltaMcp(registroJustificacion())(...args),
       };
     } catch {
       return null;

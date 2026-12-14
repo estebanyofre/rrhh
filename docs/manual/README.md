@@ -288,6 +288,22 @@ Desde el menú de tu usuario elegí **Seguridad**. Ahí se administra tu doble f
 
 **Si perdés el celular con la app:** no te preocupes por la contraseña: desde otro equipo recuperá la contraseña si hace falta (ver Recuperar contraseña, más arriba) e ingresá con un **código de respaldo**. Después, en **Seguridad**, activá de nuevo la app en el celular nuevo y generá códigos de respaldo nuevos. Si tampoco tenés códigos de respaldo, pedile a quien administra los usuarios de tu empresa —o al super admin— que restablezca tu doble factor desde el listado de usuarios; vas a tener que activarlo de nuevo, sin cambiar tu contraseña.
 
+### Conexiones MCP (`/miperfil/conexiones-mcp`)
+
+Una conexión MCP identifica a tu usuario en una sola empresa y acota qué puede hacer tu herramienta externa. La dirección del recurso se muestra en esta pantalla; el servidor debe tenerla configurada con la URL pública terminada en `/mcp`.
+
+**Crear una clave personal:** en **Nueva conexión**, completá nombre e integración, elegí solo los permisos operativos que necesites y, si habilitás escritura, cargá también el vencimiento. La clave se muestra **una sola vez**: copiala a un gestor de contraseñas y confirmá que la guardaste. Si la perdés, rotá la conexión. Las conexiones de escritura con clave personal siempre vencen; las de solo lectura pueden configurarse sin vencimiento.
+
+**OAuth:** cuando tu cliente se registra por OAuth, la pantalla de consentimiento te pide aprobar el acceso. Antes de aprobar, RRHH crea o reautoriza la conexión con los permisos mínimos del piloto. La aprobación no amplía permisos ya concedidos de forma implícita: para eso hay que crear o rotar una credencial con el alcance correcto.
+
+**Qué puede hacer:** según los permisos concedidos y vigentes de tu perfil, la herramienta puede consultar personal, horarios, horas, feriados, disciplina y vacaciones, y —solo si la conexión tiene escritura explícita— cargar o corregir datos acotados con clave de idempotencia. No devuelve importes de sueldo, archivos sensibles ni diagnósticos. La justificación por MCP solo funciona cuando el tipo de falta no exige certificado; en ese caso, adjuntá el certificado por la web.
+
+**Confirmaciones de alto impacto:** la baja de un empleado, el registro o la anulación de una sanción y la confirmación de tramos trabajados en un feriado no se ejecutan directamente. La herramienta primero prepara la solicitud; en esta misma pantalla, RRHH o ADMIN la revisa y la aprueba o rechaza. Recién después la herramienta puede ejecutarla con los mismos datos. Las solicitudes vencen a los 30 minutos.
+
+**Revocar y rotar:** revocar corta el acceso de inmediato y no se puede deshacer. Rotar genera un secreto nuevo y el anterior deja de funcionar. Cerrar sesión en la web no revoca una conexión MCP ya autorizada; para cortarla, revocála acá o borrá la autorización del cliente.
+
+**Administración de la empresa:** si tu perfil es ADMIN, esta pantalla también lista las conexiones activas de la empresa para que puedas revocar las ajenas. No podés rotarlas ni consentirlas en nombre de su titular.
+
 ### Recibos (`/miperfil/recibos`)
 
 Una persona con legajo vinculado puede consultar sus propios recibos disponibles. Abrí el recibo deseado para consultarlo o descargarlo cuando la acción esté disponible. Si falta uno, consultá a RRHH o Finanzas.

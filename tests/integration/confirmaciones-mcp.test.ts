@@ -15,6 +15,12 @@ import {
 } from "@/application/personal/RegistrarBajaEmpleado";
 import { idDe } from "@/domain/shared/Ids";
 import { DrizzleGestionConexionesMcp } from "@/infrastructure/persistence/drizzle/DrizzleGestionConexionesMcp";
+import { crearJustificarFaltaMcp } from "@/application/disciplina/JustificarFalta";
+import {
+  crearEjecutarConfirmacionFeriadoMcp, crearPrepararConfirmacionFeriadoMcp,
+} from "@/application/liquidacion/CalendarioFeriados";
+import { DrizzleCalendarioFeriados } from "@/infrastructure/persistence/drizzle/DrizzleCalendarioFeriados";
+import { DrizzleJustificacionFalta } from "@/infrastructure/persistence/drizzle/DrizzleJustificacionFalta";
 import { DrizzleRegistroEmpleados } from "@/infrastructure/persistence/drizzle/DrizzleRegistroEmpleados";
 import { DrizzleRegistroSanciones } from "@/infrastructure/persistence/drizzle/DrizzleRegistroSanciones";
 import { unUsuario } from "@/testing/usuario";
@@ -55,6 +61,17 @@ it("UC-08/20/21 · RN-MCP-03: prepara, aprueba en web y ejecuta baja y sanciones
       insert into public.empleados (dni, nombres, apellido, fecha_ingreso, forma_pago_default_id)
       values (${dni}, 'Confirmable', 'Prueba MCP', '2020-01-01', ${forma.id}) returning id`;
     if (!empleado) throw new Error("No se creó el empleado de prueba");
+    const [tipoSinCertificado] = await owner`
+      select id from public.tipos_falta where empresa_id = ${membresia.empresa_id}
+        and not exige_certificado order by id limit 1`;
+    if (!tipoSinCertificado) throw new Error("Falta un tipo de falta sin certificado");
+    const [calendario] = await owner`
+      insert into public.calendario_empresa (empresa_id, fecha, nombre, tipo)
+      values (${membresia.empresa_id}, '2099-04-04', 'Feriado confirmable MCP', 'FERIADO_NACIONAL') returning id`;
+    const [falta] = await owner`
+      insert into public.faltas (empleado_id, tipo_falta_id, fecha_desde, fecha_hasta, descuenta_sueldo, exige_certificado)
+      values (${empleado.id}, ${tipoSinCertificado.id}, '2026-12-01', '2026-12-01', false, false) returning id`;
+    if (!tipoSinCertificado || !calendario || !falta) throw new Error("Faltan fixtures de feriado o falta");
     await owner`insert into auth.sessions (id, user_id, aal) values (${sesion}, ${usuario}, 'aal1')`;
 
     const db = drizzle(app);
@@ -63,7 +80,7 @@ it("UC-08/20/21 · RN-MCP-03: prepara, aprueba en web y ejecuta baja y sanciones
     const gestor = new DrizzleGestionConexionesMcp(db);
     const conexion = await gestor.crearClave(actor, sesion, {
       nombre: "Prueba confirmaciones", integracion: "prueba",
-      permisos: ["personal:escribir", "sanciones:registrar", "sanciones:anular"],
+      permisos: ["personal:escribir", "sanciones:registrar", "sanciones:anular", "feriados:administrar", "faltas:justificar"],
       escritura: true, expiraEn: new Date(Date.now() + 3_600_000),
     });
     conexionId = conexion.id;
@@ -112,6 +129,39 @@ it("UC-08/20/21 · RN-MCP-03: prepara, aprueba en web y ejecuta baja y sanciones
     );
     expect(anulada).toMatchObject({ sancionId: registrada.sancionId, estado: "ANULADA", repetida: false });
 
+    const justificacion = crearJustificarFaltaMcp(new DrizzleJustificacionFalta(db, {
+      subir: async () => { throw new Error("MCP no sube archivos"); },
+      borrar: async () => undefined,
+    }));
+    const faltaId = idDe<"Falta">(Number(falta.id));
+    const selloJustificacion = sello(conexion.id, "justificar-integracion-1", {
+      faltaId: Number(falta.id), texto: "Consulta médica",
+    });
+    const justificada = await justificacion(actor, selloJustificacion, faltaId, "Consulta médica");
+    expect(justificada).toMatchObject({ faltaId, estado: "PENDIENTE_REVISION", repetida: false });
+    expect(await justificacion(actor, selloJustificacion, faltaId, "Consulta médica"))
+      .toMatchObject({ faltaId, repetida: true });
+
+    const datosFeriado = {
+      empleadoId,
+      calendarioId: Number(calendario.id),
+      tramos: [{ desde: 480, hasta: 720 }],
+      motivo: "Trabajó el feriado",
+    };
+    const selloFeriado = sello(conexion.id, "feriado-integracion-1", datosFeriado);
+    const registroCalendario = new DrizzleCalendarioFeriados(db);
+    const preparadaFeriado = await crearPrepararConfirmacionFeriadoMcp(registroCalendario)(
+      actor, selloFeriado, datosFeriado,
+    );
+    expect(preparadaFeriado.resumen).toMatchObject({ nombre: "Feriado confirmable MCP" });
+    await confirmar(actor, preparadaFeriado.confirmacionId);
+    const confirmadaFeriado = await crearEjecutarConfirmacionFeriadoMcp(registroCalendario)(
+      actor, selloFeriado, preparadaFeriado.confirmacionId, datosFeriado,
+    );
+    expect(confirmadaFeriado).toMatchObject({
+      empleadoId, calendarioId: Number(calendario.id), estado: "CONFIRMADA_CON_TRABAJO", repetida: false,
+    });
+
     const datosBaja = { fechaEgreso: "2026-12-31", motivo: "Fin de contrato de prueba" };
     const selloBaja = sello(conexion.id, "baja-integracion-1", { empleadoId, ...datosBaja });
     const preparadaBaja = await crearPrepararBajaEmpleadoMcp(new DrizzleRegistroEmpleados(db))(
@@ -126,6 +176,9 @@ it("UC-08/20/21 · RN-MCP-03: prepara, aprueba en web y ejecuta baja y sanciones
     try {
       await owner`delete from public.sanciones s using public.empleados e
         where e.id = s.empleado_id and e.dni = ${dni}`;
+      await owner`delete from public.faltas f using public.empleados e
+        where e.id = f.empleado_id and e.dni = ${dni}`;
+      await owner`delete from public.calendario_empresa where nombre = 'Feriado confirmable MCP'`;
       await owner`delete from public.empleados where dni = ${dni}`;
       if (conexionId) await owner`delete from private.conexiones_mcp where id = ${conexionId}`;
       await owner`delete from auth.sessions where id = ${sesion}`;

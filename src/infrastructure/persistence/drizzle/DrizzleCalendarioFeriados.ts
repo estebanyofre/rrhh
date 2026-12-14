@@ -6,8 +6,10 @@ import type {
   ConfirmacionFeriadoVista,
   DiaCalendarioVista,
   RegistroCalendarioFeriados,
-  ResultadoCorregidoDiaMcp, ResultadoEliminadoDiaMcp, ResultadoGuardadoDiaMcp,
+  ResultadoConfirmacionFeriadoMcp, ResultadoCorregidoDiaMcp, ResultadoEliminadoDiaMcp,
+  ResultadoGuardadoDiaMcp,
 } from "@/application/liquidacion/CalendarioFeriados";
+import type { ResultadoPreparacionConfirmacionMcp } from "@/application/personal/RegistrarBajaEmpleado";
 import type { SelloEscrituraMcp } from "@/application/shared/EscrituraMcp";
 import {
   estadoConfirmacionDe,
@@ -145,6 +147,63 @@ export class DrizzleCalendarioFeriados implements RegistroCalendarioFeriados {
       select private.guardar_confirmacion_feriado(${datos.empleadoId}::bigint,
         ${datos.calendarioId}::bigint, ${JSON.stringify(datos.tramos)}::text::jsonb,
         ${datos.motivo}) as error`);
+  }
+
+  async prepararConfirmacionMcp(
+    actor: ContextoUsuario, sello: SelloEscrituraMcp, datos: ConfirmacionFeriadoNueva,
+  ): Promise<ResultadoPreparacionConfirmacionMcp> {
+    return this.db.transaction(async (tx) => {
+      await this.fijarContexto(tx, actor);
+      const [fila] = await tx.execute<{
+        error: string | null; confirmacion_id: number | string | null; repetida: boolean;
+        expira_en: string | Date | null; resumen: Record<string, unknown> | null;
+      }>(sql`
+        select * from private.preparar_confirmacion_feriado_mcp(
+          ${sello.conexionId}::bigint, ${sello.claveIdempotencia}, ${sello.huellaPayload},
+          ${sello.correlacion}::uuid, ${datos.empleadoId}::bigint, ${datos.calendarioId}::bigint,
+          ${JSON.stringify(datos.tramos)}::text::jsonb, ${datos.motivo}
+        )`);
+      if (!fila) throw new Error("No se obtuvo la preparación MCP de la confirmación de feriado.");
+      if (fila.error) throw new DomainError(fila.error);
+      if (fila.confirmacion_id === null || !fila.expira_en || !fila.resumen) {
+        throw new Error("La preparación MCP no devolvió la confirmación.");
+      }
+      return {
+        confirmacionId: Number(fila.confirmacion_id),
+        expiraEn: fila.expira_en instanceof Date ? fila.expira_en.toISOString() : String(fila.expira_en),
+        resumen: fila.resumen,
+        repetida: fila.repetida === true,
+      };
+    });
+  }
+
+  async ejecutarConfirmacionMcp(
+    actor: ContextoUsuario, sello: SelloEscrituraMcp, confirmacionId: number, datos: ConfirmacionFeriadoNueva,
+  ): Promise<ResultadoConfirmacionFeriadoMcp> {
+    return this.db.transaction(async (tx) => {
+      await this.fijarContexto(tx, actor);
+      const [fila] = await tx.execute<{
+        error: string | null; id: number | string | null; repetida: boolean;
+        empleado_id: number | string | null; calendario_id: number | string | null; estado: string | null;
+      }>(sql`
+        select * from private.confirmar_feriado_mcp(
+          ${sello.conexionId}::bigint, ${sello.claveIdempotencia}, ${sello.huellaPayload},
+          ${sello.correlacion}::uuid, ${confirmacionId}::bigint, ${datos.empleadoId}::bigint,
+          ${datos.calendarioId}::bigint, ${JSON.stringify(datos.tramos)}::text::jsonb, ${datos.motivo}
+        )`);
+      if (!fila) throw new Error("No se obtuvo el resultado de la confirmación MCP de feriado.");
+      if (fila.error) throw new DomainError(fila.error);
+      if (fila.id === null || fila.empleado_id === null || fila.calendario_id === null || !fila.estado) {
+        throw new Error("La confirmación MCP de feriado no devolvió el resultado guardado.");
+      }
+      return {
+        confirmacionId: Number(fila.id),
+        empleadoId: Number(fila.empleado_id) as EmpleadoId,
+        calendarioId: Number(fila.calendario_id),
+        estado: fila.estado === "CONFIRMADA_SIN_TRABAJO" ? "CONFIRMADA_SIN_TRABAJO" : "CONFIRMADA_CON_TRABAJO",
+        repetida: fila.repetida === true,
+      };
+    });
   }
 
   async consultarConfirmacion(
