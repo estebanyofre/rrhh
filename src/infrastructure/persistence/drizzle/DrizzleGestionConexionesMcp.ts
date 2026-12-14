@@ -5,6 +5,9 @@ import type { ContextoUsuario } from "@/application/shared/ContextoUsuario";
 import { DomainError } from "@/domain/shared/DomainError";
 import type { CodigoPermiso } from "@/domain/identidad/Permiso";
 import { emitirClaveMcp } from "@/infrastructure/mcp/claveMcp";
+import type {
+  ConfirmacionMcpPendiente, RegistroConfirmacionesMcp,
+} from "@/application/shared/GestionarConfirmacionesMcp";
 
 interface DatosConexion {
   readonly nombre: string;
@@ -40,7 +43,7 @@ type ConexionListada = {
   readonly creado_en: Date;
 };
 
-export class DrizzleGestionConexionesMcp {
+export class DrizzleGestionConexionesMcp implements RegistroConfirmacionesMcp {
   constructor(private readonly db: Pick<PostgresJsDatabase, "transaction">) {}
 
   async listarPropias(actor: ContextoUsuario): Promise<ConexionListada[]> {
@@ -58,6 +61,45 @@ export class DrizzleGestionConexionesMcp {
       from private.listar_conexiones_mcp_empresa()
     `);
     return [...filas];
+  }
+
+  async listarPendientes(actor: ContextoUsuario): Promise<ConfirmacionMcpPendiente[]> {
+    const filas = await this.ejecutar<{
+      id: number | string; conexion_id: number | string; usuario_id: string; solicitante: string;
+      operacion: string; estado: string; resumen: Record<string, unknown>;
+      creada_en: Date; expira_en: Date; confirmada_en: Date | null;
+    }>(actor, sql`
+      select id, conexion_id, usuario_id, solicitante, operacion, estado, resumen, creada_en, expira_en, confirmada_en
+      from private.listar_confirmaciones_mcp_pendientes()
+    `);
+    return [...filas].map((fila) => ({
+      id: Number(fila.id),
+      conexionId: Number(fila.conexion_id),
+      usuarioId: String(fila.usuario_id),
+      solicitante: fila.solicitante,
+      operacion: fila.operacion,
+      estado: fila.estado === "CONFIRMADA" ? "CONFIRMADA" : "PENDIENTE",
+      resumen: fila.resumen,
+      creadaEn: fila.creada_en,
+      expiraEn: fila.expira_en,
+      confirmadaEn: fila.confirmada_en,
+    }));
+  }
+
+  async confirmar(actor: ContextoUsuario, confirmacionId: number): Promise<void> {
+    const [fila] = await this.ejecutar<{ error: string | null }>(actor, sql`
+      select private.confirmar_confirmacion_mcp(${confirmacionId}::bigint) as error
+    `);
+    if (!fila) throw new Error("No se obtuvo el resultado de confirmar la solicitud MCP.");
+    if (fila.error) throw new DomainError(fila.error);
+  }
+
+  async rechazar(actor: ContextoUsuario, confirmacionId: number): Promise<void> {
+    const [fila] = await this.ejecutar<{ error: string | null }>(actor, sql`
+      select private.rechazar_confirmacion_mcp(${confirmacionId}::bigint) as error
+    `);
+    if (!fila) throw new Error("No se obtuvo el resultado de rechazar la solicitud MCP.");
+    if (fila.error) throw new DomainError(fila.error);
   }
 
   async crearClave(actor: ContextoUsuario, sesionWeb: string, datos: DatosConexion) {

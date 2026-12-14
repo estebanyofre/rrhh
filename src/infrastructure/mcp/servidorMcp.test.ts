@@ -182,9 +182,11 @@ describe("crearServidorMcp (TK-85)", () => {
 
   it("publica las escrituras acotadas solo con escritura y delega una corrección", async () => {
     const actor = unUsuario({
+      perfil: "RRHH",
       permisos: [
         "feriados:administrar", "horas:cargar", "faltas:registrar", "faltas:revisar",
         "vacaciones:solicitar", "vacaciones:aprobar", "personal:escribir", "categorias:administrar",
+        "sanciones:registrar", "sanciones:anular",
       ],
     });
     const corregir = vi.fn().mockResolvedValue({
@@ -205,6 +207,9 @@ describe("crearServidorMcp (TK-85)", () => {
       cambiarUnidadEmpleadoMcp: vi.fn(), cambiarCategoriaEmpleadoMcp: vi.fn(),
       guardarHorarioMcp: vi.fn(), agregarExcepcionHorarioMcp: vi.fn(), quitarExcepcionHorarioMcp: vi.fn(),
       solicitarVacacionesMcp: vi.fn(), aprobarSolicitudVacacionesMcp: vi.fn(), rechazarSolicitudVacacionesMcp: vi.fn(),
+      prepararBajaMcp: vi.fn(), ejecutarBajaMcp: vi.fn(),
+      prepararRegistroSancionMcp: vi.fn(), ejecutarRegistroSancionMcp: vi.fn(),
+      prepararAnulacionSancionMcp: vi.fn(), ejecutarAnulacionSancionMcp: vi.fn(),
     });
     expect((await clienteConectado.listTools()).tools.map(({ name }) => name)).toEqual(
       expect.arrayContaining([
@@ -214,7 +219,9 @@ describe("crearServidorMcp (TK-85)", () => {
         "crear_empleado", "editar_empleado", "cambiar_unidad_empleado",
         "cambiar_categoria_empleado", "configurar_horario", "agregar_excepcion_horario",
         "quitar_excepcion_horario", "solicitar_vacaciones", "aprobar_solicitud_vacaciones",
-        "rechazar_solicitud_vacaciones",
+        "rechazar_solicitud_vacaciones", "preparar_registrar_baja", "ejecutar_registrar_baja",
+        "preparar_registrar_sancion", "ejecutar_registrar_sancion",
+        "preparar_anular_sancion", "ejecutar_anular_sancion",
       ]),
     );
     const resultado = await clienteConectado.callTool({

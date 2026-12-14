@@ -14,6 +14,9 @@ import type {
   CambioCategoriaEmpleado, RegistroCambioCategoriaEmpleadoMcp, ResultadoCambioCategoriaEmpleadoMcp,
 } from "@/application/personal/CambiarCategoriaEmpleado";
 import type { SelloEscrituraMcp } from "@/application/shared/EscrituraMcp";
+import type {
+  RegistroBajaEmpleadoMcp, ResultadoBajaEmpleadoMcp, ResultadoPreparacionConfirmacionMcp,
+} from "@/application/personal/RegistrarBajaEmpleado";
 import { CAMPOS_OPCIONALES_EMPLEADO } from "@/application/personal/DatosOpcionalesEmpleado";
 import type { ContextoUsuario } from "@/application/shared/ContextoUsuario";
 import { DomainError } from "@/domain/shared/DomainError";
@@ -21,7 +24,7 @@ import { idDe, type EmpleadoId } from "@/domain/shared/Ids";
 
 export class DrizzleRegistroEmpleados implements
   RegistroEmpleados, RegistroEmpleadosMcp, RegistroEdicionEmpleadoMcp,
-  RegistroCambioUnidadEmpleadoMcp, RegistroCambioCategoriaEmpleadoMcp {
+  RegistroCambioUnidadEmpleadoMcp, RegistroCambioCategoriaEmpleadoMcp, RegistroBajaEmpleadoMcp {
   constructor(private readonly db: PostgresJsDatabase) {}
 
   async registrarBaja(actor: ContextoUsuario, id: EmpleadoId, fechaEgreso: string, motivo: string): Promise<void> {
@@ -224,6 +227,63 @@ export class DrizzleRegistroEmpleados implements
       };
     });
   }
+
+  async prepararBajaMcp(
+    actor: ContextoUsuario, sello: SelloEscrituraMcp, id: EmpleadoId, fechaEgreso: string, motivo: string,
+  ): Promise<ResultadoPreparacionConfirmacionMcp> {
+    return this.db.transaction(async (tx) => {
+      await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
+      const [fila] = await tx.execute<{
+        error: string | null; confirmacion_id: number | string | null; repetida: boolean;
+        expira_en: string | Date | null; resumen: Record<string, unknown> | null;
+      }>(sql`
+        select * from private.preparar_baja_mcp(
+          ${sello.conexionId}::bigint, ${sello.claveIdempotencia}, ${sello.huellaPayload},
+          ${sello.correlacion}::uuid, ${id}::bigint, ${fechaEgreso}::date, ${motivo}
+        )`);
+      if (!fila) throw new Error("No se obtuvo la preparación MCP de la baja.");
+      if (fila.error) throw new DomainError(fila.error);
+      return preparacionDesdeFila(fila);
+    });
+  }
+
+  async ejecutarBajaMcp(
+    actor: ContextoUsuario, sello: SelloEscrituraMcp, confirmacionId: number,
+    id: EmpleadoId, fechaEgreso: string, motivo: string,
+  ): Promise<ResultadoBajaEmpleadoMcp> {
+    return this.db.transaction(async (tx) => {
+      await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
+      const [fila] = await tx.execute<{
+        error: string | null; id: number | string | null; repetida: boolean;
+      }>(sql`
+        select * from private.registrar_baja_mcp(
+          ${sello.conexionId}::bigint, ${sello.claveIdempotencia}, ${sello.huellaPayload},
+          ${sello.correlacion}::uuid, ${confirmacionId}::bigint, ${id}::bigint,
+          ${fechaEgreso}::date, ${motivo}
+        )`);
+      if (!fila) throw new Error("No se obtuvo el resultado de la baja MCP confirmada.");
+      if (fila.error) throw new DomainError(fila.error);
+      if (fila.id === null) throw new Error("La baja MCP no devolvió el empleado.");
+      return { empleadoId: idDe<"Empleado">(Number(fila.id)), repetida: fila.repetida === true };
+    });
+  }
+}
+
+function preparacionDesdeFila(fila: {
+  confirmacion_id: number | string | null; repetida: boolean;
+  expira_en: string | Date | null; resumen: Record<string, unknown> | null;
+}): ResultadoPreparacionConfirmacionMcp {
+  if (fila.confirmacion_id === null || !fila.expira_en || !fila.resumen) {
+    throw new Error("La preparación MCP no devolvió la confirmación.");
+  }
+  return {
+    confirmacionId: Number(fila.confirmacion_id),
+    expiraEn: fila.expira_en instanceof Date ? fila.expira_en.toISOString() : String(fila.expira_en),
+    resumen: fila.resumen,
+    repetida: fila.repetida === true,
+  };
 }
 
 function fechaISO(valor: string | Date): string {

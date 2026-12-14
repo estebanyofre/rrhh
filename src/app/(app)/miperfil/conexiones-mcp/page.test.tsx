@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   actual: vi.fn(),
   listarPropias: vi.fn(),
   listarEmpresa: vi.fn(),
+  listarConfirmaciones: vi.fn(),
   configuracion: vi.fn(),
   refresh: vi.fn(),
   revalidatePath: vi.fn(),
@@ -24,6 +25,7 @@ vi.mock("@/lib/container", () => ({
     conexionesMcp: {
       configuracion: mocks.configuracion, listarPropias: mocks.listarPropias,
       listarEmpresa: mocks.listarEmpresa,
+      listarConfirmaciones: mocks.listarConfirmaciones,
     },
   }),
 }));
@@ -57,6 +59,7 @@ beforeEach(() => {
   });
   mocks.listarPropias.mockResolvedValue([conexionClave]);
   mocks.listarEmpresa.mockResolvedValue([]);
+  mocks.listarConfirmaciones.mockResolvedValue([]);
 });
 
 it("TK-85: RRHH ve sus conexiones, el endpoint configurado y el alta con solo feriados:administrar en lectura", async () => {
@@ -124,6 +127,31 @@ it("TK-89 · RN-MCP-03: ADMIN ve conexiones ajenas de su empresa para revocar, s
   expect(screen.getByText(/Ana Paz/)).toBeInTheDocument();
   expect(screen.getByText("Asistente de Ana")).toBeInTheDocument();
   expect(mocks.listarEmpresa).toHaveBeenCalledExactlyOnceWith(actor);
+});
+
+it("TK-89 · RN-MCP-03: RRHH ve una confirmación pendiente con su resumen para aprobar o rechazar", async () => {
+  mocks.listarConfirmaciones.mockResolvedValue([{
+    id: 7,
+    conexionId: 9,
+    usuarioId: "00000000-0000-4000-8000-000000000104",
+    solicitante: "Ana Paz",
+    operacion: "registrar_baja",
+    estado: "PENDIENTE",
+    resumen: {
+      empleadoId: 12, nombreCompleto: "Luis Ruiz", fechaEgreso: "2026-12-31", motivo: "Fin de contrato",
+    },
+    creadaEn: new Date("2026-12-13T12:00:00Z"),
+    expiraEn: new Date("2026-12-13T12:30:00Z"),
+    confirmadaEn: null,
+  }]);
+  render(await ConexionesMcpPage());
+
+  expect(screen.getByRole("heading", { name: "Confirmaciones solicitadas por MCP" })).toBeInTheDocument();
+  expect(screen.getByText("Baja de empleado")).toBeInTheDocument();
+  expect(screen.getByText("Luis Ruiz")).toBeInTheDocument();
+  expect(screen.getByText("Fin de contrato")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /Aprobar/ })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /Rechazar/ })).toBeInTheDocument();
 });
 
 it("TK-89 · RN-MCP-02: sin permisos operativos lista las propias pero no muestra alta", async () => {

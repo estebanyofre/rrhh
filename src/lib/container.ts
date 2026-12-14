@@ -66,6 +66,16 @@ import { crearRegistrarBajaEmpleado } from "@/application/personal/RegistrarBaja
 import { DrizzleCatalogosDisciplina } from "@/infrastructure/persistence/drizzle/DrizzleCatalogosDisciplina";
 import { crearRegistrarFalta, crearRegistrarFaltaMcp } from "@/application/disciplina/RegistrarFalta";
 import { crearRevisarJustificacionMcp } from "@/application/disciplina/RevisarJustificacion";
+import {
+  crearPrepararAnulacionSancionMcp, crearPrepararRegistroSancionMcp,
+  crearAnularSancionMcp, crearRegistrarSancionMcp,
+} from "@/application/disciplina/GestionarSancionesMcp";
+import {
+  crearListarConfirmacionesMcp, crearConfirmarConfirmacionMcp, crearRechazarConfirmacionMcp,
+} from "@/application/shared/GestionarConfirmacionesMcp";
+import {
+  crearPrepararBajaEmpleadoMcp, crearRegistrarBajaEmpleadoMcp,
+} from "@/application/personal/RegistrarBajaEmpleado";
 import { DrizzleRegistroFaltas } from "@/infrastructure/persistence/drizzle/DrizzleRegistroFaltas";
 import { DrizzleRegistroSanciones } from "@/infrastructure/persistence/drizzle/DrizzleRegistroSanciones";
 import { crearJustificarFalta } from "@/application/disciplina/JustificarFalta";
@@ -912,6 +922,18 @@ export function crearContenedor() {
           crearAprobarSolicitudVacacionesMcp(new DrizzleSolicitudesVacaciones(obtenerDb()), correoVacaciones())(...args),
         rechazarSolicitudVacacionesMcp: (...args: Parameters<ReturnType<typeof crearRechazarSolicitudVacacionesMcp>>) =>
           crearRechazarSolicitudVacacionesMcp(new DrizzleSolicitudesVacaciones(obtenerDb()), correoVacaciones())(...args),
+        prepararBajaMcp: (...args: Parameters<ReturnType<typeof crearPrepararBajaEmpleadoMcp>>) =>
+          crearPrepararBajaEmpleadoMcp(new DrizzleRegistroEmpleados(obtenerDb()))(...args),
+        ejecutarBajaMcp: (...args: Parameters<ReturnType<typeof crearRegistrarBajaEmpleadoMcp>>) =>
+          crearRegistrarBajaEmpleadoMcp(new DrizzleRegistroEmpleados(obtenerDb()))(...args),
+        prepararRegistroSancionMcp: (...args: Parameters<ReturnType<typeof crearPrepararRegistroSancionMcp>>) =>
+          crearPrepararRegistroSancionMcp(new DrizzleRegistroSanciones(obtenerDb()))(...args),
+        ejecutarRegistroSancionMcp: (...args: Parameters<ReturnType<typeof crearRegistrarSancionMcp>>) =>
+          crearRegistrarSancionMcp(new DrizzleRegistroSanciones(obtenerDb()))(...args),
+        prepararAnulacionSancionMcp: (...args: Parameters<ReturnType<typeof crearPrepararAnulacionSancionMcp>>) =>
+          crearPrepararAnulacionSancionMcp(new DrizzleRegistroSanciones(obtenerDb()))(...args),
+        ejecutarAnulacionSancionMcp: (...args: Parameters<ReturnType<typeof crearAnularSancionMcp>>) =>
+          crearAnularSancionMcp(new DrizzleRegistroSanciones(obtenerDb()))(...args),
       };
     } catch {
       return null;
@@ -938,6 +960,12 @@ export function crearContenedor() {
       new DrizzleGestionConexionesMcp(obtenerDb()).listarPropias(...args),
     listarEmpresa: (...args: Parameters<DrizzleGestionConexionesMcp["listarEmpresa"]>) =>
       new DrizzleGestionConexionesMcp(obtenerDb()).listarEmpresa(...args),
+    listarConfirmaciones: (...args: Parameters<ReturnType<typeof crearListarConfirmacionesMcp>>) =>
+      crearListarConfirmacionesMcp(new DrizzleGestionConexionesMcp(obtenerDb()))(...args),
+    confirmarConfirmacion: (...args: Parameters<ReturnType<typeof crearConfirmarConfirmacionMcp>>) =>
+      crearConfirmarConfirmacionMcp(new DrizzleGestionConexionesMcp(obtenerDb()))(...args),
+    rechazarConfirmacion: (...args: Parameters<ReturnType<typeof crearRechazarConfirmacionMcp>>) =>
+      crearRechazarConfirmacionMcp(new DrizzleGestionConexionesMcp(obtenerDb()))(...args),
     crearClave: (...args: Parameters<DrizzleGestionConexionesMcp["crearClave"]>) =>
       new DrizzleGestionConexionesMcp(obtenerDb()).crearClave(...args),
     rotarClave: (...args: Parameters<DrizzleGestionConexionesMcp["rotarClave"]>) =>

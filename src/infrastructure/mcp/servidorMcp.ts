@@ -22,6 +22,13 @@ import type {
   ResultadoCancelacionVacacionesMcp, ResultadoResolucionVacacionesMcp, SolicitudVacacionesId,
 } from "@/application/vacaciones/ResolverSolicitudesVacaciones";
 import type {
+  ResultadoPreparacionConfirmacionMcp, ResultadoBajaEmpleadoMcp,
+} from "@/application/personal/RegistrarBajaEmpleado";
+import type {
+  DatosRegistroSancionMcp, ResultadoAnulacionSancionMcp, ResultadoRegistroSancionMcp,
+} from "@/application/disciplina/GestionarSancionesMcp";
+import { normalizarDatosRegistroSancionMcp } from "@/application/disciplina/GestionarSancionesMcp";
+import type {
   DatosSolicitudVacaciones, ResultadoSolicitudVacacionesMcp,
 } from "@/application/vacaciones/SolicitarVacaciones";
 import type {
@@ -133,6 +140,26 @@ export interface DependenciasServidorMcp {
   readonly rechazarSolicitudVacacionesMcp?: (
     actor: ContextoUsuario, sello: SelloEscrituraMcp, solicitud: SolicitudVacacionesId, motivo: string,
   ) => Promise<ResultadoResolucionVacacionesMcp>;
+  readonly prepararBajaMcp?: (
+    actor: ContextoUsuario, sello: SelloEscrituraMcp, id: EmpleadoId, fechaEgreso: string, motivo: string,
+  ) => Promise<ResultadoPreparacionConfirmacionMcp>;
+  readonly ejecutarBajaMcp?: (
+    actor: ContextoUsuario, sello: SelloEscrituraMcp, confirmacionId: number,
+    id: EmpleadoId, fechaEgreso: string, motivo: string,
+  ) => Promise<ResultadoBajaEmpleadoMcp>;
+  readonly prepararRegistroSancionMcp?: (
+    actor: ContextoUsuario, sello: SelloEscrituraMcp, datos: DatosRegistroSancionMcp,
+  ) => Promise<ResultadoPreparacionConfirmacionMcp>;
+  readonly ejecutarRegistroSancionMcp?: (
+    actor: ContextoUsuario, sello: SelloEscrituraMcp, confirmacionId: number, datos: DatosRegistroSancionMcp,
+  ) => Promise<ResultadoRegistroSancionMcp>;
+  readonly prepararAnulacionSancionMcp?: (
+    actor: ContextoUsuario, sello: SelloEscrituraMcp, sancionId: IdDe<"Sancion">, motivo: string,
+  ) => Promise<ResultadoPreparacionConfirmacionMcp>;
+  readonly ejecutarAnulacionSancionMcp?: (
+    actor: ContextoUsuario, sello: SelloEscrituraMcp, confirmacionId: number,
+    sancionId: IdDe<"Sancion">, motivo: string,
+  ) => Promise<ResultadoAnulacionSancionMcp>;
 }
 
 export const NOMBRE_HERRAMIENTA_CALENDARIO_FERIADOS = "consultar_calendario_feriados";
@@ -779,6 +806,172 @@ export function crearServidorMcp(dependencias: DependenciasServidorMcp): McpServ
         );
         const { repetida, ...resolucion } = resultado;
         return { resultado: resolucion, repetida };
+      },
+    });
+  }
+
+  const confirmacionEntrada = idEntrada.describe("ID de la confirmación aprobada en la web.");
+  if (dependencias.prepararBajaMcp) {
+    const preparar = dependencias.prepararBajaMcp;
+    registrarEscritura({
+      nombre: "preparar_registrar_baja",
+      titulo: "Preparar baja de empleado",
+      descripcion: "Crea una solicitud de baja pendiente de aprobación web de RRHH/ADMIN. No registra la baja. Requiere escritura explícita, personal:escribir y clave de idempotencia.",
+      destructiva: false,
+      entrada: z.object({
+        empleadoId: idEntrada.describe("ID del empleado."),
+        fechaEgreso: fechaEntrada.describe("Fecha de egreso ISO YYYY-MM-DD."),
+        motivo: z.string().trim().min(1).max(500).describe("Motivo de la baja."),
+        claveIdempotencia: claveIdempotenciaEntrada,
+      }),
+      autorizada: (usuario) => usuario.permisos.has("personal:escribir"),
+      claveIdempotencia: (entrada) => entrada.claveIdempotencia,
+      payloadCanonico: (entrada) => ({ empleadoId: entrada.empleadoId, fechaEgreso: entrada.fechaEgreso, motivo: entrada.motivo.trim() }),
+      ejecutar: async (usuario, entrada, sello) => {
+        const resultado = await preparar(usuario, sello, idDe<"Empleado">(entrada.empleadoId), entrada.fechaEgreso, entrada.motivo);
+        const { repetida, ...preparacion } = resultado;
+        return { resultado: preparacion, repetida };
+      },
+    });
+  }
+
+  if (dependencias.ejecutarBajaMcp) {
+    const ejecutar = dependencias.ejecutarBajaMcp;
+    registrarEscritura({
+      nombre: "ejecutar_registrar_baja",
+      titulo: "Ejecutar baja confirmada",
+      descripcion: "Ejecuta una baja aprobada en la web, con los mismos datos y objetivo confirmados. Requiere escritura explícita, personal:escribir y clave de idempotencia.",
+      destructiva: true,
+      entrada: z.object({
+        confirmacionId: confirmacionEntrada,
+        empleadoId: idEntrada.describe("ID del empleado."),
+        fechaEgreso: fechaEntrada.describe("Fecha de egreso ISO YYYY-MM-DD."),
+        motivo: z.string().trim().min(1).max(500).describe("Motivo de la baja."),
+        claveIdempotencia: claveIdempotenciaEntrada,
+      }),
+      autorizada: (usuario) => usuario.permisos.has("personal:escribir"),
+      claveIdempotencia: (entrada) => entrada.claveIdempotencia,
+      payloadCanonico: (entrada) => ({ empleadoId: entrada.empleadoId, fechaEgreso: entrada.fechaEgreso, motivo: entrada.motivo.trim() }),
+      ejecutar: async (usuario, entrada, sello) => {
+        const resultado = await ejecutar(usuario, sello, entrada.confirmacionId, idDe<"Empleado">(entrada.empleadoId), entrada.fechaEgreso, entrada.motivo);
+        const { repetida, ...baja } = resultado;
+        return { resultado: baja, repetida };
+      },
+    });
+  }
+
+  const sancionEntrada = {
+    empleadoId: idEntrada.describe("ID del empleado."),
+    nivelId: idEntrada.describe("ID del nivel de sanción."),
+    fechaHecho: fechaEntrada.describe("Fecha del hecho ISO YYYY-MM-DD."),
+    fechaAplicacion: fechaEntrada.describe("Fecha de aplicación ISO YYYY-MM-DD."),
+    titulo: z.string().trim().min(1).max(200).describe("Título breve de la sanción."),
+    descripcion: z.string().trim().max(2000).nullable().optional().describe("Descripción opcional."),
+  };
+  const datosSancionDesdeEntrada = (entrada: {
+    empleadoId: number; nivelId: number; fechaHecho: string; fechaAplicacion: string;
+    titulo: string; descripcion?: string | null;
+  }): DatosRegistroSancionMcp => normalizarDatosRegistroSancionMcp({
+    empleadoId: idDe<"Empleado">(entrada.empleadoId),
+    nivelId: idDe<"NivelSancion">(entrada.nivelId),
+    fechaHecho: entrada.fechaHecho,
+    fechaAplicacion: entrada.fechaAplicacion,
+    titulo: entrada.titulo,
+    descripcion: entrada.descripcion ?? null,
+  });
+  const payloadSancion = (entrada: {
+    empleadoId: number; nivelId: number; fechaHecho: string; fechaAplicacion: string;
+    titulo: string; descripcion?: string | null;
+  }) => {
+    const datos = datosSancionDesdeEntrada(entrada);
+    return {
+      empleadoId: Number(datos.empleadoId), nivelId: Number(datos.nivelId),
+      fechaHecho: datos.fechaHecho, fechaAplicacion: datos.fechaAplicacion,
+      titulo: datos.titulo, descripcion: datos.descripcion,
+    };
+  };
+
+  if (dependencias.prepararRegistroSancionMcp) {
+    const preparar = dependencias.prepararRegistroSancionMcp;
+    registrarEscritura({
+      nombre: "preparar_registrar_sancion",
+      titulo: "Preparar registro de sanción",
+      descripcion: "Crea una solicitud de sanción pendiente de aprobación web de RRHH/ADMIN. No registra la sanción. Requiere escritura explícita, sanciones:registrar y clave de idempotencia.",
+      destructiva: false,
+      entrada: z.object({ ...sancionEntrada, claveIdempotencia: claveIdempotenciaEntrada }),
+      autorizada: (usuario) => usuario.permisos.has("sanciones:registrar"),
+      claveIdempotencia: (entrada) => entrada.claveIdempotencia,
+      payloadCanonico: payloadSancion,
+      ejecutar: async (usuario, entrada, sello) => {
+        const resultado = await preparar(usuario, sello, datosSancionDesdeEntrada(entrada));
+        const { repetida, ...preparacion } = resultado;
+        return { resultado: preparacion, repetida };
+      },
+    });
+  }
+
+  if (dependencias.ejecutarRegistroSancionMcp) {
+    const ejecutar = dependencias.ejecutarRegistroSancionMcp;
+    registrarEscritura({
+      nombre: "ejecutar_registrar_sancion",
+      titulo: "Ejecutar registro de sanción confirmado",
+      descripcion: "Registra una sanción aprobada en la web, con los mismos datos y objetivo confirmados. Requiere escritura explícita, sanciones:registrar y clave de idempotencia.",
+      destructiva: true,
+      entrada: z.object({ confirmacionId: confirmacionEntrada, ...sancionEntrada, claveIdempotencia: claveIdempotenciaEntrada }),
+      autorizada: (usuario) => usuario.permisos.has("sanciones:registrar"),
+      claveIdempotencia: (entrada) => entrada.claveIdempotencia,
+      payloadCanonico: payloadSancion,
+      ejecutar: async (usuario, entrada, sello) => {
+        const resultado = await ejecutar(usuario, sello, entrada.confirmacionId, datosSancionDesdeEntrada(entrada));
+        const { repetida, ...sancion } = resultado;
+        return { resultado: sancion, repetida };
+      },
+    });
+  }
+
+  if (dependencias.prepararAnulacionSancionMcp) {
+    const preparar = dependencias.prepararAnulacionSancionMcp;
+    registrarEscritura({
+      nombre: "preparar_anular_sancion",
+      titulo: "Preparar anulación de sanción",
+      descripcion: "Crea una solicitud de anulación pendiente de aprobación web. No anula la sanción. Requiere escritura explícita, sanciones:anular con perfil RRHH y clave de idempotencia.",
+      destructiva: false,
+      entrada: z.object({
+        sancionId: idEntrada.describe("ID de la sanción."),
+        motivo: z.string().trim().min(1).max(500).describe("Motivo de la anulación."),
+        claveIdempotencia: claveIdempotenciaEntrada,
+      }),
+      autorizada: (usuario) => usuario.perfil === "RRHH" && usuario.permisos.has("sanciones:anular"),
+      claveIdempotencia: (entrada) => entrada.claveIdempotencia,
+      payloadCanonico: (entrada) => ({ sancionId: entrada.sancionId, motivo: entrada.motivo.trim() }),
+      ejecutar: async (usuario, entrada, sello) => {
+        const resultado = await preparar(usuario, sello, idDe<"Sancion">(entrada.sancionId), entrada.motivo);
+        const { repetida, ...preparacion } = resultado;
+        return { resultado: preparacion, repetida };
+      },
+    });
+  }
+
+  if (dependencias.ejecutarAnulacionSancionMcp) {
+    const ejecutar = dependencias.ejecutarAnulacionSancionMcp;
+    registrarEscritura({
+      nombre: "ejecutar_anular_sancion",
+      titulo: "Ejecutar anulación confirmada",
+      descripcion: "Anula una sanción aprobada en la web, con el mismo motivo y objetivo confirmados. Requiere escritura explícita, sanciones:anular con perfil RRHH y clave de idempotencia.",
+      destructiva: true,
+      entrada: z.object({
+        confirmacionId: confirmacionEntrada,
+        sancionId: idEntrada.describe("ID de la sanción."),
+        motivo: z.string().trim().min(1).max(500).describe("Motivo de la anulación."),
+        claveIdempotencia: claveIdempotenciaEntrada,
+      }),
+      autorizada: (usuario) => usuario.perfil === "RRHH" && usuario.permisos.has("sanciones:anular"),
+      claveIdempotencia: (entrada) => entrada.claveIdempotencia,
+      payloadCanonico: (entrada) => ({ sancionId: entrada.sancionId, motivo: entrada.motivo.trim() }),
+      ejecutar: async (usuario, entrada, sello) => {
+        const resultado = await ejecutar(usuario, sello, entrada.confirmacionId, idDe<"Sancion">(entrada.sancionId), entrada.motivo);
+        const { repetida, ...anulacion } = resultado;
+        return { resultado: anulacion, repetida };
       },
     });
   }
