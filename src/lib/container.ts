@@ -58,10 +58,10 @@ import { DrizzleLectorEmpresa } from "@/infrastructure/persistence/drizzle/Drizz
 import { crearAltaCategoria } from "@/application/personal/CrearCategoria";
 import { crearEditarCategoria } from "@/application/personal/EditarCategoria";
 import { crearDesactivarCategoria } from "@/application/personal/DesactivarCategoria";
-import { crearAltaEmpleado } from "@/application/personal/CrearEmpleado";
-import { crearEditarEmpleado } from "@/application/personal/EditarEmpleado";
-import { crearCambiarUnidadEmpleado } from "@/application/personal/CambiarUnidadEmpleado";
-import { crearCambiarCategoriaEmpleado } from "@/application/personal/CambiarCategoriaEmpleado";
+import { crearAltaEmpleado, crearAltaEmpleadoMcp } from "@/application/personal/CrearEmpleado";
+import { crearEditarEmpleado, crearEditarEmpleadoMcp } from "@/application/personal/EditarEmpleado";
+import { crearCambiarUnidadEmpleado, crearCambiarUnidadEmpleadoMcp } from "@/application/personal/CambiarUnidadEmpleado";
+import { crearCambiarCategoriaEmpleado, crearCambiarCategoriaEmpleadoMcp } from "@/application/personal/CambiarCategoriaEmpleado";
 import { crearRegistrarBajaEmpleado } from "@/application/personal/RegistrarBajaEmpleado";
 import { DrizzleCatalogosDisciplina } from "@/infrastructure/persistence/drizzle/DrizzleCatalogosDisciplina";
 import { crearRegistrarFalta, crearRegistrarFaltaMcp } from "@/application/disciplina/RegistrarFalta";
@@ -140,8 +140,11 @@ import { crearConsultarLegajo } from "@/application/personal/ConsultarLegajo";
 import { DrizzleLectorEmpleados } from "@/infrastructure/persistence/drizzle/DrizzleLectorEmpleados";
 import { crearConsultarOpcionesAlta } from "@/application/personal/ConsultarOpcionesAlta";
 import { DrizzleRegistroEmpleados } from "@/infrastructure/persistence/drizzle/DrizzleRegistroEmpleados";
-import { crearConfigurarHorario } from "@/application/personal/ConfigurarHorario";
-import { crearAgregarExcepcionHorario, crearQuitarExcepcionHorario } from "@/application/personal/GestionarExcepcionHorario";
+import { crearConfigurarHorario, crearConfigurarHorarioMcp } from "@/application/personal/ConfigurarHorario";
+import {
+  crearAgregarExcepcionHorario, crearAgregarExcepcionHorarioMcp,
+  crearQuitarExcepcionHorario, crearQuitarExcepcionHorarioMcp,
+} from "@/application/personal/GestionarExcepcionHorario";
 import { crearConsultarHorario } from "@/application/personal/ConsultarHorario";
 import { crearPrevisualizarJornadas, crearPrevisualizarDefinicion } from "@/application/personal/PrevisualizarJornadas";
 import { crearCargarHorasAdicionales, crearCargarHorasAdicionalesMcp } from "@/application/liquidacion/CargarHorasAdicionales";
@@ -885,6 +888,20 @@ export function crearContenedor() {
           crearRevisarJustificacionMcp(new DrizzleRegistroFaltas(obtenerDb()))(...args),
         cancelarSolicitudVacacionesMcp: (...args: Parameters<ReturnType<typeof crearCancelarSolicitudVacacionesMcp>>) =>
           crearCancelarSolicitudVacacionesMcp(new DrizzleSolicitudesVacaciones(obtenerDb()))(...args),
+        crearEmpleadoMcp: (...args: Parameters<ReturnType<typeof crearAltaEmpleadoMcp>>) =>
+          crearAltaEmpleadoMcp(new DrizzleRegistroEmpleados(obtenerDb()))(...args),
+        editarEmpleadoMcp: (...args: Parameters<ReturnType<typeof crearEditarEmpleadoMcp>>) =>
+          crearEditarEmpleadoMcp(new DrizzleRegistroEmpleados(obtenerDb()))(...args),
+        cambiarUnidadEmpleadoMcp: (...args: Parameters<ReturnType<typeof crearCambiarUnidadEmpleadoMcp>>) =>
+          crearCambiarUnidadEmpleadoMcp(new DrizzleRegistroEmpleados(obtenerDb()))(...args),
+        cambiarCategoriaEmpleadoMcp: (...args: Parameters<ReturnType<typeof crearCambiarCategoriaEmpleadoMcp>>) =>
+          crearCambiarCategoriaEmpleadoMcp(new DrizzleRegistroEmpleados(obtenerDb()))(...args),
+        guardarHorarioMcp: (...args: Parameters<ReturnType<typeof crearConfigurarHorarioMcp>>) =>
+          crearConfigurarHorarioMcp(new DrizzleRegistroHorarios(obtenerDb()))(...args),
+        agregarExcepcionHorarioMcp: (...args: Parameters<ReturnType<typeof crearAgregarExcepcionHorarioMcp>>) =>
+          crearAgregarExcepcionHorarioMcp(new DrizzleRegistroHorarios(obtenerDb()))(...args),
+        quitarExcepcionHorarioMcp: (...args: Parameters<ReturnType<typeof crearQuitarExcepcionHorarioMcp>>) =>
+          crearQuitarExcepcionHorarioMcp(new DrizzleRegistroHorarios(obtenerDb()))(...args),
       };
     } catch {
       return null;

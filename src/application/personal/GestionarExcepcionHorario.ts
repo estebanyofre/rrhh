@@ -1,5 +1,6 @@
 import { exigirPermiso } from "@/application/shared/Autorizacion";
 import type { ContextoUsuario } from "@/application/shared/ContextoUsuario";
+import type { SelloEscrituraMcp } from "@/application/shared/EscrituraMcp";
 import { esFechaISO, validarExcepcionSuelta, type ExcepcionHorario } from "@/domain/personal/Horario";
 import { DomainError } from "@/domain/shared/DomainError";
 import type { EmpleadoId } from "@/domain/shared/Ids";
@@ -14,6 +15,53 @@ import type { EmpleadoId } from "@/domain/shared/Ids";
 export interface RegistroExcepcionesHorario {
   agregar(actor: ContextoUsuario, empleadoId: EmpleadoId, excepcion: ExcepcionHorario): Promise<void>;
   quitar(actor: ContextoUsuario, empleadoId: EmpleadoId, fecha: string): Promise<void>;
+}
+
+export interface ResultadoExcepcionHorarioMcp {
+  readonly excepcionId: number;
+  readonly horarioId: number;
+  readonly empleadoId: EmpleadoId;
+  readonly fecha: string;
+  readonly repetida: boolean;
+}
+
+export interface ResultadoQuitarExcepcionHorarioMcp {
+  readonly excepcionId: number;
+  readonly empleadoId: EmpleadoId;
+  readonly fecha: string;
+  readonly eliminada: true;
+  readonly repetida: boolean;
+}
+
+export interface RegistroExcepcionesHorarioMcp {
+  agregarMcp(
+    actor: ContextoUsuario, sello: SelloEscrituraMcp, empleadoId: EmpleadoId, excepcion: ExcepcionHorario,
+  ): Promise<ResultadoExcepcionHorarioMcp>;
+  quitarMcp(
+    actor: ContextoUsuario, sello: SelloEscrituraMcp, empleadoId: EmpleadoId, fecha: string,
+  ): Promise<ResultadoQuitarExcepcionHorarioMcp>;
+}
+
+/** TK-89 · UC-41 por MCP: agregar o reemplazar una excepción puntual. */
+export function crearAgregarExcepcionHorarioMcp(registro: Pick<RegistroExcepcionesHorarioMcp, "agregarMcp">) {
+  return async (
+    actor: ContextoUsuario, sello: SelloEscrituraMcp, empleadoId: EmpleadoId, excepcion: ExcepcionHorario,
+  ): Promise<ResultadoExcepcionHorarioMcp> => {
+    exigirPermiso(actor, "personal:escribir");
+    validarExcepcionSuelta(excepcion);
+    return registro.agregarMcp(actor, sello, empleadoId, excepcion);
+  };
+}
+
+/** TK-89 · UC-41 por MCP: quitar una excepción puntual. */
+export function crearQuitarExcepcionHorarioMcp(registro: Pick<RegistroExcepcionesHorarioMcp, "quitarMcp">) {
+  return async (
+    actor: ContextoUsuario, sello: SelloEscrituraMcp, empleadoId: EmpleadoId, fecha: string,
+  ): Promise<ResultadoQuitarExcepcionHorarioMcp> => {
+    exigirPermiso(actor, "personal:escribir");
+    if (!esFechaISO(fecha)) throw new DomainError("HOR-EXCEPCION-INVALIDA", { fecha });
+    return registro.quitarMcp(actor, sello, empleadoId, fecha);
+  };
 }
 
 export function crearAgregarExcepcionHorario(registro: Pick<RegistroExcepcionesHorario, "agregar">) {

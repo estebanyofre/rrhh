@@ -182,7 +182,10 @@ describe("crearServidorMcp (TK-85)", () => {
 
   it("publica las escrituras acotadas solo con escritura y delega una corrección", async () => {
     const actor = unUsuario({
-      permisos: ["feriados:administrar", "horas:cargar", "faltas:registrar", "faltas:revisar", "vacaciones:solicitar"],
+      permisos: [
+        "feriados:administrar", "horas:cargar", "faltas:registrar", "faltas:revisar",
+        "vacaciones:solicitar", "personal:escribir", "categorias:administrar",
+      ],
     });
     const corregir = vi.fn().mockResolvedValue({
       id: 9, fecha: "2099-04-04", nombre: "Corregido", tipo: "DIA_NO_LABORABLE", repetida: false,
@@ -198,12 +201,18 @@ describe("crearServidorMcp (TK-85)", () => {
       registrarFaltaMcp: vi.fn(),
       revisarJustificacionMcp: vi.fn(),
       cancelarSolicitudVacacionesMcp: vi.fn(),
+      crearEmpleadoMcp: vi.fn(), editarEmpleadoMcp: vi.fn(),
+      cambiarUnidadEmpleadoMcp: vi.fn(), cambiarCategoriaEmpleadoMcp: vi.fn(),
+      guardarHorarioMcp: vi.fn(), agregarExcepcionHorarioMcp: vi.fn(), quitarExcepcionHorarioMcp: vi.fn(),
     });
     expect((await clienteConectado.listTools()).tools.map(({ name }) => name)).toEqual(
       expect.arrayContaining([
         "guardar_dia_calendario", "corregir_dia_calendario", "eliminar_dia_calendario",
         "cargar_horas_trabajadas", "cargar_horas_adicionales", "registrar_falta",
         "revisar_justificacion", "cancelar_solicitud_vacaciones",
+        "crear_empleado", "editar_empleado", "cambiar_unidad_empleado",
+        "cambiar_categoria_empleado", "configurar_horario", "agregar_excepcion_horario",
+        "quitar_excepcion_horario",
       ]),
     );
     const resultado = await clienteConectado.callTool({

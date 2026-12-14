@@ -21,6 +21,25 @@ import type {
 import type {
   ResultadoCancelacionVacacionesMcp, SolicitudVacacionesId,
 } from "@/application/vacaciones/ResolverSolicitudesVacaciones";
+import type {
+  AltaEmpleado, ResultadoAltaEmpleadoMcp,
+} from "@/application/personal/CrearEmpleado";
+import type {
+  DatosEditablesEmpleado, ResultadoEdicionEmpleadoMcp,
+} from "@/application/personal/EditarEmpleado";
+import type {
+  CambioCategoriaEmpleado, ResultadoCambioCategoriaEmpleadoMcp,
+} from "@/application/personal/CambiarCategoriaEmpleado";
+import type {
+  CambioUnidadEmpleado, ResultadoCambioUnidadEmpleadoMcp,
+} from "@/application/personal/CambiarUnidadEmpleado";
+import type {
+  DatosHorarioNuevo, ResultadoHorarioMcp,
+} from "@/application/personal/ConfigurarHorario";
+import type {
+  ResultadoExcepcionHorarioMcp, ResultadoQuitarExcepcionHorarioMcp,
+} from "@/application/personal/GestionarExcepcionHorario";
+import type { ExcepcionHorario } from "@/domain/personal/Horario";
 import type { HorasAdicionalesNuevas } from "@/domain/liquidacion/HorasAdicionales";
 import { validarHorasAdicionales } from "@/domain/liquidacion/HorasAdicionales";
 import { validarHorasTrabajadas } from "@/domain/liquidacion/HorasTrabajadas";
@@ -81,6 +100,27 @@ export interface DependenciasServidorMcp {
     actor: ContextoUsuario, sello: SelloEscrituraMcp, solicitud: SolicitudVacacionesId,
     comentario: string | null,
   ) => Promise<ResultadoCancelacionVacacionesMcp>;
+  readonly crearEmpleadoMcp?: (
+    actor: ContextoUsuario, sello: SelloEscrituraMcp, datos: Omit<AltaEmpleado, "empresaId">,
+  ) => Promise<ResultadoAltaEmpleadoMcp>;
+  readonly editarEmpleadoMcp?: (
+    actor: ContextoUsuario, sello: SelloEscrituraMcp, id: EmpleadoId, cambios: DatosEditablesEmpleado,
+  ) => Promise<ResultadoEdicionEmpleadoMcp>;
+  readonly cambiarUnidadEmpleadoMcp?: (
+    actor: ContextoUsuario, sello: SelloEscrituraMcp, datos: CambioUnidadEmpleado,
+  ) => Promise<ResultadoCambioUnidadEmpleadoMcp>;
+  readonly cambiarCategoriaEmpleadoMcp?: (
+    actor: ContextoUsuario, sello: SelloEscrituraMcp, datos: CambioCategoriaEmpleado,
+  ) => Promise<ResultadoCambioCategoriaEmpleadoMcp>;
+  readonly guardarHorarioMcp?: (
+    actor: ContextoUsuario, sello: SelloEscrituraMcp, empleadoId: EmpleadoId, datos: DatosHorarioNuevo,
+  ) => Promise<ResultadoHorarioMcp>;
+  readonly agregarExcepcionHorarioMcp?: (
+    actor: ContextoUsuario, sello: SelloEscrituraMcp, empleadoId: EmpleadoId, excepcion: ExcepcionHorario,
+  ) => Promise<ResultadoExcepcionHorarioMcp>;
+  readonly quitarExcepcionHorarioMcp?: (
+    actor: ContextoUsuario, sello: SelloEscrituraMcp, empleadoId: EmpleadoId, fecha: string,
+  ) => Promise<ResultadoQuitarExcepcionHorarioMcp>;
 }
 
 export const NOMBRE_HERRAMIENTA_CALENDARIO_FERIADOS = "consultar_calendario_feriados";
@@ -396,6 +436,252 @@ export function crearServidorMcp(dependencias: DependenciasServidorMcp): McpServ
         );
         const { repetida, ...cancelacion } = resultado;
         return { resultado: cancelacion, repetida };
+      },
+    });
+  }
+
+  if (dependencias.crearEmpleadoMcp) {
+    const crearEmpleado = dependencias.crearEmpleadoMcp;
+    registrarEscritura({
+      nombre: "crear_empleado",
+      titulo: "Crear empleado",
+      descripcion: "Da de alta un empleado con unidad, categoría y forma de pago de la empresa de la conexión MCP, sin aceptar empresa por herramienta. Requiere escritura explícita, personal:escribir y clave de idempotencia.",
+      destructiva: false,
+      entrada: z.object({
+        unidadId: idEntrada.describe("ID de la unidad de negocio."),
+        categoriaId: idEntrada.describe("ID de la categoría."),
+        formaPagoId: idEntrada.describe("ID de la forma de pago."),
+        dni: z.string().describe("DNI de 8 dígitos."),
+        nombres: z.string().trim().min(1).max(200).describe("Nombres del empleado."),
+        apellido: z.string().trim().min(1).max(200).describe("Apellido del empleado."),
+        fechaIngreso: fechaEntrada.describe("Fecha de ingreso ISO YYYY-MM-DD."),
+        cuitCuil: z.string().optional().describe("CUIT/CUIL de 11 dígitos."),
+        fechaNacimiento: fechaEntrada.optional().describe("Fecha de nacimiento ISO YYYY-MM-DD."),
+        calle: z.string().max(500).optional(), numero: z.string().max(100).optional(),
+        pisoDepartamento: z.string().max(100).optional(), localidad: z.string().max(200).optional(),
+        provincia: z.string().max(200).optional(), codigoPostal: z.string().max(20).optional(),
+        telefono: z.string().max(100).optional(), email: z.string().max(320).optional(),
+        banco: z.string().max(200).optional(), cbu: z.string().optional().describe("CBU de 22 dígitos."),
+        aliasBancario: z.string().max(100).optional(), observaciones: z.string().max(2000).optional(),
+        claveIdempotencia: claveIdempotenciaEntrada,
+      }),
+      autorizada: (usuario) => usuario.permisos.has("personal:escribir"),
+      claveIdempotencia: (entrada) => entrada.claveIdempotencia,
+      payloadCanonico: (entrada) => {
+        const { claveIdempotencia: _clave, ...datos } = entrada;
+        return datos;
+      },
+      ejecutar: async (usuario, entrada, sello) => {
+        const { claveIdempotencia: _clave, ...datos } = entrada;
+        const resultado = await crearEmpleado(usuario, sello, {
+          ...datos,
+          unidadId: idDe<"UnidadNegocio">(datos.unidadId),
+          categoriaId: idDe<"Categoria">(datos.categoriaId),
+          formaPagoId: idDe<"FormaPago">(datos.formaPagoId),
+        });
+        const { repetida, ...empleado } = resultado;
+        return { resultado: empleado, repetida };
+      },
+    });
+  }
+
+  if (dependencias.editarEmpleadoMcp) {
+    const editarEmpleado = dependencias.editarEmpleadoMcp;
+    registrarEscritura({
+      nombre: "editar_empleado",
+      titulo: "Editar datos del empleado",
+      descripcion: "Edita nombres, apellido, DNI y datos opcionales de un empleado de la empresa de la conexión MCP. Requiere escritura explícita, personal:escribir y clave de idempotencia.",
+      destructiva: false,
+      entrada: z.object({
+        empleadoId: idEntrada.describe("ID del empleado."),
+        nombres: z.string().trim().min(1).max(200), apellido: z.string().trim().min(1).max(200),
+        dni: z.string(),
+        cuitCuil: z.string().nullable().optional(), fechaNacimiento: fechaEntrada.nullable().optional(),
+        calle: z.string().max(500).nullable().optional(), numero: z.string().max(100).nullable().optional(),
+        pisoDepartamento: z.string().max(100).nullable().optional(),
+        localidad: z.string().max(200).nullable().optional(), provincia: z.string().max(200).nullable().optional(),
+        codigoPostal: z.string().max(20).nullable().optional(), telefono: z.string().max(100).nullable().optional(),
+        email: z.string().max(320).nullable().optional(), banco: z.string().max(200).nullable().optional(),
+        cbu: z.string().nullable().optional(), aliasBancario: z.string().max(100).nullable().optional(),
+        observaciones: z.string().max(2000).nullable().optional(),
+        claveIdempotencia: claveIdempotenciaEntrada,
+      }),
+      autorizada: (usuario) => usuario.permisos.has("personal:escribir"),
+      claveIdempotencia: (entrada) => entrada.claveIdempotencia,
+      payloadCanonico: (entrada) => {
+        const { empleadoId, claveIdempotencia: _clave, ...cambios } = entrada;
+        return { empleadoId, cambios };
+      },
+      ejecutar: async (usuario, entrada, sello) => {
+        const { empleadoId, claveIdempotencia: _clave, ...cambios } = entrada;
+        const resultado = await editarEmpleado(usuario, sello, idDe<"Empleado">(empleadoId), cambios);
+        const { repetida, ...empleado } = resultado;
+        return { resultado: empleado, repetida };
+      },
+    });
+  }
+
+  if (dependencias.cambiarUnidadEmpleadoMcp) {
+    const cambiarUnidad = dependencias.cambiarUnidadEmpleadoMcp;
+    registrarEscritura({
+      nombre: "cambiar_unidad_empleado",
+      titulo: "Cambiar unidad del empleado",
+      descripcion: "Cambia la unidad vigente de un empleado desde una fecha. Requiere escritura explícita, personal:escribir y clave de idempotencia.",
+      destructiva: false,
+      entrada: z.object({
+        empleadoId: idEntrada.describe("ID del empleado."),
+        unidadId: idEntrada.describe("ID de la nueva unidad."),
+        vigenteDesde: fechaEntrada.describe("Fecha de inicio ISO YYYY-MM-DD."),
+        motivo: z.string().trim().max(500).nullable().optional().describe("Motivo opcional."),
+        claveIdempotencia: claveIdempotenciaEntrada,
+      }),
+      autorizada: (usuario) => usuario.permisos.has("personal:escribir"),
+      claveIdempotencia: (entrada) => entrada.claveIdempotencia,
+      payloadCanonico: (entrada) => ({
+        empleadoId: entrada.empleadoId, unidadId: entrada.unidadId,
+        vigenteDesde: entrada.vigenteDesde, motivo: entrada.motivo?.trim() || undefined,
+      }),
+      ejecutar: async (usuario, entrada, sello) => {
+        const resultado = await cambiarUnidad(usuario, sello, {
+          empleadoId: idDe<"Empleado">(entrada.empleadoId),
+          unidadId: idDe<"UnidadNegocio">(entrada.unidadId),
+          vigenteDesde: entrada.vigenteDesde,
+          motivo: entrada.motivo?.trim() || undefined,
+        });
+        const { repetida, ...asignacion } = resultado;
+        return { resultado: asignacion, repetida };
+      },
+    });
+  }
+
+  if (dependencias.cambiarCategoriaEmpleadoMcp) {
+    const cambiarCategoria = dependencias.cambiarCategoriaEmpleadoMcp;
+    registrarEscritura({
+      nombre: "cambiar_categoria_empleado",
+      titulo: "Cambiar categoría del empleado",
+      descripcion: "Cambia la categoría vigente de un empleado desde una fecha, sin cambiar precios. Requiere escritura explícita, categorias:administrar y clave de idempotencia.",
+      destructiva: false,
+      entrada: z.object({
+        empleadoId: idEntrada.describe("ID del empleado."),
+        categoriaId: idEntrada.describe("ID de la nueva categoría."),
+        vigenteDesde: fechaEntrada.describe("Fecha de inicio ISO YYYY-MM-DD."),
+        motivo: z.string().trim().max(500).nullable().optional().describe("Motivo opcional."),
+        claveIdempotencia: claveIdempotenciaEntrada,
+      }),
+      autorizada: (usuario) => usuario.permisos.has("categorias:administrar"),
+      claveIdempotencia: (entrada) => entrada.claveIdempotencia,
+      payloadCanonico: (entrada) => ({
+        empleadoId: entrada.empleadoId, categoriaId: entrada.categoriaId,
+        vigenteDesde: entrada.vigenteDesde, motivo: entrada.motivo?.trim() || undefined,
+      }),
+      ejecutar: async (usuario, entrada, sello) => {
+        const resultado = await cambiarCategoria(usuario, sello, {
+          empleadoId: idDe<"Empleado">(entrada.empleadoId),
+          categoriaId: idDe<"Categoria">(entrada.categoriaId),
+          vigenteDesde: entrada.vigenteDesde,
+          motivo: entrada.motivo?.trim() || undefined,
+        });
+        const { repetida, ...asignacion } = resultado;
+        return { resultado: asignacion, repetida };
+      },
+    });
+  }
+
+  const tramoEntrada = z.object({
+    desde: z.number().int().min(0).max(1439), hasta: z.number().int().min(1).max(1440),
+  });
+  if (dependencias.guardarHorarioMcp) {
+    const guardarHorario = dependencias.guardarHorarioMcp;
+    registrarEscritura({
+      nombre: "configurar_horario",
+      titulo: "Configurar horario del empleado",
+      descripcion: "Crea una nueva vigencia de horario para un empleado. Requiere escritura explícita, personal:escribir y clave de idempotencia.",
+      destructiva: false,
+      entrada: z.object({
+        empleadoId: idEntrada.describe("ID del empleado."),
+        vigenteDesde: fechaEntrada.describe("Fecha de inicio ISO YYYY-MM-DD."),
+        semanasCiclo: z.number().int().min(1).max(26).describe("Cantidad de semanas del ciclo."),
+        reglasSemanales: z.array(z.object({
+          diaSemana: z.number().int().min(1).max(7), semanaCiclo: z.number().int().min(1).max(26),
+          tramos: z.array(tramoEntrada),
+        })).describe("Reglas semanales por día y semana del ciclo."),
+        reglasMensuales: z.array(z.object({
+          diaSemana: z.number().int().min(1).max(7), ocurrencia: z.number().int().min(1).max(5),
+          tramos: z.array(tramoEntrada),
+        })).describe("Reglas mensuales por ocurrencia."),
+        excepciones: z.array(z.object({
+          fecha: fechaEntrada, sinJornada: z.boolean(), tramos: z.array(tramoEntrada),
+        })).describe("Excepciones puntuales incluidas en la vigencia."),
+        motivo: z.string().trim().max(500).nullable().optional().describe("Motivo opcional."),
+        claveIdempotencia: claveIdempotenciaEntrada,
+      }),
+      autorizada: (usuario) => usuario.permisos.has("personal:escribir"),
+      claveIdempotencia: (entrada) => entrada.claveIdempotencia,
+      payloadCanonico: (entrada) => {
+        const { empleadoId, claveIdempotencia: _clave, ...datos } = entrada;
+        return { empleadoId, datos: { ...datos, motivo: datos.motivo?.trim() || undefined } };
+      },
+      ejecutar: async (usuario, entrada, sello) => {
+        const { empleadoId, claveIdempotencia: _clave, ...datos } = entrada;
+        const resultado = await guardarHorario(usuario, sello, idDe<"Empleado">(empleadoId), {
+          ...datos, motivo: datos.motivo?.trim() || undefined,
+        });
+        const { repetida, ...horario } = resultado;
+        return { resultado: horario, repetida };
+      },
+    });
+  }
+
+  if (dependencias.agregarExcepcionHorarioMcp) {
+    const agregarExcepcion = dependencias.agregarExcepcionHorarioMcp;
+    registrarEscritura({
+      nombre: "agregar_excepcion_horario",
+      titulo: "Agregar excepción de horario",
+      descripcion: "Agrega o reemplaza una excepción puntual en la vigencia abierta del horario. Requiere escritura explícita, personal:escribir y clave de idempotencia.",
+      destructiva: false,
+      entrada: z.object({
+        empleadoId: idEntrada.describe("ID del empleado."),
+        excepcion: z.object({
+          fecha: fechaEntrada.describe("Fecha ISO YYYY-MM-DD."),
+          sinJornada: z.boolean().describe("Verdadero si ese día no hay jornada."),
+          tramos: z.array(tramoEntrada).describe("Tramos trabajados cuando sinJornada es falso."),
+        }).describe("Excepción puntual."),
+        claveIdempotencia: claveIdempotenciaEntrada,
+      }),
+      autorizada: (usuario) => usuario.permisos.has("personal:escribir"),
+      claveIdempotencia: (entrada) => entrada.claveIdempotencia,
+      payloadCanonico: (entrada) => ({ empleadoId: entrada.empleadoId, excepcion: entrada.excepcion }),
+      ejecutar: async (usuario, entrada, sello) => {
+        const resultado = await agregarExcepcion(
+          usuario, sello, idDe<"Empleado">(entrada.empleadoId), entrada.excepcion,
+        );
+        const { repetida, ...excepcion } = resultado;
+        return { resultado: excepcion, repetida };
+      },
+    });
+  }
+
+  if (dependencias.quitarExcepcionHorarioMcp) {
+    const quitarExcepcion = dependencias.quitarExcepcionHorarioMcp;
+    registrarEscritura({
+      nombre: "quitar_excepcion_horario",
+      titulo: "Quitar excepción de horario",
+      descripcion: "Quita una excepción puntual de la vigencia abierta del horario. Requiere escritura explícita, personal:escribir y clave de idempotencia.",
+      destructiva: true,
+      entrada: z.object({
+        empleadoId: idEntrada.describe("ID del empleado."),
+        fecha: fechaEntrada.describe("Fecha ISO YYYY-MM-DD de la excepción."),
+        claveIdempotencia: claveIdempotenciaEntrada,
+      }),
+      autorizada: (usuario) => usuario.permisos.has("personal:escribir"),
+      claveIdempotencia: (entrada) => entrada.claveIdempotencia,
+      payloadCanonico: (entrada) => ({ empleadoId: entrada.empleadoId, fecha: entrada.fecha }),
+      ejecutar: async (usuario, entrada, sello) => {
+        const resultado = await quitarExcepcion(
+          usuario, sello, idDe<"Empleado">(entrada.empleadoId), entrada.fecha,
+        );
+        const { repetida, ...excepcion } = resultado;
+        return { resultado: excepcion, repetida };
       },
     });
   }
