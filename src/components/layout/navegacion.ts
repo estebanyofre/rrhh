@@ -18,6 +18,7 @@ export type IconoNavegacion =
   | "configVacaciones"
   | "licencias"
   | "configLicencias"
+  | "recibosEmitir"
   | "conceptos"
   | "horas"
   | "horasAdicionales"
@@ -105,6 +106,7 @@ const MENU: readonly GrupoNavegacion[] = [
       { href: "/liquidacion/horas-adicionales", etiqueta: "Horas adicionales", icono: "horasAdicionales", permiso: "horas:cargar" },
       { href: "/liquidacion/planillas", etiqueta: "Planillas", icono: "planillas", permiso: ["planilla:generar", "planilla:devolver"] },
       { href: "/miperfil/recibos", etiqueta: "Mis recibos", icono: "recibos", permiso: "planilla:leer" },
+      { href: "/liquidacion/recibos", etiqueta: "Recibos de haberes", icono: "recibosEmitir", permiso: "recibos:emitir" },
     ],
   },
   {

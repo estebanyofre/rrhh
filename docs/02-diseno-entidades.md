@@ -1036,6 +1036,18 @@ calcularHorasExtra(entrada: EntradaHorasExtra): ResultadoHorasExtra
 configuracionHorasExtraVigenteEn(historial, fecha)
 ```
 
+### Reglas de recibos (TK-74, ADR 0030)
+
+| Regla | Texto | Dónde rige |
+|---|---|---|
+| RN-REC-01 | El recibo emitido contiene el mínimo del art. 138: empleador (razón social o nombre) y su CUIT, trabajador y su CUIT/CUIL, legajo, categoría, fecha de ingreso, período y fecha de pago, conceptos con tipo y totales, y neto a pagar. Sin ese contenido completo no se emite ni se descarga el PDF. | Dominio, Base |
+| RN-REC-02 | La emisión (`recibos:emitir`) congela el snapshot exacto del recibo con su huella SHA-256 y una versión por línea pagada. Reemitir sin cambios devuelve la versión vigente; si el contenido cambió, crea la siguiente versión. La planilla pagada nunca se modifica (ADR 0003). | Caso de uso, Base |
+| RN-REC-03 | Toda entrega queda evidenciada una sola vez por medio: la descarga web registra entrega con lectura (`LECTURA_WEB`) y RRHH registra correo o papel con modalidad de firma (`SIN_FIRMA`/`ESCRITA`) e incidencia opcional. El reintento no duplica la evidencia. | Caso de uso, Base |
+| RN-REC-04 | El empleado solo accede a sus propias líneas pagadas; cualquier otra devuelve ausencia (404). El exempleado con legajo vinculado conserva ese acceso acotado aunque su membresía ya no esté activa, mientras su cuenta siga activa. | Caso de uso, Base |
+| RN-REC-05 | El recibo se genera desde la línea pagada propia (no se importa del estudio) y es identificable por su huella; abrirlo y descargarlo no exige firma previa. | Caso de uso, Base |
+
+Operaciones del módulo: consultar mis recibos (UC-38, `planilla:leer` o legajo vinculado), emitir o reemitir (UC-90, `recibos:emitir`), listar líneas emitibles (UC-90, `recibos:emitir`) y registrar entrega manual o web (UC-91, `recibos:emitir` / descarga propia).
+
 ## 9. Indicadores
 
 No tiene agregados. Son definiciones de lectura que la base calcula. Las vistas están en `03-der.md`.

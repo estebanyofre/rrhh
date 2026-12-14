@@ -551,6 +551,18 @@ Depende de: TK-70 y TK-72 (cumplidas). Cubre RN-LIC-01 a 06 · UC-85 a 89 (ADR 0
 
 Quedan fuera de esta pasada: el plazo monetario del art. 208 por antigüedad y cargas (llega con la liquidación), el adjunto del certificado desde la solicitud, la excedencia por maternidad y las herramientas MCP.
 
+### TK-74 · Recibos laborales con contenido validado y evidencia de entrega (issue #74)
+
+Depende de: TK-70. Cubre RN-REC-01 a 05 · UC-38/90/91 (ADR 0030). Contraste contra los arts. 138–146 de la LCT: el recibo se generaba al vuelo en cada descarga, sin datos del art. 138, sin versión del documento entregado y sin evidencia de entrega.
+
+- [x] Contenido obligatorio validado en dominio, base y PDF (empleador y CUIT, trabajador y CUIT/CUIL, legajo, categoría, ingreso, período, pago y neto); sin contenido completo no se emite (409).
+- [x] Emisión versionada e idempotente por línea pagada con snapshot JSON + huella SHA-256 (`recibos:emitir`); la reemisión sin cambios devuelve la versión vigente y nunca toca la planilla pagada.
+- [x] Evidencia de entrega por medio, una sola vez: descarga web con lectura y registro manual de correo/papel con modalidad de firma e incidencia; reintentos sin duplicar.
+- [x] Acceso ajeno denegado (404) y acceso acotado del exempleado a sus recibos pagos con la cuenta activa.
+- [x] Verificado con pgTAP (emisión, idempotencia, contenido incompleto, entregas, exempleado) y `npm run check`; la conciliación con un recibo real anonimizado queda para el piloto con RRHH/estudio.
+
+Quedan fuera de esta pasada: la firma digital certificada con proveedor, la importación del PDF del estudio y el envío masivo por correo.
+
 ## 5. Lo que queda fuera de este plan
 
 Siguen fuera del alcance de la primera versión: SAC, horas extras, feriados, exportaciones impositivas, y los módulos del prompt que no existen en este sistema. (Más de una empresa dejó de estar fuera de alcance con TK-39; las licencias entraron con TK-73.)

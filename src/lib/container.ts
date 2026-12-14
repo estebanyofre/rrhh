@@ -139,6 +139,10 @@ import { crearTransicionarPlanilla } from "@/application/liquidacion/Transiciona
 import { crearConfirmarPagoPlanilla } from "@/application/liquidacion/ConfirmarPagoPlanilla";
 import { crearConsultarMisRecibos, crearObtenerMiRecibo } from "@/application/liquidacion/ConsultarMisRecibos";
 import { DrizzleMisRecibos } from "@/infrastructure/persistence/drizzle/DrizzleMisRecibos";
+import {
+  crearEmitirRecibo, crearListarLineasEmitibles, crearRegistrarEntregaManual, crearRegistrarEntregaWeb,
+} from "@/application/liquidacion/EmitirRecibo";
+import { DrizzleRecibos } from "@/infrastructure/persistence/drizzle/DrizzleRecibos";
 import { correoVacacionesDesdeEntorno } from "@/infrastructure/correo/CorreoSmtpVacaciones";
 import type { ProveedorCorreoVacaciones } from "@/application/vacaciones/ResolverSolicitudesVacaciones";
 import { DrizzleInicio } from "@/infrastructure/persistence/drizzle/DrizzleInicio";
@@ -556,6 +560,14 @@ export function crearContenedor() {
         crearConsultarMisRecibos(new DrizzleMisRecibos(obtenerDb()))(...args),
       obtenerMiRecibo: (...args: Parameters<ReturnType<typeof crearObtenerMiRecibo>>) =>
         crearObtenerMiRecibo(new DrizzleMisRecibos(obtenerDb()))(...args),
+      emitirRecibo: (...args: Parameters<ReturnType<typeof crearEmitirRecibo>>) =>
+        crearEmitirRecibo(new DrizzleRecibos(obtenerDb()))(...args),
+      listarLineasEmitibles: (...args: Parameters<ReturnType<typeof crearListarLineasEmitibles>>) =>
+        crearListarLineasEmitibles(new DrizzleRecibos(obtenerDb()))(...args),
+      registrarEntregaManual: (...args: Parameters<ReturnType<typeof crearRegistrarEntregaManual>>) =>
+        crearRegistrarEntregaManual(new DrizzleRecibos(obtenerDb()))(...args),
+      registrarEntregaWeb: (...args: Parameters<ReturnType<typeof crearRegistrarEntregaWeb>>) =>
+        crearRegistrarEntregaWeb(new DrizzleRecibos(obtenerDb()))(...args),
       confirmarPagoPlanilla: (...args: Parameters<ReturnType<typeof crearConfirmarPagoPlanilla>>) =>
         crearConfirmarPagoPlanilla(new DrizzleGeneracionPlanilla(obtenerDb()))(...args),
       transicionarPlanilla: (...args: Parameters<ReturnType<typeof crearTransicionarPlanilla>>) =>

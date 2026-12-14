@@ -1,4 +1,5 @@
 import { DomainError } from "@/domain/shared/DomainError";
+import { exigirContenidoImprimible } from "@/application/liquidacion/ConsultarMisRecibos";
 import { crearReciboPdf } from "@/lib/reciboPdf";
 import { crearContenedor } from "@/lib/container";
 
@@ -23,6 +24,22 @@ export async function GET(_peticion: Request, { params }: RouteContext<"/miperfi
     throw error;
   }
   if (!recibo) return new Response(null, { status: 404, headers: { "Cache-Control": "private, no-store" } });
+
+  // TK-74 · RN-REC-01: sin el contenido del art. 138 no hay PDF (409);
+  // RN-REC-03: la descarga registra la entrega web de la versión emitida.
+  try {
+    exigirContenidoImprimible(recibo);
+  } catch (error) {
+    if (error instanceof DomainError) return new Response(null, { status: 409, headers: { "Cache-Control": "private, no-store" } });
+    throw error;
+  }
+  if (recibo.emitidoVersion != null) {
+    try {
+      await liquidacion.registrarEntregaWeb(actor, lineaId);
+    } catch (error) {
+      if (!(error instanceof DomainError)) throw error;
+    }
+  }
 
   const pdf = await crearReciboPdf(recibo);
   return new Response(new Uint8Array(pdf), {
