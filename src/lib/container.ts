@@ -58,16 +58,27 @@ import { DrizzleLectorEmpresa } from "@/infrastructure/persistence/drizzle/Drizz
 import { crearAltaCategoria } from "@/application/personal/CrearCategoria";
 import { crearEditarCategoria } from "@/application/personal/EditarCategoria";
 import { crearDesactivarCategoria } from "@/application/personal/DesactivarCategoria";
-import { crearAltaEmpleado } from "@/application/personal/CrearEmpleado";
-import { crearEditarEmpleado } from "@/application/personal/EditarEmpleado";
-import { crearCambiarUnidadEmpleado } from "@/application/personal/CambiarUnidadEmpleado";
-import { crearCambiarCategoriaEmpleado } from "@/application/personal/CambiarCategoriaEmpleado";
+import { crearAltaEmpleado, crearAltaEmpleadoMcp } from "@/application/personal/CrearEmpleado";
+import { crearEditarEmpleado, crearEditarEmpleadoMcp } from "@/application/personal/EditarEmpleado";
+import { crearCambiarUnidadEmpleado, crearCambiarUnidadEmpleadoMcp } from "@/application/personal/CambiarUnidadEmpleado";
+import { crearCambiarCategoriaEmpleado, crearCambiarCategoriaEmpleadoMcp } from "@/application/personal/CambiarCategoriaEmpleado";
 import { crearRegistrarBajaEmpleado } from "@/application/personal/RegistrarBajaEmpleado";
 import { DrizzleCatalogosDisciplina } from "@/infrastructure/persistence/drizzle/DrizzleCatalogosDisciplina";
-import { crearRegistrarFalta } from "@/application/disciplina/RegistrarFalta";
+import { crearRegistrarFalta, crearRegistrarFaltaMcp } from "@/application/disciplina/RegistrarFalta";
+import { crearRevisarJustificacionMcp } from "@/application/disciplina/RevisarJustificacion";
+import {
+  crearPrepararAnulacionSancionMcp, crearPrepararRegistroSancionMcp,
+  crearAnularSancionMcp, crearRegistrarSancionMcp,
+} from "@/application/disciplina/GestionarSancionesMcp";
+import {
+  crearListarConfirmacionesMcp, crearConfirmarConfirmacionMcp, crearRechazarConfirmacionMcp,
+} from "@/application/shared/GestionarConfirmacionesMcp";
+import {
+  crearPrepararBajaEmpleadoMcp, crearRegistrarBajaEmpleadoMcp,
+} from "@/application/personal/RegistrarBajaEmpleado";
 import { DrizzleRegistroFaltas } from "@/infrastructure/persistence/drizzle/DrizzleRegistroFaltas";
 import { DrizzleRegistroSanciones } from "@/infrastructure/persistence/drizzle/DrizzleRegistroSanciones";
-import { crearJustificarFalta } from "@/application/disciplina/JustificarFalta";
+import { crearJustificarFalta, crearJustificarFaltaMcp } from "@/application/disciplina/JustificarFalta";
 import { DrizzleJustificacionFalta } from "@/infrastructure/persistence/drizzle/DrizzleJustificacionFalta";
 import { CertificadosFaltasSupabase } from "@/infrastructure/storage/CertificadosFaltasSupabase";
 import { crearAdjuntarDocumentoLegajo } from "@/application/personal/AdjuntarDocumentoLegajo";
@@ -78,10 +89,11 @@ import { ArchivosLegajoSupabase } from "@/infrastructure/storage/ArchivosLegajoS
 import { crearGuardarEscalaAntiguedad } from "@/application/vacaciones/GestionarEscalaAntiguedad";
 import { crearCalcularSaldosVacaciones } from "@/application/vacaciones/CalcularSaldosVacaciones";
 import { crearConsultarSaldosVacaciones } from "@/application/vacaciones/ConsultarSaldosVacaciones";
-import { crearSolicitarVacaciones } from "@/application/vacaciones/SolicitarVacaciones";
+import { crearSolicitarVacaciones, crearSolicitarVacacionesMcp } from "@/application/vacaciones/SolicitarVacaciones";
 import {
-  crearAprobarSolicitudVacaciones, crearCancelarSolicitudVacaciones,
-  crearConsultarSolicitudesRevision, crearRechazarSolicitudVacaciones,
+  crearAprobarSolicitudVacaciones, crearAprobarSolicitudVacacionesMcp, crearCancelarSolicitudVacaciones,
+  crearCancelarSolicitudVacacionesMcp, crearConsultarSolicitudesRevision,
+  crearRechazarSolicitudVacaciones, crearRechazarSolicitudVacacionesMcp,
 } from "@/application/vacaciones/ResolverSolicitudesVacaciones";
 import { crearConsultarVacacionesEmpleado } from "@/application/vacaciones/ConsultarVacacionesEmpleado";
 import { crearConsultarCalendarioVacaciones } from "@/application/vacaciones/ConsultarCalendarioVacaciones";
@@ -98,7 +110,7 @@ import { crearCargarTasaConcepto } from "@/application/liquidacion/GestionarConc
 import {
   crearAsignarConcepto, crearCargarVigenciaConcepto, crearCrearConcepto,
 } from "@/application/liquidacion/GestionarConceptosM41";
-import { crearConsultarResumenHoras, crearConsultarDetalleHoras, crearGuardarHoras } from "@/application/liquidacion/HorasTrabajadas";
+import { crearConsultarResumenHoras, crearConsultarDetalleHoras, crearGuardarHoras, crearGuardarHorasMcp } from "@/application/liquidacion/HorasTrabajadas";
 import { crearGuardarRecargo, crearConsultarRecargos } from "@/application/liquidacion/ConfigurarRecargos";
 import { DrizzleHorasTrabajadas, DrizzleRecargosHoras } from "@/infrastructure/persistence/drizzle/DrizzleHorasTrabajadas";
 import {
@@ -124,8 +136,10 @@ import { crearConfigurarHorasExtraCategoria, crearConsultarHorasExtraCategoria }
 import { DrizzleHorasExtraCategoria } from "@/infrastructure/persistence/drizzle/DrizzleHorasExtraCategoria";
 import {
   crearConsultarCalendario, crearConsultarConfirmacionFeriado, crearConsultarConfirmacionesFeriado,
-  crearCorregirDiaCalendario, crearEliminarDiaCalendario, crearGuardarConfirmacionFeriado,
-  crearGuardarDiaCalendario,
+  crearCorregirDiaCalendario, crearCorregirDiaCalendarioMcp, crearEjecutarConfirmacionFeriadoMcp,
+  crearEliminarDiaCalendario, crearEliminarDiaCalendarioMcp, crearGuardarConfirmacionFeriado,
+  crearPrepararConfirmacionFeriadoMcp,
+  crearGuardarDiaCalendario, crearGuardarDiaCalendarioMcp,
 } from "@/application/liquidacion/CalendarioFeriados";
 import { DrizzleCalendarioFeriados } from "@/infrastructure/persistence/drizzle/DrizzleCalendarioFeriados";
 import { crearConfigurarFranjaNocturnaCategoria, crearConsultarFranjaNocturnaCategoria } from "@/application/liquidacion/GestionarFranjaNocturnaCategoria";
@@ -138,11 +152,14 @@ import { crearConsultarLegajo } from "@/application/personal/ConsultarLegajo";
 import { DrizzleLectorEmpleados } from "@/infrastructure/persistence/drizzle/DrizzleLectorEmpleados";
 import { crearConsultarOpcionesAlta } from "@/application/personal/ConsultarOpcionesAlta";
 import { DrizzleRegistroEmpleados } from "@/infrastructure/persistence/drizzle/DrizzleRegistroEmpleados";
-import { crearConfigurarHorario } from "@/application/personal/ConfigurarHorario";
-import { crearAgregarExcepcionHorario, crearQuitarExcepcionHorario } from "@/application/personal/GestionarExcepcionHorario";
+import { crearConfigurarHorario, crearConfigurarHorarioMcp } from "@/application/personal/ConfigurarHorario";
+import {
+  crearAgregarExcepcionHorario, crearAgregarExcepcionHorarioMcp,
+  crearQuitarExcepcionHorario, crearQuitarExcepcionHorarioMcp,
+} from "@/application/personal/GestionarExcepcionHorario";
 import { crearConsultarHorario } from "@/application/personal/ConsultarHorario";
 import { crearPrevisualizarJornadas, crearPrevisualizarDefinicion } from "@/application/personal/PrevisualizarJornadas";
-import { crearCargarHorasAdicionales } from "@/application/liquidacion/CargarHorasAdicionales";
+import { crearCargarHorasAdicionales, crearCargarHorasAdicionalesMcp } from "@/application/liquidacion/CargarHorasAdicionales";
 import { crearConsultarHorasAdicionales } from "@/application/liquidacion/ConsultarHorasAdicionales";
 import { crearCruceDeFalta } from "@/application/disciplina/CruceDeFalta";
 import { DrizzleRegistroHorasAdicionales } from "@/infrastructure/persistence/drizzle/DrizzleRegistroHorasAdicionales";
@@ -165,6 +182,8 @@ import {
 } from "@/infrastructure/mcp/manejadorMcp";
 import { VerificadorTokenOAuthMcp } from "@/infrastructure/mcp/tokenOAuthMcp";
 import { DrizzleLectorConexionMcp } from "@/infrastructure/persistence/drizzle/DrizzleLectorConexionMcp";
+import { registrarLecturasDisciplinaVacacionesMcp } from "@/infrastructure/mcp/lecturasDisciplinaVacacionesMcp";
+import { registrarLecturasPersonalHorasMcp } from "@/infrastructure/mcp/lecturasPersonalHorasMcp";
 import { DrizzleActividadMcp } from "@/infrastructure/persistence/drizzle/DrizzleActividadMcp";
 import { DrizzleGestionConexionesMcp } from "@/infrastructure/persistence/drizzle/DrizzleGestionConexionesMcp";
 import { DrizzleLectorUsuarios } from "@/infrastructure/persistence/drizzle/DrizzleLectorUsuarios";
@@ -851,8 +870,77 @@ export function crearContenedor() {
         autenticar: (authorization) => autenticarPeticion(authorization, "LECTURA"),
         admitir: (conexion) => actividad.admitir(conexion),
         auditar: (...args) => actividad.auditar(...args),
+        registrarLecturasAdicionales: (registrar) => {
+          registrarLecturasDisciplinaVacacionesMcp(registrar, {
+            disciplina: superficie.disciplina, vacaciones: superficie.vacaciones,
+          });
+          registrarLecturasPersonalHorasMcp(registrar, {
+            ...superficie.personal,
+            ...superficie.liquidacion,
+          });
+        },
         consultarCalendarioFeriados: (actor, desde, hasta) =>
           crearConsultarCalendario(new DrizzleCalendarioFeriados(obtenerDb()))(actor, desde, hasta),
+        guardarDiaCalendarioMcp: (...args: Parameters<ReturnType<typeof crearGuardarDiaCalendarioMcp>>) =>
+          crearGuardarDiaCalendarioMcp(new DrizzleCalendarioFeriados(obtenerDb()))(...args),
+        corregirDiaCalendarioMcp: (...args: Parameters<ReturnType<typeof crearCorregirDiaCalendarioMcp>>) =>
+          crearCorregirDiaCalendarioMcp(new DrizzleCalendarioFeriados(obtenerDb()))(...args),
+        eliminarDiaCalendarioMcp: (...args: Parameters<ReturnType<typeof crearEliminarDiaCalendarioMcp>>) =>
+          crearEliminarDiaCalendarioMcp(new DrizzleCalendarioFeriados(obtenerDb()))(...args),
+        guardarHorasMcp: (...args: Parameters<ReturnType<typeof crearGuardarHorasMcp>>) =>
+          crearGuardarHorasMcp(new DrizzleHorasTrabajadas(obtenerDb()))(...args),
+        guardarHorasAdicionalesMcp: (...args: Parameters<ReturnType<typeof crearCargarHorasAdicionalesMcp>>) =>
+          crearCargarHorasAdicionalesMcp(new DrizzleRegistroHorasAdicionales(obtenerDb()))(...args),
+        registrarFaltaMcp: (...args: Parameters<ReturnType<typeof crearRegistrarFaltaMcp>>) =>
+          crearRegistrarFaltaMcp(
+            new DrizzleRegistroFaltas(obtenerDb()),
+            () => new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Argentina/Buenos_Aires" }).format(new Date()),
+          )(...args),
+        revisarJustificacionMcp: (...args: Parameters<ReturnType<typeof crearRevisarJustificacionMcp>>) =>
+          crearRevisarJustificacionMcp(new DrizzleRegistroFaltas(obtenerDb()))(...args),
+        cancelarSolicitudVacacionesMcp: (...args: Parameters<ReturnType<typeof crearCancelarSolicitudVacacionesMcp>>) =>
+          crearCancelarSolicitudVacacionesMcp(new DrizzleSolicitudesVacaciones(obtenerDb()))(...args),
+        crearEmpleadoMcp: (...args: Parameters<ReturnType<typeof crearAltaEmpleadoMcp>>) =>
+          crearAltaEmpleadoMcp(new DrizzleRegistroEmpleados(obtenerDb()))(...args),
+        editarEmpleadoMcp: (...args: Parameters<ReturnType<typeof crearEditarEmpleadoMcp>>) =>
+          crearEditarEmpleadoMcp(new DrizzleRegistroEmpleados(obtenerDb()))(...args),
+        cambiarUnidadEmpleadoMcp: (...args: Parameters<ReturnType<typeof crearCambiarUnidadEmpleadoMcp>>) =>
+          crearCambiarUnidadEmpleadoMcp(new DrizzleRegistroEmpleados(obtenerDb()))(...args),
+        cambiarCategoriaEmpleadoMcp: (...args: Parameters<ReturnType<typeof crearCambiarCategoriaEmpleadoMcp>>) =>
+          crearCambiarCategoriaEmpleadoMcp(new DrizzleRegistroEmpleados(obtenerDb()))(...args),
+        guardarHorarioMcp: (...args: Parameters<ReturnType<typeof crearConfigurarHorarioMcp>>) =>
+          crearConfigurarHorarioMcp(new DrizzleRegistroHorarios(obtenerDb()))(...args),
+        agregarExcepcionHorarioMcp: (...args: Parameters<ReturnType<typeof crearAgregarExcepcionHorarioMcp>>) =>
+          crearAgregarExcepcionHorarioMcp(new DrizzleRegistroHorarios(obtenerDb()))(...args),
+        quitarExcepcionHorarioMcp: (...args: Parameters<ReturnType<typeof crearQuitarExcepcionHorarioMcp>>) =>
+          crearQuitarExcepcionHorarioMcp(new DrizzleRegistroHorarios(obtenerDb()))(...args),
+        solicitarVacacionesMcp: (...args: Parameters<ReturnType<typeof crearSolicitarVacacionesMcp>>) =>
+          crearSolicitarVacacionesMcp(
+            new DrizzleSolicitudesVacaciones(obtenerDb()),
+            () => new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Argentina/Buenos_Aires" }).format(new Date()),
+          )(...args),
+        aprobarSolicitudVacacionesMcp: (...args: Parameters<ReturnType<typeof crearAprobarSolicitudVacacionesMcp>>) =>
+          crearAprobarSolicitudVacacionesMcp(new DrizzleSolicitudesVacaciones(obtenerDb()), correoVacaciones())(...args),
+        rechazarSolicitudVacacionesMcp: (...args: Parameters<ReturnType<typeof crearRechazarSolicitudVacacionesMcp>>) =>
+          crearRechazarSolicitudVacacionesMcp(new DrizzleSolicitudesVacaciones(obtenerDb()), correoVacaciones())(...args),
+        prepararBajaMcp: (...args: Parameters<ReturnType<typeof crearPrepararBajaEmpleadoMcp>>) =>
+          crearPrepararBajaEmpleadoMcp(new DrizzleRegistroEmpleados(obtenerDb()))(...args),
+        ejecutarBajaMcp: (...args: Parameters<ReturnType<typeof crearRegistrarBajaEmpleadoMcp>>) =>
+          crearRegistrarBajaEmpleadoMcp(new DrizzleRegistroEmpleados(obtenerDb()))(...args),
+        prepararRegistroSancionMcp: (...args: Parameters<ReturnType<typeof crearPrepararRegistroSancionMcp>>) =>
+          crearPrepararRegistroSancionMcp(new DrizzleRegistroSanciones(obtenerDb()))(...args),
+        ejecutarRegistroSancionMcp: (...args: Parameters<ReturnType<typeof crearRegistrarSancionMcp>>) =>
+          crearRegistrarSancionMcp(new DrizzleRegistroSanciones(obtenerDb()))(...args),
+        prepararAnulacionSancionMcp: (...args: Parameters<ReturnType<typeof crearPrepararAnulacionSancionMcp>>) =>
+          crearPrepararAnulacionSancionMcp(new DrizzleRegistroSanciones(obtenerDb()))(...args),
+        ejecutarAnulacionSancionMcp: (...args: Parameters<ReturnType<typeof crearAnularSancionMcp>>) =>
+          crearAnularSancionMcp(new DrizzleRegistroSanciones(obtenerDb()))(...args),
+        prepararConfirmacionFeriadoMcp: (...args: Parameters<ReturnType<typeof crearPrepararConfirmacionFeriadoMcp>>) =>
+          crearPrepararConfirmacionFeriadoMcp(new DrizzleCalendarioFeriados(obtenerDb()))(...args),
+        ejecutarConfirmacionFeriadoMcp: (...args: Parameters<ReturnType<typeof crearEjecutarConfirmacionFeriadoMcp>>) =>
+          crearEjecutarConfirmacionFeriadoMcp(new DrizzleCalendarioFeriados(obtenerDb()))(...args),
+        justificarFaltaMcp: (...args: Parameters<ReturnType<typeof crearJustificarFaltaMcp>>) =>
+          crearJustificarFaltaMcp(registroJustificacion())(...args),
       };
     } catch {
       return null;
@@ -877,6 +965,14 @@ export function crearContenedor() {
     },
     listarPropias: (...args: Parameters<DrizzleGestionConexionesMcp["listarPropias"]>) =>
       new DrizzleGestionConexionesMcp(obtenerDb()).listarPropias(...args),
+    listarEmpresa: (...args: Parameters<DrizzleGestionConexionesMcp["listarEmpresa"]>) =>
+      new DrizzleGestionConexionesMcp(obtenerDb()).listarEmpresa(...args),
+    listarConfirmaciones: (...args: Parameters<ReturnType<typeof crearListarConfirmacionesMcp>>) =>
+      crearListarConfirmacionesMcp(new DrizzleGestionConexionesMcp(obtenerDb()))(...args),
+    confirmarConfirmacion: (...args: Parameters<ReturnType<typeof crearConfirmarConfirmacionMcp>>) =>
+      crearConfirmarConfirmacionMcp(new DrizzleGestionConexionesMcp(obtenerDb()))(...args),
+    rechazarConfirmacion: (...args: Parameters<ReturnType<typeof crearRechazarConfirmacionMcp>>) =>
+      crearRechazarConfirmacionMcp(new DrizzleGestionConexionesMcp(obtenerDb()))(...args),
     crearClave: (...args: Parameters<DrizzleGestionConexionesMcp["crearClave"]>) =>
       new DrizzleGestionConexionesMcp(obtenerDb()).crearClave(...args),
     rotarClave: (...args: Parameters<DrizzleGestionConexionesMcp["rotarClave"]>) =>

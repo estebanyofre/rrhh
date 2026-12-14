@@ -62,6 +62,8 @@ La [bitácora de revisión](revision-controles.md) registra qué pantallas se co
 | `/administracion/usuarios/nuevo` | Nombres, apellido, correo, perfil, unidades y legajo opcional | Guardar invitación o cancelar | [Invitación](pantallas.md#usuarios) |
 | `/administracion/usuarios/[id]/editar` | Perfil y unidades para jefe | Guardar o cancelar | [Edición de usuario](pantallas.md#usuarios) |
 | `/miperfil/recibos` | Sin entradas; recibos propios de planillas pagadas | Ver desglose y descargar PDF | [Recibos](pantallas.md#mis-recibos-y-perfil) |
+| `/miperfil/conexiones-mcp` | Nombre, integración, permisos operativos, escritura opcional y vencimiento | Crear y copiar secreto una vez, rotar, revocar, aprobar o rechazar confirmaciones | [Conexiones MCP](pantallas.md#conexiones-mcp) |
+| `/oauth/consent` | Sin entradas propias; se aprueba o rechaza la autorización mostrada | Aprobar acceso o rechazar | [Conexiones MCP](pantallas.md#conexiones-mcp) |
 | `/plataforma` | Correo, nombres y apellido al invitar otro primer administrador | Nueva empresa, cancelar invitación, invitar, suspender o reactivar | [Plataforma](pantallas.md#super-admin-plataforma-y-empresas) |
 | `/plataforma/empresas` | Sin entradas; redirige a Plataforma | Consultar resumen de empresas | [Plataforma](pantallas.md#super-admin-plataforma-y-empresas) |
 | `/plataforma/empresas/nueva` | Nombre, CUIT opcional, datos comerciales y primer administrador | Crear empresa e invitar o cancelar | [Nueva empresa](pantallas.md#super-admin-plataforma-y-empresas) |

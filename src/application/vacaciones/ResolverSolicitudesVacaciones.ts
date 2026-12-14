@@ -1,5 +1,7 @@
 import { exigirPermiso } from "@/application/shared/Autorizacion";
 import type { ContextoUsuario } from "@/application/shared/ContextoUsuario";
+import type { SelloEscrituraMcp } from "@/application/shared/EscrituraMcp";
+import type { EmpleadoId } from "@/domain/shared/Ids";
 import { DomainError } from "@/domain/shared/DomainError";
 import type { IdDe } from "@/domain/shared/Ids";
 import { puedeCancelarSolicitudPropia } from "@/domain/vacaciones/services/ResolverSolicitudVacaciones";
@@ -86,6 +88,63 @@ export function crearRechazarSolicitudVacaciones(
   };
 }
 
+export interface ResultadoResolucionVacacionesMcp {
+  readonly solicitudId: number;
+  readonly empleadoId: EmpleadoId;
+  readonly estado: string;
+  readonly advertencia: string | null;
+  readonly repetida: boolean;
+}
+
+export interface ResultadoResolucionVacacionesMcpInterno extends ResultadoResolucionVacacionesMcp {
+  readonly destinatario: DestinatarioSolicitudVacaciones | null;
+}
+
+export interface RegistroResolucionVacacionesMcp {
+  resolverMcp(
+    actor: ContextoUsuario, sello: SelloEscrituraMcp, solicitud: SolicitudVacacionesId,
+    aprobar: boolean, motivo: string | null, evaluar: EvaluarCoberturaSolicitud,
+  ): Promise<ResultadoResolucionVacacionesMcpInterno>;
+}
+
+/** TK-89 · UC-25 por MCP: la advertencia se calcula en la tx; el correo va después del commit y no en replay. */
+export function crearAprobarSolicitudVacacionesMcp(
+  registro: RegistroResolucionVacacionesMcp,
+  correo?: ProveedorCorreoVacaciones,
+) {
+  return async (
+    actor: ContextoUsuario, sello: SelloEscrituraMcp, solicitud: SolicitudVacacionesId,
+  ): Promise<ResultadoResolucionVacacionesMcp> => {
+    exigirPermiso(actor, "vacaciones:aprobar");
+    const resultado = await registro.resolverMcp(
+      actor, sello, solicitud, true, null, evaluarCoberturaSolicitud,
+    );
+    if (!resultado.repetida) await avisar(correo, resultado.destinatario, "APROBADA");
+    const { destinatario: _destinatario, ...publico } = resultado;
+    return publico;
+  };
+}
+
+/** TK-89 · UC-25 por MCP: rechazar exige motivo y avisa solo en la primera ejecución. */
+export function crearRechazarSolicitudVacacionesMcp(
+  registro: RegistroResolucionVacacionesMcp,
+  correo?: ProveedorCorreoVacaciones,
+) {
+  return async (
+    actor: ContextoUsuario, sello: SelloEscrituraMcp, solicitud: SolicitudVacacionesId, motivo: string,
+  ): Promise<ResultadoResolucionVacacionesMcp> => {
+    exigirPermiso(actor, "vacaciones:aprobar");
+    const limpio = motivo.trim();
+    if (!limpio) throw new DomainError("VAC-MOTIVO-REQUERIDO");
+    const resultado = await registro.resolverMcp(
+      actor, sello, solicitud, false, limpio, evaluarCoberturaSolicitud,
+    );
+    if (!resultado.repetida) await avisar(correo, resultado.destinatario, "RECHAZADA", limpio);
+    const { destinatario: _destinatario, ...publico } = resultado;
+    return publico;
+  };
+}
+
 export type PestaniaRevision = "pendientes" | "aprobadas" | "historial";
 
 export interface SolicitudRevisionVista {
@@ -125,6 +184,29 @@ export function puedeCancelarEnVista(
     return solicitud.estado === "SOLICITADA" || solicitud.estado === "APROBADA";
   }
   return puedeCancelarSolicitudPropia(solicitud.estado, hoy, solicitud.desde);
+}
+
+export interface ResultadoCancelacionVacacionesMcp {
+  readonly id: number;
+  readonly empleadoId: EmpleadoId;
+  readonly estado: string;
+  readonly repetida: boolean;
+}
+
+/** TK-89 · UC-26 por MCP: misma autorización y reclamo atómico en la base. */
+export function crearCancelarSolicitudVacacionesMcp(registro: {
+  cancelarMcp(
+    actor: ContextoUsuario, sello: SelloEscrituraMcp, solicitud: SolicitudVacacionesId,
+    comentario: string | null,
+  ): Promise<ResultadoCancelacionVacacionesMcp>;
+}) {
+  return async (
+    actor: ContextoUsuario, sello: SelloEscrituraMcp, solicitud: SolicitudVacacionesId,
+    comentario: string | null,
+  ): Promise<ResultadoCancelacionVacacionesMcp> => {
+    exigirPermiso(actor, "vacaciones:solicitar");
+    return registro.cancelarMcp(actor, sello, solicitud, comentario?.trim() ? comentario.trim() : null);
+  };
 }
 
 /** UC-26 · RN-VAC-11. Cancelar devuelve los días al saldo porque deja de estar aprobada. */

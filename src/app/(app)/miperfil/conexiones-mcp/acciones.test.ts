@@ -47,6 +47,7 @@ vi.mock("next/navigation", () => ({
 function formulario(datos: Record<string, string>): FormData {
   const form = new FormData();
   for (const [campo, valor] of Object.entries(datos)) form.set(campo, valor);
+  if (!("permisos" in datos)) form.append("permisos", "feriados:administrar");
   return form;
 }
 
@@ -64,7 +65,7 @@ beforeEach(() => {
   mocks.revocar.mockResolvedValue(undefined);
 });
 
-it("TK-85 · RN-MCP-01: crear usa el session_id de los claims verificados y solo feriados:administrar en lectura, ignorando el formulario", async () => {
+it("TK-89 · RN-MCP-02: crear usa el session_id verificado y solo permisos operativos actuales del actor", async () => {
   const resultado = await crearConexion({}, formulario({
     nombre: "  Mi asistente  ",
     integracion: "  Claude  ",
@@ -81,7 +82,7 @@ it("TK-85 · RN-MCP-01: crear usa el session_id de los claims verificados y solo
   expect(mocks.crearClave).toHaveBeenCalledWith(rrhh, SESSION_ID, {
     nombre: "Mi asistente",
     integracion: "Claude",
-    permisos: ["feriados:administrar"],
+    permisos: ["personal:leer"],
     escritura: false,
     expiraEn: new Date("2027-01-31T23:59:59.999Z"),
   });
@@ -94,6 +95,13 @@ it("TK-85: sin vencimiento la conexión admite lectura sin vencimiento como alca
   expect(mocks.crearClave).toHaveBeenCalledWith(rrhh, SESSION_ID, expect.objectContaining({
     expiraEn: null,
   }));
+});
+
+it("TK-89 · RN-MCP-03: escritura sin vencimiento se rechaza antes de persistir", async () => {
+  await expect(crearConexion({}, formulario({
+    nombre: "Mi asistente", integracion: "Claude", escritura: "si", expiraEn: "",
+  }))).resolves.toMatchObject({ error: expect.stringMatching(/vencimiento/i) });
+  expect(mocks.crearClave).not.toHaveBeenCalled();
 });
 
 it("TK-85: el vencimiento también se acepta ingresado como DD/MM/AAAA según la UI local", async () => {
@@ -115,21 +123,21 @@ it("TK-85 · RN-MCP-03: un vencimiento pasado o inexistente se rechaza antes de 
   expect(mocks.crearClave).not.toHaveBeenCalled();
 });
 
-it("TK-85 · RN-MCP-03: sin permiso piloto no emite claves pero puede revocar la propia", async () => {
+it("TK-89 · RN-MCP-02/03: sin el permiso elegido no emite, pero puede rotar y revocar la propia", async () => {
   mocks.actual.mockResolvedValue(unUsuario({ perfil: "JEFE_UNIDAD" }));
 
   await expect(crearConexion({}, formulario({
     nombre: "X", integracion: "Y",
   }))).resolves.toMatchObject({ error: expect.stringMatching(/permiso/i) });
   await expect(rotarConexion({}, formulario({ conexionId: "9" })))
-    .resolves.toMatchObject({ error: expect.stringMatching(/permiso/i) });
+    .resolves.toEqual({ secreto: "secreto-dos" });
   await expect(revocarConexion({}, formulario({ conexionId: "9" })))
     .resolves.toMatchObject({ revocada: true });
 
   expect(mocks.crearClave).not.toHaveBeenCalled();
-  expect(mocks.rotarClave).not.toHaveBeenCalled();
+  expect(mocks.rotarClave).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ perfil: "JEFE_UNIDAD" }), SESSION_ID, "9");
   expect(mocks.revocar).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ perfil: "JEFE_UNIDAD" }), "9");
-  expect(mocks.detalle).not.toHaveBeenCalled();
+  expect(mocks.detalle).toHaveBeenCalledTimes(1);
 });
 
 it("TK-85: sin configuración MCP del transporte las acciones no tocan la base", async () => {

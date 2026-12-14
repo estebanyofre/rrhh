@@ -409,3 +409,13 @@ En **Seguridad** (`/miperfil/seguridad`; el super admin, `/plataforma/seguridad`
 - **Dispositivos recordados**: lista nombre, fecha en que se recordó, vencimiento y último uso de cada equipo recordado por 30 días. **Revocar** (con confirmación) hace que ese equipo vuelva a pedir el código; la sesión ya abierta no se cierra.
 
 Ejemplo: elegí **Empezar la activación**, escaneá el QR con tu app, escribí el código que muestra y **Confirmar la activación**; copiá los diez códigos de respaldo en un lugar seguro y elegí **Ya los guardé**. Si cambiás de celular, ingresá con un código de respaldo desde otro equipo, activá de nuevo la app acá y generá códigos nuevos. Sin códigos de respaldo, pedile a quien administra tu empresa que restablezca tu doble factor desde el listado de usuarios.
+
+### Conexiones MCP
+
+En **Conexiones MCP** (`/miperfil/conexiones-mcp`) se muestran la dirección pública del recurso y tus conexiones activas. Para crear una clave personal completá **Nombre de la conexión**, **Integración**, marcá solo los **Permisos concedidos** necesarios y, si habilitás **Habilitar escritura**, cargá una **fecha de vencimiento**. El secreto se muestra una sola vez después de crear o rotar: copialo, guardalo en tu gestor de contraseñas y elegí **Ya lo guardé**. Si no aparece como opción, tu perfil no tiene permisos operativos para conceder en la empresa activa.
+
+Cada conexión lista tipo, modo solo lectura o con escritura, permisos, vencimiento, creación y último uso. **Rotar clave** pide confirmación y reemplaza el secreto; el anterior deja de funcionar. **Revocar** pide confirmación y corta el acceso de inmediato.
+
+Si tu perfil es ADMIN, la sección **Conexiones de la empresa** lista las conexiones activas de otras personas de la misma empresa y permite revocarlas; no permite rotarlas ni aprobarlas en su nombre. Si tu perfil es RRHH o ADMIN, **Confirmaciones solicitadas por MCP** muestra el resumen de cada baja, sanción o confirmación de feriado preparada por una herramienta, con solicitante y vencimiento. **Aprobar** habilita la ejecución con esos mismos datos; **Rechazar** la impide. Las solicitudes vencen a los 30 minutos.
+
+Ejemplo: creá una conexión de solo lectura con `feriados:administrar`, copiá el secreto y pegalo en tu cliente MCP junto con la dirección mostrada. Para una baja preparada por MCP, abrí esta pantalla, revisá empleado, fecha y motivo, y elegí **Aprobar** solo si coinciden con lo hablado con RRHH.

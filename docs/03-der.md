@@ -277,6 +277,12 @@ Las operaciones privadas de gestión listan las conexiones activas propias sin h
 
 La admisión de peticiones mantiene una única ventana activa de 60 segundos por conexión en `private.conexion_mcp_limite`. Solo una petición admitida actualiza el último uso. La auditoría de operaciones usa `auditoria_eventos`: conserva la conexión, el actor, la empresa, la operación, el resultado, una correlación y, cuando corresponde, un identificador del registro. No guarda credenciales, parámetros ni contenido de los documentos.
 
+Las lecturas MCP proyectan importes, motivos de texto libre, diagnósticos y archivos fuera de las respuestas. Algunas listas del caso de uso actual se paginan en el transporte; paginarlas en SQL queda como deuda.
+
+`private.conexion_mcp_operaciones` reclama la clave de idempotencia dentro de la transacción de la escritura y guarda solo su huella, la correlación y el resultado mínimo. Las funciones MCP de escritura exigen escritura vigente y permiso actual, ejecutan el negocio privado correspondiente y auditan antes de confirmar; un error revierte la reclamación junto con el negocio. Una repetición con el mismo payload devuelve el resultado guardado y una con otra huella es conflicto.
+
+`private.conexion_mcp_confirmaciones` guarda las solicitudes de baja y sanciones preparadas por MCP, con huellas de payload y objetivo, resumen visible para aprobación, vencimiento de 30 minutos y estado. Solo RRHH/ADMIN de la empresa exacta pueden listarlas, confirmarlas o rechazarlas en la web. La ejecución consume la confirmación en la misma transacción que el negocio; si el objetivo cambió, no se ejecuta.
+
 ## 4. Personal y categorías
 
 ```mermaid

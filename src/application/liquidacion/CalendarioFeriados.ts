@@ -13,6 +13,8 @@ import {
   type TipoCalendario,
   type TramoEfectivo,
 } from "@/domain/liquidacion/CalendarioFeriados";
+import type { SelloEscrituraMcp } from "@/application/shared/EscrituraMcp";
+import type { ResultadoPreparacionConfirmacionMcp } from "@/application/personal/RegistrarBajaEmpleado";
 import type { EmpleadoId } from "@/domain/shared/Ids";
 
 export type {
@@ -66,12 +68,46 @@ export interface ConfirmacionFeriadoVista {
  * reglas en la base; estos casos de uso verifican el permiso y validan el
  * dominio antes de persistir.
  */
+export interface ResultadoGuardadoDiaMcp extends DiaCalendarioVista {
+  readonly repetida: boolean;
+}
+
+export type ResultadoCorregidoDiaMcp = ResultadoGuardadoDiaMcp;
+
+export interface ResultadoEliminadoDiaMcp extends DiaCalendarioVista {
+  readonly eliminado: true;
+  readonly repetida: boolean;
+}
+
+export interface ResultadoConfirmacionFeriadoMcp {
+  readonly confirmacionId: number;
+  readonly empleadoId: EmpleadoId;
+  readonly calendarioId: number;
+  readonly estado: EstadoConfirmacionFeriado;
+  readonly repetida: boolean;
+}
+
 export interface RegistroCalendarioFeriados {
   guardarDia(actor: ContextoUsuario, datos: DiaCalendarioNuevo): Promise<void>;
+  guardarDiaMcp(
+    actor: ContextoUsuario, sello: SelloEscrituraMcp, datos: DiaCalendarioNuevo,
+  ): Promise<ResultadoGuardadoDiaMcp>;
+  corregirDiaMcp(
+    actor: ContextoUsuario, sello: SelloEscrituraMcp, id: number, datos: CorreccionDiaCalendario,
+  ): Promise<ResultadoCorregidoDiaMcp>;
+  eliminarDiaMcp(
+    actor: ContextoUsuario, sello: SelloEscrituraMcp, id: number,
+  ): Promise<ResultadoEliminadoDiaMcp>;
   corregirDia(actor: ContextoUsuario, id: number, datos: CorreccionDiaCalendario): Promise<void>;
   eliminarDia(actor: ContextoUsuario, id: number): Promise<void>;
   consultarCalendario(actor: ContextoUsuario, desde: string, hasta: string): Promise<readonly DiaCalendarioVista[]>;
   guardarConfirmacion(actor: ContextoUsuario, datos: ConfirmacionFeriadoNueva): Promise<void>;
+  prepararConfirmacionMcp(
+    actor: ContextoUsuario, sello: SelloEscrituraMcp, datos: ConfirmacionFeriadoNueva,
+  ): Promise<ResultadoPreparacionConfirmacionMcp>;
+  ejecutarConfirmacionMcp(
+    actor: ContextoUsuario, sello: SelloEscrituraMcp, confirmacionId: number, datos: ConfirmacionFeriadoNueva,
+  ): Promise<ResultadoConfirmacionFeriadoMcp>;
   consultarConfirmacion(
     actor: ContextoUsuario,
     empleadoId: EmpleadoId,
@@ -88,6 +124,46 @@ export function crearGuardarDiaCalendario(registro: Pick<RegistroCalendarioFeria
   return async (actor: ContextoUsuario, datos: DiaCalendarioNuevo): Promise<void> => {
     exigirPermiso(actor, "feriados:administrar");
     await registro.guardarDia(actor, validarDiaCalendario(datos));
+  };
+}
+
+/**
+ * TK-89 · UC-75 por MCP: guarda el día, la reclamación de idempotencia y la
+ * auditoría en la misma transacción. La implementación devuelve el resultado
+ * confirmado por esa transacción o marca `repetida` si la clave ya existía.
+ */
+export function crearGuardarDiaCalendarioMcp(
+  registro: Pick<RegistroCalendarioFeriados, "guardarDiaMcp">,
+) {
+  return async (
+    actor: ContextoUsuario, sello: SelloEscrituraMcp, datos: DiaCalendarioNuevo,
+  ): Promise<ResultadoGuardadoDiaMcp> => {
+    exigirPermiso(actor, "feriados:administrar");
+    return registro.guardarDiaMcp(actor, sello, validarDiaCalendario(datos));
+  };
+}
+
+/** TK-89 · UC-75 por MCP: corrige con reclamo, negocio y auditoría en la tx. */
+export function crearCorregirDiaCalendarioMcp(
+  registro: Pick<RegistroCalendarioFeriados, "corregirDiaMcp">,
+) {
+  return async (
+    actor: ContextoUsuario, sello: SelloEscrituraMcp, id: number, datos: CorreccionDiaCalendario,
+  ): Promise<ResultadoCorregidoDiaMcp> => {
+    exigirPermiso(actor, "feriados:administrar");
+    return registro.corregirDiaMcp(actor, sello, id, validarCorreccionDiaCalendario(datos));
+  };
+}
+
+/** TK-89 · UC-75 por MCP: elimina el día sin confirmaciones, con reclamo atómico. */
+export function crearEliminarDiaCalendarioMcp(
+  registro: Pick<RegistroCalendarioFeriados, "eliminarDiaMcp">,
+) {
+  return async (
+    actor: ContextoUsuario, sello: SelloEscrituraMcp, id: number,
+  ): Promise<ResultadoEliminadoDiaMcp> => {
+    exigirPermiso(actor, "feriados:administrar");
+    return registro.eliminarDiaMcp(actor, sello, id);
   };
 }
 
@@ -125,6 +201,30 @@ export function crearGuardarConfirmacionFeriado(registro: Pick<RegistroCalendari
   return async (actor: ContextoUsuario, datos: ConfirmacionFeriadoNueva): Promise<void> => {
     exigirPermiso(actor, "feriados:administrar");
     await registro.guardarConfirmacion(actor, validarConfirmacionFeriado(datos));
+  };
+}
+
+/** TK-89 · UC-76 por MCP: prepara para aprobación web; no acredita trabajo por sí sola. */
+export function crearPrepararConfirmacionFeriadoMcp(
+  registro: Pick<RegistroCalendarioFeriados, "prepararConfirmacionMcp">,
+) {
+  return async (
+    actor: ContextoUsuario, sello: SelloEscrituraMcp, datos: ConfirmacionFeriadoNueva,
+  ): Promise<ResultadoPreparacionConfirmacionMcp> => {
+    exigirPermiso(actor, "feriados:administrar");
+    return registro.prepararConfirmacionMcp(actor, sello, validarConfirmacionFeriado(datos));
+  };
+}
+
+/** TK-89 · UC-76 por MCP: ejecuta solo una confirmación web vigente. */
+export function crearEjecutarConfirmacionFeriadoMcp(
+  registro: Pick<RegistroCalendarioFeriados, "ejecutarConfirmacionMcp">,
+) {
+  return async (
+    actor: ContextoUsuario, sello: SelloEscrituraMcp, confirmacionId: number, datos: ConfirmacionFeriadoNueva,
+  ): Promise<ResultadoConfirmacionFeriadoMcp> => {
+    exigirPermiso(actor, "feriados:administrar");
+    return registro.ejecutarConfirmacionMcp(actor, sello, confirmacionId, validarConfirmacionFeriado(datos));
   };
 }
 

@@ -13,6 +13,8 @@ import ConexionesMcpPage from "./page";
 const mocks = vi.hoisted(() => ({
   actual: vi.fn(),
   listarPropias: vi.fn(),
+  listarEmpresa: vi.fn(),
+  listarConfirmaciones: vi.fn(),
   configuracion: vi.fn(),
   refresh: vi.fn(),
   revalidatePath: vi.fn(),
@@ -20,7 +22,11 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/container", () => ({
   crearContenedor: () => ({
     sesion: { actual: mocks.actual },
-    conexionesMcp: { configuracion: mocks.configuracion, listarPropias: mocks.listarPropias },
+    conexionesMcp: {
+      configuracion: mocks.configuracion, listarPropias: mocks.listarPropias,
+      listarEmpresa: mocks.listarEmpresa,
+      listarConfirmaciones: mocks.listarConfirmaciones,
+    },
   }),
 }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
@@ -52,6 +58,8 @@ beforeEach(() => {
     urlMetadata: "https://mcp.rrhh.local/.well-known/oauth-protected-resource/mcp",
   });
   mocks.listarPropias.mockResolvedValue([conexionClave]);
+  mocks.listarEmpresa.mockResolvedValue([]);
+  mocks.listarConfirmaciones.mockResolvedValue([]);
 });
 
 it("TK-85: RRHH ve sus conexiones, el endpoint configurado y el alta con solo feriados:administrar en lectura", async () => {
@@ -69,13 +77,13 @@ it("TK-85: RRHH ve sus conexiones, el endpoint configurado y el alta con solo fe
   expect(screen.getByText("31/01/2027")).toBeInTheDocument();
   expect(screen.queryByLabelText("Secreto de la conexión")).not.toBeInTheDocument();
 
-  // Alta: único permiso piloto fijo, sin otros permisos del perfil ofrecidos.
+  // Alta: solo permisos operativos actuales del actor; escritura desmarcada por defecto.
   expect(screen.getByLabelText(/Nombre de la conexión/)).toBeInTheDocument();
   expect(screen.getByLabelText(/Integración/)).toBeInTheDocument();
   const vencimiento = screen.getByLabelText(/Vencimiento \(opcional\)/);
   expect(vencimiento).toHaveAttribute("type", "date");
-  expect(screen.queryByText(/personal:leer/)).not.toBeInTheDocument();
-  expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+  expect(screen.getByText(/personal:leer/)).toBeInTheDocument();
+  expect(screen.getByLabelText(/Habilitar escritura/)).not.toBeChecked();
   expect(screen.getByRole("button", { name: /Rotar clave/ })).toBeInTheDocument();
   expect(screen.getByRole("button", { name: /Revocar/ })).toBeInTheDocument();
 });
@@ -106,8 +114,48 @@ it("TK-85: sin configuración explícita del transporte no se listan ni se ofrec
   expect(screen.queryByLabelText(/Nombre de la conexión/)).not.toBeInTheDocument();
 });
 
-it("TK-85 · RN-MCP-03: sin permiso piloto lista las propias pero no muestra alta", async () => {
-  mocks.actual.mockResolvedValue(unUsuario({ perfil: "JEFE_UNIDAD" }));
+it("TK-89 · RN-MCP-03: ADMIN ve conexiones ajenas de su empresa para revocar, sin rotar", async () => {
+  const actor = unUsuario({ perfil: "ADMIN" });
+  mocks.actual.mockResolvedValue(actor);
+  mocks.listarEmpresa.mockResolvedValue([{
+    ...conexionClave, id: "10", nombre: "Asistente de Ana", titular: "Ana Paz",
+    usuario_id: "00000000-0000-4000-8000-000000000105",
+  }]);
+  render(await ConexionesMcpPage());
+
+  expect(screen.getByRole("heading", { name: "Conexiones de la empresa" })).toBeInTheDocument();
+  expect(screen.getByText(/Ana Paz/)).toBeInTheDocument();
+  expect(screen.getByText("Asistente de Ana")).toBeInTheDocument();
+  expect(mocks.listarEmpresa).toHaveBeenCalledExactlyOnceWith(actor);
+});
+
+it("TK-89 · RN-MCP-03: RRHH ve una confirmación pendiente con su resumen para aprobar o rechazar", async () => {
+  mocks.listarConfirmaciones.mockResolvedValue([{
+    id: 7,
+    conexionId: 9,
+    usuarioId: "00000000-0000-4000-8000-000000000104",
+    solicitante: "Ana Paz",
+    operacion: "registrar_baja",
+    estado: "PENDIENTE",
+    resumen: {
+      empleadoId: 12, nombreCompleto: "Luis Ruiz", fechaEgreso: "2026-12-31", motivo: "Fin de contrato",
+    },
+    creadaEn: new Date("2026-12-13T12:00:00Z"),
+    expiraEn: new Date("2026-12-13T12:30:00Z"),
+    confirmadaEn: null,
+  }]);
+  render(await ConexionesMcpPage());
+
+  expect(screen.getByRole("heading", { name: "Confirmaciones solicitadas por MCP" })).toBeInTheDocument();
+  expect(screen.getByText("Baja de empleado")).toBeInTheDocument();
+  expect(screen.getByText("Luis Ruiz")).toBeInTheDocument();
+  expect(screen.getByText("Fin de contrato")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /Aprobar/ })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /Rechazar/ })).toBeInTheDocument();
+});
+
+it("TK-89 · RN-MCP-02: sin permisos operativos lista las propias pero no muestra alta", async () => {
+  mocks.actual.mockResolvedValue(unUsuario({ perfil: "JEFE_UNIDAD", permisos: [] }));
   render(await ConexionesMcpPage());
 
   expect(screen.getByRole("heading", { name: "Mis conexiones" })).toBeInTheDocument();

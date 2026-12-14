@@ -42,7 +42,7 @@ export function crearAutenticarPeticionMcp(dependencias: Dependencias) {
         ...identidad,
         contexto: { ...identidad.contexto, sesionVerificada: true },
       }, modo, Date.now());
-      return { actor, conexionId: conexion.id };
+      return { actor, conexionId: conexion.id, puedeEscribir: conexion.escritura };
     } catch (error) {
       if (error instanceof DomainError && error.codigo === "MCP-CONEXION-NO-AUTORIZADA") return null;
       throw error;

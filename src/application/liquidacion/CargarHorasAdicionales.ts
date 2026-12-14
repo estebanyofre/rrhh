@@ -1,5 +1,7 @@
 import { exigirPermiso } from "@/application/shared/Autorizacion";
 import type { ContextoUsuario } from "@/application/shared/ContextoUsuario";
+import type { SelloEscrituraMcp } from "@/application/shared/EscrituraMcp";
+import type { EmpleadoId } from "@/domain/shared/Ids";
 import { validarHorasAdicionales, type HorasAdicionalesNuevas } from "@/domain/liquidacion/HorasAdicionales";
 
 /**
@@ -11,8 +13,24 @@ import { validarHorasAdicionales, type HorasAdicionalesNuevas } from "@/domain/l
  *
  * Sin efecto monetario: la fórmula de pago es decisión pendiente de M2.3/M4.
  */
+export interface ResultadoCargaHorasAdicionalesMcp {
+  readonly id: number;
+  readonly empleadoId: EmpleadoId;
+  readonly fecha: string;
+  readonly modo: HorasAdicionalesNuevas["modo"];
+  readonly minutos: number | null;
+  readonly tramo: HorasAdicionalesNuevas["tramo"];
+  readonly repetida: boolean;
+}
+
 export interface RegistroHorasAdicionales {
   guardar(actor: ContextoUsuario, datos: HorasAdicionalesNuevas): Promise<void>;
+}
+
+export interface RegistroHorasAdicionalesMcp {
+  guardarMcp(
+    actor: ContextoUsuario, sello: SelloEscrituraMcp, datos: HorasAdicionalesNuevas,
+  ): Promise<ResultadoCargaHorasAdicionalesMcp>;
 }
 
 export function crearCargarHorasAdicionales(registro: RegistroHorasAdicionales) {
@@ -21,5 +39,17 @@ export function crearCargarHorasAdicionales(registro: RegistroHorasAdicionales) 
     // Valida fecha, modo, minutos/tramo y motivo antes de tocar la base.
     validarHorasAdicionales(datos);
     await registro.guardar(actor, datos);
+  };
+}
+
+/** TK-89 · UC-42 por MCP: valida y normaliza antes del reclamo atómico. */
+export function crearCargarHorasAdicionalesMcp(
+  registro: Pick<RegistroHorasAdicionalesMcp, "guardarMcp">,
+) {
+  return async (
+    actor: ContextoUsuario, sello: SelloEscrituraMcp, datos: HorasAdicionalesNuevas,
+  ): Promise<ResultadoCargaHorasAdicionalesMcp> => {
+    exigirPermiso(actor, "horas:cargar");
+    return registro.guardarMcp(actor, sello, validarHorasAdicionales(datos));
   };
 }

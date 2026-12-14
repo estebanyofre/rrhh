@@ -65,8 +65,9 @@ export function SecretoConexion({ secreto }: { readonly secreto: string }) {
   );
 }
 
-export function FormularioCrearConexion({ accion }: {
+export function FormularioCrearConexion({ accion, permisosDisponibles = [] }: {
   readonly accion: (estado: EstadoCrearConexion, formData: FormData) => Promise<EstadoCrearConexion>;
+  readonly permisosDisponibles?: readonly string[];
 }) {
   const [estado, crear, pendiente] = useActionState(accion, {});
   const [secretoDescartado, setSecretoDescartado] = useState(false);
@@ -100,9 +101,31 @@ export function FormularioCrearConexion({ accion }: {
     <form action={crear} onSubmit={() => setSecretoDescartado(false)} className="space-y-4" aria-labelledby="titulo-crear-conexion">
       <h2 id="titulo-crear-conexion" className="text-lg font-semibold">Nueva conexión</h2>
       <p className="text-sm leading-relaxed text-text-2">
-        Solo lectura del calendario de feriados, con tu permiso{" "}
-        <code className="font-mono">feriados:administrar</code>. Esta primera pantalla no pide
-        ningún otro permiso ni habilita escritura.
+        Elegí solo los permisos de negocio que necesita tu herramienta. La conexión nunca
+        supera los permisos que hoy tengas en la empresa activa.
+      </p>
+      <fieldset className="space-y-2">
+        <legend className="font-medium">Permisos concedidos</legend>
+        {permisosDisponibles.length === 0 ? (
+          <p className="text-sm text-text-2">Tu perfil no tiene permisos operativos para conceder.</p>
+        ) : permisosDisponibles.map((permiso) => (
+          <label key={permiso} className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              name="permisos"
+              value={permiso}
+              defaultChecked={permiso === "feriados:administrar"}
+            />
+            <code className="font-mono">{permiso}</code>
+          </label>
+        ))}
+      </fieldset>
+      <label className="flex items-center gap-2 text-sm">
+        <input type="checkbox" name="escritura" value="si" />
+        Habilitar escritura
+      </label>
+      <p className="text-[13px] text-text-3">
+        La escritura requiere fecha de vencimiento. Sin escritura, la conexión solo puede leer.
       </p>
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">

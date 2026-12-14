@@ -1,5 +1,6 @@
 import { exigirPermiso } from "@/application/shared/Autorizacion";
 import type { ContextoUsuario } from "@/application/shared/ContextoUsuario";
+import type { SelloEscrituraMcp } from "@/application/shared/EscrituraMcp";
 import {
   validarVigenciaHorario,
   type ExcepcionHorario,
@@ -30,6 +31,38 @@ export type DatosHorarioNuevo = {
 
 export interface RegistroHorarioLegajo {
   guardar(actor: ContextoUsuario, empleadoId: EmpleadoId, datos: DatosHorarioNuevo): Promise<void>;
+}
+
+export interface ResultadoHorarioMcp {
+  readonly horarioId: number;
+  readonly empleadoId: EmpleadoId;
+  readonly vigenteDesde: string;
+  readonly semanasCiclo: number;
+  readonly repetida: boolean;
+}
+
+export interface RegistroHorarioLegajoMcp {
+  guardarMcp(
+    actor: ContextoUsuario, sello: SelloEscrituraMcp, empleadoId: EmpleadoId, datos: DatosHorarioNuevo,
+  ): Promise<ResultadoHorarioMcp>;
+}
+
+/** TK-89 · UC-41 por MCP. */
+export function crearConfigurarHorarioMcp(registro: RegistroHorarioLegajoMcp) {
+  return async (
+    actor: ContextoUsuario, sello: SelloEscrituraMcp, empleadoId: EmpleadoId, datos: DatosHorarioNuevo,
+  ): Promise<ResultadoHorarioMcp> => {
+    exigirPermiso(actor, "personal:escribir");
+    validarVigenciaHorario({
+      vigenteDesde: datos.vigenteDesde,
+      vigenteHasta: null,
+      semanasCiclo: datos.semanasCiclo,
+      reglasSemanales: datos.reglasSemanales,
+      reglasMensuales: datos.reglasMensuales,
+      excepciones: datos.excepciones,
+    });
+    return registro.guardarMcp(actor, sello, empleadoId, datos);
+  };
 }
 
 export function crearConfigurarHorario(registro: RegistroHorarioLegajo) {

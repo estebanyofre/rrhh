@@ -3,6 +3,9 @@ import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import { DomainError } from "@/domain/shared/DomainError";
 import type { IdDe } from "@/domain/shared/Ids";
 import type { ContextoUsuario } from "@/application/shared/ContextoUsuario";
+import type { SelloEscrituraMcp } from "@/application/shared/EscrituraMcp";
+import type { ResultadoJustificacionMcp } from "@/application/disciplina/JustificarFalta";
+import { idDe } from "@/domain/shared/Ids";
 import { propagarErrorPeriodoPagado } from "./errorPeriodoPagado";
 
 export class DrizzleJustificacionFalta {
@@ -69,5 +72,33 @@ export class DrizzleJustificacionFalta {
       }
       propagarErrorPeriodoPagado(error);
     }
+  }
+
+  async justificarMcp(
+    actor: ContextoUsuario, sello: SelloEscrituraMcp, falta: IdDe<"Falta">, texto: string,
+  ): Promise<ResultadoJustificacionMcp> {
+    return this.db.transaction(async (tx) => {
+      await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
+      const [fila] = await tx.execute<{
+        error: string | null; id: number | string | null; repetida: boolean;
+        empleado_id: number | string | null; estado: string | null;
+      }>(sql`
+        select * from private.justificar_falta_mcp(
+          ${sello.conexionId}::bigint, ${sello.claveIdempotencia}, ${sello.huellaPayload},
+          ${sello.correlacion}::uuid, ${falta}::bigint, ${texto}
+        )`);
+      if (!fila) throw new Error("No se obtuvo el resultado de la justificación MCP.");
+      if (fila.error) throw new DomainError(fila.error);
+      if (fila.id === null || fila.empleado_id === null || !fila.estado) {
+        throw new Error("La justificación MCP no devolvió el estado guardado.");
+      }
+      return {
+        faltaId: idDe<"Falta">(Number(fila.id)),
+        empleadoId: idDe<"Empleado">(Number(fila.empleado_id)),
+        estado: fila.estado,
+        repetida: fila.repetida === true,
+      };
+    }).catch(propagarErrorPeriodoPagado);
   }
 }

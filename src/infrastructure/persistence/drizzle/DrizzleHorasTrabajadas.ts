@@ -1,8 +1,10 @@
 import { sql } from "drizzle-orm";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import type { ContextoUsuario } from "@/application/shared/ContextoUsuario";
+import type { SelloEscrituraMcp } from "@/application/shared/EscrituraMcp";
 import type {
-  FilaHorasPeriodo, FranjaNocturnaVigenteEnFecha, LectorHorasTrabajadas,
+  FilaHorasPeriodo, FranjaNocturnaVigenteEnFecha, LectorHorasTrabajadas, RegistroHorasTrabajadas,
+  RegistroHorasTrabajadasMcp, ResultadoCargaHorasMcp,
 } from "@/application/liquidacion/HorasTrabajadas";
 import type { DiaCalendarioVista } from "@/application/liquidacion/CalendarioFeriados";
 import type { TramoEfectivo } from "@/domain/liquidacion/CalendarioFeriados";
@@ -16,7 +18,7 @@ import type { VigenciaHorario } from "@/domain/personal/Horario";
  * función `private` con alcance (un jefe, su unidad), los recargos vigentes
  * de otra, y la carga se confirma o corrige con motivo y auditoría.
  */
-export class DrizzleHorasTrabajadas implements LectorHorasTrabajadas {
+export class DrizzleHorasTrabajadas implements LectorHorasTrabajadas, RegistroHorasTrabajadas, RegistroHorasTrabajadasMcp {
   constructor(private readonly db: Pick<PostgresJsDatabase, "transaction">) {}
 
   async datosPeriodo(actor: ContextoUsuario, anio: number, mes: number): Promise<readonly FilaHorasPeriodo[]> {
@@ -136,6 +138,39 @@ export class DrizzleHorasTrabajadas implements LectorHorasTrabajadas {
           ${horas}::numeric, ${motivo}) as error`);
       if (!fila) throw new Error("No se obtuvo el resultado de la carga de horas.");
       if (fila.error) throw new DomainError(fila.error);
+    });
+  }
+
+  async guardarMcp(
+    actor: ContextoUsuario, sello: SelloEscrituraMcp, empleadoId: EmpleadoId,
+    anio: number, mes: number, horas: number, motivo: string,
+  ): Promise<ResultadoCargaHorasMcp> {
+    return this.db.transaction(async (tx) => {
+      await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
+      const [fila] = await tx.execute<{
+        error: string | null; id: number | string | null; repetida: boolean;
+        empleado_id: number | string | null; anio: number | null; mes: number | null;
+        horas: number | string | null;
+      }>(sql`
+        select * from private.guardar_carga_horas_mcp(
+          ${sello.conexionId}::bigint, ${sello.claveIdempotencia}, ${sello.huellaPayload},
+          ${sello.correlacion}::uuid, ${empleadoId}::bigint, ${anio}::int, ${mes}::int,
+          ${horas}::numeric, ${motivo}
+        )`);
+      if (!fila) throw new Error("No se obtuvo el resultado de la carga MCP de horas.");
+      if (fila.error) throw new DomainError(fila.error);
+      if (fila.id === null || fila.empleado_id === null || fila.anio === null || fila.mes === null || fila.horas === null) {
+        throw new Error("La carga MCP de horas no devolvió el período guardado.");
+      }
+      return {
+        id: Number(fila.id),
+        empleadoId: Number(fila.empleado_id) as EmpleadoId,
+        anio: Number(fila.anio),
+        mes: Number(fila.mes),
+        horas: Number(fila.horas),
+        repetida: fila.repetida === true,
+      };
     });
   }
 }

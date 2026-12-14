@@ -3,13 +3,13 @@ import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/
 import { SUPPORTED_PROTOCOL_VERSIONS } from "@modelcontextprotocol/sdk/types.js";
 import type { ContextoUsuario } from "@/application/shared/ContextoUsuario";
 import type { DiaCalendarioVista } from "@/application/liquidacion/CalendarioFeriados";
-import { DomainError } from "@/domain/shared/DomainError";
 import {
   documentoMetadataProtegido,
   encabezadoDesafioBearer,
   type ConfiguracionMcp,
 } from "./configuracionMcp";
-import { crearServidorMcp, NOMBRE_HERRAMIENTA_CALENDARIO_FERIADOS } from "./servidorMcp";
+import { crearServidorMcp, type DependenciasServidorMcp } from "./servidorMcp";
+import type { RegistrarLecturaMcp } from "./registrarLecturaMcp";
 
 /**
  * Transporte MCP `/mcp` Streamable HTTP stateless (TK-85).
@@ -27,6 +27,7 @@ import { crearServidorMcp, NOMBRE_HERRAMIENTA_CALENDARIO_FERIADOS } from "./serv
 export interface ActorMcpAutenticado {
   readonly actor: ContextoUsuario;
   readonly conexionId: string;
+  readonly puedeEscribir: boolean;
 }
 
 export interface DependenciasManejadorMcp {
@@ -38,6 +39,34 @@ export interface DependenciasManejadorMcp {
   readonly auditar: (
     autenticado: ActorMcpAutenticado, operacion: string, resultado: string, correlacion: string,
   ) => Promise<boolean>;
+  readonly registrarLecturasAdicionales?: (registrar: RegistrarLecturaMcp) => void;
+  readonly guardarDiaCalendarioMcp?: DependenciasServidorMcp["guardarDiaCalendarioMcp"];
+  readonly corregirDiaCalendarioMcp?: DependenciasServidorMcp["corregirDiaCalendarioMcp"];
+  readonly eliminarDiaCalendarioMcp?: DependenciasServidorMcp["eliminarDiaCalendarioMcp"];
+  readonly guardarHorasMcp?: DependenciasServidorMcp["guardarHorasMcp"];
+  readonly guardarHorasAdicionalesMcp?: DependenciasServidorMcp["guardarHorasAdicionalesMcp"];
+  readonly registrarFaltaMcp?: DependenciasServidorMcp["registrarFaltaMcp"];
+  readonly revisarJustificacionMcp?: DependenciasServidorMcp["revisarJustificacionMcp"];
+  readonly cancelarSolicitudVacacionesMcp?: DependenciasServidorMcp["cancelarSolicitudVacacionesMcp"];
+  readonly crearEmpleadoMcp?: DependenciasServidorMcp["crearEmpleadoMcp"];
+  readonly editarEmpleadoMcp?: DependenciasServidorMcp["editarEmpleadoMcp"];
+  readonly cambiarUnidadEmpleadoMcp?: DependenciasServidorMcp["cambiarUnidadEmpleadoMcp"];
+  readonly cambiarCategoriaEmpleadoMcp?: DependenciasServidorMcp["cambiarCategoriaEmpleadoMcp"];
+  readonly guardarHorarioMcp?: DependenciasServidorMcp["guardarHorarioMcp"];
+  readonly agregarExcepcionHorarioMcp?: DependenciasServidorMcp["agregarExcepcionHorarioMcp"];
+  readonly quitarExcepcionHorarioMcp?: DependenciasServidorMcp["quitarExcepcionHorarioMcp"];
+  readonly solicitarVacacionesMcp?: DependenciasServidorMcp["solicitarVacacionesMcp"];
+  readonly aprobarSolicitudVacacionesMcp?: DependenciasServidorMcp["aprobarSolicitudVacacionesMcp"];
+  readonly rechazarSolicitudVacacionesMcp?: DependenciasServidorMcp["rechazarSolicitudVacacionesMcp"];
+  readonly prepararBajaMcp?: DependenciasServidorMcp["prepararBajaMcp"];
+  readonly ejecutarBajaMcp?: DependenciasServidorMcp["ejecutarBajaMcp"];
+  readonly prepararRegistroSancionMcp?: DependenciasServidorMcp["prepararRegistroSancionMcp"];
+  readonly ejecutarRegistroSancionMcp?: DependenciasServidorMcp["ejecutarRegistroSancionMcp"];
+  readonly prepararAnulacionSancionMcp?: DependenciasServidorMcp["prepararAnulacionSancionMcp"];
+  readonly ejecutarAnulacionSancionMcp?: DependenciasServidorMcp["ejecutarAnulacionSancionMcp"];
+  readonly prepararConfirmacionFeriadoMcp?: DependenciasServidorMcp["prepararConfirmacionFeriadoMcp"];
+  readonly ejecutarConfirmacionFeriadoMcp?: DependenciasServidorMcp["ejecutarConfirmacionFeriadoMcp"];
+  readonly justificarFaltaMcp?: DependenciasServidorMcp["justificarFaltaMcp"];
   readonly consultarCalendarioFeriados: (
     actor: ContextoUsuario,
     desde: string,
@@ -116,20 +145,38 @@ export function crearManejadorMcp(dependencias: DependenciasManejadorMcp) {
     const conexion = autenticado;
     const servidor = crearServidorMcp({
       actor: conexion.actor,
-      consultarCalendarioFeriados: async (actor, desde, hasta) => {
-        const correlacion = randomUUID();
-        const auditar = (resultado: string) =>
-          dependencias.auditar(conexion, NOMBRE_HERRAMIENTA_CALENDARIO_FERIADOS, resultado, correlacion);
-        let dias: readonly DiaCalendarioVista[];
-        try {
-          dias = await dependencias.consultarCalendarioFeriados(actor, desde, hasta);
-        } catch (error) {
-          await auditar(error instanceof DomainError ? error.codigo : "ERROR_INTERNO");
-          throw error;
-        }
-        if (!await auditar("OK")) throw new Error("No se pudo auditar la operación MCP.");
-        return dias;
-      },
+      consultarCalendarioFeriados: dependencias.consultarCalendarioFeriados,
+      auditar: (operacion, resultado) => dependencias.auditar(conexion, operacion, resultado, randomUUID()),
+      registrarLecturasAdicionales: dependencias.registrarLecturasAdicionales,
+      conexionId: conexion.conexionId,
+      puedeEscribir: conexion.puedeEscribir,
+      guardarDiaCalendarioMcp: dependencias.guardarDiaCalendarioMcp,
+      corregirDiaCalendarioMcp: dependencias.corregirDiaCalendarioMcp,
+      eliminarDiaCalendarioMcp: dependencias.eliminarDiaCalendarioMcp,
+      guardarHorasMcp: dependencias.guardarHorasMcp,
+      guardarHorasAdicionalesMcp: dependencias.guardarHorasAdicionalesMcp,
+      registrarFaltaMcp: dependencias.registrarFaltaMcp,
+      revisarJustificacionMcp: dependencias.revisarJustificacionMcp,
+      cancelarSolicitudVacacionesMcp: dependencias.cancelarSolicitudVacacionesMcp,
+      crearEmpleadoMcp: dependencias.crearEmpleadoMcp,
+      editarEmpleadoMcp: dependencias.editarEmpleadoMcp,
+      cambiarUnidadEmpleadoMcp: dependencias.cambiarUnidadEmpleadoMcp,
+      cambiarCategoriaEmpleadoMcp: dependencias.cambiarCategoriaEmpleadoMcp,
+      guardarHorarioMcp: dependencias.guardarHorarioMcp,
+      agregarExcepcionHorarioMcp: dependencias.agregarExcepcionHorarioMcp,
+      quitarExcepcionHorarioMcp: dependencias.quitarExcepcionHorarioMcp,
+      solicitarVacacionesMcp: dependencias.solicitarVacacionesMcp,
+      aprobarSolicitudVacacionesMcp: dependencias.aprobarSolicitudVacacionesMcp,
+      rechazarSolicitudVacacionesMcp: dependencias.rechazarSolicitudVacacionesMcp,
+      prepararBajaMcp: dependencias.prepararBajaMcp,
+      ejecutarBajaMcp: dependencias.ejecutarBajaMcp,
+      prepararRegistroSancionMcp: dependencias.prepararRegistroSancionMcp,
+      ejecutarRegistroSancionMcp: dependencias.ejecutarRegistroSancionMcp,
+      prepararAnulacionSancionMcp: dependencias.prepararAnulacionSancionMcp,
+      ejecutarAnulacionSancionMcp: dependencias.ejecutarAnulacionSancionMcp,
+      prepararConfirmacionFeriadoMcp: dependencias.prepararConfirmacionFeriadoMcp,
+      ejecutarConfirmacionFeriadoMcp: dependencias.ejecutarConfirmacionFeriadoMcp,
+      justificarFaltaMcp: dependencias.justificarFaltaMcp,
     });
     const transporte = new WebStandardStreamableHTTPServerTransport({
       sessionIdGenerator: undefined,
