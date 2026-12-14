@@ -79,10 +79,11 @@ import { ArchivosLegajoSupabase } from "@/infrastructure/storage/ArchivosLegajoS
 import { crearGuardarEscalaAntiguedad } from "@/application/vacaciones/GestionarEscalaAntiguedad";
 import { crearCalcularSaldosVacaciones } from "@/application/vacaciones/CalcularSaldosVacaciones";
 import { crearConsultarSaldosVacaciones } from "@/application/vacaciones/ConsultarSaldosVacaciones";
-import { crearSolicitarVacaciones } from "@/application/vacaciones/SolicitarVacaciones";
+import { crearSolicitarVacaciones, crearSolicitarVacacionesMcp } from "@/application/vacaciones/SolicitarVacaciones";
 import {
-  crearAprobarSolicitudVacaciones, crearCancelarSolicitudVacaciones, crearCancelarSolicitudVacacionesMcp,
-  crearConsultarSolicitudesRevision, crearRechazarSolicitudVacaciones,
+  crearAprobarSolicitudVacaciones, crearAprobarSolicitudVacacionesMcp, crearCancelarSolicitudVacaciones,
+  crearCancelarSolicitudVacacionesMcp, crearConsultarSolicitudesRevision,
+  crearRechazarSolicitudVacaciones, crearRechazarSolicitudVacacionesMcp,
 } from "@/application/vacaciones/ResolverSolicitudesVacaciones";
 import { crearConsultarVacacionesEmpleado } from "@/application/vacaciones/ConsultarVacacionesEmpleado";
 import { crearConsultarCalendarioVacaciones } from "@/application/vacaciones/ConsultarCalendarioVacaciones";
@@ -902,6 +903,15 @@ export function crearContenedor() {
           crearAgregarExcepcionHorarioMcp(new DrizzleRegistroHorarios(obtenerDb()))(...args),
         quitarExcepcionHorarioMcp: (...args: Parameters<ReturnType<typeof crearQuitarExcepcionHorarioMcp>>) =>
           crearQuitarExcepcionHorarioMcp(new DrizzleRegistroHorarios(obtenerDb()))(...args),
+        solicitarVacacionesMcp: (...args: Parameters<ReturnType<typeof crearSolicitarVacacionesMcp>>) =>
+          crearSolicitarVacacionesMcp(
+            new DrizzleSolicitudesVacaciones(obtenerDb()),
+            () => new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Argentina/Buenos_Aires" }).format(new Date()),
+          )(...args),
+        aprobarSolicitudVacacionesMcp: (...args: Parameters<ReturnType<typeof crearAprobarSolicitudVacacionesMcp>>) =>
+          crearAprobarSolicitudVacacionesMcp(new DrizzleSolicitudesVacaciones(obtenerDb()), correoVacaciones())(...args),
+        rechazarSolicitudVacacionesMcp: (...args: Parameters<ReturnType<typeof crearRechazarSolicitudVacacionesMcp>>) =>
+          crearRechazarSolicitudVacacionesMcp(new DrizzleSolicitudesVacaciones(obtenerDb()), correoVacaciones())(...args),
       };
     } catch {
       return null;

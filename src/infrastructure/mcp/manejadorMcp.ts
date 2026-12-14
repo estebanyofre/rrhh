@@ -55,6 +55,9 @@ export interface DependenciasManejadorMcp {
   readonly guardarHorarioMcp?: DependenciasServidorMcp["guardarHorarioMcp"];
   readonly agregarExcepcionHorarioMcp?: DependenciasServidorMcp["agregarExcepcionHorarioMcp"];
   readonly quitarExcepcionHorarioMcp?: DependenciasServidorMcp["quitarExcepcionHorarioMcp"];
+  readonly solicitarVacacionesMcp?: DependenciasServidorMcp["solicitarVacacionesMcp"];
+  readonly aprobarSolicitudVacacionesMcp?: DependenciasServidorMcp["aprobarSolicitudVacacionesMcp"];
+  readonly rechazarSolicitudVacacionesMcp?: DependenciasServidorMcp["rechazarSolicitudVacacionesMcp"];
   readonly consultarCalendarioFeriados: (
     actor: ContextoUsuario,
     desde: string,
@@ -153,6 +156,9 @@ export function crearManejadorMcp(dependencias: DependenciasManejadorMcp) {
       guardarHorarioMcp: dependencias.guardarHorarioMcp,
       agregarExcepcionHorarioMcp: dependencias.agregarExcepcionHorarioMcp,
       quitarExcepcionHorarioMcp: dependencias.quitarExcepcionHorarioMcp,
+      solicitarVacacionesMcp: dependencias.solicitarVacacionesMcp,
+      aprobarSolicitudVacacionesMcp: dependencias.aprobarSolicitudVacacionesMcp,
+      rechazarSolicitudVacacionesMcp: dependencias.rechazarSolicitudVacacionesMcp,
     });
     const transporte = new WebStandardStreamableHTTPServerTransport({
       sessionIdGenerator: undefined,

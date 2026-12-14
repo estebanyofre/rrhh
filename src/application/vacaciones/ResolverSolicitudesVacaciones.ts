@@ -88,6 +88,63 @@ export function crearRechazarSolicitudVacaciones(
   };
 }
 
+export interface ResultadoResolucionVacacionesMcp {
+  readonly solicitudId: number;
+  readonly empleadoId: EmpleadoId;
+  readonly estado: string;
+  readonly advertencia: string | null;
+  readonly repetida: boolean;
+}
+
+export interface ResultadoResolucionVacacionesMcpInterno extends ResultadoResolucionVacacionesMcp {
+  readonly destinatario: DestinatarioSolicitudVacaciones | null;
+}
+
+export interface RegistroResolucionVacacionesMcp {
+  resolverMcp(
+    actor: ContextoUsuario, sello: SelloEscrituraMcp, solicitud: SolicitudVacacionesId,
+    aprobar: boolean, motivo: string | null, evaluar: EvaluarCoberturaSolicitud,
+  ): Promise<ResultadoResolucionVacacionesMcpInterno>;
+}
+
+/** TK-89 · UC-25 por MCP: la advertencia se calcula en la tx; el correo va después del commit y no en replay. */
+export function crearAprobarSolicitudVacacionesMcp(
+  registro: RegistroResolucionVacacionesMcp,
+  correo?: ProveedorCorreoVacaciones,
+) {
+  return async (
+    actor: ContextoUsuario, sello: SelloEscrituraMcp, solicitud: SolicitudVacacionesId,
+  ): Promise<ResultadoResolucionVacacionesMcp> => {
+    exigirPermiso(actor, "vacaciones:aprobar");
+    const resultado = await registro.resolverMcp(
+      actor, sello, solicitud, true, null, evaluarCoberturaSolicitud,
+    );
+    if (!resultado.repetida) await avisar(correo, resultado.destinatario, "APROBADA");
+    const { destinatario: _destinatario, ...publico } = resultado;
+    return publico;
+  };
+}
+
+/** TK-89 · UC-25 por MCP: rechazar exige motivo y avisa solo en la primera ejecución. */
+export function crearRechazarSolicitudVacacionesMcp(
+  registro: RegistroResolucionVacacionesMcp,
+  correo?: ProveedorCorreoVacaciones,
+) {
+  return async (
+    actor: ContextoUsuario, sello: SelloEscrituraMcp, solicitud: SolicitudVacacionesId, motivo: string,
+  ): Promise<ResultadoResolucionVacacionesMcp> => {
+    exigirPermiso(actor, "vacaciones:aprobar");
+    const limpio = motivo.trim();
+    if (!limpio) throw new DomainError("VAC-MOTIVO-REQUERIDO");
+    const resultado = await registro.resolverMcp(
+      actor, sello, solicitud, false, limpio, evaluarCoberturaSolicitud,
+    );
+    if (!resultado.repetida) await avisar(correo, resultado.destinatario, "RECHAZADA", limpio);
+    const { destinatario: _destinatario, ...publico } = resultado;
+    return publico;
+  };
+}
+
 export type PestaniaRevision = "pendientes" | "aprobadas" | "historial";
 
 export interface SolicitudRevisionVista {

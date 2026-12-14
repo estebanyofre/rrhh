@@ -19,8 +19,11 @@ import type {
   ResultadoRevisionFaltaMcp,
 } from "@/application/disciplina/RevisarJustificacion";
 import type {
-  ResultadoCancelacionVacacionesMcp, SolicitudVacacionesId,
+  ResultadoCancelacionVacacionesMcp, ResultadoResolucionVacacionesMcp, SolicitudVacacionesId,
 } from "@/application/vacaciones/ResolverSolicitudesVacaciones";
+import type {
+  DatosSolicitudVacaciones, ResultadoSolicitudVacacionesMcp,
+} from "@/application/vacaciones/SolicitarVacaciones";
 import type {
   AltaEmpleado, ResultadoAltaEmpleadoMcp,
 } from "@/application/personal/CrearEmpleado";
@@ -121,6 +124,15 @@ export interface DependenciasServidorMcp {
   readonly quitarExcepcionHorarioMcp?: (
     actor: ContextoUsuario, sello: SelloEscrituraMcp, empleadoId: EmpleadoId, fecha: string,
   ) => Promise<ResultadoQuitarExcepcionHorarioMcp>;
+  readonly solicitarVacacionesMcp?: (
+    actor: ContextoUsuario, sello: SelloEscrituraMcp, datos: DatosSolicitudVacaciones,
+  ) => Promise<ResultadoSolicitudVacacionesMcp>;
+  readonly aprobarSolicitudVacacionesMcp?: (
+    actor: ContextoUsuario, sello: SelloEscrituraMcp, solicitud: SolicitudVacacionesId,
+  ) => Promise<ResultadoResolucionVacacionesMcp>;
+  readonly rechazarSolicitudVacacionesMcp?: (
+    actor: ContextoUsuario, sello: SelloEscrituraMcp, solicitud: SolicitudVacacionesId, motivo: string,
+  ) => Promise<ResultadoResolucionVacacionesMcp>;
 }
 
 export const NOMBRE_HERRAMIENTA_CALENDARIO_FERIADOS = "consultar_calendario_feriados";
@@ -682,6 +694,91 @@ export function crearServidorMcp(dependencias: DependenciasServidorMcp): McpServ
         );
         const { repetida, ...excepcion } = resultado;
         return { resultado: excepcion, repetida };
+      },
+    });
+  }
+
+  if (dependencias.solicitarVacacionesMcp) {
+    const solicitarVacaciones = dependencias.solicitarVacacionesMcp;
+    registrarEscritura({
+      nombre: "solicitar_vacaciones",
+      titulo: "Solicitar vacaciones",
+      descripcion: "Crea una solicitud de vacaciones y devuelve la advertencia de cobertura no bloqueante calculada en la misma transacción. Requiere escritura explícita, vacaciones:solicitar y clave de idempotencia.",
+      destructiva: false,
+      entrada: z.object({
+        empleadoId: idEntrada.describe("ID del empleado."),
+        anioPeriodo: z.number().int().min(1).safe().describe("Año del período de vacaciones."),
+        desde: fechaEntrada.describe("Primera fecha ISO YYYY-MM-DD."),
+        hasta: fechaEntrada.describe("Última fecha ISO YYYY-MM-DD."),
+        comentario: z.string().trim().max(500).nullable().optional().describe("Comentario opcional."),
+        claveIdempotencia: claveIdempotenciaEntrada,
+      }),
+      autorizada: (usuario) => usuario.permisos.has("vacaciones:solicitar"),
+      claveIdempotencia: (entrada) => entrada.claveIdempotencia,
+      payloadCanonico: (entrada) => ({
+        empleadoId: entrada.empleadoId, anioPeriodo: entrada.anioPeriodo,
+        desde: entrada.desde, hasta: entrada.hasta,
+        comentario: entrada.comentario?.trim() ? entrada.comentario.trim() : null,
+      }),
+      ejecutar: async (usuario, entrada, sello) => {
+        const resultado = await solicitarVacaciones(usuario, sello, {
+          empleadoId: idDe<"Empleado">(entrada.empleadoId),
+          anioPeriodo: entrada.anioPeriodo,
+          desde: entrada.desde,
+          hasta: entrada.hasta,
+          comentario: entrada.comentario?.trim() ? entrada.comentario.trim() : null,
+        });
+        const { repetida, ...solicitud } = resultado;
+        return { resultado: solicitud, repetida };
+      },
+    });
+  }
+
+  if (dependencias.aprobarSolicitudVacacionesMcp) {
+    const aprobarSolicitud = dependencias.aprobarSolicitudVacacionesMcp;
+    registrarEscritura({
+      nombre: "aprobar_solicitud_vacaciones",
+      titulo: "Aprobar solicitud de vacaciones",
+      descripcion: "Aprueba una solicitud pendiente y devuelve la advertencia de cobertura calculada en la misma transacción. Requiere escritura explícita, vacaciones:aprobar y clave de idempotencia.",
+      destructiva: false,
+      entrada: z.object({
+        solicitudId: idEntrada.describe("ID de la solicitud."),
+        claveIdempotencia: claveIdempotenciaEntrada,
+      }),
+      autorizada: (usuario) => usuario.permisos.has("vacaciones:aprobar"),
+      claveIdempotencia: (entrada) => entrada.claveIdempotencia,
+      payloadCanonico: (entrada) => ({ solicitudId: entrada.solicitudId }),
+      ejecutar: async (usuario, entrada, sello) => {
+        const resultado = await aprobarSolicitud(
+          usuario, sello, idDe<"SolicitudVacaciones">(entrada.solicitudId),
+        );
+        const { repetida, ...resolucion } = resultado;
+        return { resultado: resolucion, repetida };
+      },
+    });
+  }
+
+  if (dependencias.rechazarSolicitudVacacionesMcp) {
+    const rechazarSolicitud = dependencias.rechazarSolicitudVacacionesMcp;
+    registrarEscritura({
+      nombre: "rechazar_solicitud_vacaciones",
+      titulo: "Rechazar solicitud de vacaciones",
+      descripcion: "Rechaza una solicitud pendiente con motivo obligatorio. Requiere escritura explícita, vacaciones:aprobar y clave de idempotencia.",
+      destructiva: false,
+      entrada: z.object({
+        solicitudId: idEntrada.describe("ID de la solicitud."),
+        motivo: z.string().trim().min(1).max(500).describe("Motivo del rechazo."),
+        claveIdempotencia: claveIdempotenciaEntrada,
+      }),
+      autorizada: (usuario) => usuario.permisos.has("vacaciones:aprobar"),
+      claveIdempotencia: (entrada) => entrada.claveIdempotencia,
+      payloadCanonico: (entrada) => ({ solicitudId: entrada.solicitudId, motivo: entrada.motivo.trim() }),
+      ejecutar: async (usuario, entrada, sello) => {
+        const resultado = await rechazarSolicitud(
+          usuario, sello, idDe<"SolicitudVacaciones">(entrada.solicitudId), entrada.motivo,
+        );
+        const { repetida, ...resolucion } = resultado;
+        return { resultado: resolucion, repetida };
       },
     });
   }
