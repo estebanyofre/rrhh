@@ -79,6 +79,8 @@ it("T7.2 · UC-25: aprobar y rechazar avisan al correo del legajo con rrhh_app",
           (select id from public.empleados where email = 'ana.aviso@example.com')`;
         await tx`delete from public.vacaciones_saldos where empleado_id in
           (select id from public.empleados where email = 'ana.aviso@example.com')`;
+        await tx`delete from public.solicitudes_licencia where empleado_id in
+          (select id from public.empleados where email = 'ana.aviso@example.com')`;
         await tx`delete from public.empleados where email = 'ana.aviso@example.com'`;
         await tx`delete from public.unidades_negocio where empresa_id = ${empresa.id}`;
         await tx`delete from public.tipos_falta where empresa_id = ${empresa.id}`;
@@ -86,6 +88,7 @@ it("T7.2 · UC-25: aprobar y rechazar avisan al correo del legajo con rrhh_app",
         await tx`delete from public.formas_pago where empresa_id = ${empresa.id}`;
         await tx`delete from public.conceptos where empresa_id = ${empresa.id}`;
         await tx`delete from public.escalas_antiguedad where empresa_id = ${empresa.id}`;
+        await tx`delete from public.tipos_licencia where empresa_id = ${empresa.id}`;
         await tx`delete from public.empresas where id = ${empresa.id}`;
       });
     } finally {

@@ -92,6 +92,7 @@ async function limpiarEmpresa(nombreEmpresa: string, dni: string) {
     await tx`delete from public.periodos_liquidacion where empresa_id = ${empresa.id}`;
     await tx`delete from public.sanciones where empleado_id in (select id from public.empleados where dni = ${dni})`;
     await tx`delete from public.faltas where empleado_id in (select id from public.empleados where dni = ${dni})`;
+    await tx`delete from public.solicitudes_licencia where empleado_id in (select id from public.empleados where dni = ${dni})`;
     await tx`delete from public.empleados where dni = ${dni}`;
     await tx`delete from public.empleado_unidad_negocio where empleado_id in (select id from public.empleados where dni = ${dni})`;
     await tx`delete from public.unidades_negocio where empresa_id = ${empresa.id}`;
@@ -101,6 +102,7 @@ async function limpiarEmpresa(nombreEmpresa: string, dni: string) {
     await tx`delete from public.formas_pago where empresa_id = ${empresa.id}`;
     await tx`delete from public.conceptos where empresa_id = ${empresa.id}`;
     await tx`delete from public.escalas_antiguedad where empresa_id = ${empresa.id}`;
+    await tx`delete from public.tipos_licencia where empresa_id = ${empresa.id}`;
     await tx`delete from public.empresas where id = ${empresa.id}`;
   });
 }
