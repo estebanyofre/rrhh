@@ -29,6 +29,7 @@ describe("navegación lateral", () => {
       "Horas trabajadas",
       "Horas adicionales",
       "Planillas",
+      "Recibos de haberes",
       "Empresa",
       "Unidades de negocio",
       "Establecimientos",
@@ -42,7 +43,7 @@ describe("navegación lateral", () => {
 
     expect(rrhh.flatMap((grupo) => grupo.entradas).map((entrada) => entrada.href)).toEqual([
       "/", "/indicadores", "/miperfil/seguridad", "/personal/empleados", "/personal/categorias", "/equipos/depositos", "/equipos/articulos", "/equipos/renovaciones", "/equipos/movimientos", "/disciplina/faltas", "/disciplina/sanciones",
-      "/disciplina/configuracion", "/vacaciones/solicitudes", "/vacaciones/calendario", "/vacaciones/configuracion", "/licencias/solicitudes", "/licencias/configuracion", "/liquidacion/conceptos", "/liquidacion/horas", "/liquidacion/horas-adicionales", "/liquidacion/planillas", "/administracion/establecimientos", "/administracion/usuarios",
+      "/disciplina/configuracion", "/vacaciones/solicitudes", "/vacaciones/calendario", "/vacaciones/configuracion", "/licencias/solicitudes", "/licencias/configuracion", "/liquidacion/conceptos", "/liquidacion/horas", "/liquidacion/horas-adicionales", "/liquidacion/planillas", "/liquidacion/recibos", "/administracion/establecimientos", "/administracion/usuarios",
     ]);
     expect(finanzas.flatMap((grupo) => grupo.entradas).map((entrada) => entrada.href)).toEqual(["/", "/indicadores", "/miperfil/seguridad", "/personal/empleados", "/vacaciones/calendario", "/liquidacion/conceptos", "/liquidacion/planillas"]);
   });
@@ -82,6 +83,7 @@ describe("navegación lateral", () => {
       ["Horas adicionales", "horasAdicionales"],
       ["Planillas", "planillas"],
       ["Mis recibos", "recibos"],
+      ["Recibos de haberes", "recibosEmitir"],
       ["Empresa", "empresa"],
       ["Unidades de negocio", "unidades"],
       ["Establecimientos", "establecimientos"],

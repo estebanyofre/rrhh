@@ -88,6 +88,8 @@ afterAll(async () => {
     await db.execute(sql`delete from public.conceptos where empresa_id = ${empresaId}::bigint`);
     await db.execute(sql`delete from public.escalas_antiguedad where empresa_id = ${empresaId}::bigint`);
     await db.execute(sql`delete from public.recargos_horas where empresa_id = ${empresaId}::bigint`);
+    await db.execute(sql`delete from public.recibos_entregas where recibo_id in (select id from public.recibos_emitidos where empresa_id = ${empresaId}::bigint)`);
+    await db.execute(sql`delete from public.recibos_emitidos where empresa_id = ${empresaId}::bigint`);
     await db.execute(sql`delete from public.tipos_licencia where empresa_id = ${empresaId}::bigint`);
     await db.execute(sql`delete from public.empresas where id = ${empresaId}::bigint`);
   }

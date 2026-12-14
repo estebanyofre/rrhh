@@ -320,6 +320,22 @@ _Avoid_: Propuesta de horas (es la estimación previa a confirmar).
 Confirmación de Finanzas de que una planilla se pagó. Desde ese momento la planilla no cambia.
 _Avoid_: Liquidar, conciliar, pagar (es la acción de Finanzas, no el estado).
 
+**Recibo de haberes**:
+Documento que constata lo pagado a un trabajador en un período, con el empleador y su CUIT, el trabajador y su CUIT/CUIL, la categoría, el detalle de conceptos y el neto (LCT art. 138). Se genera desde la línea pagada y queda identificado por su huella.
+_Avoid_: Ticket de pago, resumen de sueldo.
+
+**Recibo emitido**:
+Versión congelada del recibo de una línea pagada, con su contenido completo y huella SHA-256. Reemitir sin cambios devuelve la misma versión; si el contenido cambió, nace la siguiente.
+_Avoid_: PDF descargado (es solo una copia), reimpresión.
+
+**Evidencia de entrega**:
+Registro de que el recibo llegó al trabajador: medio (web, correo o papel), modalidad de firma y fecha de lectura cuando corresponde. Un reintento no la duplica.
+_Avoid_: Acuse automático, constancia de descarga (la descarga web sí registra entrega con lectura).
+
+**Exempleado**:
+Persona desvinculada cuyo legajo conserva las líneas pagadas. Su cuenta, si sigue activa, solo accede a sus propios recibos pagos.
+_Avoid_: Ex empleado con acceso total, usuario dado de baja.
+
 ## Disciplina
 
 **Falta**:

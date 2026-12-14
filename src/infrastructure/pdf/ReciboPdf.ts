@@ -32,6 +32,19 @@ export async function crearReciboPdf(recibo: ReciboVista): Promise<Uint8Array> {
     y -= 18;
     texto(`Categoría: ${recibo.categoria}`, 50, normal, 12);
   }
+  // TK-74 · RN-REC-01 (art. 138): empleador, CUITs e ingreso, cuando constan.
+  if (recibo.empleador) {
+    y -= 18;
+    texto(`Empleador: ${recibo.empleador}${recibo.empleadorCuit ? ` (CUIT ${recibo.empleadorCuit})` : ""}`, 50, normal, 12);
+  }
+  if (recibo.trabajadorCuit) {
+    y -= 18;
+    texto(`CUIT/CUIL del trabajador: ${recibo.trabajadorCuit}`, 50, normal, 12);
+  }
+  if (recibo.fechaIngreso) {
+    y -= 18;
+    texto(`Fecha de ingreso: ${fecha(recibo.fechaIngreso)}`, 50, normal, 12);
+  }
   y -= 36;
   texto("Concepto", 50, negrita, 11);
   texto("Importe", 545 - negrita.widthOfTextAtSize("Importe", 11), negrita, 11);

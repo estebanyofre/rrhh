@@ -49,6 +49,13 @@ export default async function MisRecibosPage() {
                           </div>
                         ))}
                       </dl>
+                      {recibo.emitidoVersion != null && (
+                        <p className="mt-2 text-text-2">
+                          Recibo oficial versión {recibo.emitidoVersion}
+                          {recibo.huella ? ` · huella ${recibo.huella.slice(0, 8)}` : ""}
+                          {recibo.entregadoEn ? ` · entregado el ${recibo.entregadoEn.split("-").reverse().join("/")}` : ""}
+                        </p>
+                      )}
                       {recibo.conceptos.length > 0 && <ul className="mt-2 list-disc pl-4">
                         {recibo.conceptos.map((concepto) => (
                           <li key={concepto.id}>

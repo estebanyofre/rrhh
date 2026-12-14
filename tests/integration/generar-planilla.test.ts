@@ -215,6 +215,8 @@ it("UC-30/UC-31 · RN-LIQ-08/15/19/21/22 · RN-FAL-10: genera, edita y regenera 
         await tx`delete from public.formas_pago where empresa_id = ${empresa.id}`;
         await tx`delete from public.conceptos where empresa_id = ${empresa.id}`;
         await tx`delete from public.escalas_antiguedad where empresa_id = ${empresa.id}`;
+        await tx`delete from public.recibos_entregas where recibo_id in (select id from public.recibos_emitidos where empresa_id = ${empresa.id})`;
+        await tx`delete from public.recibos_emitidos where empresa_id = ${empresa.id}`;
         await tx`delete from public.tipos_licencia where empresa_id = ${empresa.id}`;
         await tx`delete from public.empresas where id = ${empresa.id}`;
       });
@@ -474,6 +476,8 @@ it("TK-67 · UC-30 · RN-LIQ-26: las horas extra entran al bruto y el detalle fa
         await tx`delete from public.formas_pago where empresa_id = ${empresa.id}`;
         await tx`delete from public.conceptos where empresa_id = ${empresa.id}`;
         await tx`delete from public.escalas_antiguedad where empresa_id = ${empresa.id}`;
+        await tx`delete from public.recibos_entregas where recibo_id in (select id from public.recibos_emitidos where empresa_id = ${empresa.id})`;
+        await tx`delete from public.recibos_emitidos where empresa_id = ${empresa.id}`;
         await tx`delete from public.tipos_licencia where empresa_id = ${empresa.id}`;
         await tx`delete from public.empresas where id = ${empresa.id}`;
       });
