@@ -41,6 +41,13 @@ export interface DependenciasManejadorMcp {
   ) => Promise<boolean>;
   readonly registrarLecturasAdicionales?: (registrar: RegistrarLecturaMcp) => void;
   readonly guardarDiaCalendarioMcp?: DependenciasServidorMcp["guardarDiaCalendarioMcp"];
+  readonly corregirDiaCalendarioMcp?: DependenciasServidorMcp["corregirDiaCalendarioMcp"];
+  readonly eliminarDiaCalendarioMcp?: DependenciasServidorMcp["eliminarDiaCalendarioMcp"];
+  readonly guardarHorasMcp?: DependenciasServidorMcp["guardarHorasMcp"];
+  readonly guardarHorasAdicionalesMcp?: DependenciasServidorMcp["guardarHorasAdicionalesMcp"];
+  readonly registrarFaltaMcp?: DependenciasServidorMcp["registrarFaltaMcp"];
+  readonly revisarJustificacionMcp?: DependenciasServidorMcp["revisarJustificacionMcp"];
+  readonly cancelarSolicitudVacacionesMcp?: DependenciasServidorMcp["cancelarSolicitudVacacionesMcp"];
   readonly consultarCalendarioFeriados: (
     actor: ContextoUsuario,
     desde: string,
@@ -125,6 +132,13 @@ export function crearManejadorMcp(dependencias: DependenciasManejadorMcp) {
       conexionId: conexion.conexionId,
       puedeEscribir: conexion.puedeEscribir,
       guardarDiaCalendarioMcp: dependencias.guardarDiaCalendarioMcp,
+      corregirDiaCalendarioMcp: dependencias.corregirDiaCalendarioMcp,
+      eliminarDiaCalendarioMcp: dependencias.eliminarDiaCalendarioMcp,
+      guardarHorasMcp: dependencias.guardarHorasMcp,
+      guardarHorasAdicionalesMcp: dependencias.guardarHorasAdicionalesMcp,
+      registrarFaltaMcp: dependencias.registrarFaltaMcp,
+      revisarJustificacionMcp: dependencias.revisarJustificacionMcp,
+      cancelarSolicitudVacacionesMcp: dependencias.cancelarSolicitudVacacionesMcp,
     });
     const transporte = new WebStandardStreamableHTTPServerTransport({
       sessionIdGenerator: undefined,

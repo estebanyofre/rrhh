@@ -1,6 +1,8 @@
 import { sql } from "drizzle-orm";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
-import type { DatosRegistroFalta } from "@/application/disciplina/RegistrarFalta";
+import type { DatosRegistroFalta, ResultadoRegistroFaltaMcp } from "@/application/disciplina/RegistrarFalta";
+import type { ResultadoRevisionFaltaMcp } from "@/application/disciplina/RevisarJustificacion";
+import type { SelloEscrituraMcp } from "@/application/shared/EscrituraMcp";
 import type { ContextoUsuario } from "@/application/shared/ContextoUsuario";
 import { DomainError } from "@/domain/shared/DomainError";
 import { exigirPermiso } from "@/application/shared/Autorizacion";
@@ -109,5 +111,67 @@ export class DrizzleRegistroFaltas {
       if (!fila) throw new Error("No se obtuvo el resultado del registro de la falta.");
       if (fila.error) throw new DomainError(fila.error);
     });
+  }
+
+  async guardarMcp(
+    actor: ContextoUsuario, sello: SelloEscrituraMcp, datos: DatosRegistroFalta,
+  ): Promise<ResultadoRegistroFaltaMcp> {
+    return this.db.transaction(async (tx) => {
+      await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
+      const [fila] = await tx.execute<{
+        error: string | null; id: number | string | null; repetida: boolean;
+        empleado_id: number | string | null; tipo_falta_id: number | string | null;
+        desde: string | Date | null; hasta: string | Date | null;
+      }>(sql`
+        select * from private.registrar_falta_mcp(
+          ${sello.conexionId}::bigint, ${sello.claveIdempotencia}, ${sello.huellaPayload},
+          ${sello.correlacion}::uuid, ${datos.empleadoId}::bigint, ${datos.tipoFaltaId}::bigint,
+          ${datos.desde}::date, ${datos.hasta}::date
+        )`);
+      if (!fila) throw new Error("No se obtuvo el resultado del registro MCP de la falta.");
+      if (fila.error) throw new DomainError(fila.error);
+      if (fila.id === null || fila.empleado_id === null || fila.tipo_falta_id === null || !fila.desde || !fila.hasta) {
+        throw new Error("El registro MCP de la falta no devolvió la falta guardada.");
+      }
+      const fecha = (valor: string | Date) => valor instanceof Date ? valor.toISOString().slice(0, 10) : String(valor);
+      return {
+        id: Number(fila.id),
+        empleadoId: idDe<"Empleado">(Number(fila.empleado_id)),
+        tipoFaltaId: idDe<"TipoFalta">(Number(fila.tipo_falta_id)),
+        desde: fecha(fila.desde),
+        hasta: fecha(fila.hasta),
+        repetida: fila.repetida === true,
+      };
+    });
+  }
+
+  async revisarMcp(
+    actor: ContextoUsuario, sello: SelloEscrituraMcp, falta: IdDe<"Falta">,
+    aprobar: boolean, motivo: string | null,
+  ): Promise<ResultadoRevisionFaltaMcp> {
+    return this.db.transaction(async (tx) => {
+      await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
+      const [fila] = await tx.execute<{
+        error: string | null; id: number | string | null; repetida: boolean;
+        empleado_id: number | string | null; estado: string | null;
+      }>(sql`
+        select * from private.revisar_justificacion_mcp(
+          ${sello.conexionId}::bigint, ${sello.claveIdempotencia}, ${sello.huellaPayload},
+          ${sello.correlacion}::uuid, ${falta}::bigint, ${aprobar}::boolean, ${motivo}
+        )`);
+      if (!fila) throw new Error("No se obtuvo el resultado de la revisión MCP de la falta.");
+      if (fila.error) throw new DomainError(fila.error);
+      if (fila.id === null || fila.empleado_id === null || !fila.estado) {
+        throw new Error("La revisión MCP de la falta no devolvió el estado guardado.");
+      }
+      return {
+        id: Number(fila.id),
+        empleadoId: idDe<"Empleado">(Number(fila.empleado_id)),
+        estado: fila.estado,
+        repetida: fila.repetida === true,
+      };
+    }).catch(propagarErrorPeriodoPagado);
   }
 }

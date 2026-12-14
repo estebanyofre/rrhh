@@ -279,7 +279,7 @@ La admisión de peticiones mantiene una única ventana activa de 60 segundos por
 
 Las lecturas MCP proyectan importes, motivos de texto libre, diagnósticos y archivos fuera de las respuestas. Algunas listas del caso de uso actual se paginan en el transporte; paginarlas en SQL queda como deuda.
 
-`private.conexion_mcp_operaciones` reclama la clave de idempotencia dentro de la transacción de la escritura y guarda solo su huella, la correlación y el resultado mínimo. `private.guardar_dia_calendario_mcp` exige escritura vigente y permiso actual, ejecuta el caso del calendario y audita antes de confirmar; un error revierte la reclamación junto con el negocio. Una repetición con el mismo payload devuelve el resultado guardado y una con otra huella es conflicto.
+`private.conexion_mcp_operaciones` reclama la clave de idempotencia dentro de la transacción de la escritura y guarda solo su huella, la correlación y el resultado mínimo. Las funciones MCP de escritura exigen escritura vigente y permiso actual, ejecutan el negocio privado correspondiente y auditan antes de confirmar; un error revierte la reclamación junto con el negocio. Una repetición con el mismo payload devuelve el resultado guardado y una con otra huella es conflicto.
 
 ## 4. Personal y categorías
 

@@ -6,7 +6,7 @@ import type {
   ConfirmacionFeriadoVista,
   DiaCalendarioVista,
   RegistroCalendarioFeriados,
-  ResultadoGuardadoDiaMcp,
+  ResultadoCorregidoDiaMcp, ResultadoEliminadoDiaMcp, ResultadoGuardadoDiaMcp,
 } from "@/application/liquidacion/CalendarioFeriados";
 import type { SelloEscrituraMcp } from "@/application/shared/EscrituraMcp";
 import {
@@ -69,6 +69,45 @@ export class DrizzleCalendarioFeriados implements RegistroCalendarioFeriados {
         tipo: fila.tipo === "DIA_NO_LABORABLE" ? "DIA_NO_LABORABLE" : "FERIADO_NACIONAL",
         repetida: fila.repetida === true,
       };
+    });
+  }
+
+  async corregirDiaMcp(
+    actor: ContextoUsuario, sello: SelloEscrituraMcp, id: number, datos: CorreccionDiaCalendario,
+  ): Promise<ResultadoCorregidoDiaMcp> {
+    return this.db.transaction(async (tx) => {
+      await this.fijarContexto(tx, actor);
+      const [fila] = await tx.execute<{
+        error: string | null; id: number | string | null; repetida: boolean;
+        fecha: string | Date | null; nombre: string | null; tipo: string | null;
+      }>(sql`
+        select * from private.corregir_dia_calendario_mcp(
+          ${sello.conexionId}::bigint, ${sello.claveIdempotencia}, ${sello.huellaPayload},
+          ${sello.correlacion}::uuid, ${id}::bigint, ${datos.nombre},
+          ${datos.tipo}::public.calendario_tipo
+        )`);
+      if (!fila) throw new Error("No se obtuvo el resultado de la corrección MCP del calendario.");
+      if (fila.error) throw new DomainError(fila.error);
+      return vistaDiaMcp(fila);
+    });
+  }
+
+  async eliminarDiaMcp(
+    actor: ContextoUsuario, sello: SelloEscrituraMcp, id: number,
+  ): Promise<ResultadoEliminadoDiaMcp> {
+    return this.db.transaction(async (tx) => {
+      await this.fijarContexto(tx, actor);
+      const [fila] = await tx.execute<{
+        error: string | null; id: number | string | null; repetida: boolean;
+        fecha: string | Date | null; nombre: string | null; tipo: string | null; eliminado: boolean;
+      }>(sql`
+        select * from private.eliminar_dia_calendario_mcp(
+          ${sello.conexionId}::bigint, ${sello.claveIdempotencia}, ${sello.huellaPayload},
+          ${sello.correlacion}::uuid, ${id}::bigint
+        )`);
+      if (!fila) throw new Error("No se obtuvo el resultado de la eliminación MCP del calendario.");
+      if (fila.error) throw new DomainError(fila.error);
+      return { ...vistaDiaMcp(fila), eliminado: true as const };
     });
   }
 
@@ -151,6 +190,22 @@ export class DrizzleCalendarioFeriados implements RegistroCalendarioFeriados {
     await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
     await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
   }
+}
+
+function vistaDiaMcp(fila: {
+  id: number | string | null; repetida: boolean;
+  fecha: string | Date | null; nombre: string | null; tipo: string | null;
+}): ResultadoGuardadoDiaMcp {
+  if (fila.id === null || !fila.fecha || !fila.nombre || !fila.tipo) {
+    throw new Error("La escritura MCP del calendario no devolvió el día guardado.");
+  }
+  return {
+    id: Number(fila.id),
+    fecha: fila.fecha instanceof Date ? fila.fecha.toISOString().slice(0, 10) : String(fila.fecha),
+    nombre: fila.nombre,
+    tipo: fila.tipo === "DIA_NO_LABORABLE" ? "DIA_NO_LABORABLE" : "FERIADO_NACIONAL",
+    repetida: fila.repetida === true,
+  };
 }
 
 function vistaDeConfirmacion(

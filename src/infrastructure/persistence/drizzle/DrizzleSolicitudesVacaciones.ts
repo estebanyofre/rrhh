@@ -5,8 +5,10 @@ import { DomainError } from "@/domain/shared/DomainError";
 import { idDe, type EmpleadoId } from "@/domain/shared/Ids";
 import type { DatosSolicitudVacaciones } from "@/application/vacaciones/SolicitarVacaciones";
 import type { VacacionesEmpleadoVista } from "@/application/vacaciones/ConsultarVacacionesEmpleado";
+import type { SelloEscrituraMcp } from "@/application/shared/EscrituraMcp";
 import type {
-  DestinatarioSolicitudVacaciones, PestaniaRevision, SolicitudRevisionVista, SolicitudVacacionesId,
+  DestinatarioSolicitudVacaciones, PestaniaRevision, ResultadoCancelacionVacacionesMcp,
+  SolicitudRevisionVista, SolicitudVacacionesId,
 } from "@/application/vacaciones/ResolverSolicitudesVacaciones";
 import { evaluarCoberturaSolicitud, textoAdvertenciaCobertura } from "@/application/vacaciones/AdvertenciaCobertura";
 import type { EvaluarCoberturaSolicitud } from "@/application/vacaciones/AdvertenciaCobertura";
@@ -189,6 +191,35 @@ export class DrizzleSolicitudesVacaciones {
 
   async cancelar(actor: ContextoUsuario, solicitud: SolicitudVacacionesId, comentario: string | null): Promise<void> {
     await this.ejecutar(actor, sql`select private.cancelar_solicitud_vacaciones(${solicitud}::bigint, ${comentario}) as error`);
+  }
+
+  async cancelarMcp(
+    actor: ContextoUsuario, sello: SelloEscrituraMcp, solicitud: SolicitudVacacionesId,
+    comentario: string | null,
+  ): Promise<ResultadoCancelacionVacacionesMcp> {
+    return this.db.transaction(async (tx) => {
+      await tx.execute(sql`select set_config('app.usuario_id', ${actor.id}, true)`);
+      await tx.execute(sql`select set_config('app.empresa_id', ${actor.empresaId ?? ""}, true)`);
+      const [fila] = await tx.execute<{
+        error: string | null; id: number | string | null; repetida: boolean;
+        empleado_id: number | string | null; estado: string | null;
+      }>(sql`
+        select * from private.cancelar_solicitud_vacaciones_mcp(
+          ${sello.conexionId}::bigint, ${sello.claveIdempotencia}, ${sello.huellaPayload},
+          ${sello.correlacion}::uuid, ${solicitud}::bigint, ${comentario}
+        )`);
+      if (!fila) throw new Error("No se obtuvo el resultado de la cancelación MCP de vacaciones.");
+      if (fila.error) throw new DomainError(fila.error);
+      if (fila.id === null || fila.empleado_id === null || !fila.estado) {
+        throw new Error("La cancelación MCP de vacaciones no devolvió el estado guardado.");
+      }
+      return {
+        id: Number(fila.id),
+        empleadoId: idDe<"Empleado">(Number(fila.empleado_id)),
+        estado: fila.estado,
+        repetida: fila.repetida === true,
+      };
+    });
   }
 
   private async ejecutar(actor: ContextoUsuario, consulta: ReturnType<typeof sql>) {

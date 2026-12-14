@@ -1,5 +1,6 @@
 import { exigirPermiso } from "@/application/shared/Autorizacion";
 import type { ContextoUsuario } from "@/application/shared/ContextoUsuario";
+import type { SelloEscrituraMcp } from "@/application/shared/EscrituraMcp";
 import { validarHorasTrabajadas } from "@/domain/liquidacion/HorasTrabajadas";
 import { calcularPropuestaHoras, type PropuestaHorasEmpleado, type TipoRecargo } from "@/domain/liquidacion/PropuestaHoras";
 import { calcularJornadasProgramadas, type JornadaFecha } from "@/domain/personal/JornadasProgramadas";
@@ -788,8 +789,24 @@ export function crearConsultarDetalleHoras(lector: LectorHorasTrabajadas) {
   };
 }
 
+export interface ResultadoCargaHorasMcp {
+  readonly id: number;
+  readonly empleadoId: EmpleadoId;
+  readonly anio: number;
+  readonly mes: number;
+  readonly horas: number;
+  readonly repetida: boolean;
+}
+
 export interface RegistroHorasTrabajadas {
   guardar(actor: ContextoUsuario, empleadoId: EmpleadoId, anio: number, mes: number, horas: number, motivo: string): Promise<void>;
+}
+
+export interface RegistroHorasTrabajadasMcp {
+  guardarMcp(
+    actor: ContextoUsuario, sello: SelloEscrituraMcp, empleadoId: EmpleadoId,
+    anio: number, mes: number, horas: number, motivo: string,
+  ): Promise<ResultadoCargaHorasMcp>;
 }
 
 /**
@@ -805,5 +822,18 @@ export function crearGuardarHoras(registro: RegistroHorasTrabajadas) {
     if (motivoLimpio === "") throw new DomainError("LIQ-MOTIVO-REQUERIDO");
     const horasValidas = validarHorasTrabajadas(horas);
     await registro.guardar(actor, empleadoId, anio, mes, horasValidas, motivoLimpio);
+  };
+}
+
+/** TK-89 · UC-29 por MCP: misma validación y reclamo atómico en la base. */
+export function crearGuardarHorasMcp(registro: Pick<RegistroHorasTrabajadasMcp, "guardarMcp">) {
+  return async (
+    actor: ContextoUsuario, sello: SelloEscrituraMcp, empleadoId: EmpleadoId,
+    anio: number, mes: number, horas: number, motivo: string,
+  ): Promise<ResultadoCargaHorasMcp> => {
+    exigirPermiso(actor, "horas:cargar");
+    const motivoLimpio = motivo.trim();
+    if (motivoLimpio === "") throw new DomainError("LIQ-MOTIVO-REQUERIDO");
+    return registro.guardarMcp(actor, sello, empleadoId, anio, mes, validarHorasTrabajadas(horas), motivoLimpio);
   };
 }

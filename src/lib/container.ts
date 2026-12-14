@@ -64,7 +64,8 @@ import { crearCambiarUnidadEmpleado } from "@/application/personal/CambiarUnidad
 import { crearCambiarCategoriaEmpleado } from "@/application/personal/CambiarCategoriaEmpleado";
 import { crearRegistrarBajaEmpleado } from "@/application/personal/RegistrarBajaEmpleado";
 import { DrizzleCatalogosDisciplina } from "@/infrastructure/persistence/drizzle/DrizzleCatalogosDisciplina";
-import { crearRegistrarFalta } from "@/application/disciplina/RegistrarFalta";
+import { crearRegistrarFalta, crearRegistrarFaltaMcp } from "@/application/disciplina/RegistrarFalta";
+import { crearRevisarJustificacionMcp } from "@/application/disciplina/RevisarJustificacion";
 import { DrizzleRegistroFaltas } from "@/infrastructure/persistence/drizzle/DrizzleRegistroFaltas";
 import { DrizzleRegistroSanciones } from "@/infrastructure/persistence/drizzle/DrizzleRegistroSanciones";
 import { crearJustificarFalta } from "@/application/disciplina/JustificarFalta";
@@ -80,7 +81,7 @@ import { crearCalcularSaldosVacaciones } from "@/application/vacaciones/Calcular
 import { crearConsultarSaldosVacaciones } from "@/application/vacaciones/ConsultarSaldosVacaciones";
 import { crearSolicitarVacaciones } from "@/application/vacaciones/SolicitarVacaciones";
 import {
-  crearAprobarSolicitudVacaciones, crearCancelarSolicitudVacaciones,
+  crearAprobarSolicitudVacaciones, crearCancelarSolicitudVacaciones, crearCancelarSolicitudVacacionesMcp,
   crearConsultarSolicitudesRevision, crearRechazarSolicitudVacaciones,
 } from "@/application/vacaciones/ResolverSolicitudesVacaciones";
 import { crearConsultarVacacionesEmpleado } from "@/application/vacaciones/ConsultarVacacionesEmpleado";
@@ -98,7 +99,7 @@ import { crearCargarTasaConcepto } from "@/application/liquidacion/GestionarConc
 import {
   crearAsignarConcepto, crearCargarVigenciaConcepto, crearCrearConcepto,
 } from "@/application/liquidacion/GestionarConceptosM41";
-import { crearConsultarResumenHoras, crearConsultarDetalleHoras, crearGuardarHoras } from "@/application/liquidacion/HorasTrabajadas";
+import { crearConsultarResumenHoras, crearConsultarDetalleHoras, crearGuardarHoras, crearGuardarHorasMcp } from "@/application/liquidacion/HorasTrabajadas";
 import { crearGuardarRecargo, crearConsultarRecargos } from "@/application/liquidacion/ConfigurarRecargos";
 import { DrizzleHorasTrabajadas, DrizzleRecargosHoras } from "@/infrastructure/persistence/drizzle/DrizzleHorasTrabajadas";
 import {
@@ -124,7 +125,8 @@ import { crearConfigurarHorasExtraCategoria, crearConsultarHorasExtraCategoria }
 import { DrizzleHorasExtraCategoria } from "@/infrastructure/persistence/drizzle/DrizzleHorasExtraCategoria";
 import {
   crearConsultarCalendario, crearConsultarConfirmacionFeriado, crearConsultarConfirmacionesFeriado,
-  crearCorregirDiaCalendario, crearEliminarDiaCalendario, crearGuardarConfirmacionFeriado,
+  crearCorregirDiaCalendario, crearCorregirDiaCalendarioMcp, crearEliminarDiaCalendario,
+  crearEliminarDiaCalendarioMcp, crearGuardarConfirmacionFeriado,
   crearGuardarDiaCalendario, crearGuardarDiaCalendarioMcp,
 } from "@/application/liquidacion/CalendarioFeriados";
 import { DrizzleCalendarioFeriados } from "@/infrastructure/persistence/drizzle/DrizzleCalendarioFeriados";
@@ -142,7 +144,7 @@ import { crearConfigurarHorario } from "@/application/personal/ConfigurarHorario
 import { crearAgregarExcepcionHorario, crearQuitarExcepcionHorario } from "@/application/personal/GestionarExcepcionHorario";
 import { crearConsultarHorario } from "@/application/personal/ConsultarHorario";
 import { crearPrevisualizarJornadas, crearPrevisualizarDefinicion } from "@/application/personal/PrevisualizarJornadas";
-import { crearCargarHorasAdicionales } from "@/application/liquidacion/CargarHorasAdicionales";
+import { crearCargarHorasAdicionales, crearCargarHorasAdicionalesMcp } from "@/application/liquidacion/CargarHorasAdicionales";
 import { crearConsultarHorasAdicionales } from "@/application/liquidacion/ConsultarHorasAdicionales";
 import { crearCruceDeFalta } from "@/application/disciplina/CruceDeFalta";
 import { DrizzleRegistroHorasAdicionales } from "@/infrastructure/persistence/drizzle/DrizzleRegistroHorasAdicionales";
@@ -866,6 +868,23 @@ export function crearContenedor() {
           crearConsultarCalendario(new DrizzleCalendarioFeriados(obtenerDb()))(actor, desde, hasta),
         guardarDiaCalendarioMcp: (...args: Parameters<ReturnType<typeof crearGuardarDiaCalendarioMcp>>) =>
           crearGuardarDiaCalendarioMcp(new DrizzleCalendarioFeriados(obtenerDb()))(...args),
+        corregirDiaCalendarioMcp: (...args: Parameters<ReturnType<typeof crearCorregirDiaCalendarioMcp>>) =>
+          crearCorregirDiaCalendarioMcp(new DrizzleCalendarioFeriados(obtenerDb()))(...args),
+        eliminarDiaCalendarioMcp: (...args: Parameters<ReturnType<typeof crearEliminarDiaCalendarioMcp>>) =>
+          crearEliminarDiaCalendarioMcp(new DrizzleCalendarioFeriados(obtenerDb()))(...args),
+        guardarHorasMcp: (...args: Parameters<ReturnType<typeof crearGuardarHorasMcp>>) =>
+          crearGuardarHorasMcp(new DrizzleHorasTrabajadas(obtenerDb()))(...args),
+        guardarHorasAdicionalesMcp: (...args: Parameters<ReturnType<typeof crearCargarHorasAdicionalesMcp>>) =>
+          crearCargarHorasAdicionalesMcp(new DrizzleRegistroHorasAdicionales(obtenerDb()))(...args),
+        registrarFaltaMcp: (...args: Parameters<ReturnType<typeof crearRegistrarFaltaMcp>>) =>
+          crearRegistrarFaltaMcp(
+            new DrizzleRegistroFaltas(obtenerDb()),
+            () => new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Argentina/Buenos_Aires" }).format(new Date()),
+          )(...args),
+        revisarJustificacionMcp: (...args: Parameters<ReturnType<typeof crearRevisarJustificacionMcp>>) =>
+          crearRevisarJustificacionMcp(new DrizzleRegistroFaltas(obtenerDb()))(...args),
+        cancelarSolicitudVacacionesMcp: (...args: Parameters<ReturnType<typeof crearCancelarSolicitudVacacionesMcp>>) =>
+          crearCancelarSolicitudVacacionesMcp(new DrizzleSolicitudesVacaciones(obtenerDb()))(...args),
       };
     } catch {
       return null;

@@ -180,6 +180,45 @@ describe("crearServidorMcp (TK-85)", () => {
     }, { fecha: "2099-04-04", nombre: "Feriado de prueba", tipo: "FERIADO_NACIONAL" });
   });
 
+  it("publica las escrituras acotadas solo con escritura y delega una corrección", async () => {
+    const actor = unUsuario({
+      permisos: ["feriados:administrar", "horas:cargar", "faltas:registrar", "faltas:revisar", "vacaciones:solicitar"],
+    });
+    const corregir = vi.fn().mockResolvedValue({
+      id: 9, fecha: "2099-04-04", nombre: "Corregido", tipo: "DIA_NO_LABORABLE", repetida: false,
+    });
+    const { cliente: clienteConectado } = await conectar(actor, vi.fn().mockResolvedValue(DIAS), {
+      conexionId: "5",
+      puedeEscribir: true,
+      guardarDiaCalendarioMcp: vi.fn(),
+      corregirDiaCalendarioMcp: corregir,
+      eliminarDiaCalendarioMcp: vi.fn(),
+      guardarHorasMcp: vi.fn(),
+      guardarHorasAdicionalesMcp: vi.fn(),
+      registrarFaltaMcp: vi.fn(),
+      revisarJustificacionMcp: vi.fn(),
+      cancelarSolicitudVacacionesMcp: vi.fn(),
+    });
+    expect((await clienteConectado.listTools()).tools.map(({ name }) => name)).toEqual(
+      expect.arrayContaining([
+        "guardar_dia_calendario", "corregir_dia_calendario", "eliminar_dia_calendario",
+        "cargar_horas_trabajadas", "cargar_horas_adicionales", "registrar_falta",
+        "revisar_justificacion", "cancelar_solicitud_vacaciones",
+      ]),
+    );
+    const resultado = await clienteConectado.callTool({
+      name: "corregir_dia_calendario",
+      arguments: {
+        id: 9, nombre: "  Corregido  ", tipo: "DIA_NO_LABORABLE",
+        claveIdempotencia: "corregir-2099-04-04",
+      },
+    });
+    expect(resultado.isError).toBeUndefined();
+    expect(corregir).toHaveBeenCalledExactlyOnceWith(actor, expect.objectContaining({
+      conexionId: "5", claveIdempotencia: "corregir-2099-04-04",
+    }), 9, { nombre: "Corregido", tipo: "DIA_NO_LABORABLE" });
+  });
+
   it("con conexión de solo lectura no publica ni ejecuta guardar_dia_calendario", async () => {
     const actor = unUsuario({ permisos: ["feriados:administrar"] });
     const guardar = vi.fn();

@@ -71,11 +71,24 @@ export interface ResultadoGuardadoDiaMcp extends DiaCalendarioVista {
   readonly repetida: boolean;
 }
 
+export type ResultadoCorregidoDiaMcp = ResultadoGuardadoDiaMcp;
+
+export interface ResultadoEliminadoDiaMcp extends DiaCalendarioVista {
+  readonly eliminado: true;
+  readonly repetida: boolean;
+}
+
 export interface RegistroCalendarioFeriados {
   guardarDia(actor: ContextoUsuario, datos: DiaCalendarioNuevo): Promise<void>;
   guardarDiaMcp(
     actor: ContextoUsuario, sello: SelloEscrituraMcp, datos: DiaCalendarioNuevo,
   ): Promise<ResultadoGuardadoDiaMcp>;
+  corregirDiaMcp(
+    actor: ContextoUsuario, sello: SelloEscrituraMcp, id: number, datos: CorreccionDiaCalendario,
+  ): Promise<ResultadoCorregidoDiaMcp>;
+  eliminarDiaMcp(
+    actor: ContextoUsuario, sello: SelloEscrituraMcp, id: number,
+  ): Promise<ResultadoEliminadoDiaMcp>;
   corregirDia(actor: ContextoUsuario, id: number, datos: CorreccionDiaCalendario): Promise<void>;
   eliminarDia(actor: ContextoUsuario, id: number): Promise<void>;
   consultarCalendario(actor: ContextoUsuario, desde: string, hasta: string): Promise<readonly DiaCalendarioVista[]>;
@@ -112,6 +125,30 @@ export function crearGuardarDiaCalendarioMcp(
   ): Promise<ResultadoGuardadoDiaMcp> => {
     exigirPermiso(actor, "feriados:administrar");
     return registro.guardarDiaMcp(actor, sello, validarDiaCalendario(datos));
+  };
+}
+
+/** TK-89 · UC-75 por MCP: corrige con reclamo, negocio y auditoría en la tx. */
+export function crearCorregirDiaCalendarioMcp(
+  registro: Pick<RegistroCalendarioFeriados, "corregirDiaMcp">,
+) {
+  return async (
+    actor: ContextoUsuario, sello: SelloEscrituraMcp, id: number, datos: CorreccionDiaCalendario,
+  ): Promise<ResultadoCorregidoDiaMcp> => {
+    exigirPermiso(actor, "feriados:administrar");
+    return registro.corregirDiaMcp(actor, sello, id, validarCorreccionDiaCalendario(datos));
+  };
+}
+
+/** TK-89 · UC-75 por MCP: elimina el día sin confirmaciones, con reclamo atómico. */
+export function crearEliminarDiaCalendarioMcp(
+  registro: Pick<RegistroCalendarioFeriados, "eliminarDiaMcp">,
+) {
+  return async (
+    actor: ContextoUsuario, sello: SelloEscrituraMcp, id: number,
+  ): Promise<ResultadoEliminadoDiaMcp> => {
+    exigirPermiso(actor, "feriados:administrar");
+    return registro.eliminarDiaMcp(actor, sello, id);
   };
 }
 

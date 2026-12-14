@@ -154,7 +154,11 @@ export function crearRegistroEscrituraMcp(
         }
         const huellaPayload = huellaPayloadCanonico(herramienta.payloadCanonico(entradaTipada));
         sello = { conexionId: actorMcp.conexionId, claveIdempotencia, huellaPayload, correlacion };
-      } catch {
+      } catch (error) {
+        if (error instanceof DomainError) {
+          await auditarBestEffort(auditar, herramienta.nombre, error.codigo, correlacion);
+          return errorDeHerramienta(error.codigo);
+        }
         await auditarBestEffort(auditar, herramienta.nombre, RESULTADO_ERROR_INTERNO, correlacion);
         return errorDeHerramienta(ERROR_INTERNO);
       }
