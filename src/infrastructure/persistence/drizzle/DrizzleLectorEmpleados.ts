@@ -20,6 +20,9 @@ export class DrizzleLectorEmpleados {
           regimen_laboral as "regimenLaboral",
           forma_pago as "formaPago", porcentaje_mt::double precision as "porcentajeMt",
           servicio_validado as "servicioValidado",
+          registracion_estado as "registracionEstado",
+          registracion_constancia as "registracionConstancia",
+          fin_prueba::text as "finPrueba", antiguedad_reconocida_dias as "antiguedadReconocidaDias",
           fecha_ingreso::text as "fechaIngreso", fecha_egreso::text as "fechaEgreso"
         from private.consultar_legajo(${id}::bigint)
       `);

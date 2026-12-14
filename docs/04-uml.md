@@ -116,6 +116,10 @@ Admin tiene todos los permisos **de su empresa**. El perfil se asigna por membre
 | UC-94 | Exportar la liquidación del período para el estudio | RRHH, Admin | `conciliacion:exportar` |
 | UC-95 | Importar los resultados del estudio | RRHH, Admin | `conciliacion:importar` |
 | UC-96 | Consultar la conciliación y registrar rectificativas | RRHH, Admin | `conciliacion:exportar` / `conciliacion:importar` |
+| UC-97 | Registrar el reingreso de un legajo egresado | RRHH, Admin | `personal:escribir` |
+| UC-98 | Guardar la constancia de registración ante ARCA | RRHH, Admin | `personal:escribir` |
+| UC-99 | Registrar la entrega de certificados del egreso | RRHH, Admin | `personal:escribir` |
+| UC-100 | Consultar pendientes de registración y de certificados | RRHH, Admin | `personal:escribir` |
 | UC-74 | Liquidar horas extra en la planilla | RRHH | `planilla:generar` |
 
 UC-47 a UC-52 (TK-19) manejan entregas, equipos, depósitos y renovaciones separados de los datos personales (RN-EQU-01 a RN-EQU-12). Solo Admin y RRHH operan; un jefe solo consulta sus unidades y un empleado solo su legajo. Finanzas no accede por tener `personal:leer`. La constancia de entrega de ropa/EPP (Resolución SRT 299/2011) puede enlazarse a un documento del legajo; el circuito formal con Higiene y Seguridad se acuerda antes de producción.

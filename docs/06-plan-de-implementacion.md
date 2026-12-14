@@ -585,6 +585,17 @@ Depende de: TK-70 (cumplida). Cubre RN-CON-01 a 04 · UC-94/95/96 (ADR 0032). Co
 
 El layout oficial de ARCA (F.931/Libro de Sueldos Digital) se adopta como adaptador cuando el estudio lo confirme; este registro ya guarda constancias y diferencias por línea.
 
+### TK-77 · Altas, bajas, reingresos y certificados del legajo (issue #77)
+
+Depende de: TK-70 (cumplida). Cubre RN-LEG-01 a 06 · UC-97 a 100 (ADR 0033). Contraste contra los arts. 18, 52, 80 y 92 bis de la LCT (texto actualizado): el reingreso no tenía representación y la antigüedad anterior se perdía; no había registro de registración, fin de prueba ni entrega de certificados.
+
+- [x] Historial de vínculos por legajo (alta, baja y reingreso sobre el mismo legajo) con antigüedad reconocida calculada según el límite de 2 años del art. 18, sin sustituir la fecha de ingreso vigente.
+- [x] Reingreso con unidad/categoría nuevas y sin nuevo período de prueba; fin de prueba visible en el legajo (6 meses base).
+- [x] Registración ante ARCA pendiente/registrada con constancia y fecha; sin constancia el alta queda en la lista de pendientes.
+- [x] Entrega de certificados del egreso con canal, evidencia y vencimiento a 45 días hábiles (art. 80), sin reactivar permisos del egresado.
+- [x] Lista de pendientes para RRHH (altas sin registrar y certificados por vencer/vencidos) con plazos.
+- [x] Verificado con pgTAP (reingreso dentro y fuera del límite de 2 años, prueba no repetida, constancia y certificados) y `npm run check`; la baja y los equipos existentes se reutilizan.
+
 ## 5. Lo que queda fuera de este plan
 
 Siguen fuera del alcance de la primera versión: SAC, horas extras, feriados, exportaciones impositivas, y los módulos del prompt que no existen en este sistema. (Más de una empresa dejó de estar fuera de alcance con TK-39; las licencias entraron con TK-73.)

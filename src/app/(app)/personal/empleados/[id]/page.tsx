@@ -13,6 +13,11 @@ import type { EventoLegajo } from "@/application/personal/ConsultarLegajo";
 import type { HorarioLegajoVista } from "@/application/personal/ConsultarHorario";
 import type { EntregasLegajoVista } from "@/application/entregas/ConsultarEntregas";
 import { textoDeISO } from "@/components/entregas/fechas";
+import { Alerta } from "@/components/ui/alerta";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { guardarConstancia, registrarCertificado } from "./vinculo/acciones";
 
 export const metadata = { title: "Legajo" };
 
@@ -40,7 +45,7 @@ export default async function LegajoPage({ params, searchParams }: PageProps<"/p
   const { id: valor } = await params;
   const id = Number(valor);
   if (!/^[1-9]\d*$/.test(valor) || !Number.isSafeInteger(id)) notFound();
-  const { vista: solicitada } = await searchParams;
+  const { vista: solicitada, errorVinculo } = await searchParams;
   const vista = vistas.find(({ clave }) => clave === solicitada)?.clave ?? "resumen";
   const esVistaDisciplina = vista === "faltas" || vista === "sanciones";
   const puedeLeerDisciplina = actor.permisos.has("disciplina:leer");
@@ -74,6 +79,15 @@ export default async function LegajoPage({ params, searchParams }: PageProps<"/p
     ["Régimen laboral", legajo.regimenLaboral ?? "Sin asignación laboral validada"] as const,
     ["Ingreso", <Fecha key="ingreso" valor={legajo.fechaIngreso} />],
     ["Egreso", legajo.fechaEgreso ? <Fecha key="egreso" valor={legajo.fechaEgreso} /> : "—"],
+    ...(vista === "datos" ? [
+      ["Registración ARCA", legajo.registracionEstado === "REGISTRADA"
+        ? `Registrada${legajo.registracionConstancia ? ` · ${legajo.registracionConstancia}` : ""}`
+        : "Pendiente"] as const,
+      ...(legajo.finPrueba ? [["Fin del período de prueba", <Fecha key="finPrueba" valor={legajo.finPrueba} />] as const] : []),
+      ...(legajo.antiguedadReconocidaDias > 0
+        ? [["Antigüedad reconocida (vínculos anteriores)", `${legajo.antiguedadReconocidaDias} días`] as const]
+        : []),
+    ] : []),
   ] as const;
   return (
     <section className="mx-auto max-w-5xl space-y-6">
@@ -123,6 +137,56 @@ export default async function LegajoPage({ params, searchParams }: PageProps<"/p
             <> <Link href={`${ruta}/asignacion-laboral`} className="text-purple underline">Registrar validación</Link></>
           )}
         </p>
+      )}
+      {typeof errorVinculo === "string" && <Alerta>{errorVinculo}</Alerta>}
+      {!legajo.fechaEgreso && legajo.registracionEstado === "PENDIENTE" && actor.permisos.has("personal:escribir") && (
+        <form action={guardarConstancia.bind(null, id)} className="flex flex-wrap items-end gap-2 rounded-lg border border-border bg-surface p-4">
+          <div className="min-w-56 flex-1 space-y-1">
+            <Label htmlFor="constancia-registracion">Constancia de registración ante ARCA</Label>
+            <Input id="constancia-registracion" name="constancia" type="text" placeholder="N.º de constancia o trámite" className="min-h-11" />
+          </div>
+          <Button type="submit" variant="outline" className="min-h-11">Marcar registrada</Button>
+        </form>
+      )}
+      {legajo.fechaEgreso && actor.permisos.has("personal:escribir") && (
+        <>
+          <p className="text-sm">
+            <Link href={`${ruta}/reingreso`} className="inline-flex min-h-11 items-center text-purple underline">
+              Registrar reingreso
+            </Link>
+          </p>
+          <form action={registrarCertificado.bind(null, id)} className="space-y-3 rounded-lg border border-border bg-surface p-4">
+            <p className="text-sm font-medium text-text">Entrega de certificados del egreso (art. 80)</p>
+            <div className="grid gap-3 sm:grid-cols-4">
+              <div className="space-y-1">
+                <Label htmlFor="cert-tipo">Tipo</Label>
+                <select id="cert-tipo" name="tipo" className="min-h-11 w-full rounded-sm border border-border-control bg-surface px-3 text-sm" defaultValue="COMPLETO">
+                  <option value="COMPLETO">Completo</option>
+                  <option value="TRABAJO">Trabajo</option>
+                  <option value="SEGURIDAD_SOCIAL">Seguridad social</option>
+                  <option value="CAPACITACIONES">Capacitaciones</option>
+                </select>
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="cert-canal">Canal</Label>
+                <select id="cert-canal" name="canal" className="min-h-11 w-full rounded-sm border border-border-control bg-surface px-3 text-sm" defaultValue="FISICO_SEDE">
+                  <option value="FISICO_SEDE">Físico en sede</option>
+                  <option value="DIGITAL">Digital fehaciente</option>
+                  <option value="ARCA_WEB">Sitio de ARCA</option>
+                </select>
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="cert-fecha">Fecha de entrega</Label>
+                <Input id="cert-fecha" name="fechaEntrega" type="date" required className="min-h-11" />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="cert-evidencia">Evidencia (opcional)</Label>
+                <Input id="cert-evidencia" name="evidencia" type="text" className="min-h-11" placeholder="N.º de constancia o acuse" />
+              </div>
+            </div>
+            <Button type="submit" variant="outline" className="min-h-11">Registrar entrega</Button>
+          </form>
+        </>
       )}
       <nav aria-label="Secciones del legajo" className="border-b">
         <ul className="flex flex-wrap gap-2">

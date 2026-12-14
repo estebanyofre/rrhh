@@ -45,6 +45,7 @@ export default defineConfig({
     "./src/infrastructure/persistence/drizzle/schema/recibos.ts",
     "./src/infrastructure/persistence/drizzle/schema/serviciosIndependientes.ts",
     "./src/infrastructure/persistence/drizzle/schema/conciliacion.ts",
+    "./src/infrastructure/persistence/drizzle/schema/vinculoLaboral.ts",
   ],
   out: "./supabase/migrations",
   migrations: { prefix: "supabase" },

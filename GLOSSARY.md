@@ -360,6 +360,26 @@ _Avoid_: Ajuste de línea (es la corrección previa al pago), re-liquidación.
 Dato de un período que RRHH prepara para que el estudio liquide oficialmente: la exportación versionada de la planilla con sus conceptos en centavos.
 _Avoid_: Liquidación oficial (la hace el estudio), archivo suelto.
 
+**Vínculo laboral**:
+Tramo de trabajo de un legajo, del ingreso al egreso. El historial de vínculos permite computar la antigüedad reconocida en un reingreso sin inventar fechas.
+_Avoid_: Contrato (es el acuerdo), relación laboral vigente (es el vínculo abierto).
+
+**Reingreso**:
+Nueva contratación de una persona que ya trabajó en la misma empresa y cuyo legajo conserva su historia. Dentro de los 2 años del cese, el tiempo anterior computa como antigüedad; vencido ese plazo, no.
+_Avoid_: Alta nueva (crearía un segundo legajo), reactivación automática de permisos.
+
+**Antigüedad reconocida**:
+Días efectivamente trabajados en vínculos anteriores que la ley computa a favor del trabajador reingresado. Se suma por separado, sin cambiar la fecha de ingreso vigente.
+_Avoid_: Fecha de ingreso original (es otro dato), retroactividad.
+
+**Período de prueba**:
+Plazo inicial (6 meses base) durante el cual cualquiera de las partes puede extinguir sin causa ni indemnización, con aportes y derechos vigentes. Con el mismo trabajador y empleador no se repite.
+_Avoid_: Período de adaptación sin derechos, plazo de prueba renovable.
+
+**Certificado de egreso**:
+Constancia de los datos de la relación, las funciones, las capacitaciones y los aportes, que el empleador entrega dentro de los 45 días hábiles del cese, en sede, por canal digital fehaciente o desde el sitio de ARCA.
+_Avoid_: Recibo de haberes, certificado médico.
+
 ## Disciplina
 
 **Falta**:

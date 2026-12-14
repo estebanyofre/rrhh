@@ -1071,6 +1071,19 @@ Operaciones del módulo: registrar la validación (UC-92, `personal:escribir`), 
 
 Operaciones del módulo: exportar para el estudio (UC-94, `conciliacion:exportar`), importar resultados (UC-95, `conciliacion:importar`), consultar el resumen de conciliación (UC-96, `conciliacion:exportar` o `conciliacion:importar`) y registrar rectificativas (UC-96, `conciliacion:importar`).
 
+### Reglas del vínculo y el legajo (TK-77, ADR 0033)
+
+| Regla | Texto | Dónde rige |
+|---|---|---|
+| RN-LEG-01 | Cada legajo tiene un historial de vínculos (desde/hasta por tramo trabajado). La antigüedad reconocida suma los días de los vínculos cerrados solo si el reingreso ocurre dentro de los 2 años del último cese (art. 18, texto actualizado); vencido ese plazo no computa. La fecha de ingreso vigente no se sustituye por la antigüedad. | Dominio, Base |
+| RN-LEG-02 | El período de prueba base es de 6 meses desde el ingreso (art. 92 bis, ampliable por convenio) y su fin queda registrado en el legajo. El reingreso con el mismo empleador no abre un período de prueba nuevo. | Dominio, Base |
+| RN-LEG-03 | Toda alta nace `PENDIENTE` de registración ante ARCA (art. 52); RRHH guarda la constancia (`REGISTRADA` con número y fecha). Sin constancia, el alta figura en la lista de pendientes. | Caso de uso, Base |
+| RN-LEG-04 | El reingreso reactiva el mismo legajo (nunca se crea otro ni se borra el anterior): exige fecha posterior al egreso, unidad y categoría vigentes, cierra la membresía operativa anterior sin reactivarla y abre un vínculo nuevo. | Caso de uso, Base |
+| RN-LEG-05 | Los certificados del egreso (trabajo, seguridad social, capacitaciones o completo) se entregan dentro de los 45 días hábiles del cese (art. 80), por sede, canal digital fehaciente o sitio de ARCA, con evidencia registrada. La entrega posterior a la baja no reactiva permisos operativos. | Caso de uso, Base |
+| RN-LEG-06 | RRHH tiene una lista de pendientes con plazos: altas sin registrar (con su fin de prueba) y certificados sin entregar (con vencimiento y días hábiles restantes o de mora). | Caso de uso, Base |
+
+Operaciones del módulo: registrar el reingreso (UC-97, `personal:escribir`), guardar la constancia de registración (UC-98, `personal:escribir`), registrar la entrega de certificados (UC-99, `personal:escribir`) y consultar los pendientes del legajo (UC-100, `personal:escribir`).
+
 ## 9. Indicadores
 
 No tiene agregados. Son definiciones de lectura que la base calcula. Las vistas están en `03-der.md`.

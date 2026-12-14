@@ -215,6 +215,8 @@ it("UC-30/UC-31 · RN-LIQ-08/15/19/21/22 · RN-FAL-10: genera, edita y regenera 
         await tx`delete from public.exportaciones_estudio where periodo_id in (select id from public.periodos_liquidacion where empresa_id = ${empresa.id})`;
         await tx`delete from public.periodos_liquidacion where empresa_id = ${empresa.id}`;
         await tx`delete from public.faltas where empleado_id in (select id from public.empleados where dni = ${dni})`;
+        await tx`delete from public.certificados_entregados where empleado_id in (select id from public.empleados where dni = ${dni})`;
+        await tx`delete from public.vinculos_empleado where empleado_id in (select id from public.empleados where dni = ${dni})`;
         await tx`delete from public.pagos_servicio_independiente where empresa_id = ${empresa.id}`;
         await tx`delete from public.validaciones_servicio_independiente where empleado_id in (select id from public.empleados where dni = ${dni})`;
         await tx`delete from public.solicitudes_licencia where empleado_id in (select id from public.empleados where dni = ${dni})`;
@@ -487,6 +489,8 @@ it("TK-67 · UC-30 · RN-LIQ-26: las horas extra entran al bruto y el detalle fa
         await tx`delete from public.exportaciones_estudio where periodo_id in (select id from public.periodos_liquidacion where empresa_id = ${empresa.id})`;
         await tx`delete from public.cargas_horarias where empleado_id in (select id from public.empleados where dni in (${dni}, ${dni2}, ${dni3}, ${dni4}))`;
         await tx`delete from public.pagos_servicio_independiente where empresa_id = ${empresa.id}`;
+        await tx`delete from public.certificados_entregados where empleado_id in (select id from public.empleados where dni in (${dni}, ${dni2}, ${dni3}, ${dni4}))`;
+        await tx`delete from public.vinculos_empleado where empleado_id in (select id from public.empleados where dni in (${dni}, ${dni2}, ${dni3}, ${dni4}))`;
         await tx`delete from public.validaciones_servicio_independiente where empleado_id in (select id from public.empleados where dni in (${dni}, ${dni2}, ${dni3}, ${dni4}))`;
         await tx`delete from public.solicitudes_licencia where empleado_id in (select id from public.empleados where dni in (${dni}, ${dni2}, ${dni3}, ${dni4}))`;
         await tx`delete from public.periodos_liquidacion where empresa_id = ${empresa.id}`;

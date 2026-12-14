@@ -20,6 +20,7 @@ export type IconoNavegacion =
   | "configLicencias"
   | "recibosEmitir"
   | "servicios"
+  | "pendientes"
   | "conceptos"
   | "horas"
   | "horasAdicionales"
@@ -69,6 +70,7 @@ const MENU: readonly GrupoNavegacion[] = [
     titulo: "Personal",
     entradas: [
       { href: "/personal/empleados", etiqueta: "Empleados", icono: "empleados", permiso: "personal:leer" },
+      { href: "/personal/pendientes", etiqueta: "Pendientes", icono: "pendientes", permiso: "personal:escribir" },
       { href: "/personal/categorias", etiqueta: "Categorías", icono: "categorias", permiso: "categorias:administrar" },
       { href: "/equipos/depositos", etiqueta: "Depósitos", icono: "depositos", permiso: "equipos:leer" },
       { href: "/equipos/articulos", etiqueta: "Artículos y equipos", icono: "articulos", permiso: "equipos:leer" },

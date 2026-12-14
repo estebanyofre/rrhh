@@ -348,6 +348,10 @@ describe("registrarLecturasPersonalHorasMcp (TK-89)", () => {
       formaPago: null,
       porcentajeMt: null,
       servicioValidado: false,
+      registracionEstado: "PENDIENTE",
+      registracionConstancia: null,
+      finPrueba: null,
+      antiguedadReconocidaDias: 0,
       historia: [{
         id: "unidad-1", tipo: "UNIDAD", nombre: "Planta", desde: "2024-02-01", hasta: null,
       }],
