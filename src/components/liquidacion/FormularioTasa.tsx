@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { Alerta } from "@/components/ui/alerta";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { MonthPicker } from "@/components/ui/MonthPicker";
 import { Label } from "@/components/ui/label";
 
 export interface EstadoTasa {
@@ -26,7 +27,7 @@ export function FormularioTasa({ conceptoId, accion }: {
       </div>
       <div className="space-y-1">
         <Label htmlFor={`vigencia-${conceptoId}`}>Vigente desde</Label>
-        <Input id={`vigencia-${conceptoId}`} name="vigencia" type="month" required className="min-h-11" />
+        <MonthPicker id={`vigencia-${conceptoId}`} name="vigencia" required className="min-h-11" />
       </div>
       <Button type="submit" variant="outline" disabled={pendiente} className="min-h-11">
         {pendiente ? "Cargando…" : "Cargar tasa"}

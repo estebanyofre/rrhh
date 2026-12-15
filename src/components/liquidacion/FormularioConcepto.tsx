@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { Alerta } from "@/components/ui/alerta";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { MonthPicker } from "@/components/ui/MonthPicker";
 import { Label } from "@/components/ui/label";
 
 export interface EstadoConcepto {
@@ -135,7 +136,7 @@ export function FormularioConcepto({ accion, empleadoInicial }: {
           </div>
           <div className="space-y-1">
             <Label htmlFor="concepto-vigencia">Rige desde (mes)</Label>
-            <Input id="concepto-vigencia" name="vigencia" type="month" required
+            <MonthPicker id="concepto-vigencia" name="vigencia" required
               aria-invalid={Boolean(errores.vigencia)} className="min-h-11" />
             <ErrorCampo errores={errores} campo="vigencia" />
           </div>

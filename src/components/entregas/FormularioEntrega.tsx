@@ -6,6 +6,7 @@ import type { OpcionesEntrega } from "@/application/entregas/ConsultarEntregas";
 import { Alerta } from "@/components/ui/alerta";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DatePicker } from "@/components/ui/DatePicker";
 import { Label } from "@/components/ui/label";
 import { fechaISOdeTexto, sumarMesesTexto, textoDeISO } from "./fechas";
 
@@ -102,7 +103,7 @@ export function FormularioEntrega({ accion, opciones, claveIdempotencia, fechaHo
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1">
             <Label htmlFor="entrega-fecha">Fecha</Label>
-            <Input id="entrega-fecha" name="fecha" type="date" required value={fecha} onChange={(e) => setFecha(e.target.value)}
+            <DatePicker id="entrega-fecha" name="fecha" required value={fecha} onChange={setFecha}
               className="min-h-12 text-base" />
           </div>
           <div className="space-y-1">

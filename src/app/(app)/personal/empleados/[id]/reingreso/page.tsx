@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { SinPermiso } from "@/components/acceso/SinPermiso";
 import { Button } from "@/components/ui/button";
 import { EncabezadoListado } from "@/components/ui/encabezado-listado";
-import { Input } from "@/components/ui/input";
+import { DatePicker } from "@/components/ui/DatePicker";
 import { Label } from "@/components/ui/label";
 import { idDe } from "@/domain/shared/Ids";
 import { crearContenedor } from "@/lib/container";
@@ -36,7 +36,7 @@ export default async function ReingresoPage({ params }: { params: Promise<{ id: 
         <div className="grid gap-4 sm:grid-cols-3">
           <div className="space-y-1">
             <Label htmlFor="reingreso-fecha">Fecha de reingreso</Label>
-            <Input id="reingreso-fecha" name="fechaReingreso" type="date" required min={legajo.fechaEgreso} className="min-h-11" />
+            <DatePicker id="reingreso-fecha" name="fechaReingreso" required min={legajo.fechaEgreso} className="min-h-11" />
           </div>
           <div className="space-y-1">
             <Label htmlFor="reingreso-unidad">Unidad de negocio</Label>

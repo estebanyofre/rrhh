@@ -4,6 +4,7 @@ import { useActionState, useId } from "react";
 import { Alerta } from "@/components/ui/alerta";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DatePicker } from "@/components/ui/DatePicker";
 import { Label } from "@/components/ui/label";
 
 export interface EstadoIncidenciaPresentismo {
@@ -42,7 +43,7 @@ export function FormularioIncidenciaPresentismo({ empleadoId, accion }: {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="space-y-1">
           <Label htmlFor={campo("fecha")}>Fecha</Label>
-          <Input id={campo("fecha")} name="fecha" type="date" required
+          <DatePicker id={campo("fecha")} name="fecha" required
             aria-invalid={Boolean(errores.fecha)} className="min-h-11" />
           {errores.fecha && <p role="alert" className="text-xs font-medium text-coral-strong">{errores.fecha}</p>}
         </div>

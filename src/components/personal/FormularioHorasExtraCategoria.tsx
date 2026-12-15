@@ -5,6 +5,7 @@ import { useActionState } from "react";
 import { Alerta } from "@/components/ui/alerta";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DatePicker } from "@/components/ui/DatePicker";
 import { Label } from "@/components/ui/label";
 import type { HorasExtraCategoriaVista } from "@/application/liquidacion/GestionarHorasExtraCategoria";
 
@@ -80,7 +81,7 @@ export function FormularioHorasExtraCategoria({ accion, modalidadCategoria, canc
           )}
           <div className="space-y-1">
             <Label htmlFor="horas-extra-vigencia">Rige desde</Label>
-            <Input id="horas-extra-vigencia" name="vigenteDesde" type="date" required
+            <DatePicker id="horas-extra-vigencia" name="vigenteDesde" required
               defaultValue={estado.datos?.vigenteDesde} className="min-h-12 text-base" />
             <p className="text-sm text-text-2">La configuración anterior cierra el día previo a esta fecha y queda en el historial.</p>
           </div>

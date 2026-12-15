@@ -81,7 +81,8 @@ it("TK-85: RRHH ve sus conexiones, el endpoint configurado y el alta con solo fe
   expect(screen.getByLabelText(/Nombre de la conexión/)).toBeInTheDocument();
   expect(screen.getByLabelText(/Integración/)).toBeInTheDocument();
   const vencimiento = screen.getByLabelText(/Vencimiento \(opcional\)/);
-  expect(vencimiento).toHaveAttribute("type", "date");
+  expect(vencimiento).toHaveAttribute("type", "text");
+  expect(vencimiento).toHaveAttribute("placeholder", "DD/MM/AAAA");
   expect(screen.getByText(/personal:leer/)).toBeInTheDocument();
   expect(screen.getByLabelText(/Habilitar escritura/)).not.toBeChecked();
   expect(screen.getByRole("button", { name: /Rotar clave/ })).toBeInTheDocument();

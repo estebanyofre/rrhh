@@ -3,6 +3,7 @@
 import { useActionState, useId, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { DatePicker } from "@/components/ui/DatePicker";
 
 export function ConfirmacionPagoPlanilla({ accion, periodoId }: {
   accion: (estado: string, form: FormData) => Promise<string>;
@@ -21,7 +22,7 @@ export function ConfirmacionPagoPlanilla({ accion, periodoId }: {
         <form action={enviar} className="mt-4 space-y-3">
           <input type="hidden" name="periodoId" value={periodoId} />
           <Label htmlFor={id}>Fecha de pago</Label>
-          <input id={id} name="fechaPago" type="date" required className="block w-full rounded border border-border-control bg-surface p-2" />
+          <DatePicker id={id} name="fechaPago" required className="block w-full rounded border border-border-control bg-surface p-2" />
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           <div className="flex flex-wrap gap-2">
             <Button type="button" variant="outline" autoFocus onClick={() => modal.current?.close()}>Cancelar</Button>

@@ -16,6 +16,7 @@ import { textoDeISO } from "@/components/entregas/fechas";
 import { Alerta } from "@/components/ui/alerta";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DatePicker } from "@/components/ui/DatePicker";
 import { Label } from "@/components/ui/label";
 import { guardarConstancia, registrarCertificado } from "./vinculo/acciones";
 
@@ -177,7 +178,7 @@ export default async function LegajoPage({ params, searchParams }: PageProps<"/p
               </div>
               <div className="space-y-1">
                 <Label htmlFor="cert-fecha">Fecha de entrega</Label>
-                <Input id="cert-fecha" name="fechaEntrega" type="date" required className="min-h-11" />
+                <DatePicker id="cert-fecha" name="fechaEntrega" required className="min-h-11" />
               </div>
               <div className="space-y-1">
                 <Label htmlFor="cert-evidencia">Evidencia (opcional)</Label>

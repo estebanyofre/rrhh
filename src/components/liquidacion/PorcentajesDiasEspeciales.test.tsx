@@ -73,6 +73,6 @@ it("TK-103 · UC-101: el formulario manda caso, porcentaje, vigente desde DD/MM/
   const datos = accion.mock.calls[0]![1] as FormData;
   expect(datos.get("caso")).toBe("NO_LABORABLE_NO_TRABAJADO");
   expect(datos.get("porcentaje")).toBe("12,5");
-  expect(datos.get("vigencia")).toBe("01/01/2027");
+  expect(datos.get("vigencia")).toBe("2027-01-01");
   expect(datos.get("motivo")).toBe("Validado por el contador");
 });

@@ -4,6 +4,7 @@ import { useActionState, useEffect, useState } from "react";
 import { Alerta } from "@/components/ui/alerta";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DatePicker } from "@/components/ui/DatePicker";
 import { Label } from "@/components/ui/label";
 
 export interface EstadoSolicitud {
@@ -79,13 +80,13 @@ export function FormularioSolicitud({ empleadoId, saldos, accion, consultarCober
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1">
           <Label htmlFor="solicitud-desde">Desde</Label>
-          <Input id="solicitud-desde" name="desde" type="date" required value={desde}
-            onChange={(evento) => setDesde(evento.target.value)} className="min-h-11" />
+          <DatePicker id="solicitud-desde" name="desde" required value={desde}
+            onChange={setDesde} className="min-h-11" />
         </div>
         <div className="space-y-1">
           <Label htmlFor="solicitud-hasta">Hasta</Label>
-          <Input id="solicitud-hasta" name="hasta" type="date" required value={hasta}
-            onChange={(evento) => setHasta(evento.target.value)} className="min-h-11" />
+          <DatePicker id="solicitud-hasta" name="hasta" required value={hasta}
+            onChange={setHasta} className="min-h-11" />
         </div>
       </div>
       <div className="space-y-1">

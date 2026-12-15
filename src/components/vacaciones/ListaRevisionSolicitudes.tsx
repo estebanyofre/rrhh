@@ -8,6 +8,7 @@ import { BotonConfirmacion } from "@/components/ui/boton-confirmacion";
 import { Alerta } from "@/components/ui/alerta";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DatePicker } from "@/components/ui/DatePicker";
 import { Label } from "@/components/ui/label";
 import { AccionesFila } from "@/components/ui/acciones-fila";
 
@@ -177,7 +178,7 @@ function DialogoAprobar({ solicitud, aprobar, alCerrar }: {
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1">
             <Label htmlFor="aviso-fecha">Aviso del inicio: fecha</Label>
-            <Input id="aviso-fecha" name="avisoFecha" type="date" required defaultValue={hoyISO()} className="min-h-11" />
+            <DatePicker id="aviso-fecha" name="avisoFecha" required defaultValue={hoyISO()} className="min-h-11" />
           </div>
           <div className="space-y-1">
             <Label htmlFor="aviso-medio">Aviso del inicio: medio</Label>

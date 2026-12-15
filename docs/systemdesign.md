@@ -870,6 +870,7 @@ Crear componentes reutilizables para toda la aplicación.
 - Select.
 - MultiSelect.
 - DatePicker.
+- MonthPicker.
 - DateRangePicker.
 - Checkbox.
 - Radio.

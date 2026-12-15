@@ -4,7 +4,7 @@
 
 Esta referencia describe las opciones implementadas. Las acciones pueden no aparecer por permisos, empresa, alcance, estado o falta de datos. Las opciones de listas dependen de la configuración de la empresa; elegí un valor ofrecido, no escribas un identificador. Las comprobaciones de la pantalla no reemplazan las validaciones al guardar: si aparece un error, leelo y corregí el dato indicado.
 
-**Convenciones:** las fechas son `DD/MM/AAAA`, por ejemplo `05/04/2026`; las horas se ingresan `HH:MM`. Un campo marcado opcional puede dejarse vacío. En ejemplos se usan datos ficticios. Los botones de guardar se deshabilitan o indican «Guardando…» mientras se procesa; esperá la confirmación antes de repetir. Un enlace **Cancelar** vuelve sin enviar el formulario.
+**Convenciones:** las fechas son `DD/MM/AAAA`, por ejemplo `05/04/2026`, y se escriben con máscara o se eligen del calendario en español; los meses y años se eligen como «Marzo 2027»; las horas se ingresan `HH:MM`. Un campo marcado opcional puede dejarse vacío. En ejemplos se usan datos ficticios. Los botones de guardar se deshabilitan o indican «Guardando…» mientras se procesa; esperá la confirmación antes de repetir. Un enlace **Cancelar** vuelve sin enviar el formulario.
 
 ## Acceso y empresa activa
 

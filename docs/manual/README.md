@@ -66,7 +66,7 @@ Si tenés más de una membresía, elegí la empresa en la que vas a trabajar. De
 - **Listados:** buscá o filtrá para encontrar registros. Abrí el nombre o la acción de detalle para ver más información; limpiá los filtros si no aparecen resultados.
 - **Formularios:** completá los campos y revisá los mensajes junto a ellos. Guardar aplica los cambios; Cancelar vuelve sin guardarlos.
 - **Confirmaciones:** leé las consecuencias antes de confirmar una baja, anulación o pago.
-- Las fechas se muestran y se ingresan como **DD/MM/AAAA**, por ejemplo `05/04/2026`.
+- Las fechas se muestran y se ingresan como **DD/MM/AAAA**, por ejemplo `05/04/2026`: podés escribirlas con la máscara o elegirlas del calendario en español. Los meses y años se eligen como «Marzo 2027».
 
 ### Sin permiso (`/sin-permiso`)
 

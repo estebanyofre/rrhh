@@ -10,6 +10,7 @@ import type { DetalleHorasEmpleado } from "@/application/liquidacion/HorasTrabaj
 import { Alerta } from "@/components/ui/alerta";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { MonthPicker } from "@/components/ui/MonthPicker";
 import { Label } from "@/components/ui/label";
 
 /**
@@ -106,10 +107,10 @@ export function HorasPeriodo({
       <form method="get" className="flex flex-wrap items-end gap-3 rounded-lg border border-border bg-surface p-4">
         <div className="space-y-1">
           <Label htmlFor="horas-periodo">Período</Label>
-          <input id="horas-periodo" name="periodo" type="month"
+          <MonthPicker id="horas-periodo" name="periodo"
             value={`${anio}-${String(mes).padStart(2, "0")}`}
-            onChange={(evento) => {
-              const [nuevoAnio, nuevoMes] = evento.target.value.split("-").map(Number);
+            onChange={(valor) => {
+              const [nuevoAnio, nuevoMes] = valor.split("-").map(Number);
               if (nuevoAnio && nuevoMes) {
                 setAnio(nuevoAnio); setMes(nuevoMes);
                 if (empleado) pedirDetalle(empleado, nuevoAnio, nuevoMes);

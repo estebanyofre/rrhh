@@ -2,7 +2,7 @@ import { SinPermiso } from "@/components/acceso/SinPermiso";
 import { BuscadorEmpleado } from "@/components/personal/BuscadorEmpleado";
 import { Button } from "@/components/ui/button";
 import { EncabezadoListado } from "@/components/ui/encabezado-listado";
-import { Input } from "@/components/ui/input";
+import { DatePicker } from "@/components/ui/DatePicker";
 import { Label } from "@/components/ui/label";
 import { FormularioLicencia } from "@/components/licencias/FormularioLicencia";
 import { ListaLicencias } from "@/components/licencias/ListaLicencias";
@@ -126,11 +126,11 @@ export default async function SolicitudesLicenciasPage({ searchParams }: { searc
           <form method="get" className="flex flex-wrap items-end gap-3 rounded-lg border border-border bg-surface p-4">
             <div className="space-y-1">
               <Label htmlFor="novedad-desde">Desde</Label>
-              <Input id="novedad-desde" name="novedadDesde" type="date" required defaultValue={novedadDesde} className="min-h-11" />
+              <DatePicker id="novedad-desde" name="novedadDesde" required defaultValue={novedadDesde} className="min-h-11" />
             </div>
             <div className="space-y-1">
               <Label htmlFor="novedad-hasta">Hasta</Label>
-              <Input id="novedad-hasta" name="novedadHasta" type="date" required defaultValue={novedadHasta} className="min-h-11" />
+              <DatePicker id="novedad-hasta" name="novedadHasta" required defaultValue={novedadHasta} className="min-h-11" />
             </div>
             <Button type="submit" variant="outline" className="min-h-11">Consultar</Button>
           </form>

@@ -5,6 +5,7 @@ import type { TipoLicenciaVista } from "@/application/licencias/GestionarTiposLi
 import { Alerta } from "@/components/ui/alerta";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DatePicker } from "@/components/ui/DatePicker";
 import { Label } from "@/components/ui/label";
 
 export interface EstadoSolicitudLicencia {
@@ -41,11 +42,11 @@ export function FormularioLicencia({ tipos, empleadoId, accion }: Props) {
         </div>
         <div className="space-y-1">
           <Label htmlFor="licencia-desde">Desde</Label>
-          <Input id="licencia-desde" name="desde" type="date" required className="min-h-11" />
+          <DatePicker id="licencia-desde" name="desde" required className="min-h-11" />
         </div>
         <div className="space-y-1">
           <Label htmlFor="licencia-hasta">Hasta</Label>
-          <Input id="licencia-hasta" name="hasta" type="date" required className="min-h-11" />
+          <DatePicker id="licencia-hasta" name="hasta" required className="min-h-11" />
         </div>
       </div>
       <div className="space-y-1">

@@ -16,6 +16,9 @@ Toda fecha calendario se muestra y se ingresa siempre como `DD/MM/YYYY` en la in
 
 - `Fecha` se compara siempre en ISO: las comparaciones y la aritmética de `domain/shared/Fecha.ts` asumen `YYYY-MM-DD`, y Postgres acepta ese formato sin conversión.
 - Ninguna pantalla puede mostrar una fecha ISO cruda ni pedir un ingreso en otro formato. El control de fecha muestra e ingresa `DD/MM/YYYY` y entrega el valor ISO al formulario. Los errores de ingreso inválido se anuncian en términos de `DD/MM/YYYY`.
-- **Actualización:** el ingreso es siempre con el **selector de fecha del navegador** (`input type="date"`), que en un navegador en español muestra `DD/MM/AAAA` y permite elegir el día en un calendario en lugar de teclearlo. El control entrega ISO y la conversión de presentación ya no es necesaria al ingresar; las conversiones de servidor aceptan ambos formatos por compatibilidad. Ningún campo de fecha editable queda como texto libre.
+- **Actualización (TK-104):** el ingreso usa controles propios, no los nativos del navegador, para no depender de su idioma:
+  - `DatePicker`: campo visible enmascarado `DD/MM/AAAA` con calendario en español accesible, validación de fechas imposibles (como `29/02/2027`) y `min`/`max`; entrega ISO `YYYY-MM-DD` en un campo oculto del formulario. Reemplaza todos los `input type="date"` y los campos de texto libres de feriados y porcentajes de días especiales.
+  - `MonthPicker`: muestra «Marzo 2027», permite elegir mes y año en un selector en español y entrega `YYYY-MM` en un campo oculto. Reemplaza todos los `input type="month"`.
+  Las acciones de servidor aceptan ISO y `DD/MM/AAAA` por compatibilidad. Ningún campo editable de fecha o mes queda como texto libre ni depende del idioma del navegador; los errores de ingreso inválido se anuncian en términos de `DD/MM/AAAA`.
 - El mes y el año sin día se muestran como «Marzo 2027»; no son una `Fecha` y no llevan conversión (`docs/05-diseno-de-interfaz.md`, sección 4.7).
 - Las pruebas del dominio usan fechas ISO; la conversión en la capa de presentación se prueba aparte, con ida y vuelta `DD/MM/YYYY` ↔ ISO e incluidas las fechas imposibles (por ejemplo, `29/02/2027`).

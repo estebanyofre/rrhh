@@ -5,6 +5,7 @@ import { useActionState } from "react";
 import { Alerta } from "@/components/ui/alerta";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DatePicker } from "@/components/ui/DatePicker";
 import { Label } from "@/components/ui/label";
 
 export interface EstadoEdicionCategoria {
@@ -61,7 +62,7 @@ export function FormularioEditarCategoria({ accion, iniciales, cancelarHref = "/
             </div>
             <div className="space-y-1">
               <Label htmlFor="editar-categoria-vigente-desde">Vigente desde (primer día del mes)</Label>
-              <Input id="editar-categoria-vigente-desde" name="vigenteDesde" type="date" required
+              <DatePicker id="editar-categoria-vigente-desde" name="vigenteDesde" required
                 disabled={iniciales.precio.enUso}
                 aria-describedby={iniciales.precio.enUso ? "editar-categoria-precio-protegido" : undefined}
                 defaultValue={valor("vigenteDesde")} className="min-h-12 text-base" />

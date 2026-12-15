@@ -6,6 +6,7 @@ import { BuscadorEmpleado } from "@/components/personal/BuscadorEmpleado";
 import { Alerta } from "@/components/ui/alerta";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DatePicker } from "@/components/ui/DatePicker";
 import { Label } from "@/components/ui/label";
 
 export type EstadoRegistroSancion = { error?: string; guardada?: boolean };
@@ -37,11 +38,11 @@ export function FormularioRegistroSancion({ niveles, accion }: {
         ))}
         <div className="space-y-1">
           <Label htmlFor="sancion-hecho">Fecha del hecho</Label>
-          <Input id="sancion-hecho" name="hecho" type="date" required className="min-h-12 text-base" />
+          <DatePicker id="sancion-hecho" name="hecho" required className="min-h-12 text-base" />
         </div>
         <div className="space-y-1">
           <Label htmlFor="sancion-aplicacion">Fecha de aplicación</Label>
-          <Input id="sancion-aplicacion" name="aplicacion" type="date" required className="min-h-12 text-base" />
+          <DatePicker id="sancion-aplicacion" name="aplicacion" required className="min-h-12 text-base" />
         </div>
         <div className="space-y-1">
           <Label htmlFor="sancion-titulo">Motivo breve</Label>

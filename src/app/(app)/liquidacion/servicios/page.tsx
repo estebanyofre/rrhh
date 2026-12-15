@@ -4,6 +4,7 @@ import { Alerta } from "@/components/ui/alerta";
 import { Button } from "@/components/ui/button";
 import { EncabezadoListado } from "@/components/ui/encabezado-listado";
 import { Input } from "@/components/ui/input";
+import { DatePicker } from "@/components/ui/DatePicker";
 import { Label } from "@/components/ui/label";
 import { crearContenedor } from "@/lib/container";
 import { idDe, type EmpleadoId } from "@/domain/shared/Ids";
@@ -62,7 +63,7 @@ export default async function ServiciosIndependientesPage({ searchParams }: { se
               <div className="grid gap-4 sm:grid-cols-3">
                 <div className="space-y-1">
                   <Label htmlFor="pago-fecha">Fecha</Label>
-                  <Input id="pago-fecha" name="fecha" type="date" required defaultValue={hoy} className="min-h-11" />
+                  <DatePicker id="pago-fecha" name="fecha" required defaultValue={hoy} className="min-h-11" />
                 </div>
                 <div className="space-y-1">
                   <Label htmlFor="pago-importe">Importe ($)</Label>
@@ -90,11 +91,11 @@ export default async function ServiciosIndependientesPage({ searchParams }: { se
       <form method="get" className="flex flex-wrap items-end gap-3 rounded-lg border border-border bg-surface p-4">
         <div className="space-y-1">
           <Label htmlFor="rango-desde">Desde</Label>
-          <Input id="rango-desde" name="desde" type="date" required defaultValue={desde} className="min-h-11" />
+          <DatePicker id="rango-desde" name="desde" required defaultValue={desde} className="min-h-11" />
         </div>
         <div className="space-y-1">
           <Label htmlFor="rango-hasta">Hasta</Label>
-          <Input id="rango-hasta" name="hasta" type="date" required defaultValue={hasta} className="min-h-11" />
+          <DatePicker id="rango-hasta" name="hasta" required defaultValue={hasta} className="min-h-11" />
         </div>
         <Button type="submit" variant="outline" className="min-h-11">Consultar</Button>
       </form>

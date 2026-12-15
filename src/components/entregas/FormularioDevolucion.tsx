@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { Alerta } from "@/components/ui/alerta";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DatePicker } from "@/components/ui/DatePicker";
 import { Label } from "@/components/ui/label";
 
 export interface EstadoDevolucion {
@@ -26,7 +27,7 @@ export function FormularioDevolucion({ accion, pendiente, depositos, fechaHoy }:
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1">
           <Label>Fecha</Label>
-          <Input name="fecha" type="date" required defaultValue={fechaHoy} className="min-h-11" aria-label="Fecha de devolución" />
+          <DatePicker name="fecha" required defaultValue={fechaHoy} className="min-h-11" aria-label="Fecha de devolución" />
         </div>
         <div className="space-y-1">
           <Label>Cantidad</Label>

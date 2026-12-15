@@ -1,7 +1,7 @@
 /** Conversiones de fechas DD/MM/AAAA para los formularios de entregas (ADR 0008). */
 
 export function fechaISOdeTexto(valor: string): string {
-  // El selector de fecha del navegador entrega ISO; se acepta también el texto DD/MM/AAAA.
+  // El selector de fecha entrega ISO; se acepta también el texto DD/MM/AAAA por compatibilidad.
   const isoDirecto = /^(\d{4})-(\d{2})-(\d{2})$/.exec(valor.trim())?.[0];
   if (isoDirecto) {
     const fecha = new Date(`${isoDirecto}T00:00:00Z`);
@@ -20,7 +20,7 @@ export function textoDeISO(iso: string): string {
   return iso.split("-").reverse().join("/");
 }
 
-/** Hoy en ISO, para el valor de los selectores de fecha (`type="date"`). */
+/** Hoy en ISO, para precargar el valor de los selectores de fecha. */
 export function hoyISO(): string {
   return new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Argentina/Buenos_Aires" }).format(new Date());
 }

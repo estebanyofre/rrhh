@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { SinPermiso } from "@/components/acceso/SinPermiso";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { MonthPicker } from "@/components/ui/MonthPicker";
 import { EncabezadoListado } from "@/components/ui/encabezado-listado";
 import { CalendarioVacaciones } from "@/components/vacaciones/CalendarioVacaciones";
 import { crearContenedor } from "@/lib/container";
@@ -80,7 +81,7 @@ export default async function CalendarioVacacionesPage({ searchParams }: Pick<Pa
       <form method="get" className="flex flex-wrap items-end gap-3 rounded-lg border border-border bg-surface p-4">
         <div className="space-y-1">
           <Label htmlFor="calendario-mes">Mes</Label>
-          <input id="calendario-mes" name="mes" type="month" required defaultValue={`${anio}-${String(mes).padStart(2, "0")}`}
+          <MonthPicker id="calendario-mes" name="mes" required defaultValue={`${anio}-${String(mes).padStart(2, "0")}`}
             className="min-h-11 rounded-sm border border-border-control bg-surface px-3 text-sm" />
         </div>
         <div className="min-w-48 flex-1 space-y-1">

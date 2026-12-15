@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { Alerta } from "@/components/ui/alerta";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DatePicker } from "@/components/ui/DatePicker";
 import { Label } from "@/components/ui/label";
 
 export interface EstadoAsignacionLaboral {
@@ -61,7 +62,7 @@ export function FormularioAsignacionLaboral({ accion, establecimientos }: {
         </div>
         <div className="space-y-1">
           <Label htmlFor="laboral-vigencia">Vigente desde</Label>
-          <Input id="laboral-vigencia" name="vigenteDesde" type="date" required defaultValue={datos.vigenteDesde}
+          <DatePicker id="laboral-vigencia" name="vigenteDesde" required defaultValue={datos.vigenteDesde}
             className="min-h-12 text-base" aria-describedby="laboral-vigencia-ayuda" />
           <p id="laboral-vigencia-ayuda" className="text-sm text-text-2">La asignación anterior termina el día previo.</p>
         </div>

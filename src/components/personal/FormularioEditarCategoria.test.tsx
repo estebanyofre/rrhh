@@ -36,8 +36,10 @@ describe("formulario de edición de categoría", () => {
     expect(screen.getByLabelText("Importe en pesos")).not.toBeDisabled();
     expect(screen.getByLabelText(/Vigente desde/)).not.toBeDisabled();
     // ADR 0008: la fecha se selecciona; el control muestra DD/MM/AAAA según el navegador.
-    expect(screen.getByLabelText(/Vigente desde/)).toHaveValue("2027-01-01");
-    expect(screen.getByLabelText(/Vigente desde/)).toHaveAttribute("type", "date");
+    // ADR 0008: la fecha se muestra como DD/MM/AAAA y el formulario envía ISO.
+    expect(screen.getByLabelText(/Vigente desde/)).toHaveValue("01/01/2027");
+    expect(screen.getByLabelText(/Vigente desde/)).toHaveAttribute("type", "text");
+    expect(document.querySelector('input[name="vigenteDesde"]')).toHaveValue("2027-01-01");
     expect(screen.queryByText(/ya se usó en una planilla/)).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Agregar nuevo precio" })).not.toBeInTheDocument();
   });
