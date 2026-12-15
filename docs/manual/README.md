@@ -215,7 +215,11 @@ Registrá horas adicionales indicando empleado, fecha, minutos o tramo horario y
 
 ### Conceptos y tasas (`/liquidacion/conceptos`)
 
-Los perfiles autorizados gestionan conceptos, tasas, recargos y configuración de presentismo. Comprobá alcance, vigencia y valores antes de guardar. Los porcentajes y reglas deben validarse con el responsable contable antes del uso real.
+Los perfiles autorizados gestionan conceptos, tasas, recargos, configuración de presentismo y los porcentajes de pago de feriados y días no laborables. Comprobá alcance, vigencia y valores antes de guardar. Los porcentajes y reglas deben validarse con el responsable contable antes del uso real.
+
+### Feriados (`/liquidacion/feriados`)
+
+Administrá el calendario de días especiales de la empresa: feriados nacionales y días no laborables (con la casilla «Se paga aunque no se trabaje», solo en el no laborable), la confirmación de los tramos efectivamente trabajados por empleado —también en un día no laborable—, la confirmación masiva de la jornada programada para una lista de empleados y la importación de los feriados del año con previsualización. Al generar la planilla, el pago se calcula según los porcentajes configurados en **Conceptos y tasas**. Las fechas se muestran y se cargan como DD/MM/YYYY. Consultá [feriados y pago de días especiales](pantallas.md#feriados-y-pago-de-días-especiales).
 
 ## Equipos
 

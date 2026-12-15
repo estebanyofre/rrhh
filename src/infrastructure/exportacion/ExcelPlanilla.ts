@@ -31,16 +31,25 @@ export interface FilaHorasExtraExcel {
 }
 
 /**
- * TK-67 · RN-LIQ-26: filas de la hoja «Horas extra» del export, desde los
- * detalles congelados de cada línea (etapa BRUTO con horas extra en la
- * descripción, como las deja la generación). Los ajustes manuales con el
- * mismo texto no entran: su etapa es nula.
+ * TK-103 · RN-LIQ-55: prefijos de los cuatro casos de pago de días especiales
+ * tal como los congela la generación en la descripción del detalle (los
+ * mismos nombres de `conceptosPagoDiasEspecialesEtapa`).
  */
-export function filasHorasExtra(planilla: PlanillaVista): FilaHorasExtraExcel[] {
+const PREFIJOS_DIAS_ESPECIALES = [
+  "Adicional por feriado trabajado",
+  "Feriado nacional no trabajado",
+  "Adicional por día no laborable trabajado",
+  "Día no laborable pago no trabajado",
+] as const;
+
+function filasDeDetalle(
+  planilla: PlanillaVista,
+  esDeLaHoja: (descripcion: string) => boolean,
+): FilaHorasExtraExcel[] {
   const filas: FilaHorasExtraExcel[] = [];
   for (const linea of planilla.lineas) {
     for (const detalle of linea.detalles) {
-      if (detalle.etapa !== "BRUTO" || !/horas extra/i.test(detalle.descripcion)) continue;
+      if (detalle.etapa !== "BRUTO" || !esDeLaHoja(detalle.descripcion)) continue;
       filas.push({
         unidad: linea.unidad,
         legajo: linea.legajo,
@@ -51,6 +60,27 @@ export function filasHorasExtra(planilla: PlanillaVista): FilaHorasExtraExcel[] 
     }
   }
   return filas;
+}
+
+/**
+ * TK-67 · RN-LIQ-26: filas de la hoja «Horas extra» del export, desde los
+ * detalles congelados de cada línea (etapa BRUTO con horas extra en la
+ * descripción, como las deja la generación). Los ajustes manuales con el
+ * mismo texto no entran: su etapa es nula.
+ */
+export function filasHorasExtra(planilla: PlanillaVista): FilaHorasExtraExcel[] {
+  return filasDeDetalle(planilla, (descripcion) => /horas extra/i.test(descripcion));
+}
+
+/**
+ * TK-103 · UC-30 · RN-LIQ-55: filas de la hoja «Días especiales» del export,
+ * desde los detalles congelados de cada línea (etapa BRUTO con los casos de
+ * pago de días especiales en la descripción, como las deja la generación).
+ * Los ajustes manuales con el mismo texto no entran: su etapa es nula.
+ */
+export function filasDiasEspeciales(planilla: PlanillaVista): FilaHorasExtraExcel[] {
+  return filasDeDetalle(planilla, (descripcion) =>
+    PREFIJOS_DIAS_ESPECIALES.some((prefijo) => descripcion.startsWith(prefijo)));
 }
 
 export function crearExcelPlanilla({ planilla, pagos }: ExportacionPlanilla) {
@@ -115,6 +145,22 @@ export function crearExcelPlanilla({ planilla, pagos }: ExportacionPlanilla) {
           { value: fila.importe, type: Number, format: moneda } as Cell,
         ]),
         [null, null, null, "Total de horas extra", sumar("E", filasExtra.length + 1)],
+      ],
+    });
+  }
+  // TK-103: misma hoja separada para el pago de días especiales.
+  const filasEspeciales = filasDiasEspeciales(planilla);
+  if (filasEspeciales.length > 0) {
+    hojas.push({
+      sheet: "Días especiales", stickyRowsCount: 1,
+      columns: [22, 12, 30, 58, 18].map((width) => ({ width })),
+      data: [
+        cabecera(["Unidad de negocio", "Legajo", "Empleado", "Concepto", "Importe"]),
+        ...filasEspeciales.map((fila) => [
+          fila.unidad, fila.legajo, fila.empleado, fila.descripcion,
+          { value: fila.importe, type: Number, format: moneda } as Cell,
+        ]),
+        [null, null, null, "Total de días especiales", sumar("E", filasEspeciales.length + 1)],
       ],
     });
   }

@@ -101,6 +101,7 @@ export class DrizzleHorasTrabajadas implements LectorHorasTrabajadas, RegistroHo
         fecha: String(dia.fecha),
         nombre: dia.nombre,
         tipo: dia.tipo === "DIA_NO_LABORABLE" ? "DIA_NO_LABORABLE" as const : "FERIADO_NACIONAL" as const,
+        pagaSiNoTrabaja: dia.pagaSiNoTrabaja === true,
       }));
     });
   }
@@ -180,6 +181,7 @@ interface DiaCalendarioPlano {
   fecha: string;
   nombre: string;
   tipo: string;
+  pagaSiNoTrabaja?: boolean;
 }
 
 /** UC-43: persistencia de recargos con vigencia. */

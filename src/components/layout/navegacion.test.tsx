@@ -29,6 +29,7 @@ describe("navegación lateral", () => {
       "Conceptos y tasas",
       "Horas trabajadas",
       "Horas adicionales",
+      "Feriados y no laborables",
       "Planillas",
       "Recibos de haberes",
       "Servicios independientes",
@@ -45,7 +46,7 @@ describe("navegación lateral", () => {
 
     expect(rrhh.flatMap((grupo) => grupo.entradas).map((entrada) => entrada.href)).toEqual([
       "/", "/indicadores", "/miperfil/seguridad", "/personal/empleados", "/personal/pendientes", "/personal/categorias", "/equipos/depositos", "/equipos/articulos", "/equipos/renovaciones", "/equipos/movimientos", "/disciplina/faltas", "/disciplina/sanciones",
-      "/disciplina/configuracion", "/vacaciones/solicitudes", "/vacaciones/calendario", "/vacaciones/configuracion", "/licencias/solicitudes", "/licencias/configuracion", "/liquidacion/conceptos", "/liquidacion/horas", "/liquidacion/horas-adicionales", "/liquidacion/planillas", "/liquidacion/recibos", "/liquidacion/servicios", "/administracion/establecimientos", "/administracion/usuarios",
+      "/disciplina/configuracion", "/vacaciones/solicitudes", "/vacaciones/calendario", "/vacaciones/configuracion", "/licencias/solicitudes", "/licencias/configuracion", "/liquidacion/conceptos", "/liquidacion/horas", "/liquidacion/horas-adicionales", "/liquidacion/feriados", "/liquidacion/planillas", "/liquidacion/recibos", "/liquidacion/servicios", "/administracion/establecimientos", "/administracion/usuarios",
     ]);
     expect(finanzas.flatMap((grupo) => grupo.entradas).map((entrada) => entrada.href)).toEqual(["/", "/indicadores", "/miperfil/seguridad", "/personal/empleados", "/vacaciones/calendario", "/liquidacion/conceptos", "/liquidacion/planillas", "/liquidacion/servicios"]);
   });
@@ -84,6 +85,7 @@ describe("navegación lateral", () => {
       ["Conceptos y tasas", "conceptos"],
       ["Horas trabajadas", "horas"],
       ["Horas adicionales", "horasAdicionales"],
+      ["Feriados y no laborables", "feriados"],
       ["Planillas", "planillas"],
       ["Mis recibos", "recibos"],
       ["Recibos de haberes", "recibosEmitir"],

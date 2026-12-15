@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { strFromU8, unzipSync } from "fflate";
 import type { PlanillaVista } from "@/application/liquidacion/PlanillaVista";
-import { crearExcelPlanilla, filasHorasExtra } from "./ExcelPlanilla";
+import { crearExcelPlanilla, filasDiasEspeciales, filasHorasExtra } from "./ExcelPlanilla";
 
 type Linea = PlanillaVista["lineas"][number];
 type Detalle = Linea["detalles"][number];
@@ -66,5 +66,47 @@ describe("TK-67 · Excel de planilla: hoja de horas extra", () => {
     const texto = textoDelLibro(await crearExcelPlanilla({ planilla: vista, pagos: null }));
     expect(texto).toContain('name="Totales"');
     expect(texto).not.toContain('name="Horas extra"');
+  });
+});
+
+describe("TK-103 · Excel de planilla: hoja de días especiales", () => {
+  it("TK-103 · UC-30: las filas salen de los cuatro casos (etapa bruto), sin ajustes manuales con el mismo texto", () => {
+    const vista = planilla([linea([
+      detalle({ descripcion: "Adicional por feriado trabajado (8 h al 100 % · valor hora $ 5.000,00)", importe: 4000 }),
+      detalle({ descripcion: "Feriado nacional no trabajado (8 h al 100 % · valor hora $ 5.000,00)", importe: 4000 }),
+      detalle({ descripcion: "Adicional por día no laborable trabajado (4 h al 50 % · valor hora $ 5.000,00)", importe: 1000 }),
+      detalle({ descripcion: "Día no laborable pago no trabajado (8 h al 100 % · valor hora $ 5.000,00)", importe: 4000 }),
+      detalle({ descripcion: "Adicional por feriado trabajado manual", importe: 50, etapa: null }),
+      detalle({ descripcion: "Horas extra hábiles (2 h al 50 % · valor hora $ 5.000,00)", importe: 5000 }),
+    ])]);
+    expect(filasDiasEspeciales(vista).map((fila) => fila.descripcion)).toEqual([
+      "Adicional por feriado trabajado (8 h al 100 % · valor hora $ 5.000,00)",
+      "Feriado nacional no trabajado (8 h al 100 % · valor hora $ 5.000,00)",
+      "Adicional por día no laborable trabajado (4 h al 50 % · valor hora $ 5.000,00)",
+      "Día no laborable pago no trabajado (8 h al 100 % · valor hora $ 5.000,00)",
+    ]);
+    expect(filasDiasEspeciales(vista)[0]).toMatchObject({
+      unidad: "Operaciones", legajo: "00007", empleado: "Ana Paz", importe: 4000,
+    });
+  });
+
+  it("TK-103 · UC-30: con días especiales agrega la hoja separada y conserva las demás", async () => {
+    const vista = planilla([linea([
+      detalle({ descripcion: "Adicional por feriado trabajado (8 h al 100 % · valor hora $ 5.000,00)", importe: 4000 }),
+    ])]);
+    const texto = textoDelLibro(await crearExcelPlanilla({ planilla: vista, pagos: null }));
+    expect(texto).toContain('name="Días especiales"');
+    expect(texto).toContain('name="Totales"');
+    expect(texto).not.toContain('name="Horas extra"');
+    expect(texto).toContain("Adicional por feriado trabajado (8 h al 100 % · valor hora $ 5.000,00)");
+  });
+
+  it("TK-103 · UC-30: sin días especiales el export no agrega la hoja", async () => {
+    const vista = planilla([linea([
+      detalle({ descripcion: "Jubilación", importe: 100, tipo: "APORTE", etapa: null }),
+    ])]);
+    const texto = textoDelLibro(await crearExcelPlanilla({ planilla: vista, pagos: null }));
+    expect(texto).toContain('name="Totales"');
+    expect(texto).not.toContain('name="Días especiales"');
   });
 });

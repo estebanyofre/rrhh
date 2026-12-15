@@ -219,6 +219,47 @@ describe("TK-67 cálculo de horas extra del empleado", () => {
     expect(calculo.importeBrutoCentavos).toBe(500000);
   });
 
+  /** TK-103 · RN-LIQ-54: los tramos confirmados de un día especial no cobran recargo de horas extra. */
+  it("TK-103 · RN-LIQ-54: la jornada y los adicionales de una fecha confirmada quedan fuera del trabajo efectivo", () => {
+    const trabajo = construirTrabajoEfectivo({
+      jornadas: [
+        jornada("2026-12-25", [{ desde: 540, hasta: 1020 }]),
+        jornada("2026-12-24", [{ desde: 1320, hasta: 240 }]),
+        jornada("2026-12-28", [{ desde: 540, hasta: 1020 }]),
+      ],
+      faltas: [],
+      vacaciones: [],
+      adicionales: [
+        { fecha: "2026-12-25", minutos: null, tramo: { desde: 1020, hasta: 1140 } },
+        { fecha: "2026-12-25", minutos: 60, tramo: null },
+        { fecha: "2026-12-28", minutos: null, tramo: { desde: 1020, hasta: 1080 } },
+      ],
+      fechasConfirmadasConTrabajo: ["2026-12-25"],
+    });
+    // El 24 cruza hacia el feriado confirmado: se trunca a medianoche; el 25
+    // confirmado no entra (su pago es el adicional de RN-LIQ-52, no el recargo
+    // de horas extra); el 28 sigue computando.
+    expect(trabajo.tramos).toEqual([
+      { fecha: "2026-12-24", desde: 1320, hasta: 1440 },
+      { fecha: "2026-12-28", desde: 540, hasta: 1020 },
+      { fecha: "2026-12-28", desde: 1020, hasta: 1080 },
+    ]);
+    expect(trabajo.minutosSinDetalle).toEqual([]);
+  });
+
+  it("TK-103 · RN-LIQ-54: sin fechas confirmadas el trabajo efectivo es el de siempre (TK-67)", () => {
+    const trabajo = construirTrabajoEfectivo({
+      jornadas: [jornada("2026-12-25", [{ desde: 540, hasta: 1020 }])],
+      faltas: [],
+      vacaciones: [],
+      adicionales: [{ fecha: "2026-12-25", minutos: null, tramo: { desde: 1020, hasta: 1080 } }],
+    });
+    expect(trabajo.tramos).toEqual([
+      { fecha: "2026-12-25", desde: 540, hasta: 1020 },
+      { fecha: "2026-12-25", desde: 1020, hasta: 1080 },
+    ]);
+  });
+
   it("TK-67: sin configuración por categoría no hay cálculo ni pedido de detalle", () => {
     const calculo = calcularHorasExtraEmpleado({
       ...base,

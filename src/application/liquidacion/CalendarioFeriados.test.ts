@@ -8,6 +8,7 @@ import {
   crearCorregirDiaCalendario,
   crearEliminarDiaCalendario,
   crearGuardarConfirmacionFeriado,
+  crearConfirmarMasivamenteJornada,
   crearGuardarDiaCalendario,
   minutosAtribuidosPorFecha,
   type ConfirmacionFeriadoVista,
@@ -19,7 +20,7 @@ const admin = unUsuario({ perfil: "ADMIN" });
 const empleadoId = idDe<"Empleado">(7);
 
 const diaVista: DiaCalendarioVista = {
-  id: 3, fecha: "2026-12-25", nombre: "Navidad", tipo: "FERIADO_NACIONAL",
+  id: 3, fecha: "2026-12-25", nombre: "Navidad", tipo: "FERIADO_NACIONAL", pagaSiNoTrabaja: false,
 };
 
 const confirmacionVista: ConfirmacionFeriadoVista = {
@@ -44,7 +45,7 @@ describe("TK-68 · UC-75: calendario por empresa", () => {
     const caso = crearGuardarDiaCalendario({ guardarDia });
     await caso(rrhh, { fecha: "2026-12-25", nombre: "  Navidad  ", tipo: "FERIADO_NACIONAL" });
     expect(guardarDia).toHaveBeenCalledExactlyOnceWith(rrhh, {
-      fecha: "2026-12-25", nombre: "Navidad", tipo: "FERIADO_NACIONAL",
+      fecha: "2026-12-25", nombre: "Navidad", tipo: "FERIADO_NACIONAL", pagaSiNoTrabaja: false,
     });
   });
 
@@ -54,7 +55,7 @@ describe("TK-68 · UC-75: calendario por empresa", () => {
       fecha: "2026-12-24", nombre: "Nochebuena", tipo: "DIA_NO_LABORABLE",
     });
     expect(guardarDia).toHaveBeenCalledExactlyOnceWith(admin, {
-      fecha: "2026-12-24", nombre: "Nochebuena", tipo: "DIA_NO_LABORABLE",
+      fecha: "2026-12-24", nombre: "Nochebuena", tipo: "DIA_NO_LABORABLE", pagaSiNoTrabaja: false,
     });
   });
 
@@ -71,10 +72,26 @@ describe("TK-68 · UC-75: calendario por empresa", () => {
     const eliminarDia = vi.fn();
     await crearCorregirDiaCalendario({ corregirDia })(rrhh, 3, { nombre: "  Navidad (se traslada)  ", tipo: "DIA_NO_LABORABLE" });
     expect(corregirDia).toHaveBeenCalledExactlyOnceWith(rrhh, 3, {
-      nombre: "Navidad (se traslada)", tipo: "DIA_NO_LABORABLE",
+      nombre: "Navidad (se traslada)", tipo: "DIA_NO_LABORABLE", pagaSiNoTrabaja: false,
     });
     await crearEliminarDiaCalendario({ eliminarDia })(rrhh, 3);
     expect(eliminarDia).toHaveBeenCalledExactlyOnceWith(rrhh, 3);
+  });
+
+  /** TK-103 · RN-LIQ-54 (UC-75 extendido): la marca paga-si-no-trabaja solo vale en día no laborable. */
+  it("guarda la marca en un día no laborable y rechaza la marca en un feriado nacional antes de persistir", async () => {
+    const guardarDia = vi.fn();
+    const caso = crearGuardarDiaCalendario({ guardarDia });
+    await caso(rrhh, {
+      fecha: "2026-12-24", nombre: "Nochebuena", tipo: "DIA_NO_LABORABLE", pagaSiNoTrabaja: true,
+    });
+    expect(guardarDia).toHaveBeenCalledExactlyOnceWith(rrhh, {
+      fecha: "2026-12-24", nombre: "Nochebuena", tipo: "DIA_NO_LABORABLE", pagaSiNoTrabaja: true,
+    });
+    await expect(caso(rrhh, {
+      fecha: "2026-12-25", nombre: "Navidad", tipo: "FERIADO_NACIONAL", pagaSiNoTrabaja: true,
+    })).rejects.toMatchObject({ codigo: "FER-CALENDARIO-PAGA-INVALIDA" });
+    expect(guardarDia).toHaveBeenCalledTimes(1);
   });
 
   it("consulta el calendario del rango y rechaza un rango invertido antes de leer", async () => {
@@ -199,6 +216,95 @@ describe("TK-68 · RN-LIQ-48: atribución de minutos por fecha del feriado", () 
       }),
     ])).toEqual([{ empleadoId, fecha: "2026-12-25", minutos: 240 }]);
     expect(minutosAtribuidosPorFecha([])).toEqual([]);
+  });
+});
+
+/**
+ * TK-103 (ronda 2) · UC-76 confirmación masiva: confirma la jornada programada
+ * (sin la excepción del día) para una lista de empleados en una sola llamada
+ * transaccional al puerto de registro; sin jornada se saltea y una confirmación
+ * existente no se pisa salvo `reemplazar`.
+ */
+describe("TK-103 · UC-76: confirmación masiva de la jornada programada", () => {
+  const emp7 = idDe<"Empleado">(7);
+  const emp8 = idDe<"Empleado">(8);
+  const emp9 = idDe<"Empleado">(9);
+
+  const lectorMasivo = () => ({
+    diaCalendario: vi.fn().mockResolvedValue(diaVista),
+    jornadaSinExcepcionDelDia: vi.fn(async (_actor: unknown, empleado: typeof emp7) =>
+      empleado === emp8
+        ? { tramos: [] as readonly { desde: number; hasta: number }[] }
+        : { tramos: [{ desde: 540, hasta: 720 }, { desde: 780, hasta: 1020 }] }),
+  });
+
+  const registroMasivo = (yaConfirmados: readonly number[] = []) => ({
+    consultarConfirmacion: vi.fn(async (_actor: unknown, empleado: typeof emp7) =>
+      yaConfirmados.includes(Number(empleado)) ? confirmacionVista : null),
+    guardarConfirmaciones: vi.fn(async () => undefined),
+  });
+
+  it("confirma la jornada de cada empleado en una sola escritura transaccional y saltea sin-jornada y ya confirmados", async () => {
+    const lector = lectorMasivo();
+    const registro = registroMasivo([9]);
+    const caso = crearConfirmarMasivamenteJornada(lector, registro);
+    const resultado = await caso(rrhh, {
+      calendarioId: 3, empleadoIds: [emp7, emp8, emp9],
+      motivo: "  Trabajó la jornada del feriado  ", reemplazar: false,
+    });
+    expect(resultado).toEqual({
+      confirmadas: [emp7], sinJornada: [emp8], yaConfirmadas: [emp9],
+    });
+    expect(registro.guardarConfirmaciones).toHaveBeenCalledExactlyOnceWith(rrhh, [{
+      empleadoId: emp7, calendarioId: 3,
+      tramos: [{ desde: 540, hasta: 720 }, { desde: 780, hasta: 1020 }],
+      motivo: "Trabajó la jornada del feriado",
+    }]);
+  });
+
+  it("con reemplazar vuelve a confirmar a quien ya tenía confirmación", async () => {
+    const lector = lectorMasivo();
+    const registro = registroMasivo([9]);
+    const caso = crearConfirmarMasivamenteJornada(lector, registro);
+    const resultado = await caso(rrhh, {
+      calendarioId: 3, empleadoIds: [emp9], motivo: "Corrección masiva", reemplazar: true,
+    });
+    expect(resultado.yaConfirmadas).toEqual([]);
+    expect(resultado.confirmadas).toEqual([emp9]);
+    expect(registro.guardarConfirmaciones).toHaveBeenCalledTimes(1);
+  });
+
+  it("sin feriados:administrar no lee nada: el permiso va antes que los datos", async () => {
+    const lector = lectorMasivo();
+    const registro = registroMasivo();
+    const caso = crearConfirmarMasivamenteJornada(lector, registro);
+    await expect(caso(unUsuario({ perfil: "JEFE_UNIDAD" }), {
+      calendarioId: 3, empleadoIds: [emp7], motivo: "Intento", reemplazar: false,
+    })).rejects.toMatchObject({ codigo: "AUT-SIN-PERMISO" });
+    expect(lector.diaCalendario).not.toHaveBeenCalled();
+    expect(registro.guardarConfirmaciones).not.toHaveBeenCalled();
+  });
+
+  it("el motivo es obligatorio y se valida antes de leer el calendario", async () => {
+    const lector = lectorMasivo();
+    const registro = registroMasivo();
+    const caso = crearConfirmarMasivamenteJornada(lector, registro);
+    await expect(caso(rrhh, {
+      calendarioId: 3, empleadoIds: [emp7], motivo: "  ", reemplazar: false,
+    })).rejects.toMatchObject({ codigo: "FER-CONFIRMACION-MOTIVO-REQUERIDO" });
+    expect(lector.diaCalendario).not.toHaveBeenCalled();
+    expect(registro.guardarConfirmaciones).not.toHaveBeenCalled();
+  });
+
+  it("un día de calendario inexistente no confirma a nadie", async () => {
+    const lector = lectorMasivo();
+    lector.diaCalendario = vi.fn().mockResolvedValue(null);
+    const registro = registroMasivo();
+    const caso = crearConfirmarMasivamenteJornada(lector, registro);
+    await expect(caso(rrhh, {
+      calendarioId: 999, empleadoIds: [emp7], motivo: "Motivo", reemplazar: false,
+    })).rejects.toMatchObject({ codigo: "FER-CALENDARIO-NO-ENCONTRADO" });
+    expect(registro.guardarConfirmaciones).not.toHaveBeenCalled();
   });
 });
 

@@ -133,6 +133,12 @@ import {
 } from "@/application/liquidacion/GestionarConceptosM41";
 import { crearConsultarResumenHoras, crearConsultarDetalleHoras, crearGuardarHoras, crearGuardarHorasMcp } from "@/application/liquidacion/HorasTrabajadas";
 import { crearGuardarRecargo, crearConsultarRecargos } from "@/application/liquidacion/ConfigurarRecargos";
+import {
+  crearConfirmarImportacionFeriados, crearConsultarPorcentajesDiasEspeciales,
+  crearGuardarPorcentajeDiaEspecial, crearPrevisualizarImportacionFeriados,
+} from "@/application/liquidacion/PagoDiasEspeciales";
+import { DrizzlePorcentajesDiasEspeciales } from "@/infrastructure/persistence/drizzle/DrizzlePorcentajesDiasEspeciales";
+import { ApiArgentinaDatosFeriados } from "@/infrastructure/feriados/ApiArgentinaDatosFeriados";
 import { DrizzleHorasTrabajadas, DrizzleRecargosHoras } from "@/infrastructure/persistence/drizzle/DrizzleHorasTrabajadas";
 import {
   crearConfigurarPresentismo, crearConsultarPresentismos, crearDecidirPresentismo,
@@ -168,6 +174,7 @@ import { DrizzlePresentismo } from "@/infrastructure/persistence/drizzle/Drizzle
 import { crearConfigurarHorasExtraCategoria, crearConsultarHorasExtraCategoria } from "@/application/liquidacion/GestionarHorasExtraCategoria";
 import { DrizzleHorasExtraCategoria } from "@/infrastructure/persistence/drizzle/DrizzleHorasExtraCategoria";
 import {
+  crearConfirmarMasivamenteJornada,
   crearConsultarCalendario, crearConsultarConfirmacionFeriado, crearConsultarConfirmacionesFeriado,
   crearCorregirDiaCalendario, crearCorregirDiaCalendarioMcp, crearEjecutarConfirmacionFeriadoMcp,
   crearEliminarDiaCalendario, crearEliminarDiaCalendarioMcp, crearGuardarConfirmacionFeriado,
@@ -569,6 +576,12 @@ export function crearContenedor() {
         crearConsultarConfirmacionFeriado(new DrizzleCalendarioFeriados(obtenerDb()))(...args),
       consultarConfirmacionesFeriado: (...args: Parameters<ReturnType<typeof crearConsultarConfirmacionesFeriado>>) =>
         crearConsultarConfirmacionesFeriado(new DrizzleCalendarioFeriados(obtenerDb()))(...args),
+      // TK-103 (ronda 2) · UC-76 masiva: una sola transacción para toda la lista.
+      confirmarMasivamenteJornada: (...args: Parameters<ReturnType<typeof crearConfirmarMasivamenteJornada>>) =>
+        crearConfirmarMasivamenteJornada(
+          new DrizzleCalendarioFeriados(obtenerDb()),
+          new DrizzleCalendarioFeriados(obtenerDb()),
+        )(...args),
       consultarMisRecibos: (...args: Parameters<ReturnType<typeof crearConsultarMisRecibos>>) =>
         crearConsultarMisRecibos(new DrizzleMisRecibos(obtenerDb()))(...args),
       obtenerMiRecibo: (...args: Parameters<ReturnType<typeof crearObtenerMiRecibo>>) =>
@@ -649,6 +662,23 @@ export function crearContenedor() {
         crearGuardarRecargo(new DrizzleRecargosHoras(obtenerDb()))(...args),
       consultarRecargosHoras: (...args: Parameters<ReturnType<typeof crearConsultarRecargos>>) =>
         crearConsultarRecargos(new DrizzleRecargosHoras(obtenerDb()))(...args),
+      // TK-103 · UC-101: porcentajes de pago de días especiales (conceptos:administrar).
+      guardarPorcentajeDiaEspecial: (...args: Parameters<ReturnType<typeof crearGuardarPorcentajeDiaEspecial>>) =>
+        crearGuardarPorcentajeDiaEspecial(new DrizzlePorcentajesDiasEspeciales(obtenerDb()))(...args),
+      consultarPorcentajesDiasEspeciales: (...args: Parameters<ReturnType<typeof crearConsultarPorcentajesDiasEspeciales>>) =>
+        crearConsultarPorcentajesDiasEspeciales(new DrizzlePorcentajesDiasEspeciales(obtenerDb()))(...args),
+      // TK-103 · UC-102: importar feriados del año (feriados:administrar). La
+      // fuente HTTP sale de FERIADOS_API_URL o de su dirección por defecto.
+      previsualizarImportacionFeriados: (...args: Parameters<ReturnType<typeof crearPrevisualizarImportacionFeriados>>) =>
+        crearPrevisualizarImportacionFeriados(
+          new ApiArgentinaDatosFeriados({ urlBase: process.env.FERIADOS_API_URL || undefined }),
+          new DrizzleCalendarioFeriados(obtenerDb()),
+        )(...args),
+      confirmarImportacionFeriados: (...args: Parameters<ReturnType<typeof crearConfirmarImportacionFeriados>>) =>
+        crearConfirmarImportacionFeriados(
+          new ApiArgentinaDatosFeriados({ urlBase: process.env.FERIADOS_API_URL || undefined }),
+          new DrizzleCalendarioFeriados(obtenerDb()),
+        )(...args),
     },
     personal: {
       borrarDocumentoLegajo: (actor: ContextoUsuario, empleado: EmpleadoId, documento: string, { motivoConfidencial }: { motivoConfidencial: string }) =>

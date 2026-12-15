@@ -11,7 +11,9 @@ import {
  * un tramo que cruza la medianoche aporta a su feriado ancla solo hasta las
  * 24:00, y el resto solo cuenta en la fecha siguiente si también es un
  * feriado trabajado confirmado del mismo empleado, sin doble conteo.
- * Todavía no se liquidan: no hay cálculo monetario ni bloqueo del envío.
+ * TK-103: el pago entra como detalle separado de la línea al generar la
+ * planilla (RN-LIQ-55); esta lista sigue siendo solo de revisión, sin importes
+ * y sin bloquear el envío.
  * Un empleado sin línea en la planilla no aparece (sin fallback por id); la
  * empresa ya la fijan las consultas del servidor desde el actor.
  */
@@ -43,14 +45,15 @@ export function FeriadosTrabajadosPlanilla({ confirmaciones, nombresPorEmpleado 
     <section aria-label="Feriados trabajados confirmados" className="space-y-3 rounded-lg border border-border bg-surface p-4">
       <h2 className="font-semibold">Feriados trabajados confirmados</h2>
       <p className="text-sm text-muted-foreground">
-        Datos de revisión a la espera de la liquidación del feriado: todavía no se liquidan automáticamente en esta planilla.
+        Datos de revisión: al generar la planilla, el trabajo confirmado en días especiales se paga
+        según los porcentajes configurados; esta lista no muestra importes.
       </p>
       {filas.length === 0 ? (
         <p>Sin feriados trabajados confirmados en este período.</p>
       ) : (
         <div tabIndex={0} role="region" aria-label="Feriados trabajados confirmados por empleado" className="overflow-x-auto">
           <table className="w-full border-separate border-spacing-0 text-left text-sm">
-            <caption className="sr-only">Empleados con trabajo confirmado en feriados nacionales del período</caption>
+            <caption className="sr-only">Empleados con trabajo confirmado en días especiales del período</caption>
             <thead>
               <tr role="row">
                 {["Empleado", "Fecha", "Feriado", "Minutos trabajados"].map((titulo) => (

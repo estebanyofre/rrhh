@@ -11,6 +11,12 @@ import {
   type AdicionalParaHorasExtra,
   type ConfiguracionCategoriaHorasExtra,
 } from "@/application/liquidacion/HorasExtraLiquidacion";
+import { conceptosPagoDiasEspecialesEtapa } from "@/application/liquidacion/PagoDiasEspeciales";
+import {
+  calcularPagoDiasEspeciales,
+  type DiaEspecialParaPago,
+  type PorcentajeDiaEspecialVigente,
+} from "@/domain/liquidacion/PagoDiasEspeciales";
 import type { FormaPagoLinea } from "@/domain/liquidacion/FormaPagoLinea";
 import type { RecargoVigente } from "@/domain/liquidacion/PropuestaHoras";
 import { regenerarLineas } from "@/domain/liquidacion/RegenerarLineas";
@@ -90,6 +96,22 @@ interface DatosHorasExtraEmpleado {
 interface DatosHorasExtraGeneracion {
   empleados: DatosHorasExtraEmpleado[];
   recargos: readonly RecargoVigente[];
+}
+
+/** TK-103: fila de private.datos_dias_especiales_generacion (migración TK-103). */
+interface DatosDiasEspecialesEmpleado {
+  empleadoId: number;
+  modalidad: "MENSUAL" | "HORARIA" | null;
+  precioCentavos: number | null;
+  divisorHoras: number | null;
+  dias: readonly (Omit<DiaEspecialParaPago, "confirmacion"> & {
+    confirmacion: { tramos: readonly { desde: number; hasta: number }[] } | null;
+  })[];
+}
+
+interface DatosDiasEspecialesGeneracion {
+  empleados: DatosDiasEspecialesEmpleado[];
+  porcentajes: readonly PorcentajeDiaEspecialVigente[];
 }
 
 const dinero = (centavos: number | null | undefined) => centavos == null ? null : (centavos / 100).toFixed(2);
@@ -376,6 +398,42 @@ export class DrizzleGeneracionPlanilla {
           (filaHorasExtra?.datos.empleados ?? []).map((dato) => [dato.empleadoId, dato]),
         );
         const recargosExtra = filaHorasExtra?.datos.recargos ?? [];
+        // TK-103 · RN-LIQ-51 a 55: días especiales del período (calendario,
+        // confirmaciones, divisor y porcentajes). Los tramos confirmados por
+        // UC-76 quedan fuera del trabajo efectivo de las horas extra de
+        // abajo (RN-LIQ-54: su pago es el adicional de días especiales, no
+        // el recargo FERIADO); el resto se liquida en el pase propio de más
+        // abajo, con el mismo patrón de conceptos fijos de etapa BRUTO.
+        const [filaDiasEspeciales] = await tx.execute<{ datos: DatosDiasEspecialesGeneracion }>(sql`
+          select private.datos_dias_especiales_generacion(${periodo}::bigint) as datos
+        `);
+        const datosDiasPorEmpleado = new Map(
+          (filaDiasEspeciales?.datos.empleados ?? []).map((dato) => [dato.empleadoId, dato]),
+        );
+        const porcentajesDias = filaDiasEspeciales?.datos.porcentajes ?? [];
+        const fechasConfirmadasPorEmpleado = new Map<number, string[]>();
+        for (const dato of filaDiasEspeciales?.datos.empleados ?? []) {
+          const fechas = dato.dias
+            .filter((dia) => dia.confirmacion !== null && dia.confirmacion.tramos.length > 0)
+            .map((dia) => dia.fecha);
+          if (fechas.length > 0) fechasConfirmadasPorEmpleado.set(dato.empleadoId, fechas);
+        }
+        const conceptosExtraPorEmpleado = new Map<number, ReturnType<typeof conceptosHorasExtraEtapa>>();
+        const diasEspecialesPorEmpleado = new Map<number, Map<string, { nombre: string; vigenciaUsada: string }>>();
+        const advertenciasDiasPorEmpleado = new Map<number, string[]>();
+        const conceptoPresentismoAplicado = (empleadoId: number) => {
+          const propuestaPresentismo = propuestas.get(empleadoId);
+          const aplicadoPresentismo = propuestaPresentismo?.importeAplicadoCentavos
+            ?? propuestaPresentismo?.importeCentavos ?? 0;
+          if (propuestaPresentismo?.estado !== "APLICADO" || aplicadoPresentismo <= 0) return null;
+          return {
+            codigo: "__PRESENTISMO__", tipo: "BONIFICACION" as const, tasa: 0,
+            desde: propuestaPresentismo.vigenciaUsada, hasta: null,
+            etapa: "BRUTO" as const, base: propuestaPresentismo.base, forma: "FIJO" as const,
+            montoCentavos: aplicadoPresentismo, ordenAplicacion: 32767,
+            conceptoId: 0, valorId: 0, nombre: "Presentismo", orden: 32767,
+          };
+        };
         const horasExtraPorEmpleado = new Map<number, Map<string, { nombre: string; vigenciaUsada: string }>>();
         const sinDetalleHorasExtra = new Set<number>();
         const empleadosConExtra = conForma.flatMap((empleado) => {
@@ -414,6 +472,9 @@ export class DrizzleGeneracionPlanilla {
             cargaConfirmadaMinutos: modalidad === "HORARIA" && datosExtra.carga
               ? Math.round(Number(datosExtra.carga.horas) * 60)
               : null,
+            // TK-103 · RN-LIQ-54: los minutos confirmados de un día especial
+            // no cobran también el recargo de horas extra.
+            fechasConfirmadasConTrabajo: fechasConfirmadasPorEmpleado.get(empleado.empleadoId) ?? [],
           });
           if (calculo.estado === "SIN_DETALLE") {
             sinDetalleHorasExtra.add(empleado.empleadoId);
@@ -424,30 +485,70 @@ export class DrizzleGeneracionPlanilla {
           // el bruto ya calculado (sin doble conteo).
           const vigenciaDesde = datosExtra.configuracion.vigenteDesde;
           const conceptosExtras = conceptosHorasExtraEtapa(calculo, vigenciaDesde);
+          conceptosExtraPorEmpleado.set(empleado.empleadoId, conceptosExtras);
           if (conceptosExtras.length === 0) return [];
           horasExtraPorEmpleado.set(empleado.empleadoId, new Map(conceptosExtras.map((concepto) => [
             concepto.codigo,
             { nombre: concepto.nombre, vigenciaUsada: vigenciaDesde },
           ])));
           const conceptos = [...empleado.datos.conceptos];
-          const propuestaPresentismo = propuestas.get(empleado.empleadoId);
-          const aplicadoPresentismo = propuestaPresentismo?.importeAplicadoCentavos
-            ?? propuestaPresentismo?.importeCentavos ?? 0;
-          if (propuestaPresentismo?.estado === "APLICADO" && aplicadoPresentismo > 0) {
-            // Mismo concepto que el pase de presentismo: esta pasada no debe
-            // perderlo al recalcular con el extra.
-            conceptos.push({
-              codigo: "__PRESENTISMO__", tipo: "BONIFICACION" as const, tasa: 0,
-              desde: propuestaPresentismo.vigenciaUsada, hasta: null,
-              etapa: "BRUTO" as const, base: propuestaPresentismo.base, forma: "FIJO" as const,
-              montoCentavos: aplicadoPresentismo, ordenAplicacion: 32767,
-              conceptoId: 0, valorId: 0, nombre: "Presentismo", orden: 32767,
-            });
-          }
+          // Mismo concepto que el pase de presentismo: esta pasada no debe
+          // perderlo al recalcular con el extra.
+          const aplicadoPresentismo = conceptoPresentismoAplicado(empleado.empleadoId);
+          if (aplicadoPresentismo) conceptos.push(aplicadoPresentismo);
           conceptos.push(...conceptosExtras);
           return [{ ...empleado, datos: { ...empleado.datos, conceptos } }];
         });
         for (const resultado of regenerarLineas(anteriores, empleadosConExtra)) {
+          resultados.set(resultado.empleadoId, resultado);
+        }
+        // TK-103 · RN-LIQ-51 a 55: pago de días especiales al generar o
+        // recalcular el borrador. El detalle entra como conceptos fijos de
+        // etapa BRUTO, uno por rubro (caso y porcentaje aplicado), con los
+        // mismos pases que las horas extra: recalcular no duplica (las
+        // líneas se reemplazan enteras en `guardar_generacion_planilla`) y
+        // la pagada conserva lo congelado (RN-LIQ-21/25). Sin divisor en una
+        // categoría mensual, el adicional trabajado no se calcula y la línea
+        // queda con la advertencia FER-PAGO-SIN-DIVISOR (RN-LIQ-52).
+        const empleadosConDias = conForma.flatMap((empleado) => {
+          const datosDias = datosDiasPorEmpleado.get(empleado.empleadoId);
+          if (!datosDias || datosDias.dias.length === 0) return [];
+          const preliminar = preliminarPorEmpleado.get(empleado.empleadoId)?.linea;
+          const modalidad = preliminar?.datosCongelados?.modalidad ?? datosDias.modalidad;
+          if (!preliminar?.calculo || !modalidad) return [];
+          const calculo = calcularPagoDiasEspeciales({
+            modalidad,
+            precioCentavos: preliminar.datosCongelados?.importeCentavos ?? datosDias.precioCentavos,
+            divisorHoras: datosDias.divisorHoras,
+            fechaIngreso: empleado.datos.ingreso, fechaEgreso: empleado.datos.egreso,
+            desde: empleado.datos.periodoDesde, hasta: empleado.datos.periodoHasta,
+            horarios: empleado.horarios,
+            dias: datosDias.dias.map((dia) => ({
+              fecha: dia.fecha, tipo: dia.tipo, pagaSiNoTrabaja: dia.pagaSiNoTrabaja,
+              confirmacion: dia.confirmacion ? dia.confirmacion.tramos : null,
+            })),
+            porcentajes: porcentajesDias,
+          });
+          if (calculo.advertencias.length > 0) {
+            advertenciasDiasPorEmpleado.set(
+              empleado.empleadoId,
+              [...new Set(calculo.advertencias.map((advertencia) => advertencia.codigo))],
+            );
+          }
+          const conceptosDias = conceptosPagoDiasEspecialesEtapa(calculo);
+          if (conceptosDias.length === 0) return [];
+          diasEspecialesPorEmpleado.set(empleado.empleadoId, new Map(conceptosDias.map((concepto) => [
+            concepto.codigo,
+            { nombre: concepto.nombre, vigenciaUsada: concepto.desde },
+          ])));
+          const conceptos = [...empleado.datos.conceptos];
+          const aplicadoPresentismo = conceptoPresentismoAplicado(empleado.empleadoId);
+          if (aplicadoPresentismo) conceptos.push(aplicadoPresentismo);
+          conceptos.push(...(conceptosExtraPorEmpleado.get(empleado.empleadoId) ?? []));
+          conceptos.push(...conceptosDias);
+          return [{ ...empleado, datos: { ...empleado.datos, conceptos } }];
+        });
+        for (const resultado of regenerarLineas(anteriores, empleadosConDias)) {
           resultados.set(resultado.empleadoId, resultado);
         }
         const resultadosFinales = conForma.flatMap((empleado) => {
@@ -485,6 +586,18 @@ export class DrizzleGeneracionPlanilla {
                   forma: detalle.forma, vigencia_usada: extra?.vigenciaUsada ?? empleado.datos.periodoDesde,
                 };
               }
+              if (detalle.codigo.startsWith("__FERIADO_") || detalle.codigo.startsWith("__NO_LABORABLE_")) {
+                // TK-103 · RN-LIQ-55: el detalle congelado del día especial,
+                // con su ficha (horas, valor hora, porcentaje e importe).
+                const especial = diasEspecialesPorEmpleado.get(empleadoId)?.get(detalle.codigo);
+                return {
+                  concepto_id: null, concepto_valor_id: null, tipo: detalle.tipo,
+                  descripcion: especial?.nombre ?? "Día especial", base: dinero(detalle.baseImporte), tasa: null,
+                  importe: dinero(detalle.importe), orden: detalle.orden,
+                  etapa: detalle.etapa, regla_base: detalle.base,
+                  forma: detalle.forma, vigencia_usada: especial?.vigenciaUsada ?? empleado.datos.periodoDesde,
+                };
+              }
               if (detalle.codigo === "__PRESENTISMO__") {
                 const propuesta = propuestas.get(empleadoId);
                 return {
@@ -506,6 +619,7 @@ export class DrizzleGeneracionPlanilla {
                 vigencia_usada: tasa.desde,
               };
             });
+          const advertenciasDias = advertenciasDiasPorEmpleado.get(empleadoId) ?? [];
           return {
             empleado_id: empleadoId, legajo: empleado.legajo, nombre_completo: empleado.nombre,
             cuit_cuil: empleado.cuitCuil,
@@ -526,9 +640,14 @@ export class DrizzleGeneracionPlanilla {
             total_ajustes: dinero(calculo?.totalAjustes ?? ajustes.reduce((total, ajuste) => total + ajuste.importeCentavos, 0)),
             neto_relacion_dependencia: dinero(calculo?.netoRd), monto_monotributo: dinero(calculo?.parteMonotributo),
             neto_pagar: dinero(calculo?.netoPagar), costo_laboral: dinero(calculo?.costoLaboral),
-            estado: sinDetalleHorasExtra.has(empleadoId) ? "BLOQUEADA" : alertas.estado,
+            // TK-103 · RN-LIQ-52: sin divisor, el adicional del feriado
+            // trabajado no se calcula y la línea queda con advertencia.
+            estado: sinDetalleHorasExtra.has(empleadoId) ? "BLOQUEADA"
+              : advertenciasDias.includes("FER-PAGO-SIN-DIVISOR") && alertas.estado === "OK"
+                ? "ADVERTENCIA" : alertas.estado,
             alertas: [...alertas.bloqueos,
               ...(sinDetalleHorasExtra.has(empleadoId) ? ["HORAS_EXTRA_SIN_DETALLE"] : []),
+              ...advertenciasDias,
               ...alertas.advertencias],
             detalles: [...detallesCalculados, ...detallesEtapaCalculados, ...ajustes.map((ajuste, orden) => ({
               tipo: ajuste.importeCentavos < 0 ? "DESCUENTO" : "BONIFICACION",

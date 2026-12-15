@@ -165,14 +165,14 @@ SELECT set_config('app.empresa_id', current_setting('test.demo1'), true);
 -- 1. Firmas exactas y privilegio minimo: los 7 wrappers solo EXECUTE para
 --    rrhh_app; los helpers privados sin EXECUTE para nadie de la API.
 SELECT ok(
-  has_function_privilege('rrhh_app', 'private.corregir_dia_calendario_mcp(bigint, text, text, uuid, bigint, text, public.calendario_tipo)', 'EXECUTE')
+  has_function_privilege('rrhh_app', 'private.corregir_dia_calendario_mcp(bigint, text, text, uuid, bigint, text, public.calendario_tipo, boolean)', 'EXECUTE')
   AND has_function_privilege('rrhh_app', 'private.eliminar_dia_calendario_mcp(bigint, text, text, uuid, bigint)', 'EXECUTE')
   AND has_function_privilege('rrhh_app', 'private.guardar_carga_horas_mcp(bigint, text, text, uuid, bigint, integer, integer, numeric, text)', 'EXECUTE')
   AND has_function_privilege('rrhh_app', 'private.guardar_horas_adicionales_mcp(bigint, text, text, uuid, bigint, date, text, smallint, smallint, smallint, text)', 'EXECUTE')
   AND has_function_privilege('rrhh_app', 'private.registrar_falta_mcp(bigint, text, text, uuid, bigint, bigint, date, date)', 'EXECUTE')
   AND has_function_privilege('rrhh_app', 'private.revisar_justificacion_mcp(bigint, text, text, uuid, bigint, boolean, text)', 'EXECUTE')
   AND has_function_privilege('rrhh_app', 'private.cancelar_solicitud_vacaciones_mcp(bigint, text, text, uuid, bigint, text)', 'EXECUTE')
-  AND NOT has_function_privilege('anon', 'private.corregir_dia_calendario_mcp(bigint, text, text, uuid, bigint, text, public.calendario_tipo)', 'EXECUTE')
+  AND NOT has_function_privilege('anon', 'private.corregir_dia_calendario_mcp(bigint, text, text, uuid, bigint, text, public.calendario_tipo, boolean)', 'EXECUTE')
   AND NOT has_function_privilege('authenticated', 'private.guardar_carga_horas_mcp(bigint, text, text, uuid, bigint, integer, integer, numeric, text)', 'EXECUTE')
   AND NOT has_function_privilege('service_role', 'private.registrar_falta_mcp(bigint, text, text, uuid, bigint, bigint, date, date)', 'EXECUTE')
   AND NOT has_function_privilege('rrhh_app', 'private._validar_sello_escritura_mcp(text, text, uuid)', 'EXECUTE')
@@ -185,7 +185,7 @@ SELECT ok(
 SELECT ok(EXISTS (
   SELECT 1 FROM private.corregir_dia_calendario_mcp(current_setting('test.c_ok')::bigint,
     'corta', current_setting('test.huella1'), current_setting('test.corr_inv')::uuid,
-    current_setting('test.cal_corregir')::bigint, 'Nombre nuevo', 'DIA_NO_LABORABLE'::public.calendario_tipo) AS r
+    current_setting('test.cal_corregir')::bigint, 'Nombre nuevo', 'DIA_NO_LABORABLE'::public.calendario_tipo, false) AS r
   WHERE r.error = 'MCP-CLAVE-IDEMPOTENCIA-INVALIDA' AND r.id IS NULL AND NOT r.repetida
 ), 'TK-89: corregir con clave corta se rechaza por el sello');
 SELECT ok(EXISTS (
@@ -208,7 +208,7 @@ SELECT is(
 SELECT ok(EXISTS (
   SELECT 1 FROM private.corregir_dia_calendario_mcp(current_setting('test.c_fv')::bigint,
     'corregir-cruzada-89', current_setting('test.huella1'), current_setting('test.corr_inv')::uuid,
-    current_setting('test.cal_corregir')::bigint, 'Nombre cruzado', 'DIA_NO_LABORABLE'::public.calendario_tipo) AS r
+    current_setting('test.cal_corregir')::bigint, 'Nombre cruzado', 'DIA_NO_LABORABLE'::public.calendario_tipo, false) AS r
   WHERE r.error = 'AUT-SIN-PERMISO' AND r.id IS NULL AND NOT r.repetida
 ) AND (SELECT nombre FROM public.calendario_empresa
        WHERE id = current_setting('test.cal_corregir')::bigint) = 'Nombre original',
@@ -216,27 +216,27 @@ SELECT ok(EXISTS (
 SELECT ok(EXISTS (
   SELECT 1 FROM private.corregir_dia_calendario_mcp(current_setting('test.c_rev')::bigint,
     'corregir-revocada-89', current_setting('test.huella1'), current_setting('test.corr_inv')::uuid,
-    current_setting('test.cal_corregir')::bigint, 'Nombre revocado', 'DIA_NO_LABORABLE'::public.calendario_tipo) AS r
+    current_setting('test.cal_corregir')::bigint, 'Nombre revocado', 'DIA_NO_LABORABLE'::public.calendario_tipo, false) AS r
   WHERE r.error = 'MCP-CONEXION-NO-AUTORIZADA' AND r.id IS NULL AND NOT r.repetida
 ), 'TK-89: corregir por una conexion revocada se rechaza');
 SELECT ok(EXISTS (
   SELECT 1 FROM private.corregir_dia_calendario_mcp(current_setting('test.c_ok')::bigint,
     'corregir-dia-89', current_setting('test.huella1'), current_setting('test.corr1')::uuid,
-    current_setting('test.cal_corregir')::bigint, 'Nombre corregido', 'DIA_NO_LABORABLE'::public.calendario_tipo) AS r
+    current_setting('test.cal_corregir')::bigint, 'Nombre corregido', 'DIA_NO_LABORABLE'::public.calendario_tipo, false) AS r
   WHERE r.error IS NULL AND NOT r.repetida AND r.id = current_setting('test.cal_corregir')::bigint
     AND r.fecha = '2027-04-10'::date AND r.nombre = 'Nombre corregido' AND r.tipo = 'DIA_NO_LABORABLE'
 ), 'TK-89: corregir un dia por MCP devuelve el dia corregido');
 SELECT ok(EXISTS (
   SELECT 1 FROM private.corregir_dia_calendario_mcp(current_setting('test.c_ok')::bigint,
     'corregir-dia-89', current_setting('test.huella1'), current_setting('test.corr_rep')::uuid,
-    current_setting('test.cal_corregir')::bigint, 'Nombre corregido', 'DIA_NO_LABORABLE'::public.calendario_tipo) AS r
+    current_setting('test.cal_corregir')::bigint, 'Nombre corregido', 'DIA_NO_LABORABLE'::public.calendario_tipo, false) AS r
   WHERE r.error IS NULL AND r.repetida AND r.id = current_setting('test.cal_corregir')::bigint
     AND r.fecha = '2027-04-10'::date AND r.nombre = 'Nombre corregido' AND r.tipo = 'DIA_NO_LABORABLE'
 ), 'TK-89: repetir clave y huella al corregir devuelve el resultado guardado');
 SELECT ok(EXISTS (
   SELECT 1 FROM private.corregir_dia_calendario_mcp(current_setting('test.c_ok')::bigint,
     'corregir-dia-89', current_setting('test.huella2'), current_setting('test.corr1')::uuid,
-    current_setting('test.cal_corregir')::bigint, 'Nombre en conflicto', 'FERIADO_NACIONAL'::public.calendario_tipo) AS r
+    current_setting('test.cal_corregir')::bigint, 'Nombre en conflicto', 'FERIADO_NACIONAL'::public.calendario_tipo, false) AS r
   WHERE r.error = 'MCP-IDEMPOTENCIA-CONFLICTO' AND r.id IS NULL AND NOT r.repetida
 ) AND (SELECT nombre FROM public.calendario_empresa
        WHERE id = current_setting('test.cal_corregir')::bigint) = 'Nombre corregido',
@@ -245,7 +245,7 @@ SAVEPOINT sp_corregir;
 SELECT ok(EXISTS (
   SELECT 1 FROM private.corregir_dia_calendario_mcp(current_setting('test.c_ok')::bigint,
     'corregir-vacio-89', current_setting('test.huella1'), current_setting('test.corr1')::uuid,
-    current_setting('test.cal_corregir')::bigint, '   ', 'DIA_NO_LABORABLE'::public.calendario_tipo) AS r
+    current_setting('test.cal_corregir')::bigint, '   ', 'DIA_NO_LABORABLE'::public.calendario_tipo, false) AS r
   WHERE r.error = 'FER-CALENDARIO-NOMBRE-REQUERIDO' AND r.id IS NULL AND NOT r.repetida
 ), 'TK-89: corregir con nombre vacio devuelve el codigo del negocio');
 ROLLBACK TO SAVEPOINT sp_corregir;

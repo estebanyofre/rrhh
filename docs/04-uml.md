@@ -120,11 +120,13 @@ Admin tiene todos los permisos **de su empresa**. El perfil se asigna por membre
 | UC-98 | Guardar la constancia de registración ante ARCA | RRHH, Admin | `personal:escribir` |
 | UC-99 | Registrar la entrega de certificados del egreso | RRHH, Admin | `personal:escribir` |
 | UC-100 | Consultar pendientes de registración y de certificados | RRHH, Admin | `personal:escribir` |
+| UC-101 | Configurar porcentajes de pago de días especiales | Finanzas, RRHH | `conceptos:administrar` |
+| UC-102 | Importar feriados del año | Admin, RRHH | `feriados:administrar` |
 | UC-74 | Liquidar horas extra en la planilla | RRHH | `planilla:generar` |
 
 UC-47 a UC-52 (TK-19) manejan entregas, equipos, depósitos y renovaciones separados de los datos personales (RN-EQU-01 a RN-EQU-12). Solo Admin y RRHH operan; un jefe solo consulta sus unidades y un empleado solo su legajo. Finanzas no accede por tener `personal:leer`. La constancia de entrega de ropa/EPP (Resolución SRT 299/2011) puede enlazarse a un documento del legajo; el circuito formal con Higiene y Seguridad se acuerda antes de producción.
 
-UC-38 y UC-39 aplican a todo usuario vinculado a un legajo, sea cual sea su perfil. UC-41 guarda una nueva vigencia de horario (RN-HOR-01) con reglas semanales, mensuales y excepciones (RN-HOR-02 a RN-HOR-08); consultar el horario forma parte de UC-13 con `personal:leer`, y un legajo sin horario queda «Sin horario configurado» con carga manual de horas (RN-HOR-09). UC-42 carga horas adicionales por empleado y fecha con motivo y auditoría; el cruce de cada falta con la jornada (RN-FAL-11 a RN-FAL-13) se muestra en el detalle de falta (UC-19). UC-29 propone horas desde el horario (RN-LIQ-27 y RN-LIQ-28), las confirma o corrige con motivo (RN-LIQ-30 a RN-LIQ-32) y usa los recargos de UC-43 (RN-LIQ-26). UC-44 configura grupos de cobertura; la advertencia no bloquea UC-24 ni UC-25 (RN-VAC-13 a RN-VAC-16). UC-28 se amplía en M4.1 con alcance, etapa, base, forma y orden (RN-LIQ-33 a RN-LIQ-37); UC-45 configura el presentismo por categoría y UC-46 lo decide en borrador (RN-LIQ-38 a RN-LIQ-41). TK-67 reescribe el criterio de UC-45/UC-46 (efecto configurable, revisión visible en la fila y pago íntegro al rechazar la reducción, conservando el criterio anterior en las vigencias guardadas) y suma UC-73 (criterio de horas extra por categoría, `categorias:administrar`, desde el detalle de la categoría), la clasificación normal/extra dentro de UC-29 y su liquidación en la generación de planilla como UC-74 (RN-LIQ-42 a RN-LIQ-46, ADR 0022).
+UC-38 y UC-39 aplican a todo usuario vinculado a un legajo, sea cual sea su perfil. UC-41 guarda una nueva vigencia de horario (RN-HOR-01) con reglas semanales, mensuales y excepciones (RN-HOR-02 a RN-HOR-08); consultar el horario forma parte de UC-13 con `personal:leer`, y un legajo sin horario queda «Sin horario configurado» con carga manual de horas (RN-HOR-09). UC-42 carga horas adicionales por empleado y fecha con motivo y auditoría; el cruce de cada falta con la jornada (RN-FAL-11 a RN-FAL-13) se muestra en el detalle de falta (UC-19). UC-29 propone horas desde el horario (RN-LIQ-27 y RN-LIQ-28), las confirma o corrige con motivo (RN-LIQ-30 a RN-LIQ-32) y usa los recargos de UC-43 (RN-LIQ-26). UC-44 configura grupos de cobertura; la advertencia no bloquea UC-24 ni UC-25 (RN-VAC-13 a RN-VAC-16). UC-28 se amplía en M4.1 con alcance, etapa, base, forma y orden (RN-LIQ-33 a RN-LIQ-37); UC-45 configura el presentismo por categoría y UC-46 lo decide en borrador (RN-LIQ-38 a RN-LIQ-41). TK-67 reescribe el criterio de UC-45/UC-46 (efecto configurable, revisión visible en la fila y pago íntegro al rechazar la reducción, conservando el criterio anterior en las vigencias guardadas) y suma UC-73 (criterio de horas extra por categoría, `categorias:administrar`, desde el detalle de la categoría), la clasificación normal/extra dentro de UC-29 y su liquidación en la generación de planilla como UC-74 (RN-LIQ-42 a RN-LIQ-46, ADR 0022). TK-103 suma UC-101 (porcentajes de pago de días especiales por caso y vigencia, `conceptos:administrar`, con validación del contador) y UC-102 (importar los feriados del año desde la fuente externa, con previsualización y confirmación, `feriados:administrar`); extiende UC-75 con la marca «paga si no trabaja» del día no laborable y UC-76 a los días no laborables, y liquida todo en la generación de UC-30/UC-74 como detalle separado por caso (RN-LIQ-51 a RN-LIQ-55, ADR 0034), sin pagar dos veces los minutos confirmados como recargo de horas extra.
 
 ## 3. Permisos
 
@@ -504,7 +506,7 @@ Las fórmulas son las reglas RN-LIQ-09 a RN-LIQ-20.
 | `/personal/categorias`, `/personal/categorias/[id]`, `/personal/categorias/nueva` y `/personal/categorias/[id]/editar` | UC-10, UC-11, UC-45 (presentismo de la categoría) |
 | `/personal/categorias/[id]/horas-extra` | UC-73 |
 | `/personal/categorias/[id]/franja-nocturna` | UC-77 |
-| `/liquidacion/feriados` | UC-75, UC-76 |
+| `/liquidacion/feriados` | UC-75, UC-76, UC-102 |
 | `/personal/empleados/[id]/entregas/nueva` y pestaña «Entregas y equipos» del legajo | UC-49, UC-50, UC-51 |
 | `/equipos/depositos`, `/equipos/depositos/nueva` y `/equipos/depositos/[id]/editar` | UC-47, UC-51 |
 | `/equipos/movimientos` y `/equipos/movimientos/nuevo` | UC-48, UC-51 |
@@ -520,7 +522,7 @@ Las fórmulas son las reglas RN-LIQ-09 a RN-LIQ-20.
 | `/liquidacion/planillas` y `/liquidacion/planillas/[periodo]` | UC-30, UC-31, UC-32, UC-33, UC-34, UC-35, UC-46, UC-74 |
 | `/liquidacion/horas` | UC-29, UC-43 |
 | `/liquidacion/horas-adicionales` | UC-42 |
-| `/liquidacion/conceptos` | UC-28, UC-45 |
+| `/liquidacion/conceptos` | UC-28, UC-45, UC-101 |
 | `/indicadores` | UC-36, UC-37 |
 | `/indicadores/csv` | Descarga de UC-37, para Admin, RRHH y Finanzas según el permiso del bloque |
 | `/miperfil/recibos` | UC-38 |

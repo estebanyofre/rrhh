@@ -7,6 +7,24 @@ import { crearContenedor } from "@/lib/container";
 import type { EstadoTasa } from "@/components/liquidacion/FormularioTasa";
 import type { EstadoConcepto, EstadoAsignacion } from "@/components/liquidacion/FormularioConcepto";
 import type { EstadoPresentismo } from "@/components/liquidacion/FormularioPresentismo";
+import type { EstadoPorcentajeDiaEspecial } from "@/components/liquidacion/PorcentajesDiasEspeciales";
+import type { CasoPagoDiaEspecial } from "@/application/liquidacion/PagoDiasEspeciales";
+
+/** Acepta el ISO del selector de fecha y, por compatibilidad, el texto DD/MM/AAAA; valida que la fecha exista. */
+function fechaISOdeTexto(valor: string): string {
+  const isoDirecto = /^(\d{4})-(\d{2})-(\d{2})$/.exec(valor.trim())?.[0];
+  if (isoDirecto) {
+    const fecha = new Date(`${isoDirecto}T00:00:00Z`);
+    return !Number.isNaN(fecha.getTime()) && fecha.toISOString().slice(0, 10) === isoDirecto ? isoDirecto : "";
+  }
+  const coincidencia = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(valor.trim());
+  if (!coincidencia) return "";
+  const [, dia, mes, anio] = coincidencia;
+  const iso = `${anio}-${mes}-${dia}`;
+  const fecha = new Date(`${iso}T00:00:00Z`);
+  if (Number.isNaN(fecha.getTime()) || fecha.toISOString().slice(0, 10) !== iso) return "";
+  return iso;
+}
 
 /** UC-28: el porcentaje textual (10,5) a milésimas (10500); nulo si es inválido. */
 function parsearTasa(texto: string): number | null {
@@ -330,6 +348,74 @@ export async function guardarPresentismo(_: EstadoPresentismo, form: FormData): 
         : "Revisá el valor cargado.";
     if (!campo) throw error;
     return { errores: { [campo]: mensaje } };
+  }
+  revalidatePath("/liquidacion/conceptos");
+  return { guardado: true };
+}
+
+const CASOS_PORCENTAJE: readonly CasoPagoDiaEspecial[] = [
+  "FERIADO_TRABAJADO",
+  "FERIADO_NO_TRABAJADO",
+  "NO_LABORABLE_TRABAJADO",
+  "NO_LABORABLE_NO_TRABAJADO",
+];
+
+/**
+ * TK-103 · UC-101 (RN-LIQ-51): guarda una nueva vigencia del porcentaje de
+ * pago de un día especial. El porcentaje se ingresa en % (100 % = 100000
+ * milésimas, 0–200 % con hasta tres decimales) y la empresa sale del actor.
+ */
+export async function guardarPorcentajeDiaEspecial(
+  _: EstadoPorcentajeDiaEspecial,
+  form: FormData,
+): Promise<EstadoPorcentajeDiaEspecial> {
+  const { sesion, liquidacion } = crearContenedor();
+  const actor = await sesion.actual();
+  if (!actor?.permisos.has("conceptos:administrar")) {
+    return { error: "No tenés permiso para configurar porcentajes de pago." };
+  }
+  if (actor.empresaId === null) return { error: "No hay una empresa activa." };
+
+  const casoTexto = texto(form, "caso");
+  const caso = (CASOS_PORCENTAJE as readonly string[]).includes(casoTexto)
+    ? (casoTexto as CasoPagoDiaEspecial) : null;
+  const milesimas = parsearTasa(texto(form, "porcentaje").replace(",", "."));
+  const vigenteDesde = fechaISOdeTexto(texto(form, "vigencia"));
+  const motivo = texto(form, "motivo");
+
+  const errores: { [campo: string]: string } = {};
+  if (!caso) errores.caso = "Elegí el caso.";
+  if (milesimas === null || milesimas > 200000) {
+    errores.porcentaje = "El porcentaje tiene que estar entre 0 y 200, con hasta tres decimales.";
+  }
+  if (!vigenteDesde) errores.vigencia = "Ingresá una fecha válida (DD/MM/AAAA).";
+  if (!motivo) errores.motivo = "El motivo es obligatorio.";
+  if (Object.keys(errores).length > 0) return { errores };
+
+  try {
+    await liquidacion.guardarPorcentajeDiaEspecial(actor, {
+      empresaId: idDe<"Empresa">(actor.empresaId),
+      caso: caso!,
+      milesimas: milesimas!,
+      vigenteDesde,
+      motivo,
+    });
+  } catch (error) {
+    if (!(error instanceof DomainError)) throw error;
+    if (error.codigo === "AUT-SIN-PERMISO") {
+      return { error: "No tenés permiso para configurar porcentajes de pago." };
+    }
+    if (error.codigo === "FER-PAGO-CASO-INVALIDO") return { errores: { caso: "Elegí el caso." } };
+    if (error.codigo === "FER-PAGO-PORCENTAJE-INVALIDO") {
+      return { errores: { porcentaje: "El porcentaje tiene que estar entre 0 y 200, con hasta tres decimales." } };
+    }
+    if (error.codigo === "FER-PAGO-VIGENCIA-INVALIDA") {
+      return { errores: { vigencia: "Ingresá una fecha válida (DD/MM/AAAA)." } };
+    }
+    if (error.codigo === "FER-PAGO-VIGENCIA-SOLAPADA") {
+      return { errores: { vigencia: "Esa vigencia se solapa con un porcentaje ya cargado para este caso." } };
+    }
+    throw error;
   }
   revalidatePath("/liquidacion/conceptos");
   return { guardado: true };

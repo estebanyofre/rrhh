@@ -513,3 +513,205 @@ it("TK-67 · UC-30 · RN-LIQ-26: las horas extra entran al bruto y el detalle fa
     }
   }
 });
+
+it("TK-103 · UC-30 · RN-LIQ-51 a 55: el pago de días especiales entra al bruto por caso y no duplica al recalcular", async () => {
+  const url = process.env.DATABASE_URL_TEST;
+  const urlApp = process.env.DATABASE_URL_TEST_RRHH;
+  const esLocal = (valor: string) => ["127.0.0.1", "localhost", "[::1]"].includes(new URL(valor).hostname);
+  if (!url || !urlApp || !esLocal(url) || !esLocal(urlApp) || new URL(urlApp).username !== "rrhh_app") {
+    throw new Error("Se requiere Supabase local.");
+  }
+  const conexion = postgres(url, { max: 1 });
+  const app = postgres(urlApp, { max: 1, prepare: false });
+  const db = drizzle(conexion);
+  const sufijo = String(randomInt(10_000_000, 89_000_000));
+  const dniA = sufijo;
+  const dniB = String(Number(sufijo) + 1);
+  const dniC = String(Number(sufijo) + 2);
+  const nombreEmpresa = `Prueba TK-103 ${sufijo}`;
+  try {
+    const datos = await db.transaction(async (tx) => {
+      const [empresa] = await tx.execute(sql`
+        insert into public.empresas (nombre, base_dias_mes) values (${nombreEmpresa}, 31) returning id
+      `);
+      if (!empresa) throw new Error("No se creó la empresa TK-103.");
+      const [unidad] = await tx.execute(sql`
+        insert into public.unidades_negocio (empresa_id, codigo, nombre)
+        values (${empresa.id}, 'TK103', 'Unidad TK-103') returning id
+      `);
+      if (!unidad) throw new Error("No se creó la unidad TK-103.");
+      const crearCategoria = async (codigo: string, modalidad: string, importe: number) => {
+        const [categoria] = await tx.execute(sql`
+          insert into public.categorias (empresa_id, codigo, nombre, modalidad)
+          values (${empresa.id}, ${codigo}, ${codigo}, ${modalidad}) returning id
+        `);
+        if (!categoria) throw new Error("No se creó la categoría TK-103.");
+        await tx.execute(sql`
+          insert into public.categoria_precios (categoria_id, importe, vigente_desde)
+          values (${categoria.id}, ${importe}, '2050-05-01')
+        `);
+        return categoria;
+      };
+      // A: mensual con divisor propio (200) para derivar el valor hora.
+      const categoriaA = await crearCategoria("TK103A", "MENSUAL", 192000);
+      await tx.execute(sql`
+        insert into public.categoria_horas_extra (categoria_id, alcance, umbral_minutos, divisor_horas, vigente_desde)
+        values (${categoriaA.id}, 'DIARIO', 480, 200, '2050-05-01')
+      `);
+      // B: mensual sin divisor configurado.
+      const categoriaB = await crearCategoria("TK103B", "MENSUAL", 192000);
+      // C: horaria a $5.000 la hora.
+      const categoriaC = await crearCategoria("TK103C", "HORARIA", 5000);
+
+      const crearEmpleado = async (dni: string, apellido: string, categoriaId: number) => {
+        const [empleado] = await tx.execute(sql`
+          insert into public.empleados (dni, nombres, apellido, fecha_ingreso, forma_pago_default_id, cuit_cuil, alias_bancario)
+          select ${dni}, 'Prueba', ${apellido}, '2050-05-01', f.id, ${`20${dni}2`}, 'prueba.tk103'
+          from public.formas_pago f where empresa_id = ${empresa.id} and porcentaje_rd = 100 returning id
+        `);
+        if (!empleado) throw new Error("No se creó el empleado TK-103.");
+        await tx.execute(sql`
+          insert into public.empleado_unidad_negocio (empleado_id, unidad_negocio_id, vigente_desde)
+          values (${empleado.id}, ${unidad.id}, '2050-05-01')
+        `);
+        await tx.execute(sql`
+          insert into public.empleado_categorias (empleado_id, categoria_id, vigente_desde)
+          values (${empleado.id}, ${categoriaId}, '2050-05-01')
+        `);
+        const [horario] = await tx.execute(sql`
+          insert into public.empleado_horarios (empleado_id, vigente_desde, semanas_ciclo)
+          values (${empleado.id}, '2050-05-01', 1) returning id
+        `);
+        if (!horario) throw new Error("No se creó el horario TK-103.");
+        for (const diaSemana of [1, 2, 3, 4, 5, 6, 7]) {
+          const [regla] = await tx.execute(sql`
+            insert into public.empleado_horario_reglas (horario_id, tipo, dia_semana, semana_ciclo)
+            values (${horario.id}, 'SEMANAL', ${diaSemana}, 1) returning id
+          `);
+          if (!regla) throw new Error("No se creó la regla TK-103.");
+          await tx.execute(sql`
+            insert into public.empleado_horario_tramos (regla_id, minuto_desde, minuto_hasta)
+            values (${regla.id}, 540, 1020)
+          `);
+        }
+        return { empleado, horario };
+      };
+      const a = await crearEmpleado(dniA, "TK103A", Number(categoriaA.id));
+      const b = await crearEmpleado(dniB, "TK103B", Number(categoriaB.id));
+      const c = await crearEmpleado(dniC, "TK103C", Number(categoriaC.id));
+      // El feriado 2050-05-06 figura como excepción sin jornada en los horarios de A y C.
+      for (const horario of [a.horario, c.horario]) {
+        await tx.execute(sql`
+          insert into public.empleado_horario_excepciones (horario_id, fecha, sin_jornada)
+          values (${horario.id}, '2050-05-06', true)
+        `);
+      }
+      // Calendario: feriado nacional el 06 y día no laborable pago el 07.
+      const [feriado] = await tx.execute(sql`
+        insert into public.calendario_empresa (empresa_id, fecha, nombre, tipo)
+        values (${empresa.id}, '2050-05-06', 'Feriado TK-103', 'FERIADO_NACIONAL') returning id
+      `);
+      if (!feriado) throw new Error("No se creó el feriado TK-103.");
+      await tx.execute(sql`
+        insert into public.calendario_empresa (empresa_id, fecha, nombre, tipo, paga_si_no_trabaja)
+        values (${empresa.id}, '2050-05-07', 'Puente TK-103', 'DIA_NO_LABORABLE', true)
+      `);
+      // A y B trabajaron el feriado: tramos confirmados 09:00–17:00.
+      for (const empleado of [a.empleado, b.empleado]) {
+        const [confirmacion] = await tx.execute(sql`
+          insert into public.feriado_confirmaciones (empleado_id, calendario_id, motivo, confirmado_por)
+          values (${empleado.id}, ${feriado.id}, 'Trabajó el feriado', '00000000-0000-4000-8000-000000000102')
+          returning id
+        `);
+        if (!confirmacion) throw new Error("No se creó la confirmación TK-103.");
+        await tx.execute(sql`
+          insert into public.feriado_confirmacion_tramos (confirmacion_id, desde, hasta)
+          values (${confirmacion.id}, 540, 1020)
+        `);
+      }
+      // Un adicional con tramo sobre el feriado confirmado de A: no debe cobrar
+      // recargo de horas extra (RN-LIQ-54), solo el adicional del feriado.
+      await tx.execute(sql`
+        insert into public.horas_adicionales (empleado_id, fecha, modo, tramo_desde, tramo_hasta, motivo)
+        values (${a.empleado.id}, '2050-05-06', 'TRAMO', 540, 1200, 'Adicional del feriado')
+      `);
+      const [periodo] = await tx.execute(sql`
+        insert into public.periodos_liquidacion (empresa_id, anio, mes, fecha_desde, fecha_hasta)
+        values (${empresa.id}, 2050, 5, '2050-05-01', '2050-05-31') returning id
+      `);
+      if (!periodo) throw new Error("No se creó el período TK-103.");
+      // Carga = propuesta UC-29 corregida (TK-103 ronda 2): 31 días × 8 h menos
+      // el feriado (06) y el puente (07) del calendario, que van por rubro aparte.
+      await tx.execute(sql`
+        insert into public.cargas_horarias (empleado_id, periodo_id, horas, origen)
+        values (${c.empleado.id}, ${periodo.id}, 232, 'HORARIO')
+      `);
+      return { empresa, periodo, a: a.empleado, b: b.empleado, c: c.empleado };
+    });
+    const actor = unUsuario({ perfil: "RRHH", id: "00000000-0000-4000-8000-000000000102" });
+    const registro = new DrizzleGeneracionPlanilla(drizzle(app));
+    const generar = crearGenerarPlanilla(registro);
+    const periodoId = idDe<"PeriodoLiquidacion">(Number(datos.periodo.id));
+
+    const resumen = await generar(actor, periodoId);
+    expect(resumen.bloqueadas).toBe(0);
+    const [vista] = await registro.consultar(actor, periodoId);
+    if (!vista) throw new Error("No se obtuvo la vista TK-103.");
+    // A (mensual, divisor 200): básico $192.000 + adicional 8 h × $960 al 100 %.
+    const lineaA = vista.lineas.find((linea) => linea.empleadoId === Number(datos.a.id));
+    expect(lineaA).toMatchObject({ bruta: 199680, estado: "OK" });
+    expect(lineaA!.detalles).toContainEqual(
+      expect.objectContaining({ descripcion: "Adicional por feriado trabajado (8 h al 100 % · valor hora $ 960,00)", importe: 7680 }),
+    );
+    expect(lineaA!.detalles.filter((d) => d.descripcion.includes("horas extra"))).toHaveLength(0);
+    // B (mensual sin divisor): el adicional no se calcula y queda la advertencia.
+    const lineaB = vista.lineas.find((linea) => linea.empleadoId === Number(datos.b.id));
+    expect(lineaB).toMatchObject({ bruta: 192000, estado: "ADVERTENCIA" });
+    expect(lineaB!.alertas).toContain("FER-PAGO-SIN-DIVISOR");
+    expect(lineaB!.detalles.filter((d) => d.descripcion.includes("feriado"))).toHaveLength(0);
+    // C (horaria): carga de la propuesta (232 h × $5.000) + feriado no trabajado
+    // 8 h + puente pago 8 h al 100 %. Sin la corrección de propuesta, las 16 h
+    // de esos días estarían también en la carga y se cobrarían dos veces.
+    const lineaC = vista.lineas.find((linea) => linea.empleadoId === Number(datos.c.id));
+    expect(lineaC).toMatchObject({ bruta: 1240000, estado: "OK" });
+    expect(lineaC!.detalles).toContainEqual(
+      expect.objectContaining({ descripcion: "Feriado nacional no trabajado (8 h al 100 % · valor hora $ 5.000,00)", importe: 40000 }),
+    );
+    expect(lineaC!.detalles).toContainEqual(
+      expect.objectContaining({ descripcion: "Día no laborable pago no trabajado (8 h al 100 % · valor hora $ 5.000,00)", importe: 40000 }),
+    );
+
+    // Recalcular no duplica ninguno de los rubros.
+    await generar(actor, periodoId);
+    const [vistaRegenerada] = await registro.consultar(actor, periodoId);
+    if (!vistaRegenerada) throw new Error("No se obtuvo la vista regenerada TK-103.");
+    const lineaARegen = vistaRegenerada.lineas.find((linea) => linea.empleadoId === Number(datos.a.id));
+    expect(lineaARegen).toMatchObject({ bruta: 199680 });
+    expect(lineaARegen!.detalles.filter((d) => d.descripcion.startsWith("Adicional por feriado"))).toHaveLength(1);
+    const lineaCRegen = vistaRegenerada.lineas.find((linea) => linea.empleadoId === Number(datos.c.id));
+    expect(lineaCRegen).toMatchObject({ bruta: 1240000 });
+  } finally {
+    try {
+      await conexion.begin(async (tx) => {
+        const [empresa] = await tx`select id from public.empresas where nombre = ${nombreEmpresa}`;
+        if (!empresa) return;
+        await tx`delete from public.planillas where periodo_id in (select id from public.periodos_liquidacion where empresa_id = ${empresa.id})`;
+        await tx`delete from public.cargas_horarias where empleado_id in (select id from public.empleados where dni in (${dniA}, ${dniB}, ${dniC}))`;
+        await tx`delete from public.periodos_liquidacion where empresa_id = ${empresa.id}`;
+        await tx`delete from public.empleados where dni in (${dniA}, ${dniB}, ${dniC})`;
+        await tx`delete from public.empresa_usuarios where empresa_id = ${empresa.id}`;
+        await tx`delete from public.categorias where empresa_id = ${empresa.id}`;
+        await tx`delete from public.unidades_negocio where empresa_id = ${empresa.id}`;
+        await tx`delete from public.tipos_falta where empresa_id = ${empresa.id}`;
+        await tx`delete from public.niveles_sancion where empresa_id = ${empresa.id}`;
+        await tx`delete from public.formas_pago where empresa_id = ${empresa.id}`;
+        await tx`delete from public.conceptos where empresa_id = ${empresa.id}`;
+        await tx`delete from public.escalas_antiguedad where empresa_id = ${empresa.id}`;
+        await tx`delete from public.tipos_licencia where empresa_id = ${empresa.id}`;
+        await tx`delete from public.empresas where id = ${empresa.id}`;
+      });
+    } finally {
+      await Promise.all([conexion.end(), app.end()]);
+    }
+  }
+});

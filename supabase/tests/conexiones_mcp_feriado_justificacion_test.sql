@@ -611,7 +611,7 @@ SELECT is(
 );
 
 -- =====================================================================
--- Negocio de feriado: un dia no laborable no se confirma (FER tipo).
+-- Negocio de feriado: desde TK-103 un dia no laborable tambien se confirma.
 -- =====================================================================
 SELECT pg_catalog.to_jsonb(r) FROM private.preparar_confirmacion_feriado_mcp(
   current_setting('test.c_ok')::bigint, 'preparar-feriado-tipo89fj',
@@ -625,7 +625,7 @@ SELECT set_config('test.conf_tipo',
    ORDER BY id DESC LIMIT 1), true);
 SELECT private.confirmar_confirmacion_mcp(current_setting('test.conf_tipo')::bigint);
 SAVEPOINT sp_ej_tipo;
--- 26. El negocio rechaza confirmar tramos en un dia no laborable.
+-- 26. El negocio acepta confirmar tramos en un dia no laborable (TK-103).
 SELECT ok(EXISTS (
   SELECT 1 FROM private.confirmar_feriado_mcp(
     current_setting('test.c_ok')::bigint, 'ejecutar-feriado-tipo89fj',
@@ -633,8 +633,9 @@ SELECT ok(EXISTS (
     current_setting('test.conf_tipo')::bigint,
     current_setting('test.emp1')::bigint, current_setting('test.cal_nolab')::bigint,
     '[{"desde":480,"hasta":720}]'::jsonb, 'Tipo TK89FJ') AS r
-  WHERE r.error = 'FER-CONFIRMACION-TIPO-INVALIDO' AND r.id IS NULL AND NOT r.repetida
-), 'TK-89FJ: el negocio rechaza un dia no laborable con FER-CONFIRMACION-TIPO-INVALIDO');
+  WHERE r.error IS NULL AND r.id IS NOT NULL AND NOT r.repetida
+    AND r.estado = 'CONFIRMADA_CON_TRABAJO'
+), 'TK-103: el negocio tambien confirma tramos en un dia no laborable');
 ROLLBACK TO SAVEPOINT sp_ej_tipo;
 -- 27. Al revertir el intento, el consumo tambien se revierte.
 SELECT is(
@@ -645,7 +646,7 @@ SELECT is(
      AND calendario_id = current_setting('test.cal_nolab')::bigint)::text || '/' ||
   (SELECT count(*) FROM private.conexion_mcp_operaciones
    WHERE clave_idempotencia = 'ejecutar-feriado-tipo89fj')::text,
-  'CONFIRMADA/0/0', 'TK-89FJ: tras revertir el error de negocio no quedan consumo, operacion ni publico'
+  'CONFIRMADA/0/0', 'TK-89FJ: tras revertir el intento no quedan consumo, operacion ni publico'
 );
 
 -- =====================================================================

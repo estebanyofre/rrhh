@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { bigint, check, date, index, pgTable, smallint, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { bigint, boolean, check, date, index, pgTable, smallint, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { tipoCalendario } from "./enums";
 import { empleados } from "./empleados";
 import { empresas } from "./organizacion";
@@ -23,8 +23,11 @@ export const calendarioEmpresa = pgTable("calendario_empresa", {
   fecha: date("fecha").notNull(),
   nombre: text("nombre").notNull(),
   tipo: tipoCalendario("tipo").notNull(),
+  /** TK-103 · RN-LIQ-54: paga las horas programadas si no se trabaja; solo en día no laborable. */
+  pagaSiNoTrabaja: boolean("paga_si_no_trabaja").notNull().default(false),
 }, (t) => [
   check("calendario_empresa_nombre_no_vacio", sql`btrim(${t.nombre}) <> ''`),
+  check("calendario_empresa_paga_solo_no_laborable", sql`not ${t.pagaSiNoTrabaja} or ${t.tipo} = 'DIA_NO_LABORABLE'`),
   uniqueIndex("calendario_empresa_fecha_unica").on(t.empresaId, t.fecha),
 ]);
 

@@ -1,7 +1,10 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { idDe } from "@/domain/shared/Ids";
 import { unUsuario } from "@/testing/usuario";
-import { cargarTasa, guardarConcepto, asignarConcepto, guardarPresentismo } from "./acciones";
+import { DomainError } from "@/domain/shared/DomainError";
+import {
+  cargarTasa, guardarConcepto, asignarConcepto, guardarPresentismo, guardarPorcentajeDiaEspecial,
+} from "./acciones";
 
 const mocks = vi.hoisted(() => ({
   actual: vi.fn(),
@@ -9,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   crearConcepto: vi.fn(),
   asignarConcepto: vi.fn(),
   configurarPresentismo: vi.fn(),
+  guardarPorcentajeDiaEspecial: vi.fn(),
   empresaUnica: vi.fn(),
   revalidatePath: vi.fn(),
 }));
@@ -146,6 +150,58 @@ it("UC-45 · TK-67: sin los campos nuevos se conserva el acceso y el criterio an
   expect(mocks.configurarPresentismo).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
     efecto: undefined, prorrateoPor: undefined, criterio: undefined,
   }));
+});
+
+function formularioPorcentaje() {
+  const form = new FormData();
+  form.set("caso", "FERIADO_TRABAJADO");
+  form.set("porcentaje", "12,5");
+  form.set("vigencia", "01/01/2027");
+  form.set("motivo", "  Validado por el contador  ");
+  return form;
+}
+
+it("TK-103 · UC-101: convierte el porcentaje a milésimas y la fecha DD/MM/AAAA a ISO, con la empresa del actor", async () => {
+  mocks.guardarPorcentajeDiaEspecial.mockResolvedValue(undefined);
+  await expect(guardarPorcentajeDiaEspecial({}, formularioPorcentaje())).resolves.toEqual({ guardado: true });
+  expect(mocks.guardarPorcentajeDiaEspecial).toHaveBeenCalledWith(expect.anything(), {
+    empresaId: 1, caso: "FERIADO_TRABAJADO", milesimas: 12500,
+    vigenteDesde: "2027-01-01", motivo: "Validado por el contador",
+  });
+  expect(mocks.revalidatePath).toHaveBeenCalledWith("/liquidacion/conceptos");
+});
+
+it("TK-103 · UC-101: un porcentaje fuera de 0–200 vuelve junto al campo sin persistir", async () => {
+  const form = formularioPorcentaje();
+  form.set("porcentaje", "200,001");
+  await expect(guardarPorcentajeDiaEspecial({}, form)).resolves.toMatchObject({
+    errores: { porcentaje: expect.stringMatching(/0 y 200/) },
+  });
+  expect(mocks.guardarPorcentajeDiaEspecial).not.toHaveBeenCalled();
+});
+
+it("TK-103 · UC-101: una fecha imposible vuelve junto al campo vigencia", async () => {
+  const form = formularioPorcentaje();
+  form.set("vigencia", "29/02/2027");
+  await expect(guardarPorcentajeDiaEspecial({}, form)).resolves.toMatchObject({
+    errores: { vigencia: expect.stringMatching(/DD\/MM\/AAAA/) },
+  });
+  expect(mocks.guardarPorcentajeDiaEspecial).not.toHaveBeenCalled();
+});
+
+it("TK-103 · UC-101: la vigencia solapada del dominio vuelve junto al campo vigencia", async () => {
+  mocks.guardarPorcentajeDiaEspecial.mockRejectedValue(new DomainError("FER-PAGO-VIGENCIA-SOLAPADA"));
+  await expect(guardarPorcentajeDiaEspecial({}, formularioPorcentaje())).resolves.toMatchObject({
+    errores: { vigencia: expect.stringMatching(/solapa/) },
+  });
+});
+
+it("TK-103 · UC-101 · RN-AUT-03: sin conceptos:administrar no persiste", async () => {
+  mocks.actual.mockResolvedValue(unUsuario({ perfil: "JEFE_UNIDAD" }));
+  await expect(guardarPorcentajeDiaEspecial({}, formularioPorcentaje())).resolves.toMatchObject({
+    error: expect.stringMatching(/permiso/),
+  });
+  expect(mocks.guardarPorcentajeDiaEspecial).not.toHaveBeenCalled();
 });
 
 it("UC-28 · M4.1 · RN-LIQ-33: asigna por empleado con vigencia", async () => {

@@ -24,6 +24,11 @@ import { esFechaCalendarioValida } from "./SeleccionVigenciasLiquidacion";
  * nacional. Quien liquida atribuye los minutos por `segmentosDeTramoEfectivo`;
  * `minutosEfectivosTotales` es el total trabajado anclado al feriado, no el
  * total atribuible a esa fecha.
+ *
+ * TK-103 · RN-LIQ-54: un día no laborable puede llevar la marca
+ * `pagaSiNoTrabaja` (la modalidad horaria cobra lo programado si no trabaja);
+ * un feriado nacional nunca. La confirmación de tramos (UC-76) rige también
+ * para días no laborables desde TK-103.
  */
 export type TipoCalendario = "FERIADO_NACIONAL" | "DIA_NO_LABORABLE";
 
@@ -35,6 +40,12 @@ export interface DiaCalendarioNuevo {
   readonly fecha: string;
   readonly nombre: string;
   readonly tipo: TipoCalendario;
+  /**
+   * TK-103 · RN-LIQ-54: solo en un día no laborable; si no se trabaja, la
+   * modalidad horaria cobra las horas programadas. Por defecto `false`; en
+   * un feriado nacional siempre `false` (lo valida la base con un check).
+   */
+  readonly pagaSiNoTrabaja?: boolean;
 }
 
 export interface DiaCalendario extends DiaCalendarioNuevo {
@@ -44,6 +55,8 @@ export interface DiaCalendario extends DiaCalendarioNuevo {
 export interface CorreccionDiaCalendario {
   readonly nombre: string;
   readonly tipo: TipoCalendario;
+  /** TK-103 · RN-LIQ-54: la marca paga-si-no-trabaja; solo vale en día no laborable. */
+  readonly pagaSiNoTrabaja?: boolean;
 }
 
 export interface ConfirmacionFeriadoNueva {
@@ -72,21 +85,37 @@ function tipoCalendarioValido(tipo: string): TipoCalendario {
   return tipo;
 }
 
+/** TK-103 · RN-LIQ-54: la marca solo puede valer en un día no laborable. */
+function pagaSiNoTrabajaValido(tipo: TipoCalendario, pagaSiNoTrabaja: boolean | undefined): boolean {
+  const marca = pagaSiNoTrabaja === true;
+  if (marca && tipo !== "DIA_NO_LABORABLE") {
+    throw new DomainError("FER-CALENDARIO-PAGA-INVALIDA", { tipo });
+  }
+  return marca;
+}
+
 /** RN-LIQ-47: valida un día nuevo del calendario y lo devuelve normalizado. */
 export function validarDiaCalendario(datos: DiaCalendarioNuevo): DiaCalendarioNuevo {
   if (!datos.fecha || !esFechaCalendarioValida(datos.fecha)) {
     throw new DomainError("FER-CALENDARIO-FECHA-INVALIDA", { fecha: datos.fecha });
   }
+  const tipo = tipoCalendarioValido(datos.tipo);
   return {
     fecha: datos.fecha,
     nombre: nombreCalendarioValido(datos.nombre),
-    tipo: tipoCalendarioValido(datos.tipo),
+    tipo,
+    pagaSiNoTrabaja: pagaSiNoTrabajaValido(tipo, datos.pagaSiNoTrabaja),
   };
 }
 
-/** RN-LIQ-47: la corrección solo cambia nombre y tipo; la fecha es inmutable. */
+/** RN-LIQ-47: la corrección solo cambia nombre, tipo y la marca de pago; la fecha es inmutable. */
 export function validarCorreccionDiaCalendario(datos: CorreccionDiaCalendario): CorreccionDiaCalendario {
-  return { nombre: nombreCalendarioValido(datos.nombre), tipo: tipoCalendarioValido(datos.tipo) };
+  const tipo = tipoCalendarioValido(datos.tipo);
+  return {
+    nombre: nombreCalendarioValido(datos.nombre),
+    tipo,
+    pagaSiNoTrabaja: pagaSiNoTrabajaValido(tipo, datos.pagaSiNoTrabaja),
+  };
 }
 
 /** RN-LIQ-47: el rango de consulta del calendario debe ser válido y no invertido. */

@@ -6,9 +6,12 @@ import { DetalleConceptoConfigurable } from "@/components/liquidacion/DetalleCon
 import { FormularioConcepto } from "@/components/liquidacion/FormularioConcepto";
 import { FormularioPresentismo } from "@/components/liquidacion/FormularioPresentismo";
 import { FormularioTasa } from "@/components/liquidacion/FormularioTasa";
+import { PorcentajesDiasEspeciales } from "@/components/liquidacion/PorcentajesDiasEspeciales";
 import { ListaConceptos, type FiltrosConceptos } from "@/components/liquidacion/ListaConceptos";
 import { crearContenedor } from "@/lib/container";
-import { asignarConcepto, cargarTasa, cargarVigenciaEtapa, guardarConcepto, guardarPresentismo } from "./acciones";
+import {
+  asignarConcepto, cargarTasa, cargarVigenciaEtapa, guardarConcepto, guardarPorcentajeDiaEspecial, guardarPresentismo,
+} from "./acciones";
 
 export const metadata = { title: "Conceptos y tasas" };
 
@@ -106,9 +109,12 @@ export default async function ConceptosPage({ searchParams }: Pick<PageProps<"/l
     return true;
   });
 
-  const [opciones, presentismos] = await Promise.all([
+  const [opciones, presentismos, porcentajesDiasEspeciales] = await Promise.all([
     personal.filtrosEmpleados(actor),
     liquidacion.consultarPresentismos(actor),
+    actor.empresaId !== null
+      ? liquidacion.consultarPorcentajesDiasEspeciales(actor, actor.empresaId)
+      : Promise.resolve([]),
   ]);
   const fechaCorta = (valor: string) => valor.split("-").reverse().join("/");
 
@@ -162,6 +168,22 @@ export default async function ConceptosPage({ searchParams }: Pick<PageProps<"/l
             ))}
           </ul>
         )}
+      </section>
+
+      <section aria-labelledby="titulo-porcentajes-dias-especiales" id="porcentajes-dias-especiales"
+        className="scroll-mt-6 space-y-4">
+        <div className="space-y-1">
+          <h2 id="titulo-porcentajes-dias-especiales" className="text-xl font-semibold">
+            Porcentajes de pago de feriados y días no laborables
+          </h2>
+          <p className="text-sm text-text-2">
+            Porcentaje por caso y vigencia con el que la planilla calcula el pago de cada día
+            especial al generarla: el adicional del feriado trabajado y, en modalidad horaria,
+            las horas programadas del día no trabajado.
+          </p>
+        </div>
+        <PorcentajesDiasEspeciales porcentajes={porcentajesDiasEspeciales}
+          accion={guardarPorcentajeDiaEspecial} />
       </section>
     </section>
   );
