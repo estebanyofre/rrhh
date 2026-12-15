@@ -140,15 +140,16 @@ it("TK-68 · UC-75/76: RRHH carga el feriado, confirma tramos, corrige y el dupl
   });
 });
 
-it("TK-68 · carrera: confirmar espera el bloqueo de la fila del calendario y respeta la reclasificación", async () => {
+it("TK-68 · carrera: confirmar espera el bloqueo de la fila del calendario y guarda sobre la reclasificación", async () => {
   const calendario = await crearConsultarCalendario(registro)(rrhh, "2026-12-01", "2026-12-31");
   const diaId = calendario[0]!.id;
   const legajo = idDe<"Empleado">(empleadoId);
 
   // Una corrección concurrente bloquea la fila del día y lo reclasifica a no
   // laborable sin commitear. Guardar una confirmación debe esperar ese
-  // bloqueo (misma llave) y, al avanzar, encontrar el día reclasificado en
-  // vez de confirmar tramos sobre un feriado que ya no lo es.
+  // bloqueo (misma llave) y, al avanzar, guardar contra el día reclasificado
+  // en vez de operar sobre la foto anterior. Desde TK-103 la confirmación de
+  // tramos rige también para días no laborables (RN-LIQ-48).
   let liberar = () => { /* se reemplaza al tomar el candado */ };
   const puerta = new Promise<void>((resolve) => { liberar = resolve; });
   let avisarCandado = () => { /* se reemplaza al tomar el candado */ };
@@ -174,7 +175,14 @@ it("TK-68 · carrera: confirmar espera el bloqueo de la fila del calendario y re
     liberar();
   }
   await transaccion;
-  await expect(intento).resolves.toBe("FER-CONFIRMACION-TIPO-INVALIDO");
+  await expect(intento).resolves.toBe("guardado");
+  await expect(crearConsultarCalendario(registro)(rrhh, "2026-12-01", "2026-12-31")).resolves.toEqual([
+    expect.objectContaining({ id: diaId, tipo: "DIA_NO_LABORABLE" }),
+  ]);
+  await expect(crearConsultarConfirmacionFeriado(registro)(rrhh, legajo, diaId)).resolves.toMatchObject({
+    estado: "CONFIRMADA_CON_TRABAJO",
+    tramos: [{ desde: 480, hasta: 720 }],
+  });
 });
 
 it("TK-68 · RN-AUT-03: un empleado sin el permiso no confirma ni por la aplicación", async () => {
