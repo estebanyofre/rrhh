@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { MonthPicker } from "@/components/ui/MonthPicker";
 
 export function FormularioGenerarPlanilla({ accion, periodoId, generado }: {
   accion: (estado: string, form: FormData) => Promise<string>;
@@ -15,7 +16,7 @@ export function FormularioGenerarPlanilla({ accion, periodoId, generado }: {
       {periodoId ? <input type="hidden" name="periodoId" value={periodoId} /> : (
         <div className="space-y-1">
           <Label htmlFor="mes-planilla">Período</Label>
-          <input id="mes-planilla" name="mes" type="month" min="1900-01" max="9999-12" required
+          <MonthPicker id="mes-planilla" name="mes" min="1900-01" max="9999-12" required
             className="min-h-11 rounded-sm border border-border-control bg-surface px-3 text-sm" />
         </div>
       )}

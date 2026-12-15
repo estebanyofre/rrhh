@@ -32,8 +32,9 @@ describe("UC-49: el formulario de entrega muestra saldo y renovación", () => {
     const usuario = userEvent.setup();
     render(<FormularioEntrega accion={vi.fn(async () => ({}))} opciones={opciones}
       claveIdempotencia="clave-1" fechaHoy="2026-03-10" cancelarHref="/personal/empleados/7" />);
-    expect(screen.getByDisplayValue("2026-03-10")).toBeInTheDocument();
-    expect(screen.getByLabelText("Fecha")).toHaveAttribute("type", "date");
+    expect(screen.getByDisplayValue("10/03/2026")).toBeInTheDocument();
+    expect(screen.getByLabelText("Fecha")).toHaveAttribute("type", "text");
+    expect(document.querySelector('input[name="fecha"]')).toHaveValue("2026-03-10");
     await usuario.selectOptions(screen.getByLabelText("Talle o número"), "42");
     expect(screen.getByText(/Saldo en el depósito:/)).toHaveTextContent("1");
     await usuario.selectOptions(screen.getByLabelText("Depósito"), "2");

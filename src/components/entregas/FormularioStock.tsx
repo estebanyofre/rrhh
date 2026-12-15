@@ -5,6 +5,7 @@ import type { ArticuloVista, DepositoVista } from "@/application/entregas/Consul
 import { Alerta } from "@/components/ui/alerta";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DatePicker } from "@/components/ui/DatePicker";
 import { Label } from "@/components/ui/label";
 
 export interface EstadoStock {
@@ -43,7 +44,7 @@ export function FormularioStock({ accion, depositos, articulos, fechaHoy }: {
         </div>
         <div className="space-y-1">
           <Label htmlFor="stock-fecha">Fecha</Label>
-          <Input id="stock-fecha" name="fecha" type="date" required defaultValue={fechaHoy} className="min-h-11" />
+          <DatePicker id="stock-fecha" name="fecha" required defaultValue={fechaHoy} className="min-h-11" />
         </div>
         <div className="space-y-1">
           <Label htmlFor="stock-articulo">Artículo por cantidad</Label>

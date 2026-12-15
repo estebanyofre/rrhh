@@ -1,6 +1,7 @@
 import { SinPermiso } from "@/components/acceso/SinPermiso";
 import { BuscadorEmpleado } from "@/components/personal/BuscadorEmpleado";
 import { Button } from "@/components/ui/button";
+import { DatePicker } from "@/components/ui/DatePicker";
 import { EncabezadoListado } from "@/components/ui/encabezado-listado";
 import { FormularioSolicitud } from "@/components/vacaciones/FormularioSolicitud";
 import { ListaSolicitudes } from "@/components/vacaciones/ListaSolicitudes";
@@ -168,12 +169,12 @@ function SeccionNovedadesInicio({ desde, hasta, novedades }: {
         <input type="hidden" name="pestania" value="pendientes" />
         <div className="space-y-1">
           <label htmlFor="novedad-desde" className="text-sm font-medium">Desde</label>
-          <input id="novedad-desde" name="novedadDesde" type="date" defaultValue={desde} required
+          <DatePicker id="novedad-desde" name="novedadDesde" defaultValue={desde} required
             className="min-h-11 rounded-sm border border-border-control bg-surface px-3 text-sm" />
         </div>
         <div className="space-y-1">
           <label htmlFor="novedad-hasta" className="text-sm font-medium">Hasta</label>
-          <input id="novedad-hasta" name="novedadHasta" type="date" defaultValue={hasta} required
+          <DatePicker id="novedad-hasta" name="novedadHasta" defaultValue={hasta} required
             className="min-h-11 rounded-sm border border-border-control bg-surface px-3 text-sm" />
         </div>
         <Button type="submit" variant="outline" className="min-h-11">Consultar</Button>

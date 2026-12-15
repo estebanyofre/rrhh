@@ -4,6 +4,8 @@ import { useActionState, useState } from "react";
 import { Alerta } from "@/components/ui/alerta";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { MonthPicker } from "@/components/ui/MonthPicker";
+import { DatePicker } from "@/components/ui/DatePicker";
 import { Label } from "@/components/ui/label";
 import type { EstadoConcepto, EstadoAsignacion } from "./FormularioConcepto";
 
@@ -109,7 +111,7 @@ export function DetalleConceptoConfigurable({ concepto, accionVigencia, accionAs
           </div>
           <div className="max-w-xs space-y-1">
             <Label htmlFor="vigencia-mes">Rige desde (mes)</Label>
-            <Input id="vigencia-mes" name="vigencia" type="month" required className="min-h-11" />
+            <MonthPicker id="vigencia-mes" name="vigencia" required className="min-h-11" />
             {errores.vigencia && <p role="alert" className="text-xs font-medium text-coral-strong">{errores.vigencia}</p>}
           </div>
           <Button type="submit" disabled={pendienteVigencia} className="min-h-11">
@@ -185,11 +187,11 @@ export function DetalleConceptoConfigurable({ concepto, accionVigencia, accionAs
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1">
               <Label htmlFor="asignacion-desde">Rige desde</Label>
-              <Input id="asignacion-desde" name="vigenciaDesde" type="date" required className="min-h-11" />
+              <DatePicker id="asignacion-desde" name="vigenciaDesde" required className="min-h-11" />
             </div>
             <div className="space-y-1">
               <Label htmlFor="asignacion-hasta">Rige hasta (opcional)</Label>
-              <Input id="asignacion-hasta" name="vigenciaHasta" type="date" className="min-h-11" />
+              <DatePicker id="asignacion-hasta" name="vigenciaHasta" className="min-h-11" />
             </div>
           </div>
           <Button type="submit" disabled={pendienteAsignacion} className="min-h-11">

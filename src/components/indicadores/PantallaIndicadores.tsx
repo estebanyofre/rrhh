@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { BloqueIndicador, BloqueIndicadoresVista, FiltrosIndicadores, IndicadoresVista, OpcionIndicador, ValorIndicador } from "@/application/indicadores/ConsultarIndicadores";
 import { metricas, valorVisible, type Metrica } from "@/application/indicadores/MetricasIndicadores";
 import { importePlanilla } from "@/components/liquidacion/VistaPlanilla";
+import { MonthPicker } from "@/components/ui/MonthPicker";
 
 const titulos: Record<BloqueIndicador, string> = { sueldos: "Sueldos", disciplina: "Disciplina", vacaciones: "Vacaciones" };
 const numero = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 2 });
@@ -141,7 +142,7 @@ export function PantallaIndicadores({ datos, filtros, bloqueSolicitado, bloquesE
           </select>
         </label>
         <label className="grid gap-1 text-sm">Mes de referencia
-          <input name="mes" type="month" defaultValue={filtros.mes} required className={control} />
+          <MonthPicker name="mes" defaultValue={filtros.mes} required className={control} />
         </label>
         <Filtro nombre="unidad" etiqueta="Unidad de negocio" opciones={o.unidades} valor={filtros.unidad} />
         {!!o.categorias.length && <Filtro nombre="categoria" etiqueta="Categoría" opciones={o.categorias} valor={filtros.categoria} />}

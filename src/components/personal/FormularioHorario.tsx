@@ -5,7 +5,9 @@ import { Plus, X } from "lucide-react";
 import { Alerta } from "@/components/ui/alerta";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DatePicker } from "@/components/ui/DatePicker";
 import { Label } from "@/components/ui/label";
+import { textoAFechaISO } from "@/components/ui/fechas";
 
 /**
  * Editor del horario del legajo (UC-41, M2.1). La definición viaja como JSON
@@ -95,7 +97,8 @@ export function FormularioHorario({
   };
 
   const previsualizarAhora = () => {
-    const valor = (campo: string) => (document.getElementById(campo) as HTMLInputElement | null)?.value ?? "";
+    const valor = (campo: string) =>
+      textoAFechaISO((document.getElementById(campo) as HTMLInputElement | null)?.value ?? "");
     previendoDesde(async () => {
       setPrevista(await previsualizar(
         JSON.stringify(definicion), valor("horario-vigente-desde"), valor("horario-previa-desde"), valor("horario-previa-hasta"),
@@ -114,7 +117,7 @@ export function FormularioHorario({
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="space-y-1">
               <Label htmlFor="horario-vigente-desde">Vigente desde</Label>
-              <Input id="horario-vigente-desde" name="vigenteDesde" type="date" required
+              <DatePicker id="horario-vigente-desde" name="vigenteDesde" required
                 defaultValue={vigenteDesdeInicial} className="min-h-12 text-base" />
               <p className="text-sm text-text-2">Cierra el horario anterior el día previo.</p>
             </div>
@@ -251,10 +254,9 @@ export function FormularioHorario({
             <div key={indice} className="flex flex-wrap items-end gap-2 rounded-md border p-3">
               <div className="space-y-1">
                 <Label htmlFor={`excepcion-fecha-${indice}`}>Fecha</Label>
-                <Input id={`excepcion-fecha-${indice}`} type="date" value={excepcion.fecha}
+                <DatePicker id={`excepcion-fecha-${indice}`} value={excepcion.fecha}
                   className="min-h-12 text-base"
-                  onChange={(evento) => {
-                    const fecha = evento.target.value;
+                  onChange={(fecha) => {
                     setExcepciones(excepciones.map((actual, i) => i === indice ? { ...actual, fecha } : actual));
                   }} />
               </div>
@@ -305,11 +307,11 @@ export function FormularioHorario({
           <div className="flex flex-wrap items-end gap-3">
             <div className="space-y-1">
               <Label htmlFor="horario-previa-desde">Desde</Label>
-              <Input id="horario-previa-desde" type="date" className="min-h-12 text-base" />
+              <DatePicker id="horario-previa-desde" className="min-h-12 text-base" />
             </div>
             <div className="space-y-1">
               <Label htmlFor="horario-previa-hasta">Hasta</Label>
-              <Input id="horario-previa-hasta" type="date" className="min-h-12 text-base" />
+              <DatePicker id="horario-previa-hasta" className="min-h-12 text-base" />
             </div>
             <Button type="button" variant="outline" className="min-h-12" disabled={previendo} onClick={previsualizarAhora}>
               {previendo ? "Calculando…" : "Ver vista previa"}

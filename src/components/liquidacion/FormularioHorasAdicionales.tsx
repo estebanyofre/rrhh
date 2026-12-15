@@ -4,6 +4,7 @@ import { useActionState, useEffect, useState } from "react";
 import { Alerta } from "@/components/ui/alerta";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DatePicker } from "@/components/ui/DatePicker";
 import { Label } from "@/components/ui/label";
 
 /**
@@ -88,7 +89,7 @@ export function FormularioHorasAdicionales({
           </div>
           <div className="space-y-1">
             <Label htmlFor="horas-adicionales-fecha">Fecha</Label>
-            <Input id="horas-adicionales-fecha" name="fecha" type="date" required
+            <DatePicker id="horas-adicionales-fecha" name="fecha" required
               className="min-h-12 text-base" />
           </div>
           <div className="space-y-1">

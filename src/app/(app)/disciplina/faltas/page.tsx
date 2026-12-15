@@ -4,7 +4,7 @@ import { CalendarioFaltas } from "@/components/disciplina/CalendarioFaltas";
 import { ListaFaltas } from "@/components/disciplina/ListaFaltas";
 import { BotonNuevo, EncabezadoListado } from "@/components/ui/encabezado-listado";
 import { BarraFiltros, FiltroSelect, FiltroTexto } from "@/components/ui/filtros";
-import { Input } from "@/components/ui/input";
+import { MonthPicker } from "@/components/ui/MonthPicker";
 import { Label } from "@/components/ui/label";
 import { crearContenedor } from "@/lib/container";
 import { borrarFaltaDesdeListado } from "./acciones";
@@ -52,7 +52,7 @@ export default async function FaltasPage({ searchParams }: PageProps<"/disciplin
         cantidadActivos={[busqueda, tipo, estado].filter(Boolean).length}>
         <div className="min-w-36 space-y-1">
           <Label htmlFor="filtrar-mes-falta">Mes</Label>
-          <Input id="filtrar-mes-falta" name="mes" type="month" defaultValue={mes} className="min-h-11" />
+          <MonthPicker id="filtrar-mes-falta" name="mes" defaultValue={mes} className="min-h-11" />
         </div>
         <FiltroTexto id="buscar-falta" etiqueta="Buscar por empleado o tipo" valor={busqueda}
           marcador="Ana Paz, enfermedad…" />

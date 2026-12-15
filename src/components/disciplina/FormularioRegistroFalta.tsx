@@ -5,7 +5,7 @@ import { useActionState } from "react";
 import { BuscadorEmpleado } from "@/components/personal/BuscadorEmpleado";
 import { Alerta } from "@/components/ui/alerta";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { DatePicker } from "@/components/ui/DatePicker";
 import { Label } from "@/components/ui/label";
 
 export type EstadoRegistroFalta = { error?: string; guardada?: boolean };
@@ -25,11 +25,11 @@ export function FormularioRegistroFalta({ tipos, accion }: {
         <Selector nombre="tipo" etiqueta="Tipo de falta" opciones={tipos} />
         <div className="space-y-1">
           <Label htmlFor="falta-desde">Fecha desde</Label>
-          <Input id="falta-desde" name="desde" type="date" required className="min-h-12 text-base" />
+          <DatePicker id="falta-desde" name="desde" required className="min-h-12 text-base" />
         </div>
         <div className="space-y-1">
           <Label htmlFor="falta-hasta">Fecha hasta</Label>
-          <Input id="falta-hasta" name="hasta" type="date" required className="min-h-12 text-base" />
+          <DatePicker id="falta-hasta" name="hasta" required className="min-h-12 text-base" />
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <Button type="submit" className="min-h-12">{pendiente ? "Guardando…" : "Guardar"}</Button>

@@ -7,6 +7,7 @@ import type {
 } from "@/application/liquidacion/PagoDiasEspeciales";
 import { Alerta } from "@/components/ui/alerta";
 import { Button } from "@/components/ui/button";
+import { DatePicker } from "@/components/ui/DatePicker";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
@@ -123,12 +124,11 @@ export function PorcentajesDiasEspeciales({ porcentajes, accion }: {
             </div>
             <div className="space-y-1">
               <Label htmlFor="porcentaje-vigencia">Vigente desde</Label>
-              <Input id="porcentaje-vigencia" name="vigencia" type="text" required inputMode="numeric"
-                autoComplete="off" placeholder="DD/MM/AAAA" pattern="\d{2}/\d{2}/\d{4}"
+              <DatePicker id="porcentaje-vigencia" name="vigencia" required
                 aria-invalid={Boolean(errores.vigencia)}
                 aria-describedby="porcentaje-vigencia-ayuda" className="min-h-11" />
               <p id="porcentaje-vigencia-ayuda" className="text-sm text-text-2">
-                Ingresá la fecha como DD/MM/AAAA.
+                Ingresá la fecha como DD/MM/AAAA o elegila del calendario.
               </p>
               {errores.vigencia && <p role="alert" className="text-xs font-medium text-coral-strong">{errores.vigencia}</p>}
             </div>

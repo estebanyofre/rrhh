@@ -2,7 +2,7 @@
 
 /** Convierte DD/MM/AAAA a ISO; devuelve vacío si no es una fecha real. */
 export function fechaISOdeTexto(valor: string): string {
-  // El selector de fecha del navegador entrega ISO; se acepta también el texto DD/MM/AAAA.
+  // El selector de fecha entrega ISO; se acepta también el texto DD/MM/AAAA por compatibilidad.
   const isoDirecto = /^(\d{4})-(\d{2})-(\d{2})$/.exec(valor.trim())?.[0];
   if (isoDirecto) {
     const fecha = new Date(`${isoDirecto}T00:00:00Z`);

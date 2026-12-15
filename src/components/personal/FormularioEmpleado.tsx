@@ -7,6 +7,7 @@ import type { CampoOpcionalEmpleado, DatosOpcionalesEmpleado } from "@/applicati
 import { Alerta } from "@/components/ui/alerta";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DatePicker } from "@/components/ui/DatePicker";
 import { Label } from "@/components/ui/label";
 
 export interface EstadoAltaEmpleado {
@@ -73,7 +74,7 @@ export function FormularioEmpleado({ accion, opciones, inicial }: {
         <legend className="px-2 font-semibold">Ingreso y asignaciones iniciales</legend>
         <div className="space-y-1">
           <Label htmlFor="empleado-ingreso">Fecha de ingreso</Label>
-          <Input id="empleado-ingreso" name="fechaIngreso" type="date" required defaultValue={estado.datos?.fechaIngreso}
+          <DatePicker id="empleado-ingreso" name="fechaIngreso" required defaultValue={estado.datos?.fechaIngreso}
             className="min-h-12 text-base" />
         </div>
         {selectores.map(({ campo, etiqueta, lista }) => (

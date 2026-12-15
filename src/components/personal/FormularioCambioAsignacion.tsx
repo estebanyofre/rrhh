@@ -5,6 +5,7 @@ import type { OpcionAltaEmpleado } from "@/application/personal/ConsultarOpcione
 import { Alerta } from "@/components/ui/alerta";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DatePicker } from "@/components/ui/DatePicker";
 import { Label } from "@/components/ui/label";
 
 export interface EstadoCambioAsignacion {
@@ -33,7 +34,7 @@ export function FormularioCambioAsignacion({ accion, opciones, campo }: {
         </div>
         <div className="space-y-1">
           <Label htmlFor="unidad-vigencia">Vigente desde</Label>
-          <Input id="unidad-vigencia" name="vigenteDesde" type="date" required defaultValue={estado.datos?.vigenteDesde}
+          <DatePicker id="unidad-vigencia" name="vigenteDesde" required defaultValue={estado.datos?.vigenteDesde}
             className="min-h-12 text-base" aria-describedby="unidad-vigencia-ayuda" />
           <p id="unidad-vigencia-ayuda" className="text-sm text-text-2">La asignación anterior termina el día previo.</p>
         </div>

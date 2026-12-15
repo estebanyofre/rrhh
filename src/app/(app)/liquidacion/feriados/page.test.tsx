@@ -69,6 +69,8 @@ it("TK-68 · UC-75: el filtro de rango usa controles de texto DD/MM/AAAA y sigue
   expect(hasta).toHaveValue("31/12/2026");
   expect(desde.placeholder).toBe("DD/MM/AAAA");
   expect(desde.closest("form")?.method).toBe("get");
+  expect(document.querySelector('input[name="desde"]')).toHaveValue("2026-12-01");
+  expect(document.querySelector('input[name="hasta"]')).toHaveValue("2026-12-31");
 });
 
 it("TK-68 · UC-75: un rango invertido no consulta y avisa", async () => {

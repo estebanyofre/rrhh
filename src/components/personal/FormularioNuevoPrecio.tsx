@@ -5,6 +5,7 @@ import { useActionState } from "react";
 import { Alerta } from "@/components/ui/alerta";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DatePicker } from "@/components/ui/DatePicker";
 import { Label } from "@/components/ui/label";
 
 export interface EstadoNuevoPrecio {
@@ -32,7 +33,7 @@ export function FormularioNuevoPrecio({ accion, cancelarHref = "/personal/catego
           </div>
           <div className="space-y-1">
             <Label htmlFor="precio-vigente-desde">Inicio del nuevo precio (primer día del mes)</Label>
-            <Input id="precio-vigente-desde" name="vigenteDesde" type="date" required
+            <DatePicker id="precio-vigente-desde" name="vigenteDesde" required
               defaultValue={estado.datos?.vigenteDesde} aria-describedby="precio-vigente-desde-ayuda" className="min-h-12 text-base" />
             <p id="precio-vigente-desde-ayuda" className="text-sm text-text-2">El precio empieza el primer día del mes.</p>
           </div>

@@ -7,6 +7,7 @@ import { rotarConexion, type EstadoCrearConexion } from "@/app/(app)/miperfil/co
 import { Alerta } from "@/components/ui/alerta";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DatePicker } from "@/components/ui/DatePicker";
 import { Label } from "@/components/ui/label";
 
 /**
@@ -143,10 +144,9 @@ export function FormularioCrearConexion({ accion, permisosDisponibles = [] }: {
       </div>
       <div className="max-w-xs space-y-1.5">
         <Label htmlFor={idVencimiento}>Vencimiento (opcional)</Label>
-        <Input
+        <DatePicker
           id={idVencimiento}
           name="expiraEn"
-          type="date"
           autoComplete="off"
           aria-describedby={idAyudaVencimiento}
         />

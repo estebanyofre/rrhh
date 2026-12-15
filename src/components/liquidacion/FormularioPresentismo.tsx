@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import { Alerta } from "@/components/ui/alerta";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { MonthPicker } from "@/components/ui/MonthPicker";
 import { Label } from "@/components/ui/label";
 
 export interface EstadoPresentismo {
@@ -80,7 +81,7 @@ export function FormularioPresentismo({ categorias, categoriaFija, accion }: {
         )}
         <div className="space-y-1">
           <Label htmlFor="presentismo-vigencia">Rige desde (mes)</Label>
-          <Input id="presentismo-vigencia" name="vigencia" type="month" required
+          <MonthPicker id="presentismo-vigencia" name="vigencia" required
             aria-invalid={Boolean(errores.vigencia)} className="min-h-11" />
           {errores.vigencia && <p role="alert" className="text-xs font-medium text-coral-strong">{errores.vigencia}</p>}
         </div>

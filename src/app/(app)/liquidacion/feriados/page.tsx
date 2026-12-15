@@ -5,14 +5,14 @@ import { ConfirmacionMasivaFeriados } from "@/components/liquidacion/Confirmacio
 import { ImportacionFeriados } from "@/components/liquidacion/ImportacionFeriados";
 import { Alerta } from "@/components/ui/alerta";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { DatePicker } from "@/components/ui/DatePicker";
 import { Label } from "@/components/ui/label";
 import { crearContenedor } from "@/lib/container";
 import {
   confirmarImportacionFeriados, confirmarMasivamenteJornada, consultarConfirmacionFeriado,
   guardarConfirmacionFeriado, guardarDiaCalendario, previsualizarImportacionFeriados,
 } from "./acciones";
-import { fechaISOdeTexto, textoDeFechaISO } from "./fechas";
+import { fechaISOdeTexto } from "./fechas";
 
 export const metadata = { title: "Feriados y días no laborables" };
 
@@ -74,19 +74,19 @@ export default async function FeriadosPage({ searchParams }: PageProps<"/liquida
         <h2 id="titulo-rango-feriados" className="sr-only">Rango de fechas del calendario</h2>
         <div className="space-y-1">
           <Label htmlFor="feriados-desde">Desde</Label>
-          <Input id="feriados-desde" name="desde" type="text" required inputMode="numeric" autoComplete="off"
-            placeholder="DD/MM/AAAA" pattern="\d{2}/\d{2}/\d{4}" aria-describedby="feriados-rango-ayuda"
-            defaultValue={textoDeFechaISO(desde)} className="min-h-11 text-sm" />
+          <DatePicker id="feriados-desde" name="desde" required
+            aria-describedby="feriados-rango-ayuda"
+            defaultValue={desde} className="min-h-11 text-sm" />
         </div>
         <div className="space-y-1">
           <Label htmlFor="feriados-hasta">Hasta</Label>
-          <Input id="feriados-hasta" name="hasta" type="text" required inputMode="numeric" autoComplete="off"
-            placeholder="DD/MM/AAAA" pattern="\d{2}/\d{2}/\d{4}" aria-describedby="feriados-rango-ayuda"
-            defaultValue={textoDeFechaISO(hasta)} className="min-h-11 text-sm" />
+          <DatePicker id="feriados-hasta" name="hasta" required
+            aria-describedby="feriados-rango-ayuda"
+            defaultValue={hasta} className="min-h-11 text-sm" />
         </div>
         <Button type="submit" className="min-h-11">Consultar</Button>
         <p id="feriados-rango-ayuda" className="basis-full text-sm text-text-2">
-          Ingresá las fechas como DD/MM/AAAA.
+          Ingresá las fechas como DD/MM/AAAA o elegilas del calendario.
         </p>
       </form>
 

@@ -246,11 +246,13 @@ Curva `cubic-bezier(0.2, 0, 0, 1)`. Con `prefers-reduced-motion` se desactivan d
 |---|---|
 | `Button` | Primario (`dark`), secundario (blanco con borde), terciario (sin fondo), destructivo (coral sólido). Default, hover, activo, foco, deshabilitado, cargando |
 | `IconButton` | Mismos estados, con `aria-label` obligatorio |
-| `FormField` | Etiqueta visible, ayuda, error. Agrupa a `Input`, `Select`, `Textarea`, `DatePicker`, `Checkbox` |
+| `FormField` | Etiqueta visible, ayuda, error. Agrupa a `Input`, `Select`, `Textarea`, `DatePicker`, `MonthPicker`, `Checkbox` |
 | `Input`, `Textarea` | Con prefijo de ícono. Error en texto, no solo en color |
 | `SearchInput` | Con atajo, botón de limpiar y estado sin resultados |
 | `BuscadorEmpleado` | Combobox accesible para elegir un empleado: busca en el servidor por nombre, apellido o legajo (parcial, sin distinguir tildes), pagina, muestra carga, sin coincidencias y error con reintento, conserva la selección actual y se recorre con flechas, `Enter` y `Escape`. Deja el id elegido en un campo oculto; el servidor revalida permiso, alcance y elegibilidad al buscar y al guardar |
-| `Select`, `DatePicker` | Fecha con el control nativo estilizado: muestra e ingresa `DD/MM/YYYY` y entrega el valor ISO `YYYY-MM-DD`. Teclado y lector de pantalla sin trabajo extra |
+| `Select` | Selector nativo estilizado |
+| `DatePicker` | Control propio de fecha: campo visible enmascarado `DD/MM/AAAA` y calendario en español, sin depender del idioma del navegador. Valida fechas imposibles, respeta `min`/`max`, permite escribir o elegir del calendario y entrega ISO `YYYY-MM-DD` en un campo oculto. Teclado (`ArrowDown` abre el calendario; `Escape` lo cierra y devuelve el foco) y lector de pantalla con etiquetas en español |
+| `MonthPicker` | Control propio de mes y año: muestra «Marzo 2027», abre una grilla anual en español, respeta `min`/`max` y entrega `YYYY-MM` en un campo oculto. Teclado y lector de pantalla con etiquetas en español |
 | `Switch` | Activar y desactivar catálogos |
 | `Dialog`, `ConfirmDialog` | El de confirmación explica la consecuencia de la acción |
 | `Sheet` | Detalle lateral en escritorio. Pantalla completa en móvil |
@@ -302,7 +304,7 @@ Curva `cubic-bezier(0.2, 0, 0, 1)`. Con `prefers-reduced-motion` se desactivan d
 | Antigüedad | `4 años y 2 meses` | |
 | Días | `14 días` | |
 
-Todo en español de Argentina. Toda fecha se muestra y se ingresa siempre en formato `DD/MM/YYYY`. Ese formato es solo de presentación: el valor que llega al servidor es la fecha ISO `YYYY-MM-DD` (ADR 0008). Los textos de la interfaz se centralizan en un diccionario de mensajes para poder sumar idiomas más adelante.
+Todo en español de Argentina. Toda fecha se muestra y se ingresa siempre en formato `DD/MM/YYYY`. Ese formato es solo de presentación: el valor que llega al servidor es la fecha ISO `YYYY-MM-DD` (ADR 0008). Los campos de fecha usan el `DatePicker` propio y los de mes y año, el `MonthPicker` propio; no se usan los selectores nativos del navegador, cuyo formato visible depende del idioma configurado. Los textos de la interfaz se centralizan en un diccionario de mensajes para poder sumar idiomas más adelante.
 
 ## 5. Arquitectura de información
 

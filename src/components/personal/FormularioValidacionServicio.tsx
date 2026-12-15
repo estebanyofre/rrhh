@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { Alerta } from "@/components/ui/alerta";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DatePicker } from "@/components/ui/DatePicker";
 import { Label } from "@/components/ui/label";
 
 export interface EstadoValidacionServicio {
@@ -30,7 +31,7 @@ export function FormularioValidacionServicio({ accion }: {
         </div>
         <div className="space-y-1">
           <Label htmlFor="val-desde">Vigente desde</Label>
-          <Input id="val-desde" name="vigenteDesde" type="date" required className="min-h-11" />
+          <DatePicker id="val-desde" name="vigenteDesde" required className="min-h-11" />
         </div>
         <div className="space-y-1">
           <Label htmlFor="val-motivo">Motivo (opcional)</Label>

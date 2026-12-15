@@ -8,6 +8,8 @@ import {
 } from "@/application/liquidacion/CalendarioFeriados";
 import { Alerta } from "@/components/ui/alerta";
 import { Button } from "@/components/ui/button";
+import { DatePicker } from "@/components/ui/DatePicker";
+import { fechaISOValida, textoAFechaISO } from "@/components/ui/fechas";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
@@ -237,13 +239,13 @@ export function CalendarioFeriados({
     );
   };
 
-  // El alta se ingresa como texto DD/MM/AAAA; si el estado conserva un ISO
-  // (por ejemplo, de un enlace viejo) se muestra ya convertido.
-  const fechaAltaInicial = estadoDia.datos?.fecha
-    ? /^\d{4}-\d{2}-\d{2}$/.test(estadoDia.datos.fecha)
-      ? textoFecha(estadoDia.datos.fecha)
-      : estadoDia.datos.fecha
-    : undefined;
+  // Si el estado conserva la fecha en ISO o como texto DD/MM/AAAA, se
+  // normaliza a ISO para precargar el selector.
+  const fechaAltaInicial = (() => {
+    const valor = estadoDia.datos?.fecha;
+    if (!valor) return undefined;
+    return fechaISOValida(valor) ? valor : textoAFechaISO(valor) || undefined;
+  })();
 
   // De los minutos efectivos totales, lo que sigue después de medianoche
   // pertenece a la fecha calendario siguiente: se muestra separado para no
@@ -359,11 +361,11 @@ export function CalendarioFeriados({
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="space-y-1">
               <Label htmlFor="feriados-fecha">Fecha del día</Label>
-              <Input id="feriados-fecha" name="fecha" type="text" required inputMode="numeric" autoComplete="off"
-                placeholder="DD/MM/AAAA" pattern="\d{2}/\d{2}/\d{4}" aria-describedby="feriados-fecha-ayuda"
+              <DatePicker id="feriados-fecha" name="fecha" required
+                aria-describedby="feriados-fecha-ayuda"
                 defaultValue={fechaAltaInicial} className="min-h-12 text-base" />
               <p id="feriados-fecha-ayuda" className="text-sm text-text-2">
-                Ingresá la fecha como DD/MM/AAAA. Una misma fecha solo puede cargarse una vez.
+                Ingresá la fecha como DD/MM/AAAA o elegila del calendario. Una misma fecha solo puede cargarse una vez.
               </p>
             </div>
             <div className="space-y-1">

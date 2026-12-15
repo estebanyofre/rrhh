@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 import type { ConfirmacionFeriadoVista, DiaCalendarioVista } from "@/application/liquidacion/CalendarioFeriados";
+import { hoyISO, mesEnMinuscula } from "@/components/ui/fechas";
 import {
   CalendarioFeriados,
   type EstadoCalendarioFeriados,
@@ -73,7 +74,7 @@ it("TK-68 · UC-75: lista los días con la fecha en DD/MM/AAAA y el tipo legible
   expect(screen.getByRole("cell", { name: "Día no laborable" })).toBeInTheDocument();
 });
 
-it("TK-68 · UC-75: el alta pide fecha, nombre y tipo, todos obligatorios y etiquetados", async () => {
+it("TK-68 · UC-75: el alta pide fecha DD/MM/AAAA, nombre y tipo y envía ISO", async () => {
   const usuario = userEvent.setup();
   const { accionDia } = preparar();
 
@@ -82,15 +83,33 @@ it("TK-68 · UC-75: el alta pide fecha, nombre y tipo, todos obligatorios y etiq
   expect(fechaDelDia.placeholder).toBe("DD/MM/AAAA");
 
   await usuario.type(fechaDelDia, "08/12/2026");
+  expect(fechaDelDia).toHaveValue("08/12/2026");
   await usuario.type(screen.getByLabelText("Nombre del día"), "Día de la Inmaculada Concepción");
   await usuario.selectOptions(screen.getByLabelText("Tipo de día"), "FERIADO_NACIONAL");
   await usuario.click(screen.getByRole("button", { name: "Agregar al calendario" }));
 
   const datos = accionDia.mock.calls[0]![1] as FormData;
   expect(datos.get("operacion")).toBe("alta");
-  expect(datos.get("fecha")).toBe("08/12/2026");
+  expect(datos.get("fecha")).toBe("2026-12-08");
   expect(datos.get("nombre")).toBe("Día de la Inmaculada Concepción");
   expect(datos.get("tipo")).toBe("FERIADO_NACIONAL");
+});
+
+it("TK-104 · ADR 0008: el alta acepta un día elegido del calendario y envía ISO", async () => {
+  const usuario = userEvent.setup();
+  const { accionDia } = preparar();
+
+  await usuario.click(screen.getByRole("button", { name: "Abrir calendario" }));
+  const dialog = screen.getByRole("dialog", { name: "Calendario" });
+  const [anioHoy, mesHoy] = hoyISO().split("-") as [string, string];
+  await usuario.click(within(dialog).getByRole("button", {
+    name: `15 de ${mesEnMinuscula(Number(mesHoy))} de ${anioHoy}`,
+  }));
+  await usuario.type(screen.getByLabelText("Nombre del día"), "Día elegido");
+  await usuario.click(screen.getByRole("button", { name: "Agregar al calendario" }));
+
+  expect(screen.getByLabelText("Fecha del día")).toHaveValue(`15/${mesHoy}/${anioHoy}`);
+  expect((accionDia.mock.calls[0]![1] as FormData).get("fecha")).toBe(`${anioHoy}-${mesHoy}-15`);
 });
 
 it("TK-68 · UC-75: la corrección cambia nombre y tipo, pero la fecha cargada no se mueve", async () => {

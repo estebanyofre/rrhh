@@ -5,6 +5,7 @@ import { useActionState } from "react";
 import { Alerta } from "@/components/ui/alerta";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DatePicker } from "@/components/ui/DatePicker";
 import { Label } from "@/components/ui/label";
 
 export interface EstadoBajaEmpleado {
@@ -27,7 +28,7 @@ export function FormularioBajaEmpleado({ accion, cancelarHref = "/personal/emple
       <fieldset disabled={pendiente} className="space-y-4">
         <div className="space-y-1">
           <Label htmlFor="fecha-egreso">Fecha de egreso</Label>
-          <Input id="fecha-egreso" name="fechaEgreso" type="date" required defaultValue={estado.fechaEgreso}
+          <DatePicker id="fecha-egreso" name="fechaEgreso" required defaultValue={estado.fechaEgreso}
             aria-describedby="ayuda-baja" className="min-h-12 text-base" />
         </div>
         <div className="space-y-1">

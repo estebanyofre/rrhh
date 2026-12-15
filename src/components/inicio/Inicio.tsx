@@ -3,6 +3,7 @@ import type { ContextoUsuario } from "@/application/shared/ContextoUsuario";
 import type { DatosInicio, IndicadoresInicio, InicioPersonalVista } from "@/application/indicadores/InicioVista";
 import { ETIQUETA_PERFIL } from "@/components/layout/perfil";
 import { importePlanilla, periodoPlanilla } from "@/components/liquidacion/VistaPlanilla";
+import { MonthPicker } from "@/components/ui/MonthPicker";
 
 type Serie = { nombre: string; valores: (number | null)[]; color: string };
 const numero = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 2 });
@@ -148,7 +149,7 @@ export function Inicio({ usuario, datos, personal, mes, unidad, hoy, saludo = "H
         </div>
         {datos && <form method="get" className="flex flex-wrap items-end gap-3">
           <label className="grid gap-1 text-sm">Período
-            <input name="mes" type="month" defaultValue={mes} required className="min-h-11 rounded border border-border-control bg-surface px-2" />
+            <MonthPicker name="mes" defaultValue={mes} required className="min-h-11 rounded border border-border-control bg-surface px-2" />
           </label>
           {usuario.perfil !== "JEFE_UNIDAD" && <label className="grid gap-1 text-sm">Unidad de negocio
             <select name="unidad" defaultValue={unidad ?? ""} className="min-h-11 rounded border border-border-control bg-surface px-2">
