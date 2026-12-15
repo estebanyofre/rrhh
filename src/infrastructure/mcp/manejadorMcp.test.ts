@@ -23,7 +23,7 @@ const DESAFIO = 'Bearer resource_metadata="https://mcp.rrhh.local/.well-known/oa
 
 const actor = unUsuario({ permisos: ["feriados:administrar"] });
 const DIAS: readonly DiaCalendarioVista[] = [
-  { id: 7, fecha: "2026-01-01", nombre: "Año Nuevo", tipo: "FERIADO_NACIONAL" },
+  { id: 7, fecha: "2026-01-01", nombre: "Año Nuevo", tipo: "FERIADO_NACIONAL", pagaSiNoTrabaja: false },
 ];
 
 function preparar(extra: Partial<DependenciasManejadorMcp> = {}) {

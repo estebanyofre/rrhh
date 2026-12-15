@@ -43,7 +43,8 @@ it("TK-68: muestra el empleado, la fecha del feriado y sus minutos confirmados, 
   expect(screen.getByRole("cell", { name: "25/12/2026" })).toBeInTheDocument();
   expect(screen.getByRole("cell", { name: "Navidad" })).toBeInTheDocument();
   expect(screen.getByRole("cell", { name: "480 min" })).toBeInTheDocument();
-  expect(screen.getByText(/todavía no se liquidan automáticamente/)).toBeInTheDocument();
+  expect(screen.getByText(/se paga según los porcentajes configurados/)).toBeInTheDocument();
+  expect(document.body.textContent).not.toMatch(/todavía no se liquidan/);
   expect(document.body.textContent).not.toMatch(/\$/u);
 });
 

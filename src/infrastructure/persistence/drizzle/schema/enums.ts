@@ -33,6 +33,13 @@ export const tipoRecargoHoras = pgEnum("recargo_horas_tipo", ["HABIL", "SABADO",
 export const tipoCalendario = pgEnum("calendario_tipo", ["FERIADO_NACIONAL", "DIA_NO_LABORABLE"]);
 /** TK-67: el criterio de horas extra por categoría, diario o mensual. */
 export const horasExtraAlcance = pgEnum("horas_extra_alcance", ["DIARIO", "MENSUAL"]);
+/** TK-103 · UC-101: el caso del pago de un día especial. */
+export const diaEspecialCaso = pgEnum("dia_especial_caso", [
+  "FERIADO_TRABAJADO",
+  "FERIADO_NO_TRABAJADO",
+  "NO_LABORABLE_TRABAJADO",
+  "NO_LABORABLE_NO_TRABAJADO",
+]);
 export const origenHoras = pgEnum("origen_horas", ["HORARIO", "MANUAL"]);
 /** M4.2 · UC-46: el estado de la propuesta de presentismo en el borrador. */
 export const presentismoEstado = pgEnum("presentismo_estado", ["PENDIENTE", "APLICADO", "DESCARTADO"]);

@@ -177,6 +177,14 @@ _Avoid_: Excepción de horario (afecta a la jornada de un legajo), día no labor
 **Feriado trabajado**:
 Feriado nacional en el que un empleado prestó servicios en tramos confirmados por Administración o RRHH. El horario programado no acredita esa prestación.
 
+**Adicional por feriado**:
+Suma que se paga por trabajar un día especial (feriado nacional o día no laborable) confirmado: solo el porcentaje del caso vigente sobre el valor hora por las horas atribuidas a esa fecha, sin la base ya remunerada en el sueldo o la carga. En la planilla es un detalle separado por caso, con horas, valor hora y porcentaje congelados (TK-103, RN-LIQ-52/54/55).
+_Avoid_: Recargo de feriado (es el de las horas extra, que no cobra estos minutos para no pagarlos dos veces), sueldo del feriado.
+
+**Día no laborable pago**:
+Día no laborable del calendario marcado por RRHH para pagar como si se trabajara: si el empleado no lo trabaja, la modalidad horaria cobra las horas programadas sin la excepción; sin la marca no cobra. La marca solo puede valer en un día no laborable, y al mensual nunca se le descuenta un día no laborable (TK-103, RN-LIQ-54).
+_Avoid_: Feriado pago, día no laborable remunerado a secas (sin la marca no paga).
+
 **Franja nocturna**:
 Intervalo diario que identifica las horas nocturnas. La franja legal general va de 21:00 a 06:00 del día siguiente; la categoría puede tener una cobertura más favorable.
 

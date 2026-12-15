@@ -8,7 +8,7 @@ import type { DiaCalendarioVista } from "@/application/liquidacion/CalendarioFer
 import { crearServidorMcp, type DependenciasServidorMcp } from "./servidorMcp";
 
 const DIAS: readonly DiaCalendarioVista[] = [
-  { id: 7, fecha: "2026-01-01", nombre: "Año Nuevo", tipo: "FERIADO_NACIONAL" },
+  { id: 7, fecha: "2026-01-01", nombre: "Año Nuevo", tipo: "FERIADO_NACIONAL", pagaSiNoTrabaja: false },
 ];
 
 let cliente: Client | undefined;
@@ -177,7 +177,7 @@ describe("crearServidorMcp (TK-85)", () => {
       claveIdempotencia: "calendario-2099-04-04",
       huellaPayload: expect.stringMatching(/^[0-9a-f]{64}$/),
       correlacion: expect.stringMatching(/^[0-9a-f-]{36}$/),
-    }, { fecha: "2099-04-04", nombre: "Feriado de prueba", tipo: "FERIADO_NACIONAL" });
+    }, { fecha: "2099-04-04", nombre: "Feriado de prueba", tipo: "FERIADO_NACIONAL", pagaSiNoTrabaja: false });
   });
 
   it("publica las escrituras acotadas solo con escritura y delega una corrección", async () => {
@@ -234,7 +234,7 @@ describe("crearServidorMcp (TK-85)", () => {
     expect(resultado.isError).toBeUndefined();
     expect(corregir).toHaveBeenCalledExactlyOnceWith(actor, expect.objectContaining({
       conexionId: "5", claveIdempotencia: "corregir-2099-04-04",
-    }), 9, { nombre: "Corregido", tipo: "DIA_NO_LABORABLE" });
+    }), 9, { nombre: "Corregido", tipo: "DIA_NO_LABORABLE", pagaSiNoTrabaja: false });
   });
 
   it("con conexión de solo lectura no publica ni ejecuta guardar_dia_calendario", async () => {

@@ -218,6 +218,7 @@ export function crearServidorMcp(dependencias: DependenciasServidorMcp): McpServ
             fecha: z.string(),
             nombre: z.string(),
             tipo: z.enum(["FERIADO_NACIONAL", "DIA_NO_LABORABLE"]),
+            pagaSiNoTrabaja: z.boolean().optional(),
           }),
         ),
       }),
@@ -261,6 +262,8 @@ export function crearServidorMcp(dependencias: DependenciasServidorMcp): McpServ
           .describe("Nombre visible del día especial."),
         tipo: z.enum(["FERIADO_NACIONAL", "DIA_NO_LABORABLE"])
           .describe("Tipo de día especial."),
+        pagaSiNoTrabaja: z.boolean().optional()
+          .describe("Solo en un día no laborable: paga las horas programadas si no se trabaja (TK-103)."),
         claveIdempotencia: claveIdempotenciaEntrada,
       }),
       autorizada: (usuario) => usuario.permisos.has("feriados:administrar"),
@@ -285,6 +288,8 @@ export function crearServidorMcp(dependencias: DependenciasServidorMcp): McpServ
         id: idEntrada.describe("ID del día del calendario."),
         nombre: z.string().trim().min(1).max(500).describe("Nuevo nombre visible."),
         tipo: z.enum(["FERIADO_NACIONAL", "DIA_NO_LABORABLE"]).describe("Nuevo tipo de día."),
+        pagaSiNoTrabaja: z.boolean().optional()
+          .describe("Solo en un día no laborable: paga las horas programadas si no se trabaja (TK-103)."),
         claveIdempotencia: claveIdempotenciaEntrada,
       }),
       autorizada: (usuario) => usuario.permisos.has("feriados:administrar"),

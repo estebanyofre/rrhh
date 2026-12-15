@@ -12,13 +12,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 /**
- * TK-68 · UC-75 (RN-LIQ-47) y UC-76 (RN-LIQ-48): calendario de feriados de la
- * empresa (un día por fecha, feriado nacional o día no laborable) y
- * confirmación o corrección de los tramos efectivamente trabajados por un
- * empleado en un feriado nacional, con pausas entre tramos. Confirmar sin
- * tramos («no trabajó») es distinto de no tener ninguna confirmación. La
- * confirmación registra horas efectivas, pero el adicional todavía no se
- * calcula automáticamente hasta contar con una política de cálculo validada.
+ * TK-68 · UC-75 (RN-LIQ-47) y UC-76 (RN-LIQ-48), ampliado en TK-103: calendario
+ * de la empresa (un día por fecha, feriado nacional o día no laborable, con la
+ * marca «se paga aunque no se trabaje» solo en el no laborable) y confirmación
+ * o corrección de los tramos efectivamente trabajados por un empleado en un
+ * día especial, con pausas entre tramos. Confirmar sin tramos («no trabajó»)
+ * es distinto de no tener ninguna confirmación. La confirmación registra
+ * horas efectivas; el pago se calcula al generar la planilla según los
+ * porcentajes configurados (UC-101).
  *
  * Desacoplado del servidor: recibe los días y los empleados ya cargados por
  * la pantalla (con permiso verificado) y las acciones como props.
@@ -27,7 +28,7 @@ import { Label } from "@/components/ui/label";
 export interface EstadoCalendarioFeriados {
   readonly error?: string;
   readonly guardado?: "alta" | "correccion" | "eliminacion";
-  readonly datos?: { fecha?: string; nombre?: string; tipo?: string };
+  readonly datos?: { fecha?: string; nombre?: string; tipo?: string; pagaSiNoTrabaja?: string };
 }
 
 export interface EstadoFormularioConfirmacionFeriado {
@@ -57,6 +58,72 @@ const claseSelect =
 interface TramoEnEdicion {
   readonly desde: string;
   readonly hasta: string;
+}
+
+/**
+ * TK-103 · UC-75: corrección de un día del calendario. La marca «se paga aunque
+ * no se trabaje» solo está habilitada en un día no laborable; al volver a
+ * feriado nacional se limpia.
+ */
+function FormularioCorreccionDia({ dia, accionDia, pendiente, alCancelar }: {
+  readonly dia: DiaCalendarioVista;
+  /** Despacho de `useActionState` del alta/corrección (firma de `form action`). */
+  readonly accionDia: (formData: FormData) => void;
+  readonly pendiente: boolean;
+  readonly alCancelar: () => void;
+}) {
+  const [tipo, setTipo] = useState<DiaCalendarioVista["tipo"]>(dia.tipo);
+  const [paga, setPaga] = useState(dia.pagaSiNoTrabaja);
+  return (
+    <form action={accionDia} aria-label={`Corregir ${dia.nombre}`} className="space-y-2">
+      <input type="hidden" name="operacion" value="corregir" />
+      <input type="hidden" name="id" value={dia.id} />
+      <p className="text-text-2">
+        La fecha {textoFecha(dia.fecha)} no se cambia: si está mal cargada, eliminala y
+        volvé a cargarla.
+      </p>
+      <div className="space-y-1">
+        <Label htmlFor={`correccion-nombre-${dia.id}`}>Nombre del día {dia.nombre}</Label>
+        <Input id={`correccion-nombre-${dia.id}`} name="nombre" required
+          defaultValue={dia.nombre} className="min-h-12 text-base" />
+      </div>
+      <div className="space-y-1">
+        <Label htmlFor={`correccion-tipo-${dia.id}`}>Tipo del día {dia.nombre}</Label>
+        <select id={`correccion-tipo-${dia.id}`} name="tipo" required
+          value={tipo}
+          onChange={(evento) => {
+            const nuevo = evento.target.value as DiaCalendarioVista["tipo"];
+            setTipo(nuevo);
+            if (nuevo !== "DIA_NO_LABORABLE") setPaga(false);
+          }}
+          className={claseSelect}>
+          <option value="FERIADO_NACIONAL">Feriado nacional</option>
+          <option value="DIA_NO_LABORABLE">Día no laborable</option>
+        </select>
+      </div>
+      <label htmlFor={`correccion-paga-${dia.id}`} className="flex min-h-11 items-center gap-2 text-base">
+        <input
+          id={`correccion-paga-${dia.id}`}
+          name="pagaSiNoTrabaja"
+          type="checkbox"
+          value="1"
+          checked={paga}
+          disabled={tipo !== "DIA_NO_LABORABLE"}
+          onChange={(evento) => setPaga(evento.target.checked)}
+          className="h-5 w-5"
+        />
+        Se paga aunque no se trabaje
+      </label>
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" disabled={pendiente} className="min-h-11">
+          {pendiente ? "Guardando…" : `Guardar corrección de ${dia.nombre}`}
+        </Button>
+        <Button type="button" variant="outline" className="min-h-11" onClick={alCancelar}>
+          Cancelar
+        </Button>
+      </div>
+    </form>
+  );
 }
 
 export function CalendarioFeriados({
@@ -95,7 +162,14 @@ export function CalendarioFeriados({
   const [confirmacionVista, setConfirmacionVista] = useState<ConfirmacionFeriadoVista | null>(null);
   const [consultada, setConsultada] = useState(false);
 
-  const feriadosNacionales = dias.filter((dia) => dia.tipo === "FERIADO_NACIONAL");
+  // TK-103 · UC-76: la confirmación de tramos rige también en un día no laborable.
+  const diasEspeciales = dias;
+  const [tipoAlta, setTipoAlta] = useState(estadoDia.datos?.tipo ?? "FERIADO_NACIONAL");
+  const [pagaAlta, setPagaAlta] = useState(estadoDia.datos?.pagaSiNoTrabaja === "1");
+  const elegirTipoAlta = (tipo: string) => {
+    setTipoAlta(tipo);
+    if (tipo !== "DIA_NO_LABORABLE") setPagaAlta(false);
+  };
 
   const pedirConfirmacion = (empleado: string, calendario: string) => {
     if (!empleado || !calendario) {
@@ -213,6 +287,7 @@ export function CalendarioFeriados({
                   <th scope="col" className="py-2">Fecha</th>
                   <th scope="col" className="py-2">Nombre</th>
                   <th scope="col" className="py-2">Tipo</th>
+                  <th scope="col" className="py-2">Pago</th>
                   <th scope="col" className="py-2">Acciones</th>
                 </tr>
               </thead>
@@ -225,37 +300,16 @@ export function CalendarioFeriados({
                     <td className="py-2">{dia.nombre}</td>
                     <td className="py-2">{ETIQUETA_TIPO[dia.tipo]}</td>
                     <td className="py-2">
+                      {dia.pagaSiNoTrabaja ? "Se paga si no trabaja" : "—"}
+                    </td>
+                    <td className="py-2">
                       {corregirId === dia.id ? (
-                        <form action={guardarDia} aria-label={`Corregir ${dia.nombre}`} className="space-y-2">
-                          <input type="hidden" name="operacion" value="corregir" />
-                          <input type="hidden" name="id" value={dia.id} />
-                          <p className="text-text-2">
-                            La fecha {textoFecha(dia.fecha)} no se cambia: si está mal cargada, eliminala y
-                            volvé a cargarla.
-                          </p>
-                          <div className="space-y-1">
-                            <Label htmlFor={`correccion-nombre-${dia.id}`}>Nombre del día {dia.nombre}</Label>
-                            <Input id={`correccion-nombre-${dia.id}`} name="nombre" required
-                              defaultValue={dia.nombre} className="min-h-12 text-base" />
-                          </div>
-                          <div className="space-y-1">
-                            <Label htmlFor={`correccion-tipo-${dia.id}`}>Tipo del día {dia.nombre}</Label>
-                            <select id={`correccion-tipo-${dia.id}`} name="tipo" required
-                              defaultValue={dia.tipo} className={claseSelect}>
-                              <option value="FERIADO_NACIONAL">Feriado nacional</option>
-                              <option value="DIA_NO_LABORABLE">Día no laborable</option>
-                            </select>
-                          </div>
-                          <div className="flex flex-wrap gap-2">
-                            <Button type="submit" disabled={pendienteDia} className="min-h-11">
-                              {pendienteDia ? "Guardando…" : `Guardar corrección de ${dia.nombre}`}
-                            </Button>
-                            <Button type="button" variant="outline" className="min-h-11"
-                              onClick={() => setCorregirId(null)}>
-                              Cancelar
-                            </Button>
-                          </div>
-                        </form>
+                        <FormularioCorreccionDia
+                          dia={dia}
+                          accionDia={guardarDia}
+                          pendiente={pendienteDia}
+                          alCancelar={() => setCorregirId(null)}
+                        />
                       ) : eliminarId === dia.id ? (
                         <form action={guardarDia} aria-label={`Eliminar ${dia.nombre}`} className="space-y-2">
                           <input type="hidden" name="operacion" value="eliminar" />
@@ -320,11 +374,32 @@ export function CalendarioFeriados({
             <div className="space-y-1">
               <Label htmlFor="feriados-tipo">Tipo de día</Label>
               <select id="feriados-tipo" name="tipo" required
-                defaultValue={estadoDia.datos?.tipo ?? "FERIADO_NACIONAL"} className={claseSelect}>
+                value={tipoAlta} onChange={(evento) => elegirTipoAlta(evento.target.value)}
+                className={claseSelect}>
                 <option value="FERIADO_NACIONAL">Feriado nacional</option>
                 <option value="DIA_NO_LABORABLE">Día no laborable</option>
               </select>
             </div>
+          </div>
+          <div className="space-y-1">
+            <label htmlFor="feriados-paga" className="flex min-h-11 items-center gap-2 text-base">
+              <input
+                id="feriados-paga"
+                name="pagaSiNoTrabaja"
+                type="checkbox"
+                value="1"
+                checked={pagaAlta}
+                disabled={tipoAlta !== "DIA_NO_LABORABLE"}
+                onChange={(evento) => setPagaAlta(evento.target.checked)}
+                aria-describedby="feriados-paga-ayuda"
+                className="h-5 w-5"
+              />
+              Se paga aunque no se trabaje
+            </label>
+            <p id="feriados-paga-ayuda" className="text-sm text-text-2">
+              Solo en un día no laborable: si el empleado no lo trabaja, la modalidad horaria cobra las
+              horas programadas de ese día.
+            </p>
           </div>
           <Button type="submit" disabled={pendienteDia} className="min-h-12">
             {pendienteDia ? "Guardando…" : "Agregar al calendario"}
@@ -335,12 +410,12 @@ export function CalendarioFeriados({
       <form action={guardarConfirmacion} aria-labelledby="titulo-confirmacion-feriado"
         className="space-y-4 rounded-lg border border-border bg-surface p-5">
         <h2 id="titulo-confirmacion-feriado" className="text-xl font-semibold">
-          Confirmar trabajo en un feriado nacional
+          Confirmar trabajo en un día especial
         </h2>
         <p className="text-sm text-text-2">
-          Esta confirmación registra las horas efectivas trabajadas en el feriado, pero el adicional
-          todavía no se calcula automáticamente hasta contar con una política de cálculo validada. El
-          horario previsto no acredita trabajo: solo cuentan los tramos que confirmes acá.
+          Esta confirmación registra las horas efectivas trabajadas en el día especial. Al generar la
+          planilla, el pago se calcula según los porcentajes configurados para cada caso. El horario
+          previsto no acredita trabajo: solo cuentan los tramos que confirmes acá.
         </p>
         <fieldset disabled={pendienteConfirmacion} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
@@ -361,7 +436,7 @@ export function CalendarioFeriados({
               </select>
             </div>
             <div className="space-y-1">
-              <Label htmlFor="confirmacion-feriado">Feriado nacional</Label>
+              <Label htmlFor="confirmacion-feriado">Día especial</Label>
               <select id="confirmacion-feriado" name="calendarioId" required value={calendarioId}
                 onChange={(evento) => {
                   setCalendarioId(evento.target.value);
@@ -369,11 +444,11 @@ export function CalendarioFeriados({
                 }}
                 className={claseSelect}>
                 <option value="">
-                  {feriadosNacionales.length === 0
-                    ? "No hay feriados nacionales cargados"
+                  {diasEspeciales.length === 0
+                    ? "No hay días especiales cargados"
                     : "Seleccioná una opción"}
                 </option>
-                {feriadosNacionales.map((dia) => (
+                {diasEspeciales.map((dia) => (
                   <option key={dia.id} value={dia.id}>
                     {`${textoFecha(dia.fecha)} · ${dia.nombre}`}
                   </option>
@@ -387,7 +462,7 @@ export function CalendarioFeriados({
               <p role="status" className="rounded-lg border border-border bg-surface-2 p-3 text-sm">
                 {confirmacionVista.estado === "CONFIRMADA_CON_TRABAJO"
                   ? minutosDiaSiguiente > 0
-                    ? `Confirmada con trabajo: ${confirmacionVista.minutosEfectivos} minutos efectivos en total (incluye ${minutosDiaSiguiente} minutos del día siguiente); ${minutosEnElFeriado} minutos hasta medianoche corresponden a este feriado. `
+                    ? `Confirmada con trabajo: ${confirmacionVista.minutosEfectivos} minutos efectivos en total (incluye ${minutosDiaSiguiente} minutos del día siguiente); ${minutosEnElFeriado} minutos hasta medianoche corresponden a este día. `
                     : `Confirmada con trabajo: ${confirmacionVista.minutosEfectivos} minutos efectivos. `
                   : "Confirmada sin trabajo: se confirmó que no trabajó. "}
                 Motivo guardado: {confirmacionVista.motivo}
@@ -395,7 +470,7 @@ export function CalendarioFeriados({
             ) : consultada ? (
               <p role="status" className="text-sm text-text-2">
                 Sin confirmar: todavía no hay ninguna confirmación guardada para este empleado en este
-                feriado.
+                día especial.
               </p>
             ) : (
               <p role="status" className="text-sm text-text-2">Buscando la confirmación guardada…</p>
@@ -413,11 +488,11 @@ export function CalendarioFeriados({
                 onChange={(evento) => setSinTrabajo(evento.target.checked)}
                 className="h-5 w-5"
               />
-              Confirmo que no trabajó este feriado
+              Confirmo que no trabajó este día
             </label>
             <p id="confirmacion-tramos-ayuda" className="text-sm text-text-2">
               Si un tramo termina antes de empezar, cruza medianoche: el total incluye los minutos del día
-              siguiente, pero solo los de hasta medianoche corresponden a este feriado. El intervalo entre
+              siguiente, pero solo los de hasta medianoche corresponden a este día. El intervalo entre
               tramos es una pausa y no cuenta.
             </p>
           </div>
@@ -465,7 +540,7 @@ export function CalendarioFeriados({
         {estadoConfirmacion.error && <Alerta>{estadoConfirmacion.error}</Alerta>}
         <p role="status" className="text-sm text-green">
           {estadoConfirmacion.guardado
-            ? "Confirmación guardada con motivo y auditoría; el adicional todavía no se calcula automáticamente."
+            ? "Confirmación guardada con motivo y auditoría; al generar la planilla se calcula el pago según los porcentajes configurados."
             : ""}
         </p>
       </form>

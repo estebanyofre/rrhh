@@ -135,6 +135,134 @@ describe("calcularPropuestaHoras", () => {
     expect(propuesta.recargoHoras).toEqual([{ tipo: "HABIL", horas: 1.5 }]);
   });
 
+  /**
+   * TK-103 (ronda 2) · RN-LIQ-27/53/54: una fecha del CALENDARIO de la empresa nunca es
+   * pagable por la jornada programada; solo cuentan los tramos confirmados, y el
+   * calendario prevalece sobre vacaciones y faltas (sin doble pago con el rubro
+   * de días especiales de RN-LIQ-52 a 55).
+   */
+  it("TK-103 · RN-LIQ-53: feriado del calendario sin confirmar y sin excepción de horario: 0 pagables en esa fecha", () => {
+    const propuesta = calcularPropuestaHoras({
+      ...sinSemana,
+      diasCalendario: [{
+        fecha: "2026-12-08", tipo: "FERIADO_NACIONAL", estadoConfirmacion: "SIN_CONFIRMAR",
+      }],
+    });
+    const feriado = propuesta.fechas.find((f) => f.fecha === "2026-12-08")!;
+    expect(feriado.pagables).toBe(0);
+    expect(feriado.motivoNoPagable).toBe("FERIADO: se paga aparte");
+    expect(propuesta.minutosPagables).toBe(1680); // 2100 − 420 del feriado
+  });
+
+  it("TK-103 · RN-LIQ-52: feriado trabajado: pagables = minutos confirmados atribuidos, no lo programado", () => {
+    const propuesta = calcularPropuestaHoras({
+      ...sinSemana,
+      diasCalendario: [{
+        fecha: "2026-12-08", tipo: "FERIADO_NACIONAL", estadoConfirmacion: "CONFIRMADA_CON_TRABAJO",
+        tramosConfirmados: [t(540, 720)],
+      }],
+    });
+    const feriado = propuesta.fechas.find((f) => f.fecha === "2026-12-08")!;
+    expect(feriado.pagables).toBe(180); // solo el tramo confirmado 09:00–12:00
+    expect(feriado.motivoNoPagable).toBe("FERIADO TRABAJADO: solo cuentan los tramos confirmados");
+    expect(propuesta.minutosPagables).toBe(1860);
+  });
+
+  it("TK-103 · RN-LIQ-52: el tramo confirmado 22:00–04:00 aporta al feriado solo hasta medianoche", () => {
+    const propuesta = calcularPropuestaHoras({
+      ...sinSemana,
+      diasCalendario: [{
+        fecha: "2026-12-08", tipo: "FERIADO_NACIONAL", estadoConfirmacion: "CONFIRMADA_CON_TRABAJO",
+        tramosConfirmados: [t(1320, 240)],
+      }],
+    });
+    expect(propuesta.fechas.find((f) => f.fecha === "2026-12-08")!.pagables).toBe(120);
+  });
+
+  it("TK-103 · RN-LIQ-53: feriado confirmado sin trabajo: 0 pagables con motivo de pago aparte", () => {
+    const propuesta = calcularPropuestaHoras({
+      ...sinSemana,
+      diasCalendario: [{
+        fecha: "2026-12-08", tipo: "FERIADO_NACIONAL", estadoConfirmacion: "CONFIRMADA_SIN_TRABAJO",
+      }],
+    });
+    const feriado = propuesta.fechas.find((f) => f.fecha === "2026-12-08")!;
+    expect(feriado.pagables).toBe(0);
+    expect(feriado.motivoNoPagable).toBe("FERIADO: se paga aparte");
+  });
+
+  it("TK-103 · RN-LIQ-27: sin acceso a la confirmación la fecha queda en 0, nunca simulada con el horario", () => {
+    const propuesta = calcularPropuestaHoras({
+      ...sinSemana,
+      diasCalendario: [{
+        fecha: "2026-12-08", tipo: "FERIADO_NACIONAL", estadoConfirmacion: "NO_VISIBLE",
+      }],
+    });
+    const feriado = propuesta.fechas.find((f) => f.fecha === "2026-12-08")!;
+    expect(feriado.pagables).toBe(0);
+    expect(feriado.motivoNoPagable).toBe("Confirmación de feriado no visible");
+  });
+
+  it("TK-103 · RN-LIQ-54: día no laborable sin marca y sin trabajo confirmado: 0 pagables; con marca se paga aparte", () => {
+    const sinMarca = calcularPropuestaHoras({
+      ...sinSemana,
+      diasCalendario: [{
+        fecha: "2026-12-08", tipo: "DIA_NO_LABORABLE", pagaSiNoTrabaja: false,
+        estadoConfirmacion: "SIN_CONFIRMAR",
+      }],
+    });
+    expect(sinMarca.fechas.find((f) => f.fecha === "2026-12-08")).toMatchObject({
+      pagables: 0, motivoNoPagable: "DÍA NO LABORABLE sin trabajo confirmado",
+    });
+    const conMarca = calcularPropuestaHoras({
+      ...sinSemana,
+      diasCalendario: [{
+        fecha: "2026-12-08", tipo: "DIA_NO_LABORABLE", pagaSiNoTrabaja: true,
+        estadoConfirmacion: "CONFIRMADA_SIN_TRABAJO",
+      }],
+    });
+    expect(conMarca.fechas.find((f) => f.fecha === "2026-12-08")).toMatchObject({
+      pagables: 0, motivoNoPagable: "DÍA NO LABORABLE: se paga aparte",
+    });
+  });
+
+  it("TK-103 · RN-LIQ-27/54: el calendario prevalece sobre las vacaciones aprobadas (sin doble pago)", () => {
+    const propuesta = calcularPropuestaHoras({
+      ...sinSemana,
+      vacaciones: [{ fechaDesde: "2026-12-08", fechaHasta: "2026-12-08" }],
+      diasCalendario: [{
+        fecha: "2026-12-08", tipo: "FERIADO_NACIONAL", estadoConfirmacion: "SIN_CONFIRMAR",
+      }],
+    });
+    const feriado = propuesta.fechas.find((f) => f.fecha === "2026-12-08")!;
+    expect(feriado.enVacaciones).toBe(true);
+    expect(feriado.pagables).toBe(0); // no se mantiene pagable como vacaciones: el rubro de feriado lo paga aparte
+  });
+
+  it("TK-103 · RN-LIQ-27: el calendario prevalece sobre la falta: lo confirmado manda", () => {
+    const propuesta = calcularPropuestaHoras({
+      ...sinSemana,
+      faltas: [falta({ fechaDesde: "2026-12-08", fechaHasta: "2026-12-08" })],
+      diasCalendario: [{
+        fecha: "2026-12-08", tipo: "FERIADO_NACIONAL", estadoConfirmacion: "CONFIRMADA_CON_TRABAJO",
+        tramosConfirmados: [t(540, 720)],
+      }],
+    });
+    expect(propuesta.fechas.find((f) => f.fecha === "2026-12-08")!.pagables).toBe(180);
+  });
+
+  it("TK-103 · RN-LIQ-54: un adicional en una fecha del calendario no acredita trabajo en la propuesta", () => {
+    const propuesta = calcularPropuestaHoras({
+      ...sinSemana,
+      adicionales: [{ fecha: "2026-12-08", minutos: null, tramo: t(540, 1020) }],
+      diasCalendario: [{
+        fecha: "2026-12-08", tipo: "FERIADO_NACIONAL", estadoConfirmacion: "SIN_CONFIRMAR",
+      }],
+    });
+    expect(propuesta.horasAdicionales).toBe(0);
+    expect(propuesta.recargoHoras).toEqual([]);
+  });
+
   it("RN-LIQ-29: las horas son decimales exactas (minutos ÷ 60), sin redondeo", () => {
     const propuesta = calcularPropuestaHoras({
       jornadas: [{ fecha: "2026-12-07", fuente: "SEMANAL", tramos: [t(540, 930)], minutos: 390, minutosAlDiaSiguiente: 0 }],

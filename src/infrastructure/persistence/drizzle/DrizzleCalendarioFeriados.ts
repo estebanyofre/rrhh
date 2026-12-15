@@ -20,6 +20,8 @@ import {
 } from "@/domain/liquidacion/CalendarioFeriados";
 import { DomainError } from "@/domain/shared/DomainError";
 import type { EmpleadoId } from "@/domain/shared/Ids";
+import { calcularJornadasProgramadas } from "@/domain/personal/JornadasProgramadas";
+import type { VigenciaHorario } from "@/domain/personal/Horario";
 
 /**
  * TK-68: persistencia del calendario por empresa (UC-75) y de la confirmación
@@ -36,7 +38,22 @@ export class DrizzleCalendarioFeriados implements RegistroCalendarioFeriados {
   async guardarDia(actor: ContextoUsuario, datos: DiaCalendarioNuevo): Promise<void> {
     await this.ejecutar(actor, sql`
       select private.guardar_calendario_empresa(${datos.fecha}::date, ${datos.nombre},
-        ${datos.tipo}::public.calendario_tipo) as error`);
+        ${datos.tipo}::public.calendario_tipo, ${datos.pagaSiNoTrabaja ?? false}::boolean) as error`);
+  }
+
+  /**
+   * TK-103 · UC-102: importar los días seleccionados en una sola transacción
+   * (la función privada saltea los que ya existen y audita cada fila).
+   */
+  async guardarDiasImportados(actor: ContextoUsuario, datos: readonly DiaCalendarioNuevo[]): Promise<number> {
+    return this.db.transaction(async (tx) => {
+      await this.fijarContexto(tx, actor);
+      const [fila] = await tx.execute<{ error: string | null; insertados: number | string | null }>(sql`
+        select * from private.importar_dias_calendario(${JSON.stringify(datos)}::text::jsonb)`);
+      if (!fila) throw new Error("No se obtuvo el resultado de la importación de feriados.");
+      if (fila.error) throw new DomainError(fila.error);
+      return Number(fila.insertados ?? 0);
+    });
   }
 
   /**
@@ -52,11 +69,12 @@ export class DrizzleCalendarioFeriados implements RegistroCalendarioFeriados {
       const [fila] = await tx.execute<{
         error: string | null; id: number | string | null; repetida: boolean;
         fecha: string | Date | null; nombre: string | null; tipo: string | null;
+        paga_si_no_trabaja: boolean | null;
       }>(sql`
         select * from private.guardar_dia_calendario_mcp(
           ${sello.conexionId}::bigint, ${sello.claveIdempotencia}, ${sello.huellaPayload},
           ${sello.correlacion}::uuid, ${datos.fecha}::date, ${datos.nombre},
-          ${datos.tipo}::public.calendario_tipo
+          ${datos.tipo}::public.calendario_tipo, ${datos.pagaSiNoTrabaja ?? false}::boolean
         )`);
       if (!fila) throw new Error("No se obtuvo el resultado del guardado MCP del calendario.");
       if (fila.error) throw new DomainError(fila.error);
@@ -69,6 +87,7 @@ export class DrizzleCalendarioFeriados implements RegistroCalendarioFeriados {
         fecha,
         nombre: fila.nombre,
         tipo: fila.tipo === "DIA_NO_LABORABLE" ? "DIA_NO_LABORABLE" : "FERIADO_NACIONAL",
+        pagaSiNoTrabaja: fila.paga_si_no_trabaja === true,
         repetida: fila.repetida === true,
       };
     });
@@ -82,11 +101,12 @@ export class DrizzleCalendarioFeriados implements RegistroCalendarioFeriados {
       const [fila] = await tx.execute<{
         error: string | null; id: number | string | null; repetida: boolean;
         fecha: string | Date | null; nombre: string | null; tipo: string | null;
+        paga_si_no_trabaja: boolean | null;
       }>(sql`
         select * from private.corregir_dia_calendario_mcp(
           ${sello.conexionId}::bigint, ${sello.claveIdempotencia}, ${sello.huellaPayload},
           ${sello.correlacion}::uuid, ${id}::bigint, ${datos.nombre},
-          ${datos.tipo}::public.calendario_tipo
+          ${datos.tipo}::public.calendario_tipo, ${datos.pagaSiNoTrabaja ?? false}::boolean
         )`);
       if (!fila) throw new Error("No se obtuvo el resultado de la corrección MCP del calendario.");
       if (fila.error) throw new DomainError(fila.error);
@@ -102,6 +122,7 @@ export class DrizzleCalendarioFeriados implements RegistroCalendarioFeriados {
       const [fila] = await tx.execute<{
         error: string | null; id: number | string | null; repetida: boolean;
         fecha: string | Date | null; nombre: string | null; tipo: string | null; eliminado: boolean;
+        paga_si_no_trabaja: boolean | null;
       }>(sql`
         select * from private.eliminar_dia_calendario_mcp(
           ${sello.conexionId}::bigint, ${sello.claveIdempotencia}, ${sello.huellaPayload},
@@ -116,7 +137,7 @@ export class DrizzleCalendarioFeriados implements RegistroCalendarioFeriados {
   async corregirDia(actor: ContextoUsuario, id: number, datos: CorreccionDiaCalendario): Promise<void> {
     await this.ejecutar(actor, sql`
       select private.corregir_calendario_empresa(${id}::bigint, ${datos.nombre},
-        ${datos.tipo}::public.calendario_tipo) as error`);
+        ${datos.tipo}::public.calendario_tipo, ${datos.pagaSiNoTrabaja ?? false}::boolean) as error`);
   }
 
   async eliminarDia(actor: ContextoUsuario, id: number): Promise<void> {
@@ -138,7 +159,85 @@ export class DrizzleCalendarioFeriados implements RegistroCalendarioFeriados {
         fecha: String(d.fecha),
         nombre: d.nombre,
         tipo: d.tipo === "DIA_NO_LABORABLE" ? "DIA_NO_LABORABLE" : "FERIADO_NACIONAL",
+        pagaSiNoTrabaja: d.pagaSiNoTrabaja === true,
       }));
+    });
+  }
+
+  /**
+   * TK-103 (ronda 2) · UC-76 confirmación masiva: el día puntual del calendario
+   * de la empresa activa, o `null` si no existe o el actor no administra feriados.
+   */
+  async diaCalendario(actor: ContextoUsuario, calendarioId: number): Promise<DiaCalendarioVista | null> {
+    return this.db.transaction(async (tx) => {
+      await this.fijarContexto(tx, actor);
+      const [fila] = await tx.execute<{ datos: DiaPlano | null }>(sql`
+        select private.dia_calendario_por_id(${calendarioId}::bigint) as datos`);
+      const d = fila?.datos;
+      if (!d) return null;
+      return {
+        id: Number(d.id),
+        fecha: String(d.fecha),
+        nombre: d.nombre,
+        tipo: d.tipo === "DIA_NO_LABORABLE" ? "DIA_NO_LABORABLE" : "FERIADO_NACIONAL",
+        pagaSiNoTrabaja: d.pagaSiNoTrabaja === true,
+      };
+    });
+  }
+
+  /**
+   * TK-103 (ronda 2) · UC-76 masiva: tramos de la jornada programada del legajo
+   * en `fecha` sin la excepción de ese día (lo que hubiera trabajado). Sin
+   * horario, sin fechas activas o sin tramos devuelve la lista vacía.
+   */
+  async jornadaSinExcepcionDelDia(
+    actor: ContextoUsuario, empleadoId: EmpleadoId, fecha: string,
+  ): Promise<{ tramos: readonly { desde: number; hasta: number }[] }> {
+    return this.db.transaction(async (tx) => {
+      await this.fijarContexto(tx, actor);
+      const [filaHorarios] = await tx.execute<{ datos: readonly VigenciaHorario[] | null }>(sql`
+        select private.horarios_de_empleado(${empleadoId}::bigint) as datos`);
+      const [filaFechas] = await tx.execute<{
+        datos: { fechaIngreso: string; fechaEgreso: string | null } | null;
+      }>(sql`select private.fechas_activas_empleado(${empleadoId}::bigint) as datos`);
+      const horarios = filaHorarios?.datos ?? [];
+      const fechas = filaFechas?.datos;
+      if (horarios.length === 0 || !fechas) return { tramos: [] };
+      const sinExcepcion = horarios.map((horario) => ({
+        ...horario,
+        excepciones: horario.excepciones.filter((excepcion) => excepcion.fecha !== fecha),
+      }));
+      const [jornada] = calcularJornadasProgramadas({
+        horarios: sinExcepcion,
+        fechaIngreso: String(fechas.fechaIngreso),
+        fechaEgreso: fechas.fechaEgreso === null ? null : String(fechas.fechaEgreso),
+        desde: fecha,
+        hasta: fecha,
+      });
+      return { tramos: (jornada?.tramos ?? []).map((t) => ({ desde: t.desde, hasta: t.hasta })) };
+    });
+  }
+
+  /**
+   * TK-103 (ronda 2) · UC-76 masiva: guarda todas las confirmaciones en una
+   * sola transacción delegando en la función privada de confirmación (que
+   * vuelve a verificar día, legajo activo, tramos y solapes; si una falla se
+   * revierte todo).
+   */
+  async guardarConfirmaciones(
+    actor: ContextoUsuario, datos: readonly ConfirmacionFeriadoNueva[],
+  ): Promise<void> {
+    await this.db.transaction(async (tx) => {
+      await this.fijarContexto(tx, actor);
+      for (const confirmacion of datos) {
+        const [fila] = await tx.execute<{ error: string | null }>(sql`
+          select private.guardar_confirmacion_feriado(${confirmacion.empleadoId}::bigint,
+            ${confirmacion.calendarioId}::bigint,
+            ${JSON.stringify(confirmacion.tramos)}::text::jsonb,
+            ${confirmacion.motivo}) as error`);
+        if (!fila) throw new Error("No se obtuvo el resultado de la confirmación masiva.");
+        if (fila.error) throw new DomainError(fila.error);
+      }
     });
   }
 
@@ -254,6 +353,7 @@ export class DrizzleCalendarioFeriados implements RegistroCalendarioFeriados {
 function vistaDiaMcp(fila: {
   id: number | string | null; repetida: boolean;
   fecha: string | Date | null; nombre: string | null; tipo: string | null;
+  paga_si_no_trabaja?: boolean | null;
 }): ResultadoGuardadoDiaMcp {
   if (fila.id === null || !fila.fecha || !fila.nombre || !fila.tipo) {
     throw new Error("La escritura MCP del calendario no devolvió el día guardado.");
@@ -263,6 +363,7 @@ function vistaDiaMcp(fila: {
     fecha: fila.fecha instanceof Date ? fila.fecha.toISOString().slice(0, 10) : String(fila.fecha),
     nombre: fila.nombre,
     tipo: fila.tipo === "DIA_NO_LABORABLE" ? "DIA_NO_LABORABLE" : "FERIADO_NACIONAL",
+    pagaSiNoTrabaja: fila.paga_si_no_trabaja === true,
     repetida: fila.repetida === true,
   };
 }
@@ -294,6 +395,7 @@ interface DiaPlano {
   fecha: string;
   nombre: string;
   tipo: string;
+  pagaSiNoTrabaja?: boolean;
 }
 
 interface ConfirmacionPlana {

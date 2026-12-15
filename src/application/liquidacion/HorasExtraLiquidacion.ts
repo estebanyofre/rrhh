@@ -30,6 +30,14 @@ import { DomainError } from "@/domain/shared/DomainError";
  * (`detalleBrutoPorRecargo`) suma exactamente el bruto y es lo que la
  * planilla congela, una fila por tipo.
  *
+ * Días especiales confirmados (TK-103 · RN-LIQ-54): los tramos confirmados
+ * por UC-76 en un feriado nacional o día no laborable quedan fuera del
+ * trabajo efectivo de este cálculo. Su pago es el adicional de días
+ * especiales; cobrar además el recargo FERIADO como hora extra pagaría dos
+ * veces los mismos minutos. La vista nocturna de TK-68 ya excluía/reemplazaba
+ * esos tramos en su serie efectiva; esta exclusión lleva la misma garantía al
+ * cálculo que entra a la planilla (UC-74).
+ *
  * Carga contradictoria: en horaria, si la carga confirmada o corregida
  * (en minutos) no alcanza el trabajo efectivo del detalle, el recargo no
  * se convalida (SIN_DETALLE/CARGA_INSUFICIENTE): pagar el premio por
@@ -61,12 +69,46 @@ function fechaEnRango(fecha: string, desde: string, hasta: string): boolean {
   return fecha >= desde && fecha <= hasta;
 }
 
+const MS_POR_DIA_EXCLUSION = 86_400_000;
+
+function fechaSiguiente(fecha: string): string {
+  const [anio = 0, mes = 1, dia = 1] = fecha.split("-").map(Number);
+  return new Date(Date.UTC(anio, mes - 1, dia) + MS_POR_DIA_EXCLUSION).toISOString().slice(0, 10);
+}
+
+/**
+ * TK-103 · RN-LIQ-54: un tramo anclado en una fecha confirmada se excluye
+ * entero (el pago de ese día es el adicional de días especiales, no el
+ * recargo de horas extra); el que cruza medianoche hacia esa fecha se
+ * trunca a las 24:00, como en la vista nocturna de TK-68.
+ */
+function tramoFueraDeConfirmados(
+  fecha: string,
+  tramo: { readonly desde: number; readonly hasta: number },
+  confirmadas: ReadonlySet<string>,
+): { fecha: string; desde: number; hasta: number } | null {
+  if (confirmadas.has(fecha)) return null;
+  if (tramo.hasta <= tramo.desde && confirmadas.has(fechaSiguiente(fecha))) {
+    return tramo.desde < 1440 ? { fecha, desde: tramo.desde, hasta: 1440 } : null;
+  }
+  return { fecha, desde: tramo.desde, hasta: tramo.hasta };
+}
+
 export function construirTrabajoEfectivo(datos: {
   readonly jornadas: readonly JornadaFecha[];
   readonly faltas: readonly FaltaParaHorasExtra[];
   readonly vacaciones: readonly FaltaParaHorasExtra[];
   readonly adicionales: readonly AdicionalParaHorasExtra[];
+  /**
+   * TK-103 · RN-LIQ-54: fechas de días especiales (feriado nacional o día no
+   * laborable) con tramos efectivamente confirmados por UC-76. Sus minutos
+   * no computan trabajo efectivo de horas extra: ya se pagan con el
+   * adicional de días especiales y cobrar también el recargo FERIADO los
+   * pagaría dos veces.
+   */
+  readonly fechasConfirmadasConTrabajo?: readonly string[];
 }): TrabajoEfectivo {
+  const confirmadas = new Set(datos.fechasConfirmadasConTrabajo ?? []);
   const tramos: TramoTrabajoEfectivo[] = [];
   for (const jornada of datos.jornadas) {
     const enVacaciones = datos.vacaciones.some((rango) =>
@@ -75,14 +117,16 @@ export function construirTrabajoEfectivo(datos: {
       fechaEnRango(jornada.fecha, falta.fechaDesde, falta.fechaHasta));
     if (enVacaciones || conFalta) continue;
     for (const tramo of jornada.tramos) {
-      tramos.push({ fecha: jornada.fecha, desde: tramo.desde, hasta: tramo.hasta });
+      const fuera = tramoFueraDeConfirmados(jornada.fecha, tramo, confirmadas);
+      if (fuera) tramos.push(fuera);
     }
   }
   const minutosSinDetalle: MinutosEfectivosSinDetalle[] = [];
   for (const adicional of datos.adicionales) {
     if (adicional.tramo) {
-      tramos.push({ fecha: adicional.fecha, desde: adicional.tramo.desde, hasta: adicional.tramo.hasta });
-    } else if (adicional.minutos !== null) {
+      const fuera = tramoFueraDeConfirmados(adicional.fecha, adicional.tramo, confirmadas);
+      if (fuera) tramos.push(fuera);
+    } else if (adicional.minutos !== null && !confirmadas.has(adicional.fecha)) {
       minutosSinDetalle.push({ fecha: adicional.fecha, minutos: adicional.minutos });
     }
   }
@@ -178,12 +222,20 @@ export function calcularHorasExtraEmpleado(datos: {
    * horaria); `null` cuando todavía no hay carga confirmada.
    */
   readonly cargaConfirmadaMinutos?: number | null;
+  /** TK-103 · RN-LIQ-54: días especiales confirmados que no computan acá (ver construirTrabajoEfectivo). */
+  readonly fechasConfirmadasConTrabajo?: readonly string[];
 }): CalculoHorasExtraEmpleado {
   if (!datos.configuracion) return { estado: "SIN_CONFIGURACION" };
   // Sin horario no se conocen las jornadas: los adicionales solos no alcanzan
   // para clasificar el excedente contra el umbral; se pide el detalle.
   if (!datos.tieneHorario) return { estado: "SIN_DETALLE", motivo: "SIN_HORARIO" };
-  const trabajo = construirTrabajoEfectivo(datos);
+  const trabajo = construirTrabajoEfectivo({
+    jornadas: datos.jornadas,
+    faltas: datos.faltas,
+    vacaciones: datos.vacaciones,
+    adicionales: datos.adicionales,
+    fechasConfirmadasConTrabajo: datos.fechasConfirmadasConTrabajo,
+  });
   let resultado: ResultadoHorasExtra;
   try {
     resultado = calcularHorasExtra({
@@ -251,12 +303,13 @@ const ADJETIVO_POR_TIPO: Readonly<Record<TipoRecargo, string>> = {
   FERIADO: "feriado",
 };
 
-function textoHoras(horas: number): string {
+/** TK-103: el snapshot del pago de días especiales reutiliza este formato. */
+export function textoHoras(horas: number): string {
   return Number.isInteger(horas) ? String(horas) : horas.toFixed(2).replace(/\.?0+$/, "");
 }
 
 /** Importe en pesos con formato es-AR, para el snapshot de la descripción. */
-function textoPesos(centavos: number): string {
+export function textoPesos(centavos: number): string {
   return `$ ${(centavos / 100).toLocaleString("es-AR", {
     minimumFractionDigits: 2, maximumFractionDigits: 2,
   })}`;

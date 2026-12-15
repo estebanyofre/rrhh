@@ -1,6 +1,6 @@
 # ADR 0023 · Confirmación de feriados y franja nocturna por categoría
 
-**Estado:** aceptado para el registro y la clasificación (TK-68).
+**Estado:** aceptado para el registro y la clasificación (TK-68); el pendiente de importes de feriados y días no laborables lo resuelve el [ADR 0034](0034-pago-de-feriados-y-dias-no-laborables.md) (TK-103).
 
 ## Contexto
 
@@ -14,4 +14,4 @@ El horario de un legajo describe una jornada prevista. Las excepciones de horari
 
 ## Consecuencias
 
-La planilla puede identificar los tramos confirmados independientemente de lo previsto. Antes de automatizar importes, se deben validar las bases por modalidad, los convenios aplicables, el criterio de jornada mixta y la combinación con horas extra. El [texto oficial de la LCT](https://www.argentina.gob.ar/normativa/nacional/ley-20744-25552/actualizacion), arts. 166 a 169 y 200 a 201, es la referencia del régimen general.
+La planilla puede identificar los tramos confirmados independientemente de lo previsto. Antes de automatizar importes, se debían validar las bases por modalidad, los convenios aplicables, el criterio de jornada mixta y la combinación con horas extra: ese pendiente de importes lo resuelve el [ADR 0034](0034-pago-de-feriados-y-dias-no-laborables.md) (RN-LIQ-51 a RN-LIQ-55, TK-103), que fija los porcentajes por caso, el valor hora por modalidad y la garantía de no doble pago con el recargo de horas extra. Quedan pendientes el criterio de jornada mixta de RN-LIQ-50 y la validación de los convenios aplicables. El [texto oficial de la LCT](https://www.argentina.gob.ar/normativa/nacional/ley-20744-25552/actualizacion), arts. 166 a 169 y 200 a 201, es la referencia del régimen general.

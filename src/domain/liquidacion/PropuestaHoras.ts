@@ -1,4 +1,6 @@
 import type { JornadaFecha } from "@/domain/personal/JornadasProgramadas";
+import type { TipoCalendario, TramoEfectivo } from "./CalendarioFeriados";
+import { minutosConfirmadosAtribuidos } from "./PagoDiasEspeciales";
 
 /**
  * M2.3 (UC-29 · RN-LIQ-26 a RN-LIQ-29): propuesta pura de horas trabajadas de
@@ -8,7 +10,52 @@ import type { JornadaFecha } from "@/domain/personal/JornadasProgramadas";
  * Es una estimación basada en el horario y los datos registrados: sin
  * fichadas, no acredita asistencia real. La entrada de estos importes a la
  * generación de planilla se define en M4.1/M4.2 y no se modela acá.
+ *
+ * TK-103 (ronda 2) · RN-LIQ-27: una fecha del calendario de la empresa
+ * (feriado nacional o día no laborable) nunca es pagable por la jornada
+ * normal: la jornada prevista no acredita trabajo. Sus pagables son los
+ * minutos confirmados atribuidos a esa fecha (0 sin confirmación con
+ * tramos), el calendario prevalece sobre vacaciones y faltas, y un adicional
+ * de esa fecha tampoco acredita trabajo en la propuesta. Así la base horaria
+ * no se paga dos veces junto al rubro de días especiales (RN-LIQ-52 a 54).
+ * Las excepciones de horario que marcaban feriado sin día en el calendario
+ * conservan su tratamiento anterior.
  */
+
+/** Estado de la confirmación de un día del calendario a efectos de la propuesta. */
+export type EstadoConfirmacionDiaPropuesta =
+  | "CONFIRMADA_CON_TRABAJO"
+  | "CONFIRMADA_SIN_TRABAJO"
+  | "SIN_CONFIRMAR"
+  | "NO_VISIBLE";
+
+/** Un día del calendario de la empresa dentro del período, con su confirmación. */
+export interface DiaCalendarioParaPropuesta {
+  readonly fecha: string;
+  readonly tipo: TipoCalendario;
+  readonly pagaSiNoTrabaja?: boolean;
+  readonly estadoConfirmacion: EstadoConfirmacionDiaPropuesta;
+  readonly tramosConfirmados?: readonly TramoEfectivo[];
+}
+
+function motivoNoPagableCalendario(dia: DiaCalendarioParaPropuesta): string {
+  if (dia.estadoConfirmacion === "NO_VISIBLE") {
+    return dia.tipo === "FERIADO_NACIONAL"
+      ? "Confirmación de feriado no visible"
+      : "Confirmación del día no laborable no visible";
+  }
+  if (dia.estadoConfirmacion === "CONFIRMADA_CON_TRABAJO") {
+    return dia.tipo === "FERIADO_NACIONAL"
+      ? "FERIADO TRABAJADO: solo cuentan los tramos confirmados"
+      : "DÍA NO LABORABLE TRABAJADO: solo cuentan los tramos confirmados";
+  }
+  if (dia.tipo === "DIA_NO_LABORABLE" && dia.pagaSiNoTrabaja !== true) {
+    return "DÍA NO LABORABLE sin trabajo confirmado";
+  }
+  return dia.tipo === "FERIADO_NACIONAL"
+    ? "FERIADO: se paga aparte"
+    : "DÍA NO LABORABLE: se paga aparte";
+}
 
 export type EstadoJustificacionDeFalta = "SIN_JUSTIFICAR" | "PENDIENTE_REVISION" | "JUSTIFICADA" | "RECHAZADA";
 
@@ -42,6 +89,12 @@ export type EntradaPropuestaHoras = {
   readonly feriados: readonly string[];
   /** Recargos vigentes con su tasa en milésimas de punto porcentual (50 % = 50000). */
   readonly recargos: readonly RecargoVigente[];
+  /**
+   * TK-103: días del calendario de la empresa en el período (ya resueltos con
+   * su confirmación). Sin esta entrada la propuesta conserva el cálculo
+   * anterior (solo excepciones de horario).
+   */
+  readonly diasCalendario?: readonly DiaCalendarioParaPropuesta[];
 };
 
 type FechaPropuestaMutable = {
@@ -159,25 +212,38 @@ function minutosDeTramoEnFecha(tramo: { readonly desde: number; readonly hasta: 
 export function calcularPropuestaHoras(datos: EntradaPropuestaHoras): PropuestaHorasEmpleado {
   const fechas: FechaPropuestaMutable[] = [];
   const minutosPorRecargo = new Map<TipoRecargo, number>();
+  const calendarioPorFecha = new Map(
+    (datos.diasCalendario ?? []).map((dia) => [dia.fecha, dia]),
+  );
 
   let minutosPagables = 0;
   let minutosAdicionales = 0;
 
   for (const jornada of datos.jornadas) {
     const fecha = jornada.fecha;
-    const esFeriado = datos.feriados.includes(fecha);
+    const diaCalendario = calendarioPorFecha.get(fecha);
+    const esFeriado = datos.feriados.includes(fecha) || diaCalendario?.tipo === "FERIADO_NACIONAL";
     const enVacaciones = datos.vacaciones.some((v) => fechaEnRango(fecha, v));
     const conFalta = faltaQueDescuenta(fecha, datos.faltas);
 
-    // Vacaciones aprobadas y feriados pagables mantienen la programación
-    // (decisión confirmada); la falta que descuenta quita las horas del día.
-    const pagables = conFalta ? 0 : jornada.minutos;
+    // TK-103 (ronda 2): el calendario prevalece sobre la jornada normal, las
+    // vacaciones y la falta: pagables = minutos confirmados atribuidos (0 sin
+    // confirmación con tramos). Fuera del calendario, vacaciones aprobadas y
+    // feriados por excepción mantienen la programación pagable (decisión
+    // confirmada); la falta que descuenta quita las horas del día.
+    const pagables = diaCalendario
+      ? diaCalendario.estadoConfirmacion === "CONFIRMADA_CON_TRABAJO"
+        ? minutosConfirmadosAtribuidos(diaCalendario.tramosConfirmados ?? [])
+        : 0
+      : conFalta ? 0 : jornada.minutos;
     minutosPagables += pagables;
     fechas.push({
       fecha,
       programados: jornada.minutos,
       pagables,
-      motivoNoPagable: conFalta ? `FALTA (${faltaQueDescuentaTexto(fecha, datos.faltas)})` : null,
+      motivoNoPagable: diaCalendario
+        ? motivoNoPagableCalendario(diaCalendario)
+        : conFalta ? `FALTA (${faltaQueDescuentaTexto(fecha, datos.faltas)})` : null,
       enVacaciones,
       esFeriado,
       adicionales: 0,
@@ -191,7 +257,8 @@ export function calcularPropuestaHoras(datos: EntradaPropuestaHoras): PropuestaH
       buscada = {
         fecha, programados: 0, pagables: 0, motivoNoPagable: null,
         enVacaciones: datos.vacaciones.some((v) => fechaEnRango(fecha, v)),
-        esFeriado: datos.feriados.includes(fecha),
+        esFeriado: datos.feriados.includes(fecha)
+          || calendarioPorFecha.get(fecha)?.tipo === "FERIADO_NACIONAL",
         adicionales: 0, propuesta: 0,
       };
       fechas.push(buscada);
@@ -226,6 +293,9 @@ export function calcularPropuestaHoras(datos: EntradaPropuestaHoras): PropuestaH
 
     for (const { fecha, minutos } of porFecha) {
       if (minutos <= 0) continue;
+      // TK-103: en una fecha del calendario el trabajo lo acredita solo la
+      // confirmación de UC-76; el adicional de esa fecha no suma a la propuesta.
+      if (calendarioPorFecha.has(fecha)) continue;
       minutosAdicionales += minutos;
       const dia = objetivo(fecha);
       dia.adicionales += minutos;

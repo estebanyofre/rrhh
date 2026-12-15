@@ -23,7 +23,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   mocks.actual.mockResolvedValue(unUsuario({ perfil: "RRHH" }));
   mocks.consultarCalendario.mockResolvedValue([
-    { id: 3, fecha: "2026-12-25", nombre: "Navidad", tipo: "FERIADO_NACIONAL" },
+    { id: 3, fecha: "2026-12-25", nombre: "Navidad", tipo: "FERIADO_NACIONAL", pagaSiNoTrabaja: false },
   ]);
   mocks.listarEmpleados.mockResolvedValue([
     { id: "7", legajo: "123", apellido: "Pérez", nombres: "Ana" },
@@ -33,11 +33,16 @@ beforeEach(() => {
 const abrir = (searchParams: Record<string, string> = {}) =>
   FeriadosPage({ searchParams: Promise.resolve(searchParams) } as Parameters<typeof FeriadosPage>[0]);
 
-it("TK-68 · UC-75/76: RRHH ve el calendario del año y el aviso de que el adicional no se calcula todavía", async () => {
+it("TK-103 · UC-75/76/101/102: RRHH ve feriados y no laborables, el aviso de cálculo al generar y el enlace a porcentajes", async () => {
   render(await abrir());
-  expect(screen.getByRole("heading", { name: "Calendario de feriados" })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "Feriados y días no laborables" })).toBeInTheDocument();
   expect(screen.getByRole("cell", { name: "25/12/2026" })).toBeInTheDocument();
-  expect(screen.getAllByText(/el adicional todavía no se calcula automáticamente/).length).toBeGreaterThan(0);
+  expect(screen.getAllByText(/Al generar la planilla, el pago se calcula/).length).toBeGreaterThan(0);
+  expect(document.body.textContent).not.toMatch(/todavía no se calcula automáticamente/);
+  expect(screen.getByRole("link", { name: "configurar los porcentajes de pago" }))
+    .toHaveAttribute("href", "/liquidacion/conceptos#porcentajes-dias-especiales");
+  expect(screen.getByRole("heading", { name: "Confirmación masiva de la jornada programada" })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "Importar feriados del año" })).toBeInTheDocument();
   expect(mocks.consultarCalendario).toHaveBeenCalledWith(
     expect.anything(),
     expect.stringMatching(/^\d{4}-01-01$/),

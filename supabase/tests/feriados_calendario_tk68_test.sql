@@ -132,9 +132,10 @@ SELECT is(private.guardar_confirmacion_feriado(current_setting('test.emp_tk68'):
 SELECT is(private.guardar_confirmacion_feriado(current_setting('test.emp_tk68')::bigint,
     current_setting('test.cal_tk68')::bigint, '[{"desde":99999999999999999999,"hasta":720}]'::jsonb, 'Desborda'),
   'FER-CONFIRMACION-TRAMO-INVALIDO', 'TK-68 · RN-LIQ-48: un tramo que desborda integer se rechaza sin romper la base');
+-- TK-103 · RN-LIQ-48 extendido (UC-76): la confirmación de tramos también rige un día no laborable.
 SELECT is(private.guardar_confirmacion_feriado(current_setting('test.emp_tk68')::bigint,
     current_setting('test.cal_nolaborable_tk68')::bigint, '[{"desde":480,"hasta":720}]'::jsonb, 'No laborable'),
-  'FER-CONFIRMACION-TIPO-INVALIDO', 'TK-68 · RN-LIQ-48: la confirmación de tramos es solo para feriados nacionales');
+  NULL, 'TK-103 · RN-LIQ-48: la confirmación de tramos también rige un día no laborable');
 
 -- TK-68 · RN-LIQ-48: el empleado debe ser de la empresa activa y estar activo en la fecha del feriado.
 SELECT is(private.guardar_confirmacion_feriado(current_setting('test.emp_ajena_tk68')::bigint,
@@ -153,8 +154,9 @@ SELECT is(private.eliminar_calendario_empresa(current_setting('test.cal_tk68')::
 SELECT is(private.corregir_calendario_empresa(current_setting('test.cal_tk68')::bigint,
     'Navidad', 'DIA_NO_LABORABLE'::public.calendario_tipo),
   'FER-CALENDARIO-CON-CONFIRMACIONES', 'TK-68 · RN-LIQ-47: el feriado confirmado no pasa a no laborable');
+-- TK-103: el día no laborable ya tiene confirmación (arriba), así que queda bloqueado igual que el feriado.
 SELECT is(private.eliminar_calendario_empresa(current_setting('test.cal_nolaborable_tk68')::bigint),
-  NULL, 'TK-68 · RN-LIQ-47: el día sin confirmaciones se elimina');
+  'FER-CALENDARIO-CON-CONFIRMACIONES', 'TK-103 · RN-LIQ-47: el día no laborable confirmado tampoco se elimina');
 
 -- TK-68 · contrato de consumo: el rango resuelve el calendario de la empresa activa para liquidar.
 SELECT results_eq(

@@ -30,6 +30,29 @@ it("UC-30: muestra los totales, el borrador, los bloqueos y el desglose por empl
   expect(within(tabla).getByText(/Ajuste manual:.*50,00/)).toBeVisible();
 });
 
+it("TK-103 · UC-30 · RN-LIQ-55: el detalle de pago de días especiales se ve en el desglose de la línea", () => {
+  render(<VistaPlanilla planilla={{
+    periodoId: 1, planillaId: 2, anio: 2026, mes: 12, estado: "BORRADOR",
+    motivoDevolucion: null, pagadaEn: null,
+    neto: 4040, netoRd: 4040, monotributo: 0, costo: 4380,
+    empleados: 1, bloqueadas: 0, advertencias: 0, presentismosPendientes: 0,
+    lineas: [{
+      id: 1, empleadoId: 7, nombre: "Prueba, Ana", legajo: "001", unidadId: 1, unidad: "Operaciones", categoria: "Operario (hora)",
+      rd: 100, mt: 0, neto: 4040, netoRd: 4040, monotributo: 0,
+      bruta: 4040, faltas: 0, aportes: 0, contribuciones: 340, ajustes: 0, costo: 4380,
+      estado: "OK", alertas: [], presentismo: null,
+      detalles: [
+        { id: 1, descripcion: "Adicional por feriado trabajado (8 h al 100 % · valor hora $ 5.000,00)", importe: 4000, tipo: "BONIFICACION", base: null, tasa: null, etapa: "BRUTO", reglaBase: null, forma: null, vigenciaUsada: null, orden: 0 },
+        { id: 2, descripcion: "Día no laborable pago no trabajado (8 h al 100 % · valor hora $ 5.000,00)", importe: 4000, tipo: "BONIFICACION", base: null, tasa: null, etapa: "BRUTO", reglaBase: null, forma: null, vigenciaUsada: null, orden: 0 },
+      ],
+    }],
+  }} />);
+  const tabla = screen.getByRole("table", { name: "Líneas de planilla y desglose" });
+  within(tabla).getByText(/Ver desglose/).click();
+  expect(within(tabla).getByText(/Adicional por feriado trabajado \(8 h al 100 %/)).toBeVisible();
+  expect(within(tabla).getByText(/Día no laborable pago no trabajado \(8 h al 100 %/)).toBeVisible();
+});
+
 it("TK-67: la alerta HORAS_EXTRA_SIN_DETALLE se muestra legible en el desglose", () => {
   render(<VistaPlanilla planilla={{
     periodoId: 1, planillaId: 2, anio: 2099, mes: 1, estado: "BORRADOR",

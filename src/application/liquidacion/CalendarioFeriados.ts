@@ -13,6 +13,7 @@ import {
   type TipoCalendario,
   type TramoEfectivo,
 } from "@/domain/liquidacion/CalendarioFeriados";
+import { DomainError } from "@/domain/shared/DomainError";
 import type { SelloEscrituraMcp } from "@/application/shared/EscrituraMcp";
 import type { ResultadoPreparacionConfirmacionMcp } from "@/application/personal/RegistrarBajaEmpleado";
 import type { EmpleadoId } from "@/domain/shared/Ids";
@@ -35,6 +36,8 @@ export interface DiaCalendarioVista {
   readonly fecha: string;
   readonly nombre: string;
   readonly tipo: TipoCalendario;
+  /** TK-103 · RN-LIQ-54: solo puede ser `true` en un día no laborable. */
+  readonly pagaSiNoTrabaja: boolean;
 }
 
 /**
@@ -235,6 +238,91 @@ export function crearConsultarConfirmacionFeriado(
   return async (actor: ContextoUsuario, empleadoId: EmpleadoId, calendarioId: number) => {
     exigirPermiso(actor, "feriados:administrar");
     return registro.consultarConfirmacion(actor, empleadoId, calendarioId);
+  };
+}
+
+/**
+ * TK-103 (ronda 2) · UC-76 confirmación masiva: prepara la jornada programada
+ * de un día del calendario para una lista de empleados, sin la excepción de
+ * ese día. La implementación de `jornadaSinExcepcionDelDia` resuelve el
+ * horario del legajo en la infraestructura; este caso de uso solo orquesta
+ * (permiso, motivo, salteos y una única escritura transaccional).
+ */
+export interface LectorDiaCalendarioMasivo {
+  diaCalendario(actor: ContextoUsuario, calendarioId: number): Promise<DiaCalendarioVista | null>;
+  jornadaSinExcepcionDelDia(
+    actor: ContextoUsuario, empleadoId: EmpleadoId, fecha: string,
+  ): Promise<{ readonly tramos: readonly TramoEfectivo[] }>;
+}
+
+export interface RegistroConfirmacionMasiva {
+  consultarConfirmacion(
+    actor: ContextoUsuario, empleadoId: EmpleadoId, calendarioId: number,
+  ): Promise<ConfirmacionFeriadoVista | null>;
+  /** Guarda todas en una sola transacción (una llamada = un commit). */
+  guardarConfirmaciones(
+    actor: ContextoUsuario, datos: readonly ConfirmacionFeriadoNueva[],
+  ): Promise<void>;
+}
+
+export interface DatosConfirmacionMasiva {
+  readonly calendarioId: number;
+  readonly empleadoIds: readonly EmpleadoId[];
+  readonly motivo: string;
+  /** Con `false` (default) quien ya confirmó se informa y se saltea; con `true` se vuelve a confirmar. */
+  readonly reemplazar?: boolean;
+}
+
+export interface ResultadoConfirmacionMasiva {
+  readonly confirmadas: readonly EmpleadoId[];
+  readonly sinJornada: readonly EmpleadoId[];
+  readonly yaConfirmadas: readonly EmpleadoId[];
+}
+
+/**
+ * TK-103 · UC-76 (confirmación masiva): dado un día del calendario, confirma
+ * para cada empleado los tramos de su jornada programada ese día sin la
+ * excepción del día especial, con motivo obligatorio, en una sola
+ * transacción auditada. Quien no tiene jornada ese día se informa y se
+ * saltea; quien ya tiene confirmación no se pisa salvo `reemplazar`.
+ */
+export function crearConfirmarMasivamenteJornada(
+  lector: LectorDiaCalendarioMasivo,
+  registro: RegistroConfirmacionMasiva,
+) {
+  return async (
+    actor: ContextoUsuario, datos: DatosConfirmacionMasiva,
+  ): Promise<ResultadoConfirmacionMasiva> => {
+    exigirPermiso(actor, "feriados:administrar");
+    const motivo = datos.motivo.trim();
+    if (motivo === "") throw new DomainError("FER-CONFIRMACION-MOTIVO-REQUERIDO");
+    const dia = await lector.diaCalendario(actor, datos.calendarioId);
+    if (!dia) throw new DomainError("FER-CALENDARIO-NO-ENCONTRADO", { calendarioId: datos.calendarioId });
+
+    const confirmadas: EmpleadoId[] = [];
+    const sinJornada: EmpleadoId[] = [];
+    const yaConfirmadas: EmpleadoId[] = [];
+    const nuevas: ConfirmacionFeriadoNueva[] = [];
+    for (const empleadoId of [...new Set(datos.empleadoIds)]) {
+      const existente = await registro.consultarConfirmacion(actor, empleadoId, datos.calendarioId);
+      if (existente !== null && datos.reemplazar !== true) {
+        yaConfirmadas.push(empleadoId);
+        continue;
+      }
+      const jornada = await lector.jornadaSinExcepcionDelDia(actor, empleadoId, dia.fecha);
+      if (jornada.tramos.length === 0) {
+        sinJornada.push(empleadoId);
+        continue;
+      }
+      nuevas.push(validarConfirmacionFeriado({
+        empleadoId, calendarioId: datos.calendarioId, tramos: jornada.tramos, motivo,
+      }));
+      confirmadas.push(empleadoId);
+    }
+    if (nuevas.length > 0) {
+      await registro.guardarConfirmaciones(actor, nuevas);
+    }
+    return { confirmadas, sinJornada, yaConfirmadas };
   };
 }
 

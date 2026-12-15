@@ -1,23 +1,29 @@
 import Link from "next/link";
 import { SinPermiso } from "@/components/acceso/SinPermiso";
 import { CalendarioFeriados } from "@/components/liquidacion/CalendarioFeriados";
+import { ConfirmacionMasivaFeriados } from "@/components/liquidacion/ConfirmacionMasivaFeriados";
+import { ImportacionFeriados } from "@/components/liquidacion/ImportacionFeriados";
 import { Alerta } from "@/components/ui/alerta";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { crearContenedor } from "@/lib/container";
-import { consultarConfirmacionFeriado, guardarConfirmacionFeriado, guardarDiaCalendario } from "./acciones";
+import {
+  confirmarImportacionFeriados, confirmarMasivamenteJornada, consultarConfirmacionFeriado,
+  guardarConfirmacionFeriado, guardarDiaCalendario, previsualizarImportacionFeriados,
+} from "./acciones";
 import { fechaISOdeTexto, textoDeFechaISO } from "./fechas";
 
-export const metadata = { title: "Calendario de feriados" };
+export const metadata = { title: "Feriados y días no laborables" };
 
 const anioActual = () =>
   Number(new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Argentina/Buenos_Aires" }).format(new Date()).slice(0, 4));
 
 /**
- * TK-68 · UC-75 (RN-LIQ-47) y UC-76 (RN-LIQ-48): pantalla propia del
- * calendario de feriados de la empresa y de la confirmación de trabajo en
- * feriados nacionales, enlazada desde Horas trabajadas. El permiso
+ * TK-68 · UC-75 (RN-LIQ-47) y UC-76 (RN-LIQ-48), ampliado en TK-103
+ * (UC-75/76 extendidos, UC-102): pantalla propia de los feriados y días no
+ * laborables de la empresa —también en Liquidación—, con la confirmación de
+ * trabajo por legajo y masiva y la importación anual. El permiso
  * `feriados:administrar` se verifica acá y en cada acción, antes de leer.
  */
 export default async function FeriadosPage({ searchParams }: PageProps<"/liquidacion/feriados">) {
@@ -44,11 +50,22 @@ export default async function FeriadosPage({ searchParams }: PageProps<"/liquida
         Volver a Horas trabajadas
       </Link>
       <header className="space-y-1">
-        <h1 className="text-[28px] font-semibold">Calendario de feriados</h1>
+        <h1 className="text-[28px] font-semibold">Feriados y días no laborables</h1>
         <p className="text-sm text-text-2">
           Días especiales de la empresa —como máximo uno por fecha— y confirmación de las horas efectivas
-          trabajadas en cada feriado nacional. La confirmación registra horas efectivas, pero el adicional
-          todavía no se calcula automáticamente hasta contar con una política de cálculo validada.
+          trabajadas en cada día especial, feriado nacional o día no laborable. Al generar la planilla,
+          el pago se calcula según los porcentajes configurados para cada caso
+          {actor.permisos.has("conceptos:administrar") && (
+            <>
+              {" ("}
+              <Link href="/liquidacion/conceptos#porcentajes-dias-especiales"
+                className="text-purple underline">
+                configurar los porcentajes de pago
+              </Link>
+              {")"}
+            </>
+          )}
+          .
         </p>
       </header>
 
@@ -83,6 +100,18 @@ export default async function FeriadosPage({ searchParams }: PageProps<"/liquida
         accionDia={guardarDiaCalendario}
         accionConfirmacion={guardarConfirmacionFeriado}
         consultarConfirmacion={consultarConfirmacionFeriado}
+      />
+
+      <ConfirmacionMasivaFeriados
+        dias={dias}
+        empleados={empleados}
+        accionMasiva={confirmarMasivamenteJornada}
+      />
+
+      <ImportacionFeriados
+        anioActual={anio}
+        accionPrevisualizar={previsualizarImportacionFeriados}
+        accionConfirmar={confirmarImportacionFeriados}
       />
     </section>
   );

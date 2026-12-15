@@ -429,9 +429,10 @@ describe("jornada nocturna con calendario y confirmaciones (TK-68 · RN-LIQ-47 y
     caso.confirmacionFeriado = vi.fn().mockResolvedValue(null); // SIN_CONFIRMAR
     const detalle = await crearConsultarDetalleHoras(caso)(rrhh, idDe<"Empleado">(7), 2026, 12);
     const nocturna = detalle!.jornadaNocturna;
-    // La programada sigue siendo el horario completo; la propuesta de horas no cambia.
+    // La programada sigue siendo el horario completo; desde TK-103 (ronda 2) la
+    // propuesta ya no paga la jornada del feriado sin confirmar: 7680 min.
     expect(nocturna.programada).toMatchObject({ cantidadJornadas: 23, minutosNocturnos: 8280 });
-    expect(detalle!.propuesta?.horasPropuestas).toBe(134); // 8040 min: la propuesta recorta al período el cruce del 31/12
+    expect(detalle!.propuesta?.horasPropuestas).toBe(128); // 8040 − 360 del feriado sin confirmar
     // La efectiva excluye la jornada del feriado y trunca a medianoche la que cruza desde el 07/12.
     expect(nocturna.efectiva).toMatchObject({
       cantidadJornadas: 22, cantidadIntegramenteNocturnas: 22, minutosNocturnos: 7680,
@@ -461,7 +462,7 @@ describe("jornada nocturna con calendario y confirmaciones (TK-68 · RN-LIQ-47 y
     expect(nocturna.feriadosNacionales).toEqual([
       { fecha: "2026-12-08", nombre: "Feriado de prueba", confirmacion: "CONFIRMADA_SIN_TRABAJO" },
     ]);
-    expect(detalle!.propuesta?.horasPropuestas).toBe(134); // 8040 min: la propuesta recorta al período el cruce del 31/12
+    expect(detalle!.propuesta?.horasPropuestas).toBe(128); // confirmado sin trabajo: 0 pagables ese día (TK-103 ronda 2)
   });
 
   it("TK-68 · RN-LIQ-48: confirmado con trabajo reemplaza la jornada programada del feriado por los tramos confirmados", async () => {
@@ -505,15 +506,18 @@ describe("jornada nocturna con calendario y confirmaciones (TK-68 · RN-LIQ-47 y
     expect(nocturna.feriadosNacionales).toEqual([
       { fecha: "2026-12-08", nombre: "Feriado de prueba", confirmacion: "SIN_ACCESO" },
     ]);
-    expect(detalle!.propuesta?.horasPropuestas).toBe(134); // 8040 min: la propuesta recorta al período el cruce del 31/12
+    expect(detalle!.propuesta?.horasPropuestas).toBe(128); // sin acceso: 0 pagables en el feriado (TK-103 ronda 2)
   });
 
-  it("TK-68 · RN-LIQ-47: un día no laborable no pide confirmaciones ni excluye la jornada programada", async () => {
+  it("TK-68 · RN-LIQ-47: un día no laborable no excluye la jornada en la nocturna, pero TK-103 lo saca de la propuesta", async () => {
     const caso = lectorNocheConCalendario();
     caso.calendarioEmpresa = vi.fn().mockResolvedValue([{ ...feriadoDic08, tipo: "DIA_NO_LABORABLE" }]);
     const detalle = await crearConsultarDetalleHoras(caso)(rrhh, idDe<"Empleado">(7), 2026, 12);
     const nocturna = detalle!.jornadaNocturna;
-    expect(caso.confirmacionFeriado).not.toHaveBeenCalled();
+    // La nocturna (TK-68) sigue sin pedir confirmaciones de días no laborables;
+    // la propuesta (TK-103 ronda 2) sí lee la confirmación y deja la fecha en 0.
+    expect(caso.confirmacionFeriado).toHaveBeenCalledTimes(1);
+    expect(detalle!.propuesta?.horasPagables).toBe(128);
     expect(nocturna.efectiva).toMatchObject({ cantidadJornadas: 23, minutosNocturnos: 8280 });
     expect(nocturna.efectiva?.jornadas.find((j) => j.fecha === "2026-12-08")).toMatchObject({
       tipo: "INTEGRAMENTE_NOCTURNA", minutosTotales: 360,
@@ -521,7 +525,7 @@ describe("jornada nocturna con calendario y confirmaciones (TK-68 · RN-LIQ-47 y
     expect(nocturna.feriadosNacionales).toEqual([]);
   });
 
-  it("TK-68 · RN-LIQ-47: sin feriados en el calendario la efectiva conserva el comportamiento previo y el resumen no lee calendario", async () => {
+  it("TK-68 · RN-LIQ-47: sin feriados en el calendario la efectiva conserva el comportamiento previo y el resumen lee el calendario (TK-103)", async () => {
     const caso = lectorNocheConCalendario();
     caso.calendarioEmpresa = vi.fn().mockResolvedValue([]);
     const detalle = await crearConsultarDetalleHoras(caso)(rrhh, idDe<"Empleado">(7), 2026, 12);
@@ -531,9 +535,11 @@ describe("jornada nocturna con calendario y confirmaciones (TK-68 · RN-LIQ-47 y
 
     const resumenLector = lectorNocheConCalendario();
     const resumen = await crearConsultarResumenHoras(resumenLector)(rrhh, 2026, 12);
-    expect(resumen[0]!.propuesta?.horasPropuestas).toBe(134);
-    expect(resumenLector.calendarioEmpresa).not.toHaveBeenCalled();
-    expect(resumenLector.confirmacionFeriado).not.toHaveBeenCalled();
+    // TK-103 (ronda 2): el resumen también lee el calendario para no pagar la
+    // jornada del feriado sin confirmar (8040 − 360 = 7680 min).
+    expect(resumen[0]!.propuesta?.horasPropuestas).toBe(128);
+    expect(resumenLector.calendarioEmpresa).toHaveBeenCalled();
+    expect(resumenLector.confirmacionFeriado).toHaveBeenCalledTimes(1);
   });
 
   it("TK-68 · RN-LIQ-48: el cruce desde el último día del período hacia un feriado del día siguiente se trunca a medianoche", async () => {
@@ -576,8 +582,9 @@ describe("jornada nocturna con calendario y confirmaciones (TK-68 · RN-LIQ-47 y
     expect(detalle!.fechas.find((f) => f.fecha === "2026-12-08")).toMatchObject({
       tipoJornadaNocturnaEfectiva: null, minutosNocturnosEfectivos: 0,
     });
-    // La propuesta de horas conserva el adicional como hasta ahora (sin tocar totales).
-    expect(detalle!.propuesta?.horasAdicionales).toBe(2);
+    // TK-103 (ronda 2): el adicional en una fecha del calendario tampoco acredita
+    // trabajo en la propuesta; solo la confirmación lo hace.
+    expect(detalle!.propuesta?.horasAdicionales).toBe(0);
   });
 
   it("TK-68 · RN-LIQ-48: confirmado sin trabajo tampoco admite el adicional de ese día como efectivo", async () => {
@@ -665,6 +672,69 @@ describe("jornada nocturna con calendario y confirmaciones (TK-68 · RN-LIQ-47 y
     expect(nocturna.feriadosNacionales.map((f) => f.confirmacion)).toEqual([
       "CONFIRMADA_CON_TRABAJO", "SIN_CONFIRMAR",
     ]);
+  });
+});
+
+/**
+ * TK-103 (ronda 2) · UC-29 · RN-LIQ-27/53/54: la propuesta no paga por la jornada
+ * normal ninguna fecha del calendario; sin eso, la horaria cobraba la base
+ * programada Y el rubro de feriado no trabajado por las mismas horas.
+ */
+describe("TK-103 · UC-29: propuesta en fechas del calendario (sin doble pago)", () => {
+  const feriadoDic08 = {
+    id: 10, fecha: "2026-12-08", nombre: "Feriado de prueba",
+    tipo: "FERIADO_NACIONAL" as const, pagaSiNoTrabaja: false,
+  };
+
+  const lectorConCalendario = () => {
+    const caso = lector(fila);
+    caso.calendarioEmpresa = vi.fn().mockResolvedValue([feriadoDic08]);
+    return caso;
+  };
+
+  it("TK-103 · RN-LIQ-53: horaria con feriado del calendario sin confirmar: propuesta sin esa fecha (154 h, no 161)", async () => {
+    const caso = lectorConCalendario();
+    caso.confirmacionFeriado = vi.fn().mockResolvedValue(null);
+    const resumen = await crearConsultarResumenHoras(caso)(rrhh, 2026, 12);
+    // 23 días hábiles × 420 min = 9660; el feriado sin confirmar sale de la base.
+    expect(resumen[0]!.propuesta?.horasPagables).toBe(154);
+    expect(resumen[0]!.propuesta?.horasPropuestas).toBe(154);
+
+    const detalle = await crearConsultarDetalleHoras(caso)(rrhh, idDe<"Empleado">(7), 2026, 12);
+    expect(detalle!.fechas.find((f) => f.fecha === "2026-12-08")).toMatchObject({
+      programados: 420, pagables: 0, motivoNoPagable: "FERIADO: se paga aparte", esFeriado: true,
+    });
+  });
+
+  it("TK-103 · RN-LIQ-52: feriado trabajado: la base de la propuesta son los tramos confirmados", async () => {
+    const caso = lectorConCalendario();
+    caso.confirmacionFeriado = vi.fn().mockResolvedValue([{ desde: 540, hasta: 720 }]);
+    const detalle = await crearConsultarDetalleHoras(caso)(rrhh, idDe<"Empleado">(7), 2026, 12);
+    expect(detalle!.fechas.find((f) => f.fecha === "2026-12-08")).toMatchObject({
+      pagables: 180, motivoNoPagable: "FERIADO TRABAJADO: solo cuentan los tramos confirmados",
+    });
+    expect(detalle!.propuesta?.horasPagables).toBe(157); // 9660 − 420 + 180
+  });
+
+  it("TK-103 · UC-29: sin feriados:administrar la confirmación no se lee y la fecha queda en 0", async () => {
+    const caso = lectorConCalendario();
+    const jefe = unUsuario({ perfil: "JEFE_UNIDAD", unidades: [1] });
+    const detalle = await crearConsultarDetalleHoras(caso)(jefe, idDe<"Empleado">(7), 2026, 12);
+    expect(caso.confirmacionFeriado).not.toHaveBeenCalled();
+    expect(detalle!.fechas.find((f) => f.fecha === "2026-12-08")).toMatchObject({
+      pagables: 0, motivoNoPagable: "Confirmación de feriado no visible",
+    });
+  });
+
+  it("TK-103 · RN-LIQ-54: día no laborable sin marca ni trabajo confirmado: 0 en la propuesta", async () => {
+    const caso = lector(fila);
+    caso.calendarioEmpresa = vi.fn().mockResolvedValue([{ ...feriadoDic08, tipo: "DIA_NO_LABORABLE" as const }]);
+    caso.confirmacionFeriado = vi.fn().mockResolvedValue(null);
+    const detalle = await crearConsultarDetalleHoras(caso)(rrhh, idDe<"Empleado">(7), 2026, 12);
+    expect(detalle!.fechas.find((f) => f.fecha === "2026-12-08")).toMatchObject({
+      pagables: 0, motivoNoPagable: "DÍA NO LABORABLE sin trabajo confirmado",
+    });
+    expect(detalle!.propuesta?.horasPagables).toBe(154);
   });
 });
 

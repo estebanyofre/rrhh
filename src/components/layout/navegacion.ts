@@ -24,6 +24,7 @@ export type IconoNavegacion =
   | "conceptos"
   | "horas"
   | "horasAdicionales"
+  | "feriados"
   | "planillas"
   | "recibos"
   | "empresa"
@@ -107,6 +108,7 @@ const MENU: readonly GrupoNavegacion[] = [
       { href: "/liquidacion/conceptos", etiqueta: "Conceptos y tasas", icono: "conceptos", permiso: "conceptos:administrar" },
       { href: "/liquidacion/horas", etiqueta: "Horas trabajadas", icono: "horas", permiso: "horas:cargar" },
       { href: "/liquidacion/horas-adicionales", etiqueta: "Horas adicionales", icono: "horasAdicionales", permiso: "horas:cargar" },
+      { href: "/liquidacion/feriados", etiqueta: "Feriados y no laborables", icono: "feriados", permiso: "feriados:administrar" },
       { href: "/liquidacion/planillas", etiqueta: "Planillas", icono: "planillas", permiso: ["planilla:generar", "planilla:devolver"] },
       { href: "/miperfil/recibos", etiqueta: "Mis recibos", icono: "recibos", permiso: "planilla:leer" },
       { href: "/liquidacion/recibos", etiqueta: "Recibos de haberes", icono: "recibosEmitir", permiso: "recibos:emitir" },

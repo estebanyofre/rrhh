@@ -34,12 +34,25 @@ describe("TK-68 · RN-LIQ-47: día de calendario por empresa", () => {
       fecha: "2026-12-25",
       nombre: "Navidad",
       tipo: "FERIADO_NACIONAL",
+      pagaSiNoTrabaja: false,
     });
   });
 
   it("acepta un día no laborable", () => {
     expect(validarDiaCalendario(dia({ tipo: "DIA_NO_LABORABLE", nombre: "Feriado puente" })).tipo)
       .toBe("DIA_NO_LABORABLE");
+  });
+
+  /** TK-103 · RN-LIQ-54: la marca paga-si-no-trabaja solo puede valer en un día no laborable. */
+  it("un día no laborable acepta la marca paga-si-no-trabaja y por defecto vale false", () => {
+    expect(validarDiaCalendario(dia({ tipo: "DIA_NO_LABORABLE", pagaSiNoTrabaja: true })).pagaSiNoTrabaja)
+      .toBe(true);
+    expect(validarDiaCalendario(dia({ tipo: "DIA_NO_LABORABLE" })).pagaSiNoTrabaja).toBe(false);
+  });
+
+  it("un feriado nacional con la marca paga-si-no-trabaja se rechaza", () => {
+    expect(() => validarDiaCalendario(dia({ pagaSiNoTrabaja: true })))
+      .toThrow(expect.objectContaining({ codigo: "FER-CALENDARIO-PAGA-INVALIDA" }));
   });
 
   it("sin nombre no hay día de calendario", () => {

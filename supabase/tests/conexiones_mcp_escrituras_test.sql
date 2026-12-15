@@ -170,13 +170,13 @@ SELECT ok(
   AND NOT has_table_privilege('authenticated', 'private.conexion_mcp_operaciones', 'SELECT')
   AND NOT has_table_privilege('service_role', 'private.conexion_mcp_operaciones', 'SELECT')
   AND has_function_privilege('rrhh_app', 'private.exigir_escritura_conexion_mcp(bigint, text)', 'EXECUTE')
-  AND has_function_privilege('rrhh_app', 'private.guardar_dia_calendario_mcp(bigint, text, text, uuid, date, text, public.calendario_tipo)', 'EXECUTE')
+  AND has_function_privilege('rrhh_app', 'private.guardar_dia_calendario_mcp(bigint, text, text, uuid, date, text, public.calendario_tipo, boolean)', 'EXECUTE')
   AND NOT has_function_privilege('anon', 'private.exigir_escritura_conexion_mcp(bigint, text)', 'EXECUTE')
   AND NOT has_function_privilege('authenticated', 'private.exigir_escritura_conexion_mcp(bigint, text)', 'EXECUTE')
   AND NOT has_function_privilege('service_role', 'private.exigir_escritura_conexion_mcp(bigint, text)', 'EXECUTE')
-  AND NOT has_function_privilege('anon', 'private.guardar_dia_calendario_mcp(bigint, text, text, uuid, date, text, public.calendario_tipo)', 'EXECUTE')
-  AND NOT has_function_privilege('authenticated', 'private.guardar_dia_calendario_mcp(bigint, text, text, uuid, date, text, public.calendario_tipo)', 'EXECUTE')
-  AND NOT has_function_privilege('service_role', 'private.guardar_dia_calendario_mcp(bigint, text, text, uuid, date, text, public.calendario_tipo)', 'EXECUTE')
+  AND NOT has_function_privilege('anon', 'private.guardar_dia_calendario_mcp(bigint, text, text, uuid, date, text, public.calendario_tipo, boolean)', 'EXECUTE')
+  AND NOT has_function_privilege('authenticated', 'private.guardar_dia_calendario_mcp(bigint, text, text, uuid, date, text, public.calendario_tipo, boolean)', 'EXECUTE')
+  AND NOT has_function_privilege('service_role', 'private.guardar_dia_calendario_mcp(bigint, text, text, uuid, date, text, public.calendario_tipo, boolean)', 'EXECUTE')
   AND EXISTS (
     SELECT 1 FROM pg_constraint AS con
     WHERE con.conrelid = 'private.conexion_mcp_operaciones'::regclass
@@ -270,50 +270,50 @@ SELECT set_config('app.empresa_id', current_setting('test.demo1'), true);
 SELECT ok(EXISTS (
   SELECT 1 FROM private.guardar_dia_calendario_mcp(current_setting('test.c_ok')::bigint,
     'corta', current_setting('test.huella1'), current_setting('test.corr_inv')::uuid,
-    '2026-12-25'::date, 'Navidad', 'FERIADO_NACIONAL'::public.calendario_tipo) AS r
+    '2026-12-25'::date, 'Navidad', 'FERIADO_NACIONAL'::public.calendario_tipo, false) AS r
   WHERE r.error = 'MCP-CLAVE-IDEMPOTENCIA-INVALIDA' AND r.id IS NULL AND NOT r.repetida
 ), 'TK-89: una clave de menos de 8 caracteres se rechaza');
 SELECT ok(EXISTS (
   SELECT 1 FROM private.guardar_dia_calendario_mcp(current_setting('test.c_ok')::bigint,
     'clave mala!', current_setting('test.huella1'), current_setting('test.corr_inv')::uuid,
-    '2026-12-25'::date, 'Navidad', 'FERIADO_NACIONAL'::public.calendario_tipo) AS r
+    '2026-12-25'::date, 'Navidad', 'FERIADO_NACIONAL'::public.calendario_tipo, false) AS r
   WHERE r.error = 'MCP-CLAVE-IDEMPOTENCIA-INVALIDA' AND r.id IS NULL AND NOT r.repetida
 ), 'TK-89: una clave con espacios o signos se rechaza');
 SELECT ok(EXISTS (
   SELECT 1 FROM private.guardar_dia_calendario_mcp(current_setting('test.c_ok')::bigint,
     repeat('a', 129), current_setting('test.huella1'), current_setting('test.corr_inv')::uuid,
-    '2026-12-25'::date, 'Navidad', 'FERIADO_NACIONAL'::public.calendario_tipo) AS r
+    '2026-12-25'::date, 'Navidad', 'FERIADO_NACIONAL'::public.calendario_tipo, false) AS r
   WHERE r.error = 'MCP-CLAVE-IDEMPOTENCIA-INVALIDA' AND r.id IS NULL AND NOT r.repetida
 ), 'TK-89: una clave de mas de 128 caracteres se rechaza');
 SELECT ok(EXISTS (
   SELECT 1 FROM private.guardar_dia_calendario_mcp(current_setting('test.c_ok')::bigint,
     'navidad-2026-clave', repeat('g', 64), current_setting('test.corr_inv')::uuid,
-    '2026-12-25'::date, 'Navidad', 'FERIADO_NACIONAL'::public.calendario_tipo) AS r
+    '2026-12-25'::date, 'Navidad', 'FERIADO_NACIONAL'::public.calendario_tipo, false) AS r
   WHERE r.error = 'MCP-HUELLA-INVALIDA' AND r.id IS NULL AND NOT r.repetida
 ), 'TK-89: una huella que no es hex64 se rechaza');
 SELECT ok(EXISTS (
   SELECT 1 FROM private.guardar_dia_calendario_mcp(current_setting('test.c_ok')::bigint,
     'navidad-2026-clave', repeat('AB', 32), current_setting('test.corr_inv')::uuid,
-    '2026-12-25'::date, 'Navidad', 'FERIADO_NACIONAL'::public.calendario_tipo) AS r
+    '2026-12-25'::date, 'Navidad', 'FERIADO_NACIONAL'::public.calendario_tipo, false) AS r
   WHERE r.error = 'MCP-HUELLA-INVALIDA' AND r.id IS NULL AND NOT r.repetida
 ), 'TK-89: una huella hex64 en mayusculas se rechaza (formato canonico en minusculas)');
 SELECT ok(EXISTS (
   SELECT 1 FROM private.guardar_dia_calendario_mcp(current_setting('test.c_ok')::bigint,
     'navidad-2026-clave', current_setting('test.huella1'),
     '00000000-0000-0000-0000-000000000000'::uuid,
-    '2026-12-25'::date, 'Navidad', 'FERIADO_NACIONAL'::public.calendario_tipo) AS r
+    '2026-12-25'::date, 'Navidad', 'FERIADO_NACIONAL'::public.calendario_tipo, false) AS r
   WHERE r.error = 'MCP-CORRELACION-INVALIDA' AND r.id IS NULL AND NOT r.repetida
 ), 'TK-89: una correlacion uuid de ceros se rechaza');
 SELECT ok(EXISTS (
   SELECT 1 FROM private.guardar_dia_calendario_mcp(current_setting('test.c_ok')::bigint,
     'navidad-2026-clave', current_setting('test.huella1'), NULL::uuid,
-    '2026-12-25'::date, 'Navidad', 'FERIADO_NACIONAL'::public.calendario_tipo) AS r
+    '2026-12-25'::date, 'Navidad', 'FERIADO_NACIONAL'::public.calendario_tipo, false) AS r
   WHERE r.error = 'MCP-CORRELACION-INVALIDA' AND r.id IS NULL AND NOT r.repetida
 ), 'TK-89: sin correlacion se rechaza');
 SELECT ok(EXISTS (
   SELECT 1 FROM private.guardar_dia_calendario_mcp(current_setting('test.c_sin_esc')::bigint,
     'navidad-2026-clave', current_setting('test.huella1'), current_setting('test.corr_inv')::uuid,
-    '2026-12-25'::date, 'Navidad', 'FERIADO_NACIONAL'::public.calendario_tipo) AS r
+    '2026-12-25'::date, 'Navidad', 'FERIADO_NACIONAL'::public.calendario_tipo, false) AS r
   WHERE r.error = 'MCP-ESCRITURA-NO-AUTORIZADA' AND r.id IS NULL AND NOT r.repetida
 ), 'TK-89: guardar por una conexion sin escritura se rechaza en la puerta, sin reclamar la clave');
 SELECT is(
@@ -328,7 +328,7 @@ SELECT is(
 SELECT ok(EXISTS (
   SELECT 1 FROM private.guardar_dia_calendario_mcp(current_setting('test.c_ok')::bigint,
     'navidad-2026-clave', current_setting('test.huella1'), current_setting('test.corr1')::uuid,
-    '2026-12-25'::date, 'Navidad', 'FERIADO_NACIONAL'::public.calendario_tipo) AS r
+    '2026-12-25'::date, 'Navidad', 'FERIADO_NACIONAL'::public.calendario_tipo, false) AS r
   WHERE r.error IS NULL AND NOT r.repetida AND r.id IS NOT NULL
     AND r.fecha = '2026-12-25'::date AND r.nombre = 'Navidad' AND r.tipo = 'FERIADO_NACIONAL'
 ), 'TK-89: guardar un dia por MCP devuelve el dia nuevo sin error y sin marcar repetida');
@@ -373,7 +373,7 @@ SELECT is(
 SELECT ok(EXISTS (
   SELECT 1 FROM private.guardar_dia_calendario_mcp(current_setting('test.c_ok')::bigint,
     'navidad-2026-clave', current_setting('test.huella1'), current_setting('test.corr_rep')::uuid,
-    '2026-12-25'::date, 'Navidad', 'FERIADO_NACIONAL'::public.calendario_tipo) AS r
+    '2026-12-25'::date, 'Navidad', 'FERIADO_NACIONAL'::public.calendario_tipo, false) AS r
   WHERE r.error IS NULL AND r.repetida AND r.id = current_setting('test.cal1')::bigint
     AND r.fecha = '2026-12-25'::date AND r.nombre = 'Navidad' AND r.tipo = 'FERIADO_NACIONAL'
 ), 'TK-89: repetir clave y huella devuelve el mismo dia marcado repetida');
@@ -403,7 +403,7 @@ SELECT ok(EXISTS (
 SELECT ok(EXISTS (
   SELECT 1 FROM private.guardar_dia_calendario_mcp(current_setting('test.c_ok')::bigint,
     'navidad-2026-clave', current_setting('test.huella2'), current_setting('test.corr_conf')::uuid,
-    '2026-12-25'::date, 'Navidad', 'FERIADO_NACIONAL'::public.calendario_tipo) AS r
+    '2026-12-25'::date, 'Navidad', 'FERIADO_NACIONAL'::public.calendario_tipo, false) AS r
   WHERE r.error = 'MCP-IDEMPOTENCIA-CONFLICTO' AND r.id IS NULL AND NOT r.repetida
 ), 'TK-89: la misma clave con otra huella es conflicto de idempotencia');
 SELECT is(
@@ -422,7 +422,7 @@ SAVEPOINT sp_dup;
 SELECT ok(EXISTS (
   SELECT 1 FROM private.guardar_dia_calendario_mcp(current_setting('test.c_ok')::bigint,
     'navidad-2026-otra-clave', current_setting('test.huella1'), current_setting('test.corr_dup')::uuid,
-    '2026-12-25'::date, 'Otra Navidad', 'DIA_NO_LABORABLE'::public.calendario_tipo) AS r
+    '2026-12-25'::date, 'Otra Navidad', 'DIA_NO_LABORABLE'::public.calendario_tipo, false) AS r
   WHERE r.error = 'FER-CALENDARIO-DUPLICADO' AND r.id IS NULL AND NOT r.repetida
 ), 'TK-89: una fecha ya cargada con otra clave devuelve FER-CALENDARIO-DUPLICADO');
 SELECT is(
@@ -447,7 +447,7 @@ SAVEPOINT sp_nombre;
 SELECT ok(EXISTS (
   SELECT 1 FROM private.guardar_dia_calendario_mcp(current_setting('test.c_ok')::bigint,
     'nombre-vacio-clave', current_setting('test.huella1'), current_setting('test.corr_nombre')::uuid,
-    '2026-12-27'::date, '   ', 'FERIADO_NACIONAL'::public.calendario_tipo) AS r
+    '2026-12-27'::date, '   ', 'FERIADO_NACIONAL'::public.calendario_tipo, false) AS r
   WHERE r.error = 'FER-CALENDARIO-NOMBRE-REQUERIDO' AND r.id IS NULL AND NOT r.repetida
 ), 'TK-89: el nombre vacio devuelve el codigo del negocio sin guardar');
 ROLLBACK TO SAVEPOINT sp_nombre;
@@ -464,7 +464,7 @@ SAVEPOINT sp_atom;
 SELECT ok(EXISTS (
   SELECT 1 FROM private.guardar_dia_calendario_mcp(current_setting('test.c_ok')::bigint,
     'atomica-clave-2026', current_setting('test.huella2'), current_setting('test.corr_atom')::uuid,
-    '2026-12-26'::date, 'Dia atomico', 'DIA_NO_LABORABLE'::public.calendario_tipo) AS r
+    '2026-12-26'::date, 'Dia atomico', 'DIA_NO_LABORABLE'::public.calendario_tipo, false) AS r
   WHERE r.error IS NULL AND NOT r.repetida AND r.id IS NOT NULL
     AND r.fecha = '2026-12-26'::date AND r.nombre = 'Dia atomico' AND r.tipo = 'DIA_NO_LABORABLE'
 ), 'TK-89: la escritura atomica devuelve el dia dentro de su transaccion');

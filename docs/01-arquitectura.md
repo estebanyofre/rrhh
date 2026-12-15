@@ -473,6 +473,7 @@ Reglas:
 | `LOG_NIVEL` | Solo servidor | Nivel mínimo registrado: `debug`, `info` (default), `warn` o `error`. Un valor inválido vuelve a `info` |
 | `LOG_WEBHOOK_URL` | Solo servidor | URL del destino `externo`; sin ella, `externo` cae a `consola` |
 | `LOG_WEBHOOK_TOKEN` | Solo servidor | Token opcional del webhook externo, como `Authorization: Bearer …`; nunca se registra en los logs |
+| `FERIADOS_API_URL` | Solo servidor | URL base de la API pública de feriados para importar el calendario del año (UC-102, TK-103). Sin configurar se usa `https://api.argentinadatos.com/v1/feriados` |
 
 Ninguna variable con `NEXT_PUBLIC_` lleva una clave secreta.
 

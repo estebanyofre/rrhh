@@ -2,7 +2,9 @@ import { exigirPermiso } from "@/application/shared/Autorizacion";
 import type { ContextoUsuario } from "@/application/shared/ContextoUsuario";
 import type { SelloEscrituraMcp } from "@/application/shared/EscrituraMcp";
 import { validarHorasTrabajadas } from "@/domain/liquidacion/HorasTrabajadas";
-import { calcularPropuestaHoras, type PropuestaHorasEmpleado, type TipoRecargo } from "@/domain/liquidacion/PropuestaHoras";
+import {
+  calcularPropuestaHoras, type DiaCalendarioParaPropuesta, type PropuestaHorasEmpleado, type TipoRecargo,
+} from "@/domain/liquidacion/PropuestaHoras";
 import { calcularJornadasProgramadas, type JornadaFecha } from "@/domain/personal/JornadasProgramadas";
 import type { VigenciaHorario } from "@/domain/personal/Horario";
 import {
@@ -39,6 +41,11 @@ const empleadoIdDe = (valor: number): EmpleadoId => idDe<"Empleado">(valor);
  * guardada (RN-LIQ-28) y adicionales con su categoría de recargo (RN-LIQ-26).
  * Las horas son decimales exactas (RN-LIQ-29). La entrada de importes a la
  * planilla se define en M4.1/M4.2.
+ *
+ * TK-103 (ronda 2) · RN-LIQ-27: una fecha del calendario de la empresa no es
+ * pagable por la jornada normal en esta propuesta (solo cuentan los tramos
+ * confirmados de UC-76, o 0), para no pagar dos veces junto al rubro de días
+ * especiales; sin acceso a las confirmaciones queda en 0 con su motivo.
  */
 
 export interface FilaHorasPeriodo {
@@ -253,9 +260,47 @@ function rangoDeMes(anio: number, mes: number): { desde: string; hasta: string }
   return { desde, hasta: `${anio}-${String(mes).padStart(2, "0")}-${String(ultimo).padStart(2, "0")}` };
 }
 
+/**
+ * TK-103 (ronda 2) · UC-29 · RN-LIQ-27: días del calendario de la empresa en el
+ * rango, con su confirmación visible. Las confirmaciones solo se leen con
+ * `feriados:administrar` (sin ese permiso la SQL devuelve `null` y fingiría un
+ * pendiente): sin acceso quedan `NO_VISIBLE` y la propuesta no simula trabajo
+ * con el horario. Sin lector de calendario devuelve vacío (comportamiento
+ * anterior a TK-68/TK-103 para lectores sin ese detalle).
+ */
+async function diasCalendarioParaPropuesta(
+  lector: LectorHorasTrabajadas,
+  actor: ContextoUsuario,
+  fila: FilaHorasPeriodo,
+  rango: { desde: string; hasta: string },
+): Promise<readonly DiaCalendarioParaPropuesta[]> {
+  if (!lector.calendarioEmpresa) return [];
+  const calendario = (await lector.calendarioEmpresa(actor, rango.desde, rango.hasta))
+    .filter((dia) => dia.fecha >= rango.desde && dia.fecha <= rango.hasta);
+  const puedeLeer = actor.permisos.has("feriados:administrar") && !!lector.confirmacionFeriado;
+  const dias: DiaCalendarioParaPropuesta[] = [];
+  for (const dia of calendario) {
+    if (!puedeLeer) {
+      dias.push({
+        fecha: dia.fecha, tipo: dia.tipo, pagaSiNoTrabaja: dia.pagaSiNoTrabaja,
+        estadoConfirmacion: "NO_VISIBLE",
+      });
+      continue;
+    }
+    const tramos = await lector.confirmacionFeriado!(actor, empleadoIdDe(fila.empleadoId), dia.id);
+    dias.push({
+      fecha: dia.fecha, tipo: dia.tipo, pagaSiNoTrabaja: dia.pagaSiNoTrabaja,
+      estadoConfirmacion: estadoConfirmacionDe(tramos),
+      tramosConfirmados: tramos ?? undefined,
+    });
+  }
+  return dias;
+}
+
 function horasExtraVistaDe(
   fila: FilaHorasPeriodo, jornadas: readonly JornadaFecha[] | null,
   feriados: readonly string[], recargos: readonly { tipo: TipoRecargo; milesimas: number }[],
+  fechasConfirmadasConTrabajo: readonly string[] = [],
 ): HorasExtraVista {
   const configuracionSql = fila.horasExtraConfiguracion ?? null;
   const vacia = (
@@ -287,6 +332,9 @@ function horasExtraVistaDe(
     cargaConfirmadaMinutos: fila.modalidad === "HORARIA" && fila.carga
       ? Math.round(fila.carga.horas * 60)
       : null,
+    // TK-103 · RN-LIQ-54: la vista coincide con la generación: los minutos
+    // confirmados de un día especial no cobran recargo de horas extra.
+    fechasConfirmadasConTrabajo,
   });
   if (calculo.estado === "SIN_CONFIGURACION") return vacia("SIN_CONFIGURACION", null);
   if (calculo.estado === "SIN_DETALLE") return vacia("SIN_DETALLE", calculo.motivo);
@@ -311,6 +359,7 @@ function horasExtraVistaDe(
 function propuestaDeFila(
   fila: FilaHorasPeriodo, horarios: readonly VigenciaHorario[],
   recargos: readonly { tipo: TipoRecargo; milesimas: number }[], rango: { desde: string; hasta: string },
+  diasCalendario: readonly DiaCalendarioParaPropuesta[] = [],
 ): { vista: PropuestaVista; dominio: PropuestaHorasEmpleado; horasExtra: HorasExtraVista; jornadas: readonly JornadaFecha[] }
   | { vista: null; dominio: null; horasExtra: HorasExtraVista; jornadas: null } {
   if (horarios.length === 0) {
@@ -335,6 +384,7 @@ function propuestaDeFila(
     vacaciones: fila.vacaciones,
     feriados,
     recargos,
+    diasCalendario,
   });
   const conPrecio = fila.modalidad === "HORARIA" && fila.precioHoraCentavos !== null;
   const recargoHoras = propuesta.recargoHoras.map((recargo) => ({
@@ -351,7 +401,10 @@ function propuestaDeFila(
   return {
     dominio: propuesta,
     jornadas,
-    horasExtra: horasExtraVistaDe(fila, jornadas, feriados, recargos),
+    horasExtra: horasExtraVistaDe(fila, jornadas, feriados, recargos,
+      diasCalendario
+        .filter((dia) => dia.estadoConfirmacion === "CONFIRMADA_CON_TRABAJO")
+        .map((dia) => dia.fecha)),
     vista: {
       horasPagables: propuesta.horasPagables,
       horasAdicionales: propuesta.horasAdicionales,
@@ -685,7 +738,10 @@ export function crearConsultarResumenHoras(lector: LectorHorasTrabajadas) {
         lector.recargosVigentes(actor, fila.empresaId),
         lector.horariosDeEmpleado(actor, empleadoIdDe(fila.empleadoId)),
       ]);
-      const calculada = propuestaDeFila(fila, horarios, recargos, rango);
+      // TK-103 (ronda 2): el resumen ya no puede mostrar la jornada de un día
+      // del calendario como pagable sin leer el calendario (RN-LIQ-27).
+      const diasCalendario = await diasCalendarioParaPropuesta(lector, actor, fila, rango);
+      const calculada = propuestaDeFila(fila, horarios, recargos, rango, diasCalendario);
       const propuesta = calculada.vista;
       return {
         empleadoId: fila.empleadoId,
@@ -743,7 +799,8 @@ export function crearConsultarDetalleHoras(lector: LectorHorasTrabajadas) {
       lector.horariosDeEmpleado(actor, empleadoIdDe(fila.empleadoId)),
     ]);
     const rango = rangoDeMes(anio, mes);
-    const calculada = propuestaDeFila(fila, horarios, recargos, rango);
+    const diasCalendario = await diasCalendarioParaPropuesta(lector, actor, fila, rango);
+    const calculada = propuestaDeFila(fila, horarios, recargos, rango, diasCalendario);
     const propuesta = calculada.vista;
     const extraPorFecha = new Map(calculada.horasExtra.detallePorFecha.map((dia) => [dia.fecha, dia.minutosExtra]));
     // TK-68: la franja se lee recién acá, con la fila ya dentro del alcance.
