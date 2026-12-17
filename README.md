@@ -150,3 +150,7 @@ El detalle de prerrequisitos de cada prueba está en «Pruebas». Consultá [`AG
 ## Documentación y contribución
 
 El [índice de documentación](docs/README.md) reúne arquitectura, dominio, interfaz, decisiones y planes; el [glosario](GLOSSARY.md) define los términos del negocio. El flujo habitual usa tickets, ramas y pruebas según [`AGENTS.md`](AGENTS.md). Para despliegue y configuración de servicios, consultá [`docs/01-arquitectura.md`](docs/01-arquitectura.md) y evitá usar el seed de demostración.
+
+## Licencia
+
+Este proyecto se distribuye bajo la licencia [MIT](LICENSE) © 2026 Esteban Yofre: se puede usar, copiar, modificar y distribuir —también con fines comerciales—, incluyendo en todas las copias o partes sustanciales el aviso de copyright y el texto de la licencia. El software se entrega «tal cual», sin garantías de ningún tipo.
