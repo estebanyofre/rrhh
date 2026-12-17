@@ -53,6 +53,73 @@ Todo cambio se registra y se sigue en un ticket de GitHub, en este orden:
 5. **Push a la rama al finalizar.** Al terminar el ticket: commitear el cambio del ticket en su rama `{type}/TK-{numero}-{titulo}` y subir todo a esa misma rama (`git push`), verificando que quedó publicado. Dejar en el ticket un comentario de cierre con la verificación corrida, el commit o la rama subida y qué queda pendiente. Commitear solo los archivos del ticket: revisar `git status` antes para no arrastrar trabajo ajeno sin commitear.
 6. **PR opcional.** Si se abre una pull request, se vincula al ticket.
 
+### Cómo crear un ticket (plantilla obligatoria)
+
+Ningún cambio se implementa sin un ticket creado con la plantilla de abajo, completa. Si falta una sección o está incompleta, se genera y se publica en el ticket **antes** de tocar el repositorio. La misma plantilla existe como issue template de GitHub (`.github/ISSUE_TEMPLATE/ticket.md`) para precargarla al crear el ticket; si difieren, manda esta sección.
+
+Reglas de contenido:
+
+- **Problema y solución van separados.** El problema describe lo que pasa hoy, con evidencia (error, captura, pasos para reproducirlo) y su impacto por perfil/alcance; la solución describe el comportamiento esperado. Una solución disfrazada de problema no vale.
+- **Lo que no se decide en los documentos se pregunta.** Si la solución exige una decisión de negocio no cubierta, el ticket la deja explícita como pregunta al usuario; su respuesta se registra en el mismo cambio (glosario, `02-diseno-entidades.md` o ADR, regla 4).
+- **El plan es una lista de tareas ordenadas y verificables**, test-first (regla 1): cada paso se puede tildar al terminar y dice cómo se verifica. Si el alcance, el orden o las decisiones cambian durante la implementación, la lista del cuerpo se actualiza en ese momento (punto 4 del flujo).
+- **Toda prueba que no aplica se declara.** Si un nivel de prueba no corresponde, se escribe «no aplica» con el porqué; omitirlo equivale a no probarlo. Una prueba cuenta como aprobada solo con su evidencia (salida del comando o CI en verde) comentada en el ticket y los criterios de aceptación tildados uno por uno.
+
+```markdown
+## Problema
+<Qué pasa hoy, con evidencia: error, captura o pasos para reproducirlo.
+Impacto: quién lo sufre (perfil y alcance) y cada cuánto. Sin proponer la solución.>
+
+## Contexto y antecedentes
+- Documentos leídos: <rutas, según la tabla «Qué leer antes de cada tarea»>
+- Brain (mem_search de RN-*/UC-*/ADR/TK relacionados): <hallazgos y entradas>
+- Tickets y ADR relacionados: <TK-…, ADR …>
+
+## Solución propuesta
+<Comportamiento esperado al terminar el ticket.
+Dentro del alcance: … Fuera del alcance: …
+Alternativas descartadas y por qué: …
+Decisiones de negocio pendientes de respuesta del usuario: … o «ninguna»>
+
+## Reglas y casos de uso afectados
+- RN-*: <nuevas o modificadas, con su código> o «ninguna»
+- UC-*: <nuevos o modificados, con su código> o «ninguno»
+- Permisos y alcance que se verifican: …
+- Base de datos: <migración, RLS o vista afectadas> o «sin cambio de esquema»
+- Interfaz: <pantallas y entradas de menú afectadas> o «sin cambio»
+
+## Plan de implementación
+- [ ] Tareas en orden, cada una verificable. La primera es escribir el test
+      (con el código RN-*/UC-* en el nombre), verlo fallar y recién ahí implementar.
+- [ ] <Paso a paso por capa: dominio, aplicación, infraestructura/esquema, interfaz>
+- [ ] <Migraciones si corresponden; regenerar el seed con db:seed:generar si tocan permisos>
+- [ ] Documentación actualizada en el mismo cambio: <GLOSSARY.md, docs/01 a 05, ADR, manual>
+- [ ] Brain: decisión/aprendizaje guardados con mem_save y sesión vinculada.
+Depende de: <TK-…> · Tamaño: chico / medio / grande
+
+## Criterios de aceptación
+- [ ] <Cada criterio verificable y cerrado, incluido el caso sin permiso o fuera de alcance>
+
+## Pruebas que se deben hacer y aprobar
+- Unitarias: <archivo y código RN-*/UC-*> — `npm run test -- <ruta>`, vistas fallar antes de implementar.
+- De componentes: <archivo> o «no aplica porque…».
+- Integración / SQL: `npm run test:integration` / `npm run db:test`, o «no aplica porque…».
+- Manuales / E2E: <recorrido paso a paso, pantalla y perfil/alcance con el que se prueba, resultado esperado>.
+- Verificación completa: `npm run check` y `npm run build` en verde.
+Aprobada = criterios tildados y evidencia (salida de comandos o CI) en un comentario del ticket.
+Sin esa evidencia, el ticket no se da por terminado.
+
+## Riesgos y rollback
+<Datos que se tocan, compatibilidad de migraciones, protecciones de planillas
+pagadas y precios cerrados, orden en producción (migraciones antes que deploy).
+Cómo se revierte si algo sale mal.>
+
+## Cierre previsto
+- [ ] Commit en la rama del ticket y push verificado a esa misma rama.
+- [ ] Comentario de cierre: verificación corrida, commit o rama, sesión del brain y pendientes.
+```
+
+El **título** del ticket es corto y descriptivo (sin el número de secuencia de GitHub, que comparten issues y PRs: verificar el número real devuelto al crearlo antes de nombrar la rama). Si el cambio corresponde a un ticket del plan (`T0.1`…), el título lleva ese código y el cuerpo suma su plan completo, como hasta ahora.
+
 ## Decisiones que van contra la costumbre
 
 - Claves primarias `bigint identity`; `uuid` solo en `usuarios.id` (ADR 0006).

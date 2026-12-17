@@ -6,6 +6,10 @@ Sistema interno de recursos humanos para gestionar personal de varias empresas. 
 
 **¿Desarrollás o administrás la instalación?** Seguí leyendo.
 
+## Sitio publicado
+
+La aplicación está publicada en producción en **[https://rrhh-i46l.vercel.app](https://rrhh-i46l.vercel.app)** (Vercel, proyecto `rrhh-i46l`): cada merge a `main` genera un deploy nuevo. Se ingresa con el usuario y la contraseña que asigna Recursos Humanos; las cuentas de demostración locales no existen en producción. El mismo dominio expone el recurso MCP del proyecto en `/mcp` (solo servidor; ver `MCP_PUBLIC_URL` en `.env.example`).
+
 ## Funcionalidades
 
 | Módulo | Para qué sirve |
@@ -23,7 +27,7 @@ Las funciones disponibles dependen del permiso y alcance de cada usuario. La apl
 
 ## Requisitos
 
-- Node.js 24 o superior y npm 11.
+- Node.js 24 o superior y npm 11 (declarados en `engines`/`devEngines` de [`package.json`](package.json)).
 - Docker Desktop para la instancia local de Supabase.
 - Dependencias instaladas con `npm install`.
 
@@ -48,7 +52,9 @@ La lista y los valores de ejemplo están en [`.env.example`](.env.example).
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Conexión pública al proyecto Supabase. |
 | `SUPABASE_SECRET_KEY` | Operaciones privilegiadas de servidor; nunca exponer al navegador. |
 | `DATABASE_URL` | Conexión de la aplicación con el rol `rrhh_app`. |
-| `DATABASE_URL_OWNER` | Conexión de dueño para tareas administrativas, migraciones y seed. |
+| `DATABASE_URL_OWNER` | Conexión de dueño para tareas administrativas, migraciones y seed. Nunca la usa la aplicación en funcionamiento. |
+| `APP_URL` | URL base de la aplicación; se usa para construir el enlace de invitación. |
+| `MCP_PUBLIC_URL` | URL pública del recurso MCP (`…/mcp`); vacía lo deja deshabilitado. |
 | `APP_TIMEZONE` | Zona horaria de negocio. |
 | `SMTP_*` | Correo saliente; para pruebas locales se puede usar Mailpit. |
 | `LOG_*` | Destino y nivel de los logs de servidor. |
@@ -56,6 +62,55 @@ La lista y los valores de ejemplo están en [`.env.example`](.env.example).
 ### Doble factor en producción (TK-56)
 
 En local, `supabase/config.jsonc` ya enciende el enrolamiento y la verificación de la app autenticadora (`auth.mfa.totp`). En el proyecto alojado de Supabase hay que activarlo también a mano, una vez: en el panel del proyecto, **Authentication → Multi-Factor Authentication**, habilitá el factor de la app autenticadora (enrolamiento y verificación). Sin eso, la pantalla de Seguridad no puede activar el doble factor; el resto del sistema sigue entrando solo con la contraseña.
+
+## Compilación
+
+El build necesita las variables del apartado anterior ya cargadas (`.env.local`): las variables `NEXT_PUBLIC_*` se incrustan en la compilación, así que cambiar la URL o la clave pública de Supabase exige recompilar.
+
+| Comando | Qué hace |
+|---|---|
+| `npm run lint` | ESLint sobre todo el repositorio. |
+| `npm run typecheck` | Genera los tipos de rutas (`next typegen`) y corre el chequeo de TypeScript (`tsc --noEmit`). |
+| `npm run test` | Pruebas unitarias y de componentes con Vitest, en dos proyectos: `node` (dominio, aplicación, infraestructura y arquitectura) y `ui` (componentes y páginas con jsdom). |
+| `npm run check` | `lint` + `typecheck` + `test`, en ese orden. Es la verificación mínima antes de commitear cualquier cambio. |
+| `npm run check:turbo` | Las mismas tres tareas orquestadas con Turbo. |
+| `npm run build` | Compilación de producción (`next build`). |
+| `npm run start` | Servidor de producción local: sirve la build generada por `npm run build`. |
+
+## Pruebas
+
+Cada nivel prueba una sola clase de cosas (detalle en [`docs/01-arquitectura.md`](docs/01-arquitectura.md), sección 19):
+
+| Nivel | Qué prueba | Comando |
+|---|---|---|
+| Unitario de dominio | Reglas de negocio `RN-*`, sin base de datos. | `npm run test` |
+| Unitario de aplicación | Casos de uso `UC-*` con repositorios en memoria. | `npm run test` |
+| De componentes | Formularios y tablas (Vitest + Testing Library). | `npm run test` |
+| De arquitectura | `src/domain` y `src/application` sin imports de framework. | `npm run test` |
+| De integración | Repositorios, restricciones y RLS contra Supabase local, con el rol `rrhh_app` (nunca como superusuario: ahí las políticas no se evalúan). | `npm run test:integration` |
+| SQL (pgTAP) | Políticas, funciones y restricciones en PostgreSQL. | `npm run db:test` |
+| E2E | Recorridos críticos de punta a punta con Playwright sobre la app local. | Playwright directo; no hay script npm dedicado. |
+
+Prerrequisitos:
+
+- Las pruebas unitarias, de componentes y de arquitectura solo necesitan `npm install`.
+- `npm run db:test` necesita Supabase local en marcha (`npm run db:start`); ejecuta `supabase test db` (pgTAP en `supabase/tests/`).
+- `npm run test:integration` necesita una instancia local de pruebas separada, con las migraciones aplicadas, y estas cinco variables: `DATABASE_URL_TEST`, `DATABASE_URL_TEST_RRHH`, `SUPABASE_TEST_URL`, `SUPABASE_TEST_KEY` y `SUPABASE_TEST_ADMIN_KEY`. La segunda conexión usa el rol `rrhh_app`, que debe tener LOGIN habilitado temporalmente. No imprimas esas credenciales.
+- Una prueba puntual: `npm run test -- <ruta>`; en modo interactivo: `npm run test:watch`.
+
+El CI de GitHub Actions (`.github/workflows/ci.yml`) corre en cada push, en este orden: lint y tipos, pruebas unitarias y de componentes, Supabase local con migraciones y pruebas de integración, y build. El workflow `supabase-keepalive` hace además un ping diario para que Supabase no pause el proyecto alojado por inactividad (ADR 0021).
+
+## Producción
+
+La aplicación se publica en Vercel desde la rama `main`: cada merge a `main` compila y despliega en [https://rrhh-i46l.vercel.app](https://rrhh-i46l.vercel.app). Las ramas de trabajo **no** generan deploy de preview automático (ADR 0020: el plan gratuito Hobby se pausó por exceso de tiempo de compilación); la validación de cada rama corre en GitHub Actions. Si hace falta una URL de prueba puntual, se genera a mano con `vercel deploy` desde la rama, contra el Supabase de staging — nunca contra el de producción.
+
+**Orden de un cambio que toca la base:** primero la migración, después la aplicación. Las migraciones se aplican en el proyecto alojado como dueño (`supabase db push` con `DATABASE_URL_OWNER`) y son compatibles hacia atrás (primero se agrega, después se usa, más tarde se borra); recién entonces se mergea el código. Si el código llega antes que la migración, la aplicación responde errores de servidor (por ejemplo, `column … does not exist`) hasta aplicar el `db push`.
+
+**Variables en Vercel:** el mismo conjunto que en local (ver «Variables principales»), con `APP_URL=https://rrhh-i46l.vercel.app` y `MCP_PUBLIC_URL=https://rrhh-i46l.vercel.app/mcp`. Reglas que no se negocian: ninguna variable `NEXT_PUBLIC_*` lleva una clave secreta; `DATABASE_URL` conecta por el pooler en modo transacción con el rol `rrhh_app`; `DATABASE_URL_OWNER` es solo para migraciones y seed, nunca para el funcionamiento de la app. La tabla completa está en [`docs/01-arquitectura.md`](docs/01-arquitectura.md), sección 21.
+
+**Primer administrador:** después de aplicar las migraciones, `npm run db:superadmin:crear` crea la única cuenta de plataforma (sin membresía en ninguna empresa), con `DATABASE_URL_OWNER`, `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `SUPERADMIN_EMAIL`, `SUPERADMIN_PASSWORD`, `SUPERADMIN_NOMBRES` y `SUPERADMIN_APELLIDO` del mismo proyecto. Es idempotente: si el correo ya es super admin no cambia nada, y si ya hay otro super admin no crea cambios. Nunca se aplica `supabase/seed.sql` en producción.
+
+**Límites del plan gratuito:** Vercel omite el build de `main` cuando el commit solo toca `docs/`, `supabase/`, `.github/` o archivos `*.md` (`ignoreCommand` en [`vercel.json`](vercel.json)). Consecuencia a tener en cuenta: un error propio de la configuración de Vercel (una variable faltante, por ejemplo) se detecta recién en el deploy de `main`; los errores de compilación quedan cubiertos por el job `build` del CI.
 
 ## Comandos
 
@@ -71,7 +126,7 @@ En local, `supabase/config.jsonc` ya enciende el enrolamiento y la verificación
 | `npm run db:test` | Ejecuta pruebas SQL con pgTAP. |
 | `npm run db:seed:generar` | Regenera el seed desde la matriz de permisos. |
 
-Las pruebas de integración requieren `DATABASE_URL_TEST`, `DATABASE_URL_TEST_RRHH`, `SUPABASE_TEST_URL`, `SUPABASE_TEST_KEY` y `SUPABASE_TEST_ADMIN_KEY`, apuntando a una instancia local de pruebas. Consultá [`AGENTS.md`](AGENTS.md) y [`docs/01-arquitectura.md`](docs/01-arquitectura.md) antes de ejecutarlas.
+El detalle de prerrequisitos de cada prueba está en «Pruebas». Consultá [`AGENTS.md`](AGENTS.md) y [`docs/01-arquitectura.md`](docs/01-arquitectura.md) antes de ejecutarlas.
 
 ## Estructura
 
@@ -89,6 +144,8 @@ Las pruebas de integración requieren `DATABASE_URL_TEST`, `DATABASE_URL_TEST_RR
 - **Error de conexión de `rrhh_app`:** comprobá `DATABASE_URL`, LOGIN y contraseña del rol; después de un reset puede ser necesario habilitar LOGIN.
 - **El usuario no ve una opción:** revisá empresa activa, perfil, permiso y alcance; el menú cambia según el usuario.
 - **No llega un correo local:** verificá la configuración SMTP y Mailpit; para invitaciones y recuperación revisá también las plantillas y URL de la aplicación.
+- **La aplicación publicada responde errores tras un deploy:** lo más probable es una migración no aplicada o aplicada en otro orden; aplicá `supabase db push` en el proyecto alojado y revisá que las variables de Vercel coincidan con las de local.
+- **Vercel no compiló un cambio:** solo compila `main`, y omite el build si el commit solo toca `docs/`, `supabase/`, `.github/` o `*.md` (`ignoreCommand` en `vercel.json`).
 
 ## Documentación y contribución
 
